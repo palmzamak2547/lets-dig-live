@@ -95,6 +95,7 @@ export class Sound {
 
   capture() { return this.engine().capture() }
   /** The companion's remote voice uses the same air filter, meter, mix and limiter. */
+  get inputContext() { return this.engine().ctx }
   get voiceIn() { return this.engine().buses.voice }
   companionSpeaking = false
   mute(muted = true) {

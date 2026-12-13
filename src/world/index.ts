@@ -471,10 +471,10 @@ export class World {
         target.set(0,1.637+g.strikes*.173,0)
         pos.set(1.43-g.strikes*.39,2.096+.777*g.strikes,d-kick)
       } else if(tuning) {
-        const dx=ph?(forge?-.604:-.952):forge?0:1.57
+        const dx=ph?(forge?-.964:-.952):forge?0:1.57
         target.set(dx,1.721,0)
         pos.set(dx-.92,3.353,forge?8.923:10.434)
-        this.bot.root.scale.setScalar(forge?.995:.856)
+        this.bot.root.scale.setScalar(forge?(ph?.906:.995):.856)
       } else if(quench || birth) {
         target.set(0,2.589,0)
         pos.set(.534*Math.sin(t*.19),2.53,(birth?ph?10.163:9.303:6.27)-kick)

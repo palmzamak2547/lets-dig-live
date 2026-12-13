@@ -1,6 +1,8 @@
 import './ui/menu.css'
 import './ui/input.css'
 import './ui/phone.css'
+import './ui/hum.css'
+import { Hum } from './input/hum.ts'
 import { direction,PadMenu,pollPads,type Control } from './input/pad.ts'
 import { Sound, echoWords, type Scene } from './audio/index.ts'
 import { discover,reconcile,remember } from './records.ts'
@@ -59,6 +61,7 @@ const chain=new ChainClient(()=>{
   checksum=last?.hash??'-'
 })
 const data={g,prefs,net:chain}
+const hum=new Hum(audio,prefs,()=>hud.announce(pair('เปิดไมค์ไม่ได้ กดตามจังหวะได้เลย','Mic unavailable. Tap on the beat.'),3,'bad'))
 const wallet=new WalletDialog(chain,()=>g,prefs,()=>{lastUse=lastTime=performance.now();held=''})
 const radio=new Radio({game:()=>g,prefs,audio,online:!qa,project:(x,y)=>world.project(x,y,.47),
   active:()=>{lastUse=performance.now();held='';audio.unlock()},
@@ -156,6 +159,7 @@ function event(e: GameEvent) {
   }
 }
 function flush(){
+  if(hum.active)hum.step(g)
   updateAudio()
   for(const e of g.events)event(e)
   g.events.length=0
@@ -169,6 +173,7 @@ function flush(){
   void audio.remark(facts,next.line,!g.attract)
 }
 function changeGame(next:DigGame) {
+  hum.close()
   wallet.close()
   radio.close(true)
   g=data.g=next
@@ -212,13 +217,14 @@ function inactive(){
 function pause(state:boolean) {
   held=''
   g.paused=state
-  if(state){radio.close(true);audio.stopVoice();hud.silence()}
+  if(state){hum.close();radio.close(true);audio.stopVoice();hud.silence()}
   lastTime=performance.now()
   hud.invalidate()
 }
 function jump(n:number){
   if(!prefs.stage || g.attract || !Number.isInteger(n) || n<0 || n>11)return
   if(g.paused)pause(false)
+  hum.close()
   radio.close(true)
   dialogue.clear()
   tapped=[]
@@ -262,7 +268,8 @@ function action(id:string){
   }
   if(g.paused)return
   if(id==='wallet'){held='';dialogue.clear();audio.stopVoice();hud.silence();wallet.show();return}
-  if(id==='radio'){held='';radio.toggle();return}
+  if(id==='radio'){held='';hum.close();radio.toggle();return}
+  if(id==='hum'&&!radio.open){void hum.toggle(g);return}
   if(id==='back') {
     if (['camp','mine','fire'].includes(g.phase))pause(true)
     else g.back()
@@ -341,7 +348,7 @@ function action(id:string){
 }
 
 const arrows: Record<string,number[]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]}
-const actions:Record<string,string>={KeyB:'stones',KeyC:'radio',KeyQ:'ping',KeyR:'climb',KeyT:'shop',KeyF:'forge',KeyH:'hall',KeyE:'etch',KeyP:'pick',
+const actions:Record<string,string>={KeyV:'hum',KeyB:'stones',KeyC:'radio',KeyQ:'ping',KeyR:'climb',KeyT:'shop',KeyF:'forge',KeyH:'hall',KeyE:'etch',KeyP:'pick',
   KeyN:'rename',KeyU:'tank',KeyG:'quick',Space:'strike',Enter:'strike',Escape:'back',Slash:'settings',KeyL:'language',KeyM:'mute'}
 const stageDigits:Record<string,number>={Minus:10,Equal:11}
 function move(code:string) {
@@ -488,9 +495,9 @@ document.addEventListener('keydown',e=>{
   afterInput()
 })
 document.addEventListener('keyup',e=>{if(e.code==='KeyV')radio.hold(false);if(e.code===held)held=''})
-window.addEventListener('blur',()=>{held='';contact=-1;radio.hold(false)})
+window.addEventListener('blur',()=>{held='';contact=-1;hum.close();radio.hold(false)})
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){radio.close(true);wallet.close()}
+  if(document.hidden){hum.close();radio.close(true);wallet.close()}
   if(document.hidden && !g.attract && !g.paused && ['mine','fire'].includes(g.phase))pause(true)
   lastTime=performance.now()
 })
@@ -585,6 +592,7 @@ function frame(){
   flush()
   world.draw(g,audio,dt)
   hud.draw()
+  if(hum.active)hum.draw()
   if(inputMode==='pad')menu.paint(padScene())
   radio.draw()
   if (pixel) {
@@ -666,6 +674,7 @@ void bootGame().catch(error=>{
   console.error('Game startup failed',error instanceof Error?error.name:'unknown')
 })
 window.addEventListener('pagehide',()=>{
+  hum.close()
   radio.close(true)
   chain.stop()
   audio.dispose()

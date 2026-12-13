@@ -36,6 +36,7 @@ The six shades approach differently. A wisp follows you, a hollow moth weaves, a
 | Ping, climb | Q or right click, R |
 | Echo | C opens the radio. Choose a request or type in Thai or English. After a live connection, hold V to talk. Esc ends the call. |
 | Stall | T once you've met Echo. Click an ore or drop to sell one. Space sells the surplus. U upgrades the tank and E upgrades Echo |
+| Hum | Optional at the anvil. Close the radio, press V or tap the mic, allow local input, then hum the displayed note in any octave. Follow the arrows until the needle turns green. Start the forge and hold for four pumps. Tap the three replies as usual. V stops the mic. |
 | Forge | F. Click an ore or + to add it, use − to remove it. Click the chord to replay it. Outside Stage Mode, 1–4 add and Shift plus a number removes. Click the gift to reroll for ore. G offers a lower-ceiling quick forge after the first pick |
 | Geodes | B at camp after finding a geode. Left and right choose a stone. Q shakes it. Click notes to compare or press 1–4 in Story. Space cracks it. Matching the note adds a flawless piece. A closed geode counts as one item in a dive and breaks first during a collapse |
 | Ore and form | [ and ] or the location tabs switch ores at the stall and anvil. X cycles the three tool forms at the anvil |
@@ -43,6 +44,8 @@ The six shades approach differently. A wisp follows you, a hollow moth weaves, a
 | Hall | H. Play a waveform to hear its alloy. Follow a confirmed receipt or scan its QR |
 | Thai and English, mute | L and M at any time |
 | Pause, options, back | / opens settings. Esc backs out or pauses. Adjust the master and five buses, input offset, graphics, motion, shake, flashes and captions |
+
+The tuner analyses pitch on this device only. It accepts a steady note within 43 cents of the main ore. No microphone data goes to a recording, the speakers or the server. Leaving the forge, opening another panel, losing focus or finishing the first movement releases it. Headphones help with spill. Declining permission leaves every beat playable by hand.
 
 **Controller.** Use a standard-mapped gamepad. The left stick or D-pad digs. A selects and strikes, B backs out, X pings or auditions, Y ascends. The right trigger also strikes. Use the bumpers to cycle available actions, including the shop and forge. In settings, choose a slider and press left or right. Start pauses, Select switches language, pressing the right stick mutes, and pressing the left stick opens the radio. Use the bumpers and A for local radio requests. Use touch or keyboard for text, microphone consent and wallet entry. If Chrome blocks audio until a click, tap the audio prompt.
 
@@ -87,6 +90,7 @@ The local test chain is created and destroyed inside the test commands. It never
 | `npm run verify:supply` | Start with an earned save, clear floor 36 in Story, disconnect on the lift, reload, check one allocation on Anvil, return to the flag and lose the next dive. Add `-- --pages` to page nine real landings in both directions |
 | `npm run verify:deep -- --capture` | Simulate a real save then play both lower strata from earned checkpoints, including form previews at 1280 × 720. Supports `--en --mute` |
 | `npm run verify:pad` | Emulate a standard gamepad at Chrome’s input boundary and play through the Hall, including hold, disconnect and keyboard recovery |
+| `npm run verify:hum` | Send controlled tones through Chrome’s microphone boundary, including denial, late release and a wrong note. Add `-- --phone` for touch. No physical capture. |
 | `npm run verify:touch` | Play a touch-only route with a two-finger ping and actual Anvil receipt. Add `-- --landscape`, `-- --small` or `-- --layout` for landscape, smaller phones or extra Stage scenes without a relay |
 | `npm run verify:controls -- --idle --capture` | Settings, accessibility, review UI, license files and a real-time idle tour. Omit `--idle` for the shorter test |
 | `npm run verify:voice` | ElevenLabs browser SDK with a synthetic microphone and an in-memory room, including audio flow in each direction, transcripts, tool calls and shutdown |

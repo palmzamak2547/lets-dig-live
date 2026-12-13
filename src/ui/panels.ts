@@ -137,6 +137,13 @@ export function shop({g,prefs}:PanelState) {
     }).join('')+
     '<div class="panel-foot">'+btn('back',t('กลับ','Back'),'Esc','back','subtle')+btn('forge',t('ไปทั่งยักษ์','To the anvil'),'F','anvil','cyan')+'</div></article>'
 }
+function tuner(t:Translate,note:string,fire=false) {
+  const off=t('ฮัม ','Hum ')+note
+  const title=fire?t('ปิดไมค์แล้วกดตามจังหวะ','Stop humming and tap instead'):
+    t('เปิดหรือปิดไมค์ ฮัมตามเสียงแร่ ไมค์ใช้ในเครื่องเท่านั้น','Toggle mic to hum the ore note. On this device only.')
+  return '<button id="hum" data-do="hum" class="btn'+(fire?' meter':'')+'" title="'+title+'" aria-label="'+title+'" aria-pressed="false"'+
+    (!note&&!fire?' disabled':'')+'>'+icon('mic')+'<span data-off="'+off+'">'+off+'</span><i></i>'+key('V')+'</button>'
+}
 export function forge({g,prefs}:PanelState) {
   const l=prefs.lang,t=textFor(l),n=g.mixTotal,p=g.p
   const sample=n?g.dna(1):null, data=sample?stats(sample):null
@@ -155,11 +162,11 @@ export function forge({g,prefs}:PanelState) {
       '<small>'+t('เลือกแร่เพื่อฟังคอร์ด','Add ore to hear it')+'</small>')+'</div>'+
     '<div class="cap-note">'+(g.mixFlawless?'✦ '+t('มีแร่ไร้ตำหนิ · ตีได้ถึงขั้น 5','Flawless ore · Grade V possible'):t('สูงสุดขั้น 4 · ใช้แร่ไร้ตำหนิเพื่อไปขั้น 5','Grade IV limit · Add flawless ore to reach V'))+'</div></div>'+
     '<div class="panel-foot">'+(p.tuned?btn('quick',t('ตีด่วน · II','Quick · II'),'G','strike','',n<MIN_MIX):'')+
-    btn('fire',t('เริ่มตี','Start forge'),'Space','flame','gold grow',n<MIN_MIX)+'</div></article>'
+    tuner(t,data?ORES[data.dominant].note:'')+btn('fire',t('เริ่มตี','Start forge'),'Space','flame','gold grow',n<MIN_MIX)+'</div></article>'
 }
 export function fire({prefs}:PanelState){
   const t=textFor(prefs.lang)
-  return '<div class="fire-head">'+chapter(t('ทั่งยักษ์ · 100 BPM','The Great Anvil · 100 BPM'))+'<h1 id="movement"></h1><p id="fire-cue"></p></div>'+
+  return '<div class="fire-head">'+chapter(t('ทั่งยักษ์ · 100 BPM','The Great Anvil · 100 BPM'))+'<h1 id="movement"></h1><p id="fire-cue"></p>'+tuner(t,'',true)+'</div>'+
   '<div class="bellows-gauge"><i id="heat"></i><span id="heat-mark"></span></div>'+
   '<div class="hammer-track" id="hammer-track"><div class="strike-line"></div><div class="needle"></div>'+
     [0,1,2,3].map(i=>'<i data-i="'+i+'"></i>').join('')+'</div>'+

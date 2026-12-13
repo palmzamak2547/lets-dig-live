@@ -178,7 +178,7 @@
   .fire-head h1{font-size:2.36rem}
   .fire-head p{font-size:1.243rem}
   .hammer-track{width:91%;bottom:calc(var(--in-b) + 16.3rem);height:4.522rem}
-  .bellows-gauge{left:5.4%;top:31.5%}
+  .bellows-gauge{left:18%;top:calc(31.2% - 12vw);height:24vw;transform:rotate(90deg)}
   .fire-stats{right:5.2%;top:30%}
   #hud[data-phase=fire] #announcement{left:50%;top:24.2%}
   #hud[data-phase=fire] .dock{bottom:calc(var(--in-b) + 1.6rem);width:86vw}
