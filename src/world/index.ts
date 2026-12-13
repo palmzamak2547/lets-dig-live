@@ -9,6 +9,7 @@ import { stillBell } from './deep.ts'
 import { awakening } from './awakening.ts'
 import { Film } from './film.ts'
 import { foundry } from './foundry.ts'
+import { geodeModel } from './geode.ts'
 import { makeEcho, makeKubit } from './heroes.ts'
 import { T, TAU,V, damp, disposeObject, glow, group, sat, smooth } from './kit.ts'
 import { Motes } from './motes.ts'
@@ -35,6 +36,7 @@ export class World {
   private fill=new T.PointLight(0x5ab6ff,14,12,1.8)
   private impact=new T.PointLight(0xffba41,0,6,1.7)
   private fog=new T.FogExp2(0x1f1d32,.048)
+  private geode=geodeModel(this.scene)
   private camp=foundry()
   private mine=cavern()
   private other=brassDeeps()
@@ -249,6 +251,10 @@ export class World {
       } else if(e.id==='vista') {
         this.fx.burst(0,-1.4,1,0xffbe4a,112,6.1)
       }
+    } else if(e.type==='geode' && e.action==='crack'){
+      const hue=ORES[e.i].hue
+      this.hit(0,2.78,2.1,hue,.917)
+      this.fx.burst(0,2.819,1.62,hue,this.prefs.motion?116:21,3.84+level,true)
     } else if(e.type==='impact'){
       const hue=ORES[e.ore]?.hue??(e.ore===-4?0xff518e:0xffe0a4)
       this.hit(e.x,-e.y,.917,hue,e.resonance?.847:.466)
@@ -342,6 +348,7 @@ export class World {
     const cave=(g.inPit || shop) && !vista
     const firstVista=phase==='vista' && !vista
     const birth=phase==='birth'
+    const geode=phase==='geode'
     const camp=phase==='camp'
     const cold=phase==='cold'
     const tuning=phase==='forge' || phase==='fire'
@@ -383,7 +390,7 @@ export class World {
       this.silent.update(t,pulse,vista&&g.zone===2,age,!motion)
     }
     this.echo.root.visible=shop || cave && g.y<10 || camp && g.p.met
-    this.bot.root.visible=!birth&&!quench&&!shop&&phase!=='hall'
+    this.bot.root.visible=!geode&&!birth&&!quench&&!shop&&phase!=='hall'
     this.bot.root.rotation.z=0
     this.stageLights(g,cave,shop,vista,air,pulse,lowered)
     const kick=(motion?this.punch*.174:0)
@@ -451,6 +458,9 @@ export class World {
       } else if(quench || birth) {
         target.set(0,2.589,0)
         pos.set(.534*Math.sin(t*.19),2.53,(birth?9.303:6.27)-kick)
+      } else if(geode) {
+        target.set(1.627,2.48,.4)
+        pos.set(1.757,3.31,8.715-kick)
       } else if(phase==='hall'){
         target.set(-.384,2.74,0)
         pos.set(-3.021,3.431,14.533)
@@ -496,6 +506,8 @@ export class World {
       swing:mining && echoStrike<.959 ? echoStrike/.959 : 0,walk:0,cheer:shop&&age<1.085,lost:0,hurt:0})
     if(cave)this.mine.update(g,t,this.focal.y,pulse,this.echo.heads,a.level,!motion)
     else if(!vista)this.camp.update(t,pulse,this.ding,forge?.28+g.layers*.111:quench?1:0,tuning,quench||birth)
+    this.geode.root.visible=geode
+    if(geode)this.geode.update(g,t,!motion,a.level)
     this.orbit.visible=birth||quench
     const preview=phase==='forge' && g.mixTotal>0
     this.plinth.visible=birth||quench||preview

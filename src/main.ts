@@ -96,7 +96,7 @@ function event(e: GameEvent) {
     case 'phase':
       held=''
       dialogue.clear()
-      if(['cold','quench','collapse','vista'].includes(e.phase)){audio.stopVoice();hud.silence()}
+      if(['cold','quench','collapse','vista','geode'].includes(e.phase)){audio.stopVoice();hud.silence()}
       if(e.phase==='hall'&&!g.attract)void chain.refresh()
       break
     case 'fx':
@@ -105,6 +105,20 @@ function event(e: GameEvent) {
       break
     case 'line':
       dialogue.line(g.time,e.id,e.after)
+      break
+    case 'geode':
+      if(e.action==='found')audio.fx('flawless',.61)
+      if(e.action==='shake'){
+        audio.fx('step',.77,-.44)
+        audio.ore(e.i,-.43,.53,.046)
+        audio.ore(e.i,.41,.28,.211)
+        audio.ore(e.i,0,.12,.448)
+      }
+      if(e.action==='note')audio.ore(e.i,0,.14)
+      if(e.action==='crack'){
+        audio.fx('rock',1.14);audio.fx('flawless',.36)
+        audio.ore(e.i,0,0,.221)
+      }
       break
     case 'ore':
       audio.ore(e.i,clamp((e.x-g.x)/Math.max(1,g.range),-1,1),e.distance)
@@ -249,13 +263,21 @@ function action(id:string){
       if(g.strikes===4 && !prefs.latency)g.latency=calibrate(tapped)
     } else if(g.phase==='camp'||g.phase==='birth')g.dive()
     else if(g.phase==='mine')g.dig()
+    else if(g.phase==='geode'){
+      if(g.prize){if(g.time-g.openedAt>.76)g.geodes()}
+      else g.crack()
+    }
     else if(g.phase==='shop')g.sell()
     else if(g.phase==='forge')g.startFire()
     else if(g.phase==='fire')g.hammer()
     else if(g.phase==='vista')g.climb()
     return
   }
-  if(id==='dive')g.dive()
+  if(id==='stones')g.geodes()
+  else if(id==='shake')g.shakeStone()
+  else if(kind==='guess')g.guessNote(index)
+  else if(id==='geoprev'||id==='geonext')g.geodes(id==='geoprev'?-1:1)
+  else if(id==='dive')g.dive()
   else if (id==='shop')g.shop()
   else if (id==='forge')g.forge()
   else if (id==='pick')g.showPick()
@@ -299,7 +321,7 @@ function action(id:string){
 }
 
 const arrows: Record<string,number[]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]}
-const actions:Record<string,string>={KeyC:'radio',KeyQ:'ping',KeyR:'climb',KeyT:'shop',KeyF:'forge',KeyH:'hall',KeyE:'etch',KeyP:'pick',
+const actions:Record<string,string>={KeyB:'stones',KeyC:'radio',KeyQ:'ping',KeyR:'climb',KeyT:'shop',KeyF:'forge',KeyH:'hall',KeyE:'etch',KeyP:'pick',
   KeyN:'rename',KeyU:'tank',KeyG:'quick',Space:'strike',Enter:'strike',Escape:'back',Slash:'settings',KeyL:'language',KeyM:'mute'}
 const stageDigits:Record<string,number>={Minus:10,Equal:11}
 function move(code:string) {
@@ -342,6 +364,9 @@ document.addEventListener('keydown',e=>{
     held=code
     repeatAfter=g.time+.314
   }
+  else if(g.phase==='geode' && code==='KeyQ')action('shake')
+  else if(g.phase==='geode' && g.stone && digit>=1&&digit<=4)g.guessNote(g.stone.zone*4+digit-1)
+  else if(g.phase==='geode' && !g.prize && (code==='ArrowLeft'||code==='ArrowRight'))action(code==='ArrowLeft'?'geoprev':'geonext')
   else if(g.phase==='birth' && (code==='ArrowLeft'||code==='ArrowRight'))action(code==='ArrowLeft'?'prev':'next')
   else if(g.phase==='forge'&&digit>=1&&digit<=4)g.adjust(g.orePage*4+digit-1,e.shiftKey?-1:1)
   else if(g.phase==='forge' && code==='KeyX')action('form-'+((g.form+1)%3))
@@ -453,6 +478,7 @@ function diagnosticsApi(){
       strikes:g.strikes,x:g.x,y:g.y,air:g.air,cap:g.cap,reserve:g.reserve,low:g.low,bag:g.bag,gems:g.gems,
       mob:g.mob,help:g.helped,grade:g.pick?.dna.grade,stock:g.p.stock,flawless:g.p.flawless,
       coins:g.p.coins,tank:g.p.tank,helper:g.p.helper,mix:g.mix,heat:g.heat,history:g.p.history,
+      geodes:g.p.geodes.length,stones:g.stones.length,geode:g.stone,prize:g.prize,guess:g.guess,
       marks:g.p.marks,boss:g.bossHits,needed:g.needed,zone:g.zone,seals:g.p.seals,form:g.form,orePage:g.orePage,power:g.tool.power,opened:g.p.opened,firstForge:g.firstForgeAt,dna:g.pick?packDNA(g.pick.dna):'',
       name:g.pick?nameOf(g.pick.dna,g.pick.reroll):null,job:g.pick?chain.getEtch(g.pick.dna):null,
       network:chain.state,world:world.info,audio:audio.status,beat:BEAT,latency:g.latency,boot:diagnostics.ready,

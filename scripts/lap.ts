@@ -15,6 +15,7 @@ type View = {
   world:{renderer:string;width:number;height:number;quality:string;internalHeight:number;calls:number;triangles:number}
   audio:{state:string;loaded:number;issues:string[];localVoices:number;loops:{actual:number;expected:number}[]}
   network:ChainState;history:History[];marks:unknown[];zone:number;needed:number;orePage:number;form:number;seals:number;power:number;job:ChainJob|null;name:{en:string;th:string}|null
+  geodes:number;stones:number;geode:import('../src/core/geode.ts').Geode|null;prize:import('../src/core/geode.ts').Opened|null;flawless:number[];guess:number
   tank:number;cap:number;helper:number;mix:number[];coins:number;stock:number[];grade:number;dna:string;boss:number;opened:boolean
 }
 declare global {

@@ -1,11 +1,12 @@
 import { BEAT, END_AT, LISTEN_AT, REPLY_AT, grade, onBeat, scoreBeats, scoreFor, slots, tapScore, type ForgeScore } from './beat.ts'
 import { FORMS, ORES, clamp, hash, quantize, stats, sum, type DNA } from './dna.ts'
+import { contents, isGeode, type Opened } from './geode.ts'
 import { SHADES, shadowed, lockedOn, pursue, species, type Monster } from './shades.ts'
 import type { LineId } from './lines.ts'
 import { CHIME_END, LODE_HITS, SEALS, MAX_LEVEL, stratumAt, requiredPower, coreSample, echoPeriod, voiceFloor, BOTTOM, EDGE, EMPTY, FLOORS, ROCK, ROWS, SEAL, SIDE, WIDTH, at, capacity, climbCost, drainRate, floorAt, grid, hardness, pingReach, tankRate } from './mine.ts'
 import { blank, counts, fresh, type History, type Profile } from './profile.ts'
 
-export type Phase = 'cold' | 'camp' | 'mine' | 'return' | 'collapse' | 'shop' | 'forge' | 'fire' | 'quench' | 'birth' | 'hall' | 'vista'
+export type Phase = 'cold' | 'camp' | 'mine' | 'return' | 'collapse' | 'shop' | 'forge' | 'fire' | 'quench' | 'birth' | 'hall' | 'vista' | 'geode'
 export type Cue =
   | 'depth' | 'miss' | 'full' | 'reserve' | 'short' | 'gained' | 'ready' | 'rerolled' | 'blocked' | 'stunned'
   | 'cooldown' | 'bag' | 'low' | 'monster' | 'hurt' | 'kill' | 'hard' | 'upgrade' | 'boss' | 'fire'
@@ -21,6 +22,7 @@ export type GameEvent =
   | { type: 'cue'; id: Cue; n: number }
   | { type: 'phase'; phase: Phase }
   | { type: 'impact'; x: number; y: number; ore: number; resonance: boolean; broke: boolean; amount: number }
+  | { type:'geode'; action:'found'|'shake'|'note'|'crack'; i:number }
   | { type: 'ore'; i: number; x: number; y: number; distance: number }
   | { type: 'bank'; result: History; record: boolean }
   | { type: 'remark'; kind: 'haul' | 'memory'; coins: number; floor: number; collapsed: boolean }
@@ -75,6 +77,12 @@ export class DigGame {
   crossing = NO_TIME
   orePage = 0
   form = 0
+  stones:number[]=[]
+  prize:Opened|null=null
+  stoneIndex=0
+  guess=-1
+  rattledAt=NO_TIME
+  openedAt=NO_TIME
   mob: Monster | null = null
   private nextEncounter = 3
   helped = 0
@@ -188,6 +196,7 @@ export class DigGame {
     this.damage.fill(0)
     this.flash.fill(NO_TIME)
     this.bag = blank()
+    this.stones=[]
     this.gems = blank()
     this.shadow = 0
     this.assist = this.assist || this.stage
@@ -419,6 +428,10 @@ export class DigGame {
     if(perfect)this.lastPerfect=this.time
     if(broke){
       this.cut(x,y)
+      if(isGeode(this.p.seed,x,y)){
+        this.stones.push(index)
+        this.emit({type:'geode',action:'found',i:index})
+      }
       if(tile>=0){
         amount=1+Number(perfect)+Number((roll>>>8)%1000<tool.bonus*1000)+Number(this.stage)+Number(discord)
         this.bag[tile]+=amount
@@ -484,7 +497,10 @@ export class DigGame {
     const haul = this.bag.slice()
     let drops = this.shadow
     if (lost) {
-      let lose = Math.ceil((sum(haul) + drops) / 2)
+      let lose = Math.ceil((sum(haul) + drops + this.stones.length) / 2)
+      const broken=Math.min(this.stones.length,lose)
+      this.stones.length-=broken
+      lose-=broken
       for (let i = haul.length-1; i >= 0; i--) {
         const take = Math.min(lose, haul[i])
         haul[i] -= take
@@ -496,13 +512,14 @@ export class DigGame {
     }
     p.dives++
     p.shadows += drops
+    p.geodes.push(...this.stones)
     for (let i = 0; i < ORES.length; i++) {
       p.stock[i] += haul[i]
       p.flawless[i] += Math.min(haul[i],this.gems[i])
     }
     p.stock[0] += this.helped
     const floor = floorAt(this.deepest)
-    const result = { floor, lost, count:sum(haul) + drops, bonus:this.helped, seconds:Math.round(this.time - this.inAt), assisted:this.assist || this.stage || this.attract }
+    const result = { floor, lost, count:sum(haul) + drops + this.stones.length, bonus:this.helped, seconds:Math.round(this.time - this.inAt), assisted:this.assist || this.stage || this.attract }
     p.history.unshift(result)
     p.history.length = Math.min(32,p.history.length)
     const record = !lost && !result.assisted && floor > p.record
@@ -514,10 +531,53 @@ export class DigGame {
     this.say(lost ? 'lost' : 'bank', .55)
     this.emit({type:'bank', result, record})
     this.bag = blank()
+    this.stones=[]
     this.gems = blank()
     this.shadow = 0
     this.helped = 0
     this.bossHits = 0
+    this.save()
+  }
+  get stone(){
+    if(this.phase!=='geode')return null
+    if(this.prize)return this.prize
+    const id=this.p.geodes[this.stoneIndex]
+    return id===undefined?null:contents(this.p.seed,id)
+  }
+  geodes(step=0){
+    if(this.phase!=='camp' && this.phase!=='geode' || !Number.isInteger(step))return
+    const n=this.p.geodes.length
+    if(!n){if(this.phase==='geode')this.back();return}
+    if(this.phase!=='geode')this.stoneIndex=0
+    this.stoneIndex=((this.stoneIndex+step)%n+n)%n
+    this.guess=-1
+    this.prize=null
+    this.rattledAt=this.openedAt=NO_TIME
+    this.phaseTo('geode')
+    this.fx('ui')
+  }
+  shakeStone(){
+    const stone=this.stone
+    if(!stone||this.prize||this.time-this.rattledAt<.38)return
+    this.rattledAt=this.time
+    this.emit({type:'geode',action:'shake',i:stone.ore})
+  }
+  guessNote(i:number){
+    const stone=this.stone
+    if(!stone||this.prize||!Number.isInteger(i)||i<stone.zone*4||i>=stone.zone*4+stone.count)return
+    this.guess=i
+    this.emit({type:'geode',action:'note',i})
+  }
+  crack(){
+    const stone=this.stone
+    if(!stone||this.prize||this.p.geodes[this.stoneIndex]!==stone.cell)return
+    this.p.geodes.splice(this.stoneIndex,1)
+    const bonus=this.guess===stone.ore
+    this.prize={...stone,bonus}
+    this.openedAt=this.time
+    this.p.stock[stone.ore]+=stone.amount+Number(bonus)
+    if(bonus)this.p.flawless[stone.ore]++
+    this.emit({type:'geode',action:'crack',i:stone.ore})
     this.save()
   }
   shop() {
@@ -588,7 +648,7 @@ export class DigGame {
     this.save()
   }
   forge() {
-    if (!['camp','shop','birth'].includes(this.phase)) return
+    if (!['camp','shop','birth','geode'].includes(this.phase)) return
     this.mix = blank()
     this.form=this.pick?.dna.form??0
     this.orePage=this.latestPage
@@ -720,7 +780,7 @@ export class DigGame {
   }
   back() {
     if (this.phase === 'hall') this.phaseTo(this.from)
-    else if (['shop','forge','birth'].includes(this.phase)) this.phaseTo('camp')
+    else if (['shop','forge','birth','geode'].includes(this.phase)) this.phaseTo('camp')
     else if (this.phase === 'vista') this.climb()
     else return
     this.fx('ui')

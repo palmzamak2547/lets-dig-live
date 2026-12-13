@@ -68,7 +68,8 @@ export function camp({g,prefs,net}:PanelState) {
       (latest.lost?t('เสียของครึ่งหนึ่ง','Half lost'):t('กลับมาอย่างปลอดภัย','Safe return'))+'</span>'+
       '<div class="summary-values"><span>'+icon('bag')+'+'+latest.count+'</span><i></i><span>'+icon('echo')+'+'+latest.bonus+
       '</span><i></i><span>'+(latest.assisted?t('รอบสาธิต','Assisted'):t('สถิติ ','Best ')+String(p.best).padStart(2,'0'))+'</span></div></div>':'')+
-      recordPill+'</div><div class="vault">'+tradeResources(g,l)+'</div>')+
+      recordPill+'</div><div class="vault">'+tradeResources(g,l)+
+      (p.geodes.length?btn('stones',t('เขย่าจีโอด','Shake a geode')+' · '+p.geodes.length,'B','geode','stones'):'')+'</div>')+
     '<nav class="dock '+(first?'single':'')+'">'+buttons+'</nav>'+
     (first?'<button class="tiny-hall" data-do="hall">'+icon('hall')+labels.hall[l]+' '+key('H')+'</button>':'')
 }
@@ -81,7 +82,7 @@ export function mine({prefs,g}:PanelState) {
     '<div class="air-box"><div><b>'+t('อากาศ','AIR')+'</b><strong id="air-percent"></strong></div>'+
     '<div class="air-track"><i id="air-fill"></i><s id="air-mark"></s></div>'+
     '<div class="cost-line">'+icon('recall')+t('ใช้ขากลับ','Ascent cost')+' <b id="cost"></b></div></div></div>'+
-    '<div class="haul bank">'+(g.zone?'<span class="prior" title="'+t('แร่ชั้นบน','Earlier ore')+'">'+icon('bag')+'<b id="earlier">0</b></span>':'')+oreRow+'<span class="core">'+icon('shadow')+'<b id="drop">0</b></span></div>'+
+    '<div class="haul bank">'+(g.zone?'<span class="prior" title="'+t('แร่ชั้นบน','Earlier ore')+'">'+icon('bag')+'<b id="earlier">0</b></span>':'')+oreRow+'<span class="core">'+icon('shadow')+'<b id="drop">0</b></span><span id="geode-bag" hidden>'+icon('geode')+'<b id="geode-count">0</b></span></div>'+
     '<div class="echoLink">'+icon('echo')+'<span>'+HEROES.echo+'</span><b id="helped"></b><em id="link-strength"></em></div>'+
     '<div class="aim" id="aim"><svg viewBox="0 0 96 96" aria-hidden="true">'+
       '<path d="M2 22V7Q2 2 7 2H22M74 2H89Q94 2 94 7V22M94 74V89Q94 94 89 94H74M22 94H7Q2 94 2 89V74"/>'+
@@ -226,11 +227,42 @@ export function settings({prefs}:PanelState) {
     '</div><p class="hint">'+t('Stage Mode แยกเซฟ เพิ่มผลผลิต และไม่บันทึกสถิติการลงเหมือง','Stage Mode uses its own save, boosts yields and excludes dives from records.')+'</p>':
     '<p class="guide">'+key('WASD')+t(' เดินและขุด ',' Move and dig ')+key('Q')+t(' ส่งเสียง ',' Ping ')+key('Space')+t(' ฟาด ',' Strike ')+key('R')+t(' ขึ้นไป ',' Ascend ')+key('F')+t(' ตีอีเต้อ ',' Forge ')+key('M')+t(' ปิดเสียง',' Mute')+'</p>')+'</article>'
 }
+function geode({g,prefs}:PanelState){
+  const stone=g.stone
+  if(!stone)return ''
+  const l=prefs.lang,t=textFor(l),result=g.prize
+  const n=g.p.geodes.length
+  const head='<div class="panel-head"><div><div class="eyebrow">'+region[stone.zone][l]+t(' · ชั้น ',' · Floor ')+stone.floor+'</div><h1>'+
+    (result?ORES[result.ore][l]:t('เสียงอะไรในหิน','What’s singing?'))+'</h1></div>'+
+    (result?gem(result.ore):'<strong>'+(g.stoneIndex+1)+' / '+n+'</strong>')+'</div>'
+  if(result){
+    const ore=ORES[stone.ore]
+    return '<article class="panel geode-panel prize">'+head+
+      '<p class="geode-award" style="color:'+ore.hue+'">'+ore.note+' · +'+(result.amount+Number(result.bonus))+'</p><p>'+
+      (result.bonus?t('ตรงเสียง! ได้แร่ไร้ตำหนิเพิ่ม 1 ชิ้น','A match! One extra flawless piece.'):
+      t('เก็บแร่ไว้ที่ค่ายแล้ว','Your ore is safe at camp.'))+'</p><div class="panel-foot">'+
+      btn('back',t('กลับค่าย','Camp'),'Esc','back','subtle')+
+      (n?btn('strike',t('ก้อนต่อไป','Next geode'),'Space','geode','cyan'):btn('forge',t('ไปทั่งยักษ์','To the anvil'),'F','anvil','gold'))+'</div></article>'
+  }
+  const notes=ORES.slice(stone.zone*4,stone.zone*4+stone.count).map((ore,k)=>{
+    const i=stone.zone*4+k
+    return '<button data-do="guess-'+i+'" aria-pressed="'+(g.guess===i)+'" style="--tint:'+ore.hue+'">'+
+      gem(i)+'<b>'+ore.note+'</b><small>'+ore[l]+'</small></button>'
+  }).join('')
+  return '<article class="panel geode-panel">'+head+'<p>'+
+    t('เขย่าแล้วลองฟังเสียงแร่ เลือกให้ตรงก่อนผ่าหิน จะได้แร่ไร้ตำหนิเพิ่ม 1 ชิ้น','Shake, then try the notes. Match the sound before cracking for one extra flawless piece.')+
+    '</p><div class="geode-notes">'+notes+'</div><div class="panel-foot">'+btn('shake',t('เขย่า','Shake'),'Q','wave','cyan grow')+
+    btn('strike',t('ผ่าหิน','Crack'),'Space','hammer','gold grow')+'</div>'+
+    (n>1?'<div class="pager">'+btn('geoprev','','←','back','subtle',false,t('ก้อนก่อน','Previous geode'))+
+      '<span>'+t('เลือกก้อนอื่น','Choose another')+'</span>'+btn('geonext','','→','right','subtle',false,t('ก้อนถัดไป','Next geode'))+'</div>':'')+'</article>'
+}
+
 export function panel(data:PanelState){
   const {g,prefs}=data, t=textFor(prefs.lang)
   switch(g.phase){
     case 'cold':return cold(data)
     case 'camp':return camp(data)
+    case 'geode':return geode(data)
     case 'mine':case 'return':case 'collapse':return mine(data)
     case 'shop':return shop(data)
     case 'forge':return forge(data)

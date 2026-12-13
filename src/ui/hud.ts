@@ -176,6 +176,14 @@ export class Hud {
       const importance=['perfect','trade','upgrade','kill','flawless','stunned','saved'].includes(e.id)
       if(e.id!=='low' && e.id!=='lost' && e.id!=='saved')this.announce(cueText(e.n)[e.id],emergency?2.35:importance?1.46:1.14,emergency?'bad':importance?'good':'')
     }
+    if(e.type==='geode'){
+      this.invalidate()
+      if(e.action==='found')this.announce(pair('ได้จีโอด · กลับไปเขย่าที่ค่าย','Geode found · Shake it at camp'),2.3,'good')
+      if(e.action==='shake'){
+        const note=ORES[e.i].note
+        this.announce(pair('เสียงในหิน · '+note,'The stone sings · '+note),1.8,'pinging')
+      }
+    }
     if(e.type==='ore' && g.phase==='mine'){
       const {x,y}=this.world.project(e.x,-e.y,.43)
       if(y>0 && y<innerHeight){
@@ -257,6 +265,8 @@ export class Hud {
     for(let i=g.zone*4;i<(g.zone+1)*4;i++)put('#ore'+i,g.bag[i])
     if(g.zone)put('#earlier',sum(g.bag)-sum(g.bag.slice(4*g.zone,4*g.zone+4)))
     put('#drop',g.shadow)
+    put('#geode-count',g.stones.length)
+    node('#geode-bag').hidden=!g.stones.length
     put('#helped','+'+g.helped)
     const link='▮'.repeat(1+Math.round(g.hearing*3))
     put('#link-strength',link)

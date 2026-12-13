@@ -147,3 +147,21 @@
 #hud:not([data-zone="0"]) .haul.bank{gap:.486rem;font-size:.922rem}
 #hud:not([data-zone="0"]) .bossbar{gap:.635rem;font-size:.935rem}
 .air-meter .dial strong{font-variant-numeric:tabular-nums}
+
+.vault .stones{margin-top:.626rem;font-size:1.064rem;padding:.465rem .94rem;background:linear-gradient(110deg,#211c36ee,#272444e8);border-color:#e1c578a6;color:#ffdf99}
+#geode-bag{color:#ffdc8b}
+.geode-panel{width:32.6rem;right:5.12%;top:51%;transform:translateY(-50%);padding:1.86rem 2rem}
+.geode-panel .panel-head{margin-bottom:1rem}
+.geode-panel .panel-head .gem{width:4.3rem;height:4.3rem}
+.geode-panel .panel-head strong{color:var(--gold)}
+.geode-panel p{font-size:1.16rem;line-height:1.54;color:#dfebe9}
+.geode-notes{display:flex;margin:1.532rem 0 1.376rem;gap:.474rem}
+.geode-notes button{position:relative;flex:1;border-radius:.532rem;background:#010c159e;border:1px solid #ccffff2e;color:var(--tint);font-weight:600;display:grid;justify-items:center;gap:.407rem;padding:1.003rem .165rem}
+.geode-notes button:hover,.geode-notes button[aria-pressed=true]{background:#213d48;border-color:var(--tint)}
+.geode-notes button[aria-pressed=true]::after{position:absolute;content:'✓';right:.37rem;top:.14rem;font-size:1.08rem}
+.geode-notes .gem{width:2.7rem;height:2.7rem}
+.geode-notes b{font:700 1.368rem var(--display)}
+.geode-notes small{font-size:.836rem;color:#f8f6ed}
+.geode-panel .pager{margin:.936rem auto 0;display:flex;gap:.96rem;justify-content:center}
+.geode-panel p.geode-award{font:700 2.024rem var(--display);margin:.738rem 0}
+#hud[data-phase=geode] #announcement{left:32%;top:20%}
