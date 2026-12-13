@@ -64,7 +64,9 @@ try{
   await shot(55.97,'09-sold')
   await act(59.1,'u')
   await shot(60.34,'10-tank')
+  const visit=(await state()).age
   await act(64.81,'6')
+  assert.ok((await state()).age>=visit,'stay at the same counter without a new greeting')
   await act(67.2,'e')
   await shot(68,'11-ears')
   await act(71.2,'f');await phase('forge')

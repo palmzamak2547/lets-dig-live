@@ -125,3 +125,32 @@ test('the low-air shortcut carries a recent alarm across the jump without repeat
   g.tick(.1)
   assert.deepEqual(alarm(),['cue','fx','line'],'leaving the scene always resets the shortcut')
 })
+
+test('the presenter supplies the counter without restarting a visit or interrupting a trade',()=>{
+  const g=start()
+  g.jump(6)
+  const greetings=()=>g.events.filter(e=>e.type==='line'&&e.id==='shop').length
+  assert.equal(greetings(),1)
+  g.p.stock[3]=0
+  g.p.stock[1]=11
+  g.p.coins=44
+  g.upgrade('tank')
+  g.tick(1.5)
+  const before=structuredClone(g.events)
+  g.jump(6)
+  g.jump(6)
+  assert.ok(g.assist)
+  assert.equal(g.phase,'shop')
+  assert.equal(g.age,1.5)
+  assert.equal(g.p.tank,1)
+  assert.equal(g.p.coins,2)
+  assert.equal(g.p.stock[1],11)
+  assert.equal(g.p.stock[3],2)
+  assert.deepEqual(g.events,before,'keep the upgrade line and avoid a second greeting')
+  g.upgrade('helper')
+  assert.equal(g.p.helper,1)
+  assert.equal(g.p.stock[3],0)
+  g.jump(1)
+  g.jump(6)
+  assert.equal(greetings(),1,'a new visit greets the player again')
+})

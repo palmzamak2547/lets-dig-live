@@ -877,11 +877,23 @@ export class DigGame {
         break
     }
   }
+  private supplyCounter() {
+    this.p.stock = counts([8,6,3,2]).map((floor,i)=>Math.max(floor,this.p.stock[i]))
+    this.p.flawless = counts([2,1]).map((floor,i)=>Math.max(floor,this.p.flawless[i]))
+    this.p.shadows = Math.max(1,this.p.shadows)
+  }
   /** Assisted snapshots contain no records or receipts. Only a manual etch can reach the relay. */
   jump(id: number) {
     if (!this.stage || id < 0 || id > 11) return
     const profile = this.p, latency = this.latency, attract = this.attract
     const time = this.time
+    // In the spoken demo, 6 supplies deep ore between the two upgrades.
+    // Let Echo finish the tank line and keep this visit at the counter.
+    if(id===6 && this.phase==='shop' && !attract){
+      this.assist=true
+      this.supplyCounter()
+      return
+    }
     // The presenter may reach the alarm naturally a moment before pressing 5.
     // Keep the first performance and its captions across the assisted snapshot.
     const alarm = id===5 && this.phase==='mine' && this.low && time-this.lowAt<4 ? this.lowAt : undefined
@@ -912,9 +924,7 @@ export class DigGame {
     }
     this.p.met = true
     if(id <= 8 || !this.pick) {
-      this.p.stock = counts([8,6,3,2]).map((floor,i)=>Math.max(floor,this.p.stock[i]))
-      this.p.flawless = counts([2,1]).map((floor,i)=>Math.max(floor,this.p.flawless[i]))
-      this.p.shadows = Math.max(1,this.p.shadows)
+      this.supplyCounter()
       if (id === 6) { this.shop(); return }
       this.forge()
       if (id === 7) return

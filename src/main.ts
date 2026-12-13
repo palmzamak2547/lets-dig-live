@@ -245,9 +245,14 @@ function jump(n:number){
   if(g.paused)pause(false)
   hum.close()
   radio.close(true)
-  dialogue.clear()
   tapped=[]
   held=''
+  if(n===6 && g.phase==='shop'){
+    g.jump(6)
+    hud.invalidate()
+    return
+  }
+  dialogue.clear()
   if(n===0) {
     changeGame(new DigGame(restore(null,seed()),true))
     save()
