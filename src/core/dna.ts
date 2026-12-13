@@ -41,9 +41,17 @@ export function quantize(input: number[]): number[] {
   if ((input.length !== 4 && input.length !== ORES.length) || !input.every(x => Number.isInteger(x) && x >= 0) || total < 1 || total > 16) {
     throw new RangeError('Use 1 to 16 whole units of ore')
   }
-  const weights = input.map(x => Math.floor(16 * x / total))
-  const order = input.map((x, i) => ({ i, remainder: 16 * x % total })).sort((a, b) => b.remainder - a.remainder || a.i - b.i)
-  const left = 16 - sum(weights)
+  return shares(input,total,16)
+}
+
+/** Re-apportion the encoded sixteenths for the HUD only. */
+export function alloyPercentages(alloy: number[]) {
+  return shares(alloy,16,100)
+}
+function shares(input:number[],total:number,units:number) {
+  const weights = input.map(x => Math.floor(units * x / total))
+  const order = input.map((x, i) => ({ i, remainder: units * x % total })).sort((a, b) => b.remainder - a.remainder || a.i - b.i)
+  const left = units - sum(weights)
   for (let i = 0; i < left; i++) weights[order[i].i]++
   return weights
 }

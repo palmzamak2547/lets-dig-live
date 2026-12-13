@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { BEAT, beatError, calibrate, grade, onBeat, scoreFor, slots, tapScore } from '../src/core/beat.ts'
-import { chord, firstWords, hash, isDNA, nameOf, quantize, stats, sum, type DNA } from '../src/core/dna.ts'
+import { alloyPercentages, chord, firstWords, hash, isDNA, nameOf, quantize, stats, sum, type DNA } from '../src/core/dna.ts'
 import { CHIME_END as BOTTOM, BOSS_HITS, EMPTY, ROWS, at, capacity, climbCost, drainRate, grid, hardness, tankRate, tile } from '../src/core/mine.ts'
 import { DigGame, ECHO_COST, TANK_COST } from '../src/core/game.ts'
 import { counts, fresh, restore, validProfile } from '../src/core/profile.ts'
@@ -27,6 +27,27 @@ test('quantisation, voicing, grade and ownership code are stable', () => {
   assert.equal(packDNA(dna),encoded)
   for(const patch of [{version:2},{form:1},{seed:-1},{grade:6},{alloy:[17,0,0,0]},{grade:0},{seed:1e20},{alloy:[2,2,2,2]}]) assert.ok(!isDNA({...dna,...patch}))
 })
+test('displayed alloy sums to 100 without changing the sixteen encoded steps',()=>{
+  assert.deepEqual(alloyPercentages([7,6,3,0]),[44,37,19,0])
+  function check(units:number[]) {
+    const src=units.slice(),display=alloyPercentages(units)
+    assert.equal(sum(display),100)
+    assert.deepEqual(units,src)
+    for(let j=0;j<src.length;j++){
+      assert.ok(Math.abs(display[j]-src[j]*100/16)<1)
+      if(!src[j])assert.equal(display[j],0)
+    }
+  }
+  for(let a=0;a<=16;a++)for(let b=0;b<=16-a;b++)for(let c=0;c<=16-a-b;c++){
+    check([a,b,c,16-a-b-c])
+  }
+  for(let seed=0;seed<1024;seed++){
+    const units=Array(12).fill(0)
+    for(let i=0;i<16;i++)units[hash(16*seed+i)%12]++
+    check(units)
+  }
+})
+
 test('the beat clock handles offset, wrap, duplicate taps, phrase gaps and grade ceiling', () => {
   assert.ok(Math.abs(beatError(.58)+.02)<1e-8)
   assert.ok(onBeat(.725,.125))

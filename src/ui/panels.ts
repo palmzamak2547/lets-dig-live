@@ -3,7 +3,7 @@ import { available } from '../echo/tools.ts'
 import type { ChainClient, Confirmation } from '../chain/index.ts'
 import { sigil } from '../chain/index.ts'
 import { MAX_LEVEL, capacity, echoPeriod, pingReach, tankRate, voiceFloor } from '../core/mine.ts'
-import { FORMS, firstWords, nameOf, ORES, stats, sum } from '../core/dna.ts'
+import { FORMS, alloyPercentages, firstWords, nameOf, ORES, stats, sum } from '../core/dna.ts'
 import { MAX_MIX, MIN_MIX, SHADE_ID, SHADE_PRICE, type DigGame } from '../core/game.ts'
 import { HEROES } from '../core/lines.ts'
 import type { Settings } from './settings.ts'
@@ -207,7 +207,8 @@ export function birth({g,prefs,net}:PanelState) {
     move&&move.status!=='rejected'?'<span class="move-note">'+t('กำลังรอยืนยันการโอน','Transfer pending')+'</span>':
     (move?'<span class="move-note failed">'+t('โอนไม่สำเร็จ · ตรวจสอบที่อยู่','Transfer declined · Check address')+'</span>':'')+
     btn('wallet',t('ย้ายไปกระเป๋า','Move to wallet'),'','wallet','subtle full',status!=='online'||receipt.cached)
-  const parts=dna.alloy.map((n,i)=>n?'<span class="resource">'+gem(i)+Math.round(n*6.25)+'%</span>':'').join('')
+  const parts=alloyPercentages(dna.alloy).map((n,i)=>n?'<span class="resource" title="'+
+    ORES[i][l]+' · '+dna.alloy[i]+'/16">'+gem(i)+n+'%</span>':'').join('')
   return '<div class="birth-title">'+chapter(t('เสียงแรกของ'+FORMS[dna.form][l],'A '+FORMS[dna.form].en.toLowerCase()+' awakens'))+
     '<h1>'+esc(name[l])+'</h1>'+stars(dna.grade)+(first?'<a class="first-ribbon" target="_blank" rel="noopener" href="'+first.url+'">'+icon('star')+(first.cached?t('สำเนา · ','Cached · '):'')+t('ผู้ค้นพบคนแรก','World First')+' · #'+first.block+' '+icon('link')+'</a>':'')+'</div>'+
     '<div class="etch-side panel mini"><div class="side-title">'+icon(toolIcon[dna.form])+' '+FORMS[dna.form][l]+' · '+(g.p.equipped+1)+'/'+p.length+'</div>'+

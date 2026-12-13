@@ -39,11 +39,12 @@ export class Dialogue {
   next(g:DigGame,remaining:number) {
     if(!this.queue.length||g.paused||g.air<=0)return
     this.queue=this.queue.filter(q=>q.until>=g.time && (q.line!=='monster'||!!g.mob) &&
+      (q.line!=='ping'||g.lastStrike<g.lastPing) &&
       (q.line!=='forgeReady'||!g.hard) && (!g.low||g.phase!=='mine'||q.line==='low'||q.line==='boss'))
     let best:Request|undefined
     for(const q of this.queue)if(q.due<=g.time && (!best||q.priority>best.priority))best=q
-    if(!best)return
-    if(remaining>.01)this.rest=g.time+Math.min(remaining,.22)+.07
+    if(!best || (g.listening && best.priority<6))return
+    if(remaining>.01)this.rest=g.time+Math.min(remaining,.22)+.145
     if(best.line!=='low' && (remaining>.01||g.time<this.rest))return
     this.queue.splice(this.queue.indexOf(best),1)
     this.rest=g.time+.12

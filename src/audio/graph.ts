@@ -188,8 +188,12 @@ export class Graph {
     const ac = acoustics(frame, stage)
     const voice = talking ? stage ? .29 : .39 : 1
     this.target(this.duck.gain, voice * focus * (1 - .46 * ac.weight), talking || focus < 1 ? .022 : .22)
-    this.target(this.effectDuck.gain, talking ? .74 : 1, talking ? .013 : .13)
-    this.target(this.speechSpace.gain, talking ? -3.4 : 0, talking ? .016 : .15)
+    // If the player pings mid-sentence, let the answers through. Ease the
+    // radio back a little but preserve the words and the player's bus levels.
+    const listen = !!frame.listening && talking
+    const narration = talking && !listen
+    this.target(this.effectDuck.gain, narration ? .74 : 1, narration ? .013 : listen ? .019 : .13)
+    this.target(this.speechSpace.gain, narration ? -3.4 : 0, narration || listen ? .016 : .15)
     this.target(this.world.gain, ac.world, .071)
     const hall = frame.scene === 'cold' ? .69 : frame.scene === 'vista' ? .41 : ac.wet
     const fade = ac.room === 'dry' ? .045 : .14
@@ -204,7 +208,7 @@ export class Graph {
     this.target(this.presence.gain, stage ? 1.4 : .4, .07)
     const breakUp = Math.sin(frame.time * 33.7) * Math.sin(frame.time * 10.89)
     const drop = breakUp > .62 - .49 * ac.weakness ? ac.weakness * .9 : 0
-    this.target(this.crackle.gain, 1 - drop, .008)
+    this.target(this.crackle.gain, (1 - drop) * (listen ? .74 : 1), drop ? .008 : listen ? .023 : .029)
     const value = this.unmute && !frame.paused ? ac.pressure : 0
     this.target(this.gate.gain, value, value ? .021 : .003)
   }

@@ -166,6 +166,8 @@ async function lap(){
     const born=await view(p)
     assert.ok(born.grade>=3,'Expected rhythmic forging success. Got '+JSON.stringify(born.heat))
     await capture('17-birth',record?1451:680)
+    const shares=await p.locator('.recipe .resource').allTextContents()
+    assert.equal(sum(shares.map(value=>Number.parseInt(value,10))),100,'Displayed alloy total')
     await press('n')
     const rerolled=await view(p)
     assert.notDeepEqual(rerolled.name,born.name)

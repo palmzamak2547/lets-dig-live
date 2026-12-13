@@ -139,6 +139,12 @@ export class DigGame {
   get range() { return pingReach(this.p.helper) }
   /** Travel from Echo's discs to the point where Kubit requested the pulse. */
   get carrierTime() { return .334 + Math.min(.292, this.pingOrigin.y * .013) }
+  /** Give the first return trip to the ore. Late distant answers may
+   * continue under the guide. Hazards and the seal still have priority. */
+  get listening() {
+    return this.phase==='mine' && !this.low && !this.atBoss &&
+      this.time-this.lastPing < this.carrierTime + Math.min(1.33,this.range*.17+.13)
+  }
   get cooldown() { return Math.max(0, this.lastPing + PING_DELAY - this.time) }
   get zone(){return stratumAt(this.y)}
   get seal(){return SEALS[this.zone]}
@@ -221,7 +227,7 @@ export class DigGame {
     this.fx('dive')
     if (!this.p.met) {
       this.say('who', .65)
-      this.say('meet', 2.48)
+      this.say('meet', 2.71)
       this.p.met = true
       this.save()
     } else if (this.p.history.length) {

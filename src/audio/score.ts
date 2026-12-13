@@ -10,6 +10,7 @@ export type SoundFrame = {
   scene: Scene
   air: number
   depth?: number
+  listening?: boolean
   threat?: number
   shade?: number
   layers?: number

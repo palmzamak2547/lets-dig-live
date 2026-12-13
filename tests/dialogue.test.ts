@@ -18,6 +18,8 @@ test('let dialogue finish, ditch stale tutorials, never talk through the collaps
   g.time=2.5
   assert.equal(q.next(g,.22),undefined)
   g.time=2.85
+  assert.equal(q.next(g,0),undefined,'leave a short breath between speakers')
+  g.time=2.90
   assert.equal(q.next(g,0)?.line,'meet')
   q.line(3,'perfect')
   q.line(3,'monster')
@@ -48,6 +50,32 @@ test('a fast ping advances teaching and sales use the actual coins',()=>{
   q.clear()
   assert.equal(q.next(g,0),undefined)
 })
+test('sonar protects the first returning notes, keeps alarms and drops stale mining advice',()=>{
+  const g=start(),q=new Dialogue()
+  g.time=3
+  g.ping()
+  assert.ok(g.listening)
+  q.line(g.time,'perfect')
+  g.time+=.45
+  assert.equal(q.next(g,0),undefined)
+  g.time+=1.07
+  assert.ok(!g.listening)
+  assert.equal(q.next(g,0)?.line,'perfect')
+  q.line(g.time,'ping')
+  g.lastStrike=g.time
+  g.time+=.22
+  assert.equal(q.next(g,0),undefined)
+  g.time+=4
+  g.ping()
+  assert.ok(g.listening)
+  q.line(g.time,'low')
+  assert.equal(q.next(g,1.5)?.line,'low')
+  g.low=true
+  assert.ok(!g.listening)
+  g.jump(1)
+  assert.ok(!g.listening)
+})
+
 test('the personal kit survives stage jumps, the local ledger never fabricates a dive',()=>{
   const g=start()
   g.jump(6)
