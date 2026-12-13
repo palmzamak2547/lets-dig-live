@@ -113,7 +113,7 @@ function speak(id:LineId){
   hud.say(entry,entry.speaker,Math.max(2.29,seconds+.53,entry[prefs.lang].length/16))
 }
 function event(e: GameEvent) {
-  world.event(e,g,audio.level)
+  world.event(e,g,audio.level,e.type==='fx'&&e.id==='anvil'&&audio.starting)
   hud.event(e)
   switch(e.type) {
     case 'phase':
@@ -677,6 +677,7 @@ function diagnosticsApi(){
       name:g.pick?nameOf(g.pick.dna,g.pick.reroll):null,job:g.pick?chain.getEtch(g.pick.dna):null,
       network:chain.state,world:world.info,audio:audio.status,beat:BEAT,latency:g.latency,boot:diagnostics.ready,
     }),
+    clock:()=>audio.inputContext.currentTime,
     readFrames:()=>({frames:diagnostics.frames.splice(0),scenes:diagnostics.phase.splice(0)}),
     pixels:()=>new Promise<number[]>(ok=>pixel=ok),
     capture:()=>{

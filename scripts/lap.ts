@@ -21,7 +21,7 @@ type View = {
 }
 declare global {
   interface Window {
-    __dig:{view:()=>View;readFrames:()=>{frames:number[];scenes:string[]};capture:()=>void;stop:()=>Promise<string>;pixels:()=>Promise<number[]>}
+    __dig:{view:()=>View;clock:()=>number;readFrames:()=>{frames:number[];scenes:string[]};capture:()=>void;stop:()=>Promise<string>;pixels:()=>Promise<number[]>}
   }
 }
 const record=process.argv.includes('--capture')

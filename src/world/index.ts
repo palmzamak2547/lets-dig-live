@@ -17,7 +17,7 @@ import { pickaxe } from './tools.ts'
 
 export type Quality = 'auto' | 'low' | 'medium' | 'high' | 'ultra'
 export type Look = { motion: boolean; flash: boolean; shake: boolean; quality:Quality }
-export type Meter = { level:number; voiceLevel:number; speaking:Speaker|null }
+export type Meter = { starting?:boolean; level:number; voiceLevel:number; speaking:Speaker|null }
 const scaleFor = [.575,.72,.883,1]
 const tierNames = ['low','medium','high','ultra']
 const GOLD=0xffb448
@@ -82,6 +82,8 @@ export class World {
   private autoCeiling=1
   private sparkClock=0
   private contactAt=Infinity
+  private windup=false
+  private firstContact=-Infinity
   private active=true
   private query=new T.Raycaster()
   private plane=new T.Plane(V(0,0,1),-.207)
@@ -240,18 +242,24 @@ export class World {
     this.shake=force
     this.punch=Math.min(force,1.25)
   }
-  event(e:GameEvent,g:DigGame,level:number){
+  private flare(g:DigGame,level:number,power:number,delay=.07){
+    this.ding=1
+    this.hit(-.89,2,.45,GOLD,power)
+    this.contactAt=g.time+delay
+    this.fx.burst(.098,1.887,.371,0xffcb6a,this.prefs.motion?18:4,2.62+level)
+  }
+  event(e:GameEvent,g:DigGame,level:number,starting=false){
     if(e.type==='phase') {
       if (!['return','collapse','vista','birth'].includes(e.phase))this.fx.clear()
+      this.windup=false;this.firstContact=-Infinity
       if(e.phase==='cold'){this.shake=this.lightning=this.punch=this.burst=0;this.was='init'}
       if(e.phase==='mine'){this.hero.set(0,-.45,.366)}
       if(e.phase==='shop')this.hero.set(-1.55,-.435,.448)
     } else if (e.type==='fx') {
       if (e.id==='anvil' || e.id==='hammer' || e.id==='bellows') {
-        this.ding=1
-        this.hit(-.89,2,.45,GOLD,e.id==='anvil'?1.31:.762)
-        this.contactAt=g.time+.07
-        this.fx.burst(.098,1.887,.371,0xffcb6a,this.prefs.motion?18:4,2.62+level)
+        this.windup=starting&&e.id==='anvil'&&g.phase==='cold'&&g.strikes===1
+        if(this.windup){this.contactAt=Infinity;this.ding=.203}
+        else this.flare(g,level,e.id==='anvil'?1.31:.762)
       } else if (e.id==='hurt')this.hit(g.x,-g.y,.9,0xff492e,1.12)
       else if (e.id==='break') {
         this.hit(g.x,-g.seal,1,ORES[g.zone*4+3].hue,2.25)
@@ -381,6 +389,13 @@ export class World {
     this.burst=damp(this.burst,0,2.129,td)
     this.steam=damp(this.steam,0,3.61,td)
     this.shake=damp(this.shake,0,12.83,td)
+    // The visor comes up immediately. A cold sound device can take a
+    // fraction of a beat to open, so hold the upswing until its first block.
+    if(this.windup&&(!a.starting||g.time-g.lastStrike>=.34)){
+      this.windup=false
+      this.firstContact=g.time
+      this.flare(g,a.level,1.31,.014)
+    }
     this.camp.root.visible=!cave&&!vista
     this.mine.root.visible=cave
     const riding=phase==='return'?smooth(.08,1.42,age):0
@@ -500,7 +515,8 @@ export class World {
     this.camera.lookAt(this.focal)
     this.camera.updateMatrixWorld()
     this.was=phase
-    const dist=g.time-g.lastStrike
+    const dist=this.windup?Math.min(.053,g.time-g.lastStrike):
+      cold&&g.strikes===1&&Number.isFinite(this.firstContact)?g.time-this.firstContact+.071:g.time-g.lastStrike
     const anim=dist<0 || dist>.426 ? 0 : dist<.094 ? dist/.094*.54 :
       dist<.141?.54:.54+sat((dist-.141)/.285)*.46
     const walking=g.phase==='mine'?sat(1-(g.time-g.lastStep)*3.797):0
@@ -580,7 +596,7 @@ export class World {
     film.hush.value=cold?1-g.strikes*.21:cave?Math.max(eclipse?.83-.64*film.blue.value:0,sat((.32-air)*3.18)):eclipse?.51:0
     film.black.value=eclipse||vista&&g.zone===2?1:0
     const coldLight=[0,.022,.149,.364][g.strikes]??1
-    film.dim.value=warm?0:cold?coldLight+this.ding*(.5+.103*g.strikes):phase==='collapse'?Math.max(.016,1-smooth(.13,1.17,age)):
+    film.dim.value=warm?0:cold?coldLight+(this.windup?.088:0)+this.ding*(.5+.103*g.strikes):phase==='collapse'?Math.max(.016,1-smooth(.13,1.17,age)):
       quench?.215+this.steam*.657:phase==='hall'?.185:birth?.79:1
     film.flash.value=(this.prefs.flash?1:.136)*(cold?this.ding*1.96:Math.max(.56*this.burst,.135*this.lightning))
     film.strength.value=(cave?.83:1.09)+(this.prefs.flash?.393:.05)*pending

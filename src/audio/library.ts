@@ -45,10 +45,25 @@ export class Library {
   steel?: AudioBuffer
   readonly issues: string[] = []
 
-  private async decode(response: Response, origin: Clip['origin']): Promise<Clip | undefined> {
+  // Let Chrome prepare its media service while the scene is loading. Reuse
+  // the first buffer, never play this element or send a second request.
+  private prime(bytes:ArrayBuffer, mime:string|null) {
+    if(typeof Audio==='undefined')return
+    const el=new Audio()
+    const src=URL.createObjectURL(new Blob([bytes],{type:mime??'audio/ogg'}))
+    const drop=()=>URL.revokeObjectURL(src)
+    el.addEventListener('loadeddata',drop,{once:true})
+    el.addEventListener('error',drop,{once:true})
+    el.preload='auto'
+    el.src=src
+    el.load()
+  }
+
+  private async decode(response: Response, origin: Clip['origin'], prime=false): Promise<Clip | undefined> {
     if (!response.ok || response.status === 204) return
     const bytes = await response.arrayBuffer()
     if (!bytes.byteLength || bytes.byteLength > 12 * 1024 * 1024) return
+    if(prime)this.prime(bytes,response.headers.get('content-type'))
     return { buffer: await this.decoder.decodeAudioData(bytes), origin }
   }
 
@@ -61,7 +76,7 @@ export class Library {
   private async fetchAsset(a: Asset) {
     if (!path(a.url)) return
     try {
-      const result = await this.decode(await fetch(a.url), a.fallback ? 'fallback' : 'baked')
+      const result = await this.decode(await fetch(a.url), a.fallback ? 'fallback' : 'baked', a.id==='anvil')
       if (!result) throw new Error('decode')
       if (a.alignment) result.alignment = a.alignment
       this.samples.set(a.id, result)

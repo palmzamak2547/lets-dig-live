@@ -39,6 +39,7 @@ export class Sound {
   private origin = Number.NaN
   private take = 0
   private coldHits = 0
+  private nextImpact = 0
   private voice?: Voice
   private phrase?: Phrase
   private waitingUntil = 0
@@ -105,6 +106,9 @@ export class Sound {
     }).catch(()=>undefined)
   }
   release() { this.held=false;this.unlock() }
+  get starting() {
+    return this.unlocked&&!this.muted&&this.volumes.master>0&&this.volumes.effects>0&&this.graph?.ctx.currentTime===0
+  }
   get inputContext() { return this.engine().ctx }
   /** The companion's remote voice uses the same air filter, meter, mix and limiter. */
   get voiceIn() { return this.engine().buses.voice }
@@ -267,15 +271,23 @@ export class Sound {
     const notes = bossHit
       ? fractureNotes(this.frame.layers ?? 1, this.frame.depth)
       : effectNotes(id, id === 'anvil' ? this.coldHits++ : this.take++, this.frame)
+    // Several taps can arrive before the driver delivers its first audio
+    // quantum. Keep their attacks distinct once the output begins to run.
+    let stagger=0
+    if(id==='anvil'){
+      const now=this.graph.ctx.currentTime
+      stagger=Math.max(0,this.nextImpact-now)
+      this.nextImpact=now+stagger+.114
+    }
     if (id === 'anvil' && !this.lib.samples.has('anvil')) {
       // A press during the first HTTP round trip is retained, not eaten.
       const pending = this.pending
       void this.lib.first.then(() => {
-        if (pending === this.pending) for (const n of notes) this.play(n, 0, intensity, pan)
+        if (pending === this.pending) for (const n of notes) this.play(n, stagger, intensity, pan)
       })
       return
     }
-    for (const n of notes) this.play(n, 0, intensity, pan)
+    for (const n of notes) this.play(n, stagger, intensity, pan)
   }
 
   ore(index: number, pan = 0, distance = 0, delaySeconds = 0) {
@@ -426,6 +438,7 @@ export class Sound {
     this.next = -1
     this.quenching = false
     this.coldHits = 0
+    this.nextImpact = 0
     this.struck = undefined
     this.focusUntil = 0
   }
