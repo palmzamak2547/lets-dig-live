@@ -33,6 +33,8 @@ export class ChainClient {
   private inspected = new Set<string>()
   private approvals = new WeakMap<Job, Promise<Address | undefined>>()
   private store?: GuestStore
+  private writeFailed = false
+  get queueInMemoryOnly() { return !this.store || this.writeFailed }
   private guest?: ReturnType<typeof guestFor>
   private onChange: () => void
   private request: typeof fetch
@@ -345,7 +347,11 @@ export class ChainClient {
     try {
       const snapshot: Cache = { address, contract, hall, lastEtch, lastDive, jobs: this.jobs }
       this.store?.setItem(CACHE, JSON.stringify(snapshot))
-    } catch { this.state.reason = 'storage' }
+      this.writeFailed = false
+    } catch {
+      this.writeFailed = true
+      this.state.reason = 'storage'
+    }
     if (!this.stopped) this.onChange()
   }
 }

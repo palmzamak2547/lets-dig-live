@@ -194,13 +194,14 @@ export function birth({g,prefs,net}:PanelState) {
   const dna=pick.dna, d=stats(dna), name=nameOf(dna,pick.reroll), words=firstWords(dna)
   const job=net.getEtch(dna),receipt=job?.receipt,status=net.state.status
   const lock=!!job
+  const temporary=net.queueInMemoryOnly?t('เก็บคำขอในแท็บนี้เท่านั้น','Queue held in this tab only'):''
   const move=receipt?.tokenId?net.getMove(receipt.tokenId):undefined
   const discovery=net.getDiscovery(dna)
   const first=discovery?.status==='confirmed'?discovery.receipt:undefined
   const etch=receipt?receiptHtml(receipt,t):job?
     '<div class="etch-pending">'+icon('record')+'<div><b>'+(job.status==='rejected'?t('จารึกไม่สำเร็จ','Etch rejected'):
       status!=='online'?t('ออฟไลน์ · รอส่ง','Offline · queued'):t('กำลังรอยืนยัน','Awaiting receipt'))+'</b><small>'+
-      (job.status==='rejected'?t('ตรวจสอบการเชื่อมต่อ','Check the chain connection'):t('ยังไม่ได้รับใบยืนยัน','No receipt yet'))+'</small></div></div>':
+      (job.status==='rejected'?t('ตรวจสอบการเชื่อมต่อ','Check the chain connection'):temporary||t('ยังไม่ได้รับใบยืนยัน','No receipt yet'))+'</small></div></div>':
     btn('etch',t('จารึกบน KUB','Etch on KUB'),'E','record','gold full')
   const transfer=!receipt?.tokenId?'':move?.receipt?
     '<a class="move-note" href="'+move.receipt.url+'" target="_blank" rel="noopener">'+
@@ -219,7 +220,7 @@ export function birth({g,prefs,net}:PanelState) {
       '<div class="stat"><span>'+t('ช่วงจังหวะ','Beat window')+'</span><b>±'+Math.round(d.window*1000)+' ms</b></div>'+
       '<div class="boon">'+icon('star')+'<span><b>'+labels[d.gift][l]+'</b><small>'+gifts[d.gift][l]+'</small></span></div></div>'+
     '<div class="sigil-side panel mini"><div class="sigil">'+sigil(dna)+'</div>'+etch+transfer+
-    (!lock?'<small class="etch-help">'+(status==='online'?t('จารึกแล้วจะเปลี่ยนชื่อไม่ได้','The name is final once submitted.'):t('ออฟไลน์ · เก็บคำขอในเครื่อง','Offline · queues on this device'))+'</small>':'')+'</div>'+
+    (!lock?'<small class="etch-help">'+(status==='online'?t('จารึกแล้วจะเปลี่ยนชื่อไม่ได้','The name is final once submitted.'):temporary||t('ออฟไลน์ · เก็บคำขอในเครื่อง','Offline · queues on this device'))+'</small>':'')+'</div>'+
     '<button class="replay-pick" aria-label="'+esc(words[l])+'" data-do="sound-pick">'+icon('sound')+t('ฟังเสียง','Hear it')+'</button>'+
     '<nav class="dock">'+(p.length>1?btn('prev','', '←','back','',false,t('ก่อนหน้า','Previous')):'')+
     (!lock?btn('rename',t('สุ่มชื่อ','New name'),'N','reroll'):'')+btn('dive',t('ลงเหมือง','Dive'),'Space','dive',receipt?'':'cyan')+

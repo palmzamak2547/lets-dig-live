@@ -104,6 +104,35 @@ test('Paris EVM • contract, guest relay, Hall and cache', async t => {
   const current = () => new ChainClient(undefined, store, web.request)
   const offline = async () => { throw new Error('Unavailable') }
 
+  await t.test('a failed cache write identifies the queue as temporary until the same job can be saved', async () => {
+    const memory = memoryStore()
+    let full = true
+    const client = new ChainClient(undefined, {
+      getItem: memory.getItem,
+      setItem(key, value) {
+        if (full && key === 'letsdig.hall.v1') throw new Error('No room')
+        memory.setItem(key, value)
+      },
+    }, offline)
+    await client.refresh()
+    assert.equal(client.queueInMemoryOnly, true)
+    assert.equal(client.etch(vector, 11), true)
+    await client.refresh()
+    assert.equal(client.queueInMemoryOnly, true)
+    assert.equal(client.getEtch(vector)?.status, 'retry')
+    assert.equal(memory.getItem('letsdig.hall.v1'), null)
+    full = false
+    await client.refresh()
+    assert.equal(client.queueInMemoryOnly, false)
+    client.stop()
+    const restored = new ChainClient(undefined, memory, offline)
+    assert.equal(restored.state.pending, 1)
+    assert.equal(restored.getEtch(vector)?.status, 'retry')
+    assert.equal(restored.etch(vector, 11), false)
+    assert.equal(restored.state.lastEtch, undefined)
+    restored.stop()
+  })
+
   await t.test('offline jobs survive a reload and lost acknowledgement, assisted dives never enter the relay', async () => {
     const waiting = new ChainClient(undefined, store, offline)
     assert.equal(waiting.record(3, true), false)
