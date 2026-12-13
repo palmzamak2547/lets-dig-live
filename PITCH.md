@@ -54,7 +54,7 @@ The fixed manifest contains **82 fallback clips**. Requests sent to ElevenLabs, 
 | Voice design · `eleven_ttv_v3` | Echo, Kubit and two possible spirits. Bake only | Up to four designs, zero saved |
 | Live speech · `eleven_v4_turbo` | Seeded first words, last-dive memory and sale price | On demand, cached. Zero paid clips. Local speech and captions used |
 | Speech recognition · `scribe_v3` | Compare each generated spoken cue against its script | Zero of 52 provider transcriptions. Native review pending |
-| ElevenAgents | Outside this rehearsal | No paid sessions or microphone use |
+| ElevenAgents · `@elevenlabs/client` | C for Echo. Six local bilingual tools, optional hold-to-talk via WebRTC, real game context and last dives | Text works offline. No account, real mic or paid session used. [Setup](docs/AGENT.md) |
 
 No paid endpoint is needed for idle animation, Hall replay or the offline gate. The client can regenerate the strike from the alloy even without the server cache. [Audio guide](docs/AUDIO.md) · [Manifest](public/audio/manifest.json)
 

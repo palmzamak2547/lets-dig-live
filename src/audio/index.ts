@@ -93,6 +93,9 @@ export class Sound {
   }
 
   capture() { return this.engine().capture() }
+  /** The companion's remote voice uses the same air filter, meter, mix and limiter. */
+  get voiceIn() { return this.engine().buses.voice }
+  companionSpeaking = false
   mute(muted = true) {
     this.muted = muted
     this.graph?.mute(muted)
@@ -115,6 +118,7 @@ export class Sound {
     }
   }
   get speaking(): Speaker | null {
+    if (this.companionSpeaking) return 'echo'
     const time = this.graph?.ctx.currentTime
     if (time === undefined || !this.voice) return null
     const { start, duration } = this.voice.sound
@@ -122,6 +126,7 @@ export class Sound {
   }
   /** Time remaining on the voice channel. Async lines reserve it for at most one second. */
   get voiceRemaining(): number {
+    if (this.companionSpeaking) return .2
     if (this.voice && this.graph) {
       const { start, duration } = this.voice.sound
       return Math.max(0, start + duration - this.graph.ctx.currentTime)
@@ -388,6 +393,7 @@ export class Sound {
   }
 
   reset() {
+    this.companionSpeaking = false
     this.pending++
     this.stopVoice()
     this.graph?.stopAll()

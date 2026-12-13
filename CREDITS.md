@@ -30,4 +30,6 @@ The self-hosted WOFF2 files are unchanged Thai and Latin subsets from Fontsource
 | Chakra Petch | `chakra-{thai,latin}-700.woff2` | [© 2018 The Chakra Petch Project Authors](public/fonts/CHAKRA-LICENSE.txt) |
 | IBM Plex Sans Thai | `ibm-{thai,latin}-{500,600,700}.woff2` | [© 2019 IBM Corp.](public/fonts/IBM-PLEX-LICENSE.txt) |
 
+The [optional Echo companion](docs/AGENT.md) uses the ElevenLabs JavaScript client and LiveKit for WebRTC. The accompanying notices include their MIT, Apache 2.0, BSD-3-Clause and 0BSD software terms.
+
 [Third-party notices](public/THIRD-PARTY-NOTICES.txt) include the MIT notices for Three.js, QR generation, guest signing, the browser build helpers, OpenZeppelin Contracts and server libraries, plus the ISC notice for the Earcut code in Three.js. Keep the notices and both font licenses with the build. Software licenses apply to their respective components only.

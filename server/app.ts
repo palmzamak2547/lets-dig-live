@@ -34,6 +34,7 @@ export async function startServer({stage=false,lan=false,port=4317,dev=false,cha
         return await handler(req,res)
       }
       if(path.startsWith('/api/local-voice/'))return await localVoices(req,res)
+      if(path.startsWith('/api/agent/') && await (await import('./agent/index.ts')).agentRoute(req,res))return
       if(await (await import('./audio/index.ts')).audioRoute(req,res)) return
       return end(404)
     }

@@ -56,7 +56,7 @@ async function audioBytes(stream: ReadableStream<Uint8Array>) {
 export class Provider {
   constructor(readonly book = new CreditBook()) {}
 
-  private async invoke<T>(call: Pricing, action: (sdk: ElevenLabsClient) => Promise<T>) {
+  protected async invoke<T>(call: Pricing, action: (sdk: ElevenLabsClient) => Promise<T>) {
     const { wrapped, receipt } = this.book.transport(call)
     const { ElevenLabsClient } = await import('@elevenlabs/elevenlabs-js')
     let refused: unknown
@@ -65,7 +65,7 @@ export class Provider {
       // The real key is injected only inside CreditBook after validating the origin and path.
       apiKey: 'local-credit-gate',
       maxRetries: 0,
-      timeoutInSeconds: call.purpose.startsWith('live-') ? 12 : 160,
+      timeoutInSeconds: call.agent || call.purpose.startsWith('live-') ? 12 : 160,
       fetch: async (input, init) => {
         try { return await wrapped(input, init) }
         catch (error) {

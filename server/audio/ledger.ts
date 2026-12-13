@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { AudioIssue, exclusive, hash, readJson, writeJson } from './files.ts'
@@ -20,6 +21,24 @@ export type Pricing = {
   path: string
   reserve: number
   attempt?: number
+  /** Never cache agent responses. A WebRTC token authorizes a billable session later. */
+  agent?: { kind: 'create' } | { kind: 'inspect' | 'inspect-tool'; id: string } |
+    { kind: 'session'; id: string; version: string }
+}
+
+function agentEndpoint(agent: NonNullable<Pricing['agent']>, url: URL, method?: string) {
+  if (agent.kind === 'create') {
+    return method === 'POST' && url.pathname === '/v1/convai/agents/create' && !url.search
+  }
+  if (agent.kind === 'inspect-tool') {
+    return method === 'GET' && /^[a-zA-Z0-9_-]{5,128}$/.test(agent.id) &&
+      url.pathname === '/v1/convai/tools/' + agent.id && !url.search
+  }
+  if (method !== 'GET' || !/^agent_[a-zA-Z0-9_-]{5,100}$/.test(agent.id)) return false
+  if (agent.kind === 'inspect') return url.pathname === '/v1/convai/agents/' + agent.id && !url.search
+  return agent.kind === 'session' && url.pathname === '/v1/convai/conversation/token' && url.searchParams.size === 2 &&
+    /^[a-zA-Z0-9_-]{5,128}$/.test(agent.version) && url.searchParams.get('version_id') === agent.version &&
+    url.searchParams.get('agent_id') === agent.id
 }
 
 type Quota = { remaining: number; slots: number }
@@ -128,16 +147,28 @@ export class CreditBook {
     return { remaining: Math.max(0, limit - spent), slots: Math.max(0, max - slots) }
   }
 
-  private async period(usePreflight = false) {
+  private async localPeriod() {
     const key = periodName(this.now())
     const journal = await readJson<Journal>(this.journal, { version: 1, periods: {} })
     if (journal.version !== 1 || !journal.periods) throw new AudioIssue('invalid-ledger')
     const existing = journal.periods[key]
     if (existing && (!credits(existing.starting) || !credits(existing.cap) ||
-        !existing.charges?.every(c => credits(c.debit) && credits(c.reserved)))) {
+        !existing.charges?.every(c => credits(c.debit) && credits(c.reserved) && typeof c.purpose === 'string'))) {
       throw new AudioIssue('invalid-ledger')
     }
     if (existing?.blocked) throw new AudioIssue('price-review')
+    return { key, journal, existing }
+  }
+
+  /** Read-only status for the companion UI. The real reservation checks fresh quota under the lock. */
+  async canReserve(amount: number) {
+    if (this.blocked || !credits(amount) || !amount || amount > this.options.dailyCap) return false
+    const { existing } = await this.localPeriod()
+    return !existing || (Math.min(existing.starting, this.options.dailyCap) - used(existing) >= amount)
+  }
+
+  private async period(usePreflight = false) {
+    const { key, journal, existing } = await this.localPeriod()
     if (existing?.pauseUntil && existing.pauseUntil > this.now()) {
       const pause = existing.pauseUntil - this.now()
       if (pause > 2500) throw new AudioIssue('rate-limit')
@@ -157,11 +188,14 @@ export class CreditBook {
     // Reducing the configured cap mid-day takes effect immediately. A build cap never grows.
     if (key !== 'build') period.cap = Math.min(period.starting, this.options.dailyCap)
     journal.periods[key] = period
-    const available = Math.min(quota.remaining, Math.max(0, period.cap - used(period)))
+    // A WebRTC conversation can still be accruing charges outside this HTTP request.
+    // Until rollover, assume none of those holds has reached the subscription counter.
+    const pending = period.charges.reduce((n, c) => n + (c.purpose.startsWith('agent-session-') ? c.debit : 0), 0)
+    const available = Math.max(0, Math.min(quota.remaining - pending, period.cap - used(period)))
     return { key, journal, period, quota, available }
   }
 
-  async estimate(plan: Record<string, number>, scope: 'bake' | 'live' = 'bake') {
+  async estimate(plan: Record<string, number>, scope: 'bake' | 'live' | 'agent' = 'bake') {
     if (this.blocked) throw new AudioIssue(this.blocked)
     return exclusive(this.dir, 'credits', async () => {
       const { key, journal, period, quota, available } = await this.period()
@@ -179,7 +213,10 @@ export class CreditBook {
 
   /** The guarded transport is passed to the SDK. No automatic SDK retries or redirects. */
   transport(call: Pricing) {
-    const id = hash({ path: call.path, params: call.params, attempt: call.attempt ?? 1 })
+    const agent = call.agent
+    const session = agent?.kind === 'session'
+    const id = hash({ path: call.path, params: call.params, attempt: call.attempt ?? 1,
+      nonce: session ? randomUUID() : undefined })
     const cacheFile = join(this.dir, 'requests', id + '.json')
     let called = false
     const receipt = { id, debit: 0, reported: false, cached: false }
@@ -197,20 +234,25 @@ export class CreditBook {
         throw new AudioIssue('wrong-endpoint')
       }
       const method = call.path === '/v1/audio-effects/catalog' ? 'GET' : 'POST'
-      const paid = priced.has(call.path) || /^\/v1\/text-to-speech\/[A-Za-z0-9_-]{5,100}(?:\/with-timestamps)?$/.test(call.path)
-      if (init.method !== method || !(free.has(call.path) || paid)) throw new AudioIssue('wrong-endpoint')
+      const paid = session || priced.has(call.path) || /^\/v1\/text-to-speech\/[A-Za-z0-9_-]{5,100}(?:\/with-timestamps)?$/.test(call.path)
+      if (agent ? !agentEndpoint(agent, url, init.method) : init.method !== method || !(free.has(call.path) || paid)) {
+        throw new AudioIssue('wrong-endpoint')
+      }
       if (called) throw new AudioIssue('duplicate-dispatch')
       called = true
       const attempt = call.attempt ?? 1
       if (!credits(call.reserve) || (paid && !call.reserve) || !Number.isInteger(attempt) || attempt < 1 || attempt > 3) {
         throw new AudioIssue('invalid-reservation')
       }
-      const entry = await readJson<Cached | null>(cacheFile, null)
+      // Like subscription(), this is a fresh, read-only metadata check. The response
+      // may contain private settings. Do not write them to the request cache.
+      if (agent?.kind === 'inspect' || agent?.kind === 'inspect-tool') return this.transmit(url, init)
+      const entry = agent ? null : await readJson<Cached | null>(cacheFile, null)
       if (entry) return serve(entry, true)
       if (this.blocked) throw new AudioIssue(this.blocked)
 
       return exclusive(this.dir, 'credits', async () => {
-        const hit = await readJson<Cached | null>(cacheFile, null)
+        const hit = agent ? null : await readJson<Cached | null>(cacheFile, null)
         if (hit) return serve(hit, true)
         const { journal, period, available, quota } = await this.period(true)
         if (call.reserve > available) throw new AudioIssue('insufficient-credits')
@@ -244,7 +286,17 @@ export class CreditBook {
             throw new AudioIssue('provider-http-' + response.status)
           }
           const cost = headers.get('character-cost')
-          if (cost !== null && /^[0-9]+(?:\.[0-9]+)?$/.test(cost) && credits(Math.ceil(+cost))) {
+          // A zero-cost token response says nothing about the later WebRTC call.
+          // Even on a disconnect, keep its entire pre-authorized minute budget.
+          if (session) {
+            charge.state = 'upper-bound'
+            if (cost !== null && !/^0+(?:\.0+)?$/.test(cost)) {
+              const unexpected = Math.ceil(Number(cost))
+              if (credits(unexpected)) charge.debit = Math.max(charge.debit, unexpected)
+              period.blocked = true
+              throw new AudioIssue('price-review')
+            }
+          } else if (cost !== null && /^[0-9]+(?:\.[0-9]+)?$/.test(cost) && credits(Math.ceil(+cost))) {
             charge.debit = Math.ceil(+cost)
             charge.state = 'reported'
             if (charge.debit > charge.reserved) period.blocked = true
@@ -254,6 +306,10 @@ export class CreditBook {
           if (Number(headers.get('content-length')) > MAX_RESPONSE) throw new AudioIssue('oversized-response')
           const bytes = Buffer.from(await response.arrayBuffer())
           if (!bytes.length || bytes.length > MAX_RESPONSE) throw new AudioIssue('invalid-response')
+          if (agent) {
+            receipt.debit = charge.debit
+            return new Response(bytes, { headers: { 'content-type': 'application/json' } })
+          }
           const saved = {
             body: bytes.toString('base64'),
             contentType: headers.get('content-type') ?? 'application/octet-stream',

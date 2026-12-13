@@ -7,6 +7,7 @@
     "node": ">=24"
   },
   "dependencies": {
+    "@elevenlabs/client": "1.42.0",
     "@elevenlabs/elevenlabs-js": "2.82.0",
     "@fontsource/chakra-petch": "5.3.1",
     "@fontsource/ibm-plex-sans-thai": "5.3.1",
@@ -21,6 +22,7 @@
   "devDependencies": {
     "@eslint/js": "9.39.2",
     "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
     "@gltf-transform/functions": "4.5.1",
     "@types/node": "24.19.5",
     "@types/qrcode": "1.5.6",
@@ -34,15 +36,14 @@
     "tsx": "4.23.16",
     "typescript": "5.9.3",
     "typescript-eslint": "8.75.0",
-    "vite": "8.4.2",
-    "@gltf-transform/extensions": "4.5.1"
+    "vite": "8.4.2"
   },
   "optionalDependencies": {
-    "@foundry-rs/anvil-win32-amd64": "1.7.1",
-    "@foundry-rs/anvil-linux-amd64": "1.7.1",
-    "@foundry-rs/anvil-darwin-arm64": "1.7.1",
     "@foundry-rs/anvil-darwin-amd64": "1.7.1",
-    "@foundry-rs/anvil-linux-arm64": "1.7.1"
+    "@foundry-rs/anvil-darwin-arm64": "1.7.1",
+    "@foundry-rs/anvil-linux-amd64": "1.7.1",
+    "@foundry-rs/anvil-linux-arm64": "1.7.1",
+    "@foundry-rs/anvil-win32-amd64": "1.7.1"
   },
   "scripts": {
     "dev": "node --env-file-if-exists=.env --import tsx server/start.ts --dev",
@@ -56,13 +57,15 @@
     "sim": "node --import tsx scripts/sim.ts 3000",
     "mascots": "node --import tsx scripts/mascots.ts",
     "bake": "node --env-file-if-exists=.env --import tsx scripts/bake/index.ts",
+    "agent:setup": "node --env-file-if-exists=.env --import tsx scripts/agent.ts",
     "deploy": "npm run test:chain && node --env-file-if-exists=.env --import tsx scripts/chain/deploy.ts",
     "verify:chain": "node --env-file-if-exists=.env --import tsx scripts/chain/live.ts",
     "verify:browser": "node --import tsx scripts/lap.ts",
     "verify:story": "node --import tsx scripts/story.ts",
     "verify:controls": "node --import tsx scripts/controls.ts",
+    "verify:voice": "node --import tsx scripts/voice-check.ts",
     "verify:performance": "node --import tsx scripts/performance.ts",
     "verify:live": "node scripts/live.mjs",
-    "verify": "npm run typecheck && npm run lint && npm test && npm run test:chain && npm run sim && npm run build && npm run verify:browser"
+    "verify": "npm run typecheck && npm run lint && npm test && npm run test:chain && npm run sim && npm run build && npm run verify:browser && npm run verify:voice"
   }
 }

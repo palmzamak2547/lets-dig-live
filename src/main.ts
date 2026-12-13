@@ -10,6 +10,7 @@ import { restore } from './core/profile.ts'
 import { Hud, prepareHud } from './ui/hud.ts'
 import { keep, preferences, read, settingsKey, buses, type Bus } from './ui/settings.ts'
 import { World } from './world/index.ts'
+import { Radio } from './echo/radio.ts'
 import { pair } from './ui/copy.ts'
 
 const query=new URLSearchParams(location.search)
@@ -51,6 +52,10 @@ const chain=new ChainClient(()=>{
   checksum=last?.hash??'-'
 })
 const data={g,prefs,net:chain}
+const radio=new Radio({game:()=>g,prefs,audio,online:!qa,project:(x,y)=>world.project(x,y,.47),
+  active:()=>{lastUse=performance.now();held='';audio.unlock()},
+  refresh:()=>{hud.invalidate();afterInput()},
+})
 
 function save(){
   if (g.attract || !hud) return
@@ -140,6 +145,7 @@ function flush(){
   void audio.remark(facts,next.line,!g.attract)
 }
 function changeGame(next:DigGame) {
+  radio.close(true)
   g=data.g=next
   g.latency=prefs.latency
   held=''
@@ -180,13 +186,14 @@ function inactive(){
 function pause(state:boolean) {
   held=''
   g.paused=state
-  if(state){audio.stopVoice();hud.silence()}
+  if(state){radio.close(true);audio.stopVoice();hud.silence()}
   lastTime=performance.now()
   hud.invalidate()
 }
 function jump(n:number){
   if(!prefs.stage || g.attract || !Number.isInteger(n) || n<0 || n>11)return
   if(g.paused)pause(false)
+  radio.close(true)
   dialogue.clear()
   tapped=[]
   held=''
@@ -228,6 +235,7 @@ function action(id:string){
     applyPrefs();return
   }
   if(g.paused)return
+  if(id==='radio'){held='';radio.toggle();return}
   if(id==='back') {
     if (['camp','mine','fire'].includes(g.phase))pause(true)
     else g.back()
@@ -289,7 +297,7 @@ function action(id:string){
 }
 
 const arrows: Record<string,number[]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]}
-const actions:Record<string,string>={KeyQ:'ping',KeyR:'climb',KeyT:'shop',KeyF:'forge',KeyH:'hall',KeyE:'etch',KeyP:'pick',
+const actions:Record<string,string>={KeyC:'radio',KeyQ:'ping',KeyR:'climb',KeyT:'shop',KeyF:'forge',KeyH:'hall',KeyE:'etch',KeyP:'pick',
   KeyN:'rename',KeyU:'tank',KeyG:'quick',Space:'strike',Enter:'strike',Escape:'back',Slash:'settings',KeyL:'language',KeyM:'mute'}
 const stageDigits:Record<string,number>={Minus:10,Equal:11}
 function move(code:string) {
@@ -310,6 +318,12 @@ function afterInput(){
 document.addEventListener('keydown',e=>{
   if(!prepared || e.altKey || e.ctrlKey || e.metaKey || ['Tab','F5','F11','F12','ShiftLeft','ShiftRight'].includes(e.code))return
   const code=e.code
+  if(radio.open){
+    lastUse=performance.now()
+    if(code==='Escape'){e.preventDefault();radio.close();return}
+    if(e.target instanceof HTMLInputElement && e.target.closest('#radio'))return
+    if(code==='KeyV'){e.preventDefault();if(!e.repeat)radio.hold(true);return}
+  }
   if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) {
     if(code!=='Escape' && code!=='KeyL' && code!=='KeyM')return
   }
@@ -334,13 +348,15 @@ document.addEventListener('keydown',e=>{
   e.preventDefault()
   afterInput()
 })
-document.addEventListener('keyup',e=>{if(e.code===held)held=''})
-window.addEventListener('blur',()=>{held=''})
+document.addEventListener('keyup',e=>{if(e.code==='KeyV')radio.hold(false);if(e.code===held)held=''})
+window.addEventListener('blur',()=>{held='';radio.hold(false)})
 document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)radio.close(true)
   if(document.hidden && !g.attract && !g.paused && ['mine','fire'].includes(g.phase))pause(true)
   lastTime=performance.now()
 })
 document.addEventListener('pointerdown',e=>{
+  if((e.target as HTMLElement).closest('#radio'))return
   if (!prepared || e.button!==0 && e.button!==2)return
   if (!beforeInput()) {e.preventDefault();return}
   if ((e.target as HTMLElement).closest('input,select,button,a,label,.panel'))return
@@ -369,7 +385,7 @@ document.addEventListener('input',e=>{
     prefs.quality=el.value as typeof prefs.quality
     keep(settingsKey,prefs)
   }
-  if(!(el instanceof HTMLInputElement))return
+  if(!(el instanceof HTMLInputElement)||!el.dataset.var)return
   const field=el.dataset.var!, value=el.valueAsNumber
   const out=el.parentElement?.querySelector('output')
   if(field==='latency')g.latency=prefs.latency=value/1000
@@ -408,6 +424,7 @@ function frame(){
   flush()
   world.draw(g,audio,dt)
   hud.draw()
+  radio.draw()
   if (pixel) {
     const gl=world.renderer.getContext(), n=32, buffer=new Uint8Array(n*n*4)
     gl.readPixels(Math.floor(gl.drawingBufferWidth/2-n/2),Math.floor(gl.drawingBufferHeight*.47-n/2),n,n,gl.RGBA,gl.UNSIGNED_BYTE,buffer)
@@ -481,6 +498,7 @@ void bootGame().catch(error=>{
   console.error('Game startup failed',error instanceof Error?error.name:'unknown')
 })
 window.addEventListener('pagehide',()=>{
+  radio.close(true)
   chain.stop()
   audio.dispose()
 })

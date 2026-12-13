@@ -28,6 +28,7 @@ Start with a short dive. Sell the surplus at Echo's stall, keep at least three m
 | Strike, dive, bellows, reply, accept, skip the vista | Space or Enter, or the displayed button |
 | Dig or move, repeat while held | WASD or arrows, or click in the desired direction from Kubit |
 | Ping, climb | Q or right click, R |
+| Echo | C opens the radio. Choose a request or type in Thai or English. After a live connection, hold V to talk. Esc ends the call. |
 | Stall | T once you've met Echo. Click an ore or drop to sell one. Space sells the surplus. U upgrades the tank and E upgrades Echo |
 | Forge | F. Click an ore or + to add it, use − to remove it. Click the chord to replay it. Outside Stage Mode, 1–4 add and Shift plus a number removes. Click the gift to reroll for ore. G offers a lower-ceiling quick forge after the first pick |
 | Collection | P, then left or right to equip. N rolls a new name before queuing. E requests the etch for the current pick |
@@ -43,6 +44,7 @@ See [the bilingual three-minute script](PITCH.md) for the exact stage route and 
 
 - [The review desk](http://127.0.0.1:4317/review/index.html) plays both languages, shows transcript checks and builds an operator command for edited lines. This machine has Windows voices for Thai and English. Local speech is generated into the private cache and may take a little longer on first use. Other machines without these voices use character sounds and captions.
 - `npm run bake -- --estimate` prints the estimated single-pass reservations offline. To enable licensed generation after the build window, set a server-only `ELEVENLABS_API_KEY` and a considered daily credit ceiling in `ELEVEN_DAILY_CAP`. Default 0. Then run `npm run bake`. An unchanged bake makes zero calls. Keep the private ledger and caches on disk.
+- [Echo's radio](docs/AGENT.md) works locally after the first meeting. Optional ElevenAgents setup requires a verified per-minute limit and explicit mic opt-in on this laptop. Language changes, closing the panel and leaving a scene end the call.
 - [Audio operations](docs/AUDIO.md) covers voice slots, loudness, transcript checks, service limits and recovery. [Mix notes](docs/MIX.md) describe the 100 BPM clock, PA routing, air and signal tests. A room check and a Thai speaker's review are still needed.
 
 ## Put a Hall on KUB Testnet
@@ -63,6 +65,7 @@ The local test chain is created and destroyed inside the test commands. It never
 | `npm run verify:browser -- --capture` | Save 1920 × 1080 Thai stage frames, mix and event log under `work/verification/`. Add `--en` for English. Receipts here belong to the temporary test chain |
 | `npm run verify:story -- --capture` | No scene keys. Dive, sell, build a pick, clear the first Motherlode, upgrade, reconnect and reload. Add `--en --mute` to check the visual twins |
 | `npm run verify:controls -- --idle --capture` | Settings, accessibility, review UI, license files and a real-time idle tour. Omit `--idle` for the shorter test |
+| `npm run verify:voice` | ElevenLabs browser SDK with a synthetic microphone and an in-memory room, including audio flow in each direction, transcripts, tool calls and shutdown |
 | `npm run verify:performance` | After a build, native fullscreen, visible Chrome on the presentation panel. Logs actual ANGLE renderer, render scale, frame intervals and waits. No software renderer counts. Leave that window in front. Run separately from capture |
 | `npm run sim` | Seeded players across three timing profiles, grade and recipe analysis. Timing estimates come from bots |
 | `npm run mascots` | Regenerate optimized GLBs from the four supplied references |
