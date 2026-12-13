@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081218">
+  <title>Let's Dig · ตรวจบทพากย์</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="./review.css">
+  <script type="module" src="./review.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap brand">
+      <img src="/mark.svg" width="36" height="36" alt="">
+      <strong>Let's Dig</strong>
+      <span class="rule"></span>
+      <span class="muted" data-i="desk"></span>
+      <button id="locale" lang="en" aria-label="Switch language">EN</button>
+      <a href="/" class="return" data-i="back"></a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <h1 data-i="title"></h1>
+        <p id="guide"></p>
+      </div>
+      <div class="stats">
+        <div><strong id="total">—</strong><span data-i="clips"></span></div>
+        <div><strong id="waiting">—</strong><span data-i="toCheck"></span></div>
+      </div>
+    </div>
+    <div class="filters">
+      <div role="group" id="filters">
+        <button data-show="all" data-i="all" aria-pressed="true"></button>
+        <button data-show="review" data-i="check" aria-pressed="false"></button>
+        <button data-show="changed" aria-pressed="false"></button>
+      </div>
+      <div class="spacer"></div>
+      <select id="speaker">
+        <option value="all" data-i="speakers"></option>
+        <option value="echo">Echo</option>
+        <option value="kubit">Kubit</option>
+        <option value="spirit" data-i="spirit"></option>
+      </select>
+      <input id="find" type="search" autocomplete="off">
+    </div>
+    <div class="head row">
+      <span data-i="cue"></span>
+      <span>TH <b lang="th">ไทย</b></span>
+      <span>EN <b lang="en">English</b></span>
+    </div>
+    <section id="rows"></section>
+    <p id="empty" hidden></p>
+    <p class="hint" data-i="hint"></p>
+  </main>
+  <footer>
+    <div class="wrap transport">
+      <button id="toggle" class="play" disabled></button>
+      <div id="now" aria-live="polite"></div>
+      <div class="track">
+        <canvas width="1200" height="100" aria-hidden="true"></canvas>
+        <input type="range" id="position" min="0" max="1000" value="0" disabled>
+      </div>
+      <span id="time">0:00</span>
+      <button id="command" class="primary" data-i="rebake" disabled></button>
+    </div>
+  </footer>
+  <dialog id="modal">
+    <form method="dialog">
+      <h2 data-i="run"></h2>
+      <p data-i="steps"></p>
+      <textarea id="shell" readonly spellcheck="false" rows="4"></textarea>
+      <div class="actions">
+        <button data-i="close" value="close"></button>
+        <button id="copy" class="primary" data-i="copy" type="button"></button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

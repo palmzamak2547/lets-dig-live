@@ -1,0 +1,266 @@
+import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
+import { AudioIssue, exclusive, hash, readJson, writeJson } from './files.ts'
+
+const API = 'https://api.elevenlabs.io'
+const RUN_END = Date.parse('2026-12-14T00:19:34Z')
+const MAX_RESPONSE = 36 * 1024 * 1024
+const DAY_OFFSET = 7 * 3600 * 1000
+const free = new Set(['/v1/audio-effects/catalog', '/v1/music/plan', '/v1/text-to-voice'])
+const priced = new Set([
+  '/v1/sound-generation', '/v1/music', '/v1/music/detailed', '/v1/music/stem-separation',
+  '/v1/text-to-voice/design', '/v1/speech-to-text', '/v1/text-to-dialogue/with-timestamps'
+])
+
+export type Pricing = {
+  /** A semantic operation, for example "birth:sfx". No client text or keys. */
+  purpose: string
+  /** Hash inputs include the model, all settings, and a digest of any file. */
+  params: unknown
+  path: string
+  reserve: number
+  attempt?: number
+}
+
+type Quota = { remaining: number; slots: number }
+type Charge = {
+  id: string
+  at: string
+  purpose: string
+  reserved: number
+  debit: number
+  state: 'reserved' | 'reported' | 'upper-bound' | 'failed'
+  status?: number
+  concurrency?: [number, number]
+}
+type Period = {
+  starting: number
+  cap: number
+  charges: Charge[]
+  blocked?: boolean
+  pauseUntil?: number
+}
+type Journal = { version: 1; periods: Record<string, Period> }
+type Cached = { body: string; contentType: string; debit: number; reported: boolean }
+
+export type BudgetOptions = {
+  dir: string
+  dailyCap: number
+  key?: string
+  offline: boolean
+  now?: () => number
+  send?: typeof fetch
+}
+
+export function audioOptions(): BudgetOptions {
+  return {
+    dir: '.local/eleven',
+    key: process.env.ELEVENLABS_API_KEY?.trim(),
+    dailyCap: Number(process.env.ELEVEN_DAILY_CAP ?? 0),
+    offline: process.env.LETSDIG_OFFLINE === '1'
+  }
+}
+
+export function periodName(now: number) {
+  return now < RUN_END ? 'build' : new Date(now + DAY_OFFSET).toISOString().slice(0, 10)
+}
+
+const credits = (n: number) => Number.isSafeInteger(n) && n >= 0
+const used = (period: Period) => period.charges.reduce((sum, c) => sum + c.debit, 0)
+
+/**
+ * One owner of all credit decisions for the CLI and Node service.
+ * Requests stay serialized across processes. The reservation lands before the wire call.
+ * Ambiguous failures are never refunded, even when an SDK error is thrown.
+ */
+export class CreditBook {
+  readonly dir: string
+  private readonly options: BudgetOptions
+  private readonly now: () => number
+  private readonly journal: string
+  requests = 0
+  paid = 0
+  hits = 0
+
+  constructor(options: BudgetOptions = audioOptions()) {
+    this.options = options
+    this.dir = options.dir
+    this.journal = join(this.dir, 'ledger.json')
+    this.now = options.now ?? Date.now
+  }
+
+  get blocked() {
+    // Check at request time as well, including when a test runner imported the
+    // HTTP router before setting its offline flag. Doubles have their own transport.
+    if (this.options.offline || (!this.options.send && process.env.LETSDIG_OFFLINE === '1')) return 'offline'
+    if (!this.options.key) return 'missing-key'
+    // No key or initial quota was available at the start of this particular build.
+    // Enabling the key later does not create permission to spend before its deadline.
+    if (periodName(this.now()) === 'build') return 'no-starting-quota'
+    if (!credits(this.options.dailyCap) || this.options.dailyCap === 0) return 'daily-cap-zero'
+    return ''
+  }
+
+  private async transmit(url: URL, init: RequestInit) {
+    if (this.blocked) throw new AudioIssue(this.blocked)
+    if (url.origin !== API || url.username || url.password) throw new AudioIssue('wrong-host')
+    const headers = new Headers(init.headers)
+    headers.set('xi-api-key', this.options.key!)
+    this.requests++
+    try {
+      return await (this.options.send ?? fetch)(url, {
+        ...init, headers, redirect: 'error', cache: 'no-store'
+      })
+    } catch {
+      throw new AudioIssue('network')
+    }
+  }
+
+  private async subscription(): Promise<Quota> {
+    const response = await this.transmit(new URL('/v1/user/subscription', API), {
+      method: 'GET', signal: AbortSignal.timeout(5000)
+    })
+    if (!response.ok) throw new AudioIssue('quota-http-' + response.status)
+    const data = await response.json() as Record<string, number>
+    const { character_limit: limit, character_count: spent, voice_limit: max, voice_slots_used: slots } = data
+    if (![limit, spent, max, slots].every(credits)) throw new AudioIssue('quota-format')
+    return { remaining: Math.max(0, limit - spent), slots: Math.max(0, max - slots) }
+  }
+
+  private async period() {
+    const key = periodName(this.now())
+    const journal = await readJson<Journal>(this.journal, { version: 1, periods: {} })
+    if (journal.version !== 1 || !journal.periods) throw new AudioIssue('invalid-ledger')
+    const existing = journal.periods[key]
+    if (existing && (!credits(existing.starting) || !credits(existing.cap) ||
+        !existing.charges?.every(c => credits(c.debit) && credits(c.reserved)))) {
+      throw new AudioIssue('invalid-ledger')
+    }
+    if (existing?.blocked) throw new AudioIssue('price-review')
+    if (existing?.pauseUntil && existing.pauseUntil > this.now()) {
+      const pause = existing.pauseUntil - this.now()
+      if (pause > 2500) throw new AudioIssue('rate-limit')
+      await delay(pause)
+    }
+    const quota = await this.subscription()
+    const initialCap = key === 'build' ? Math.floor(quota.remaining * 0.60) : this.options.dailyCap
+    const period: Period = existing ?? {
+      starting: quota.remaining, cap: Math.min(initialCap, quota.remaining), charges: []
+    }
+    // Reducing the configured cap mid-day takes effect immediately. A build cap never grows.
+    if (key !== 'build') period.cap = Math.min(period.starting, this.options.dailyCap)
+    journal.periods[key] = period
+    const available = Math.min(quota.remaining, Math.max(0, period.cap - used(period)))
+    return { key, journal, period, quota, available }
+  }
+
+  async estimate(plan: Record<string, number>, scope: 'bake' | 'live' = 'bake') {
+    if (this.blocked) throw new AudioIssue(this.blocked)
+    return exclusive(this.dir, 'credits', async () => {
+      const { key, journal, period, quota, available } = await this.period()
+      const estimate = {
+        key, starting: period.starting, cap: period.cap, held: used(period),
+        available, slots: quota.slots, plan,
+        total: Object.values(plan).reduce((x, y) => x + y, 0)
+      }
+      await writeJson(this.journal, journal)
+      await writeJson(join(this.dir, 'estimate-' + key + '-' + scope + '.json'), estimate)
+      return estimate
+    })
+  }
+
+  /** The guarded transport is passed to the SDK. No automatic SDK retries or redirects. */
+  transport(call: Pricing) {
+    const id = hash({ path: call.path, params: call.params, attempt: call.attempt ?? 1 })
+    const cacheFile = join(this.dir, 'requests', id + '.json')
+    let called = false
+    const receipt = { id, debit: 0, reported: false, cached: false }
+    const serve = (entry: Cached, cached: boolean) => {
+      if (cached) this.hits++
+      Object.assign(receipt, { debit: entry.debit, reported: entry.reported, cached })
+      return new Response(Buffer.from(entry.body, 'base64'), {
+        status: 200, headers: { 'content-type': entry.contentType }
+      })
+    }
+
+    const wrapped: typeof fetch = async (input, init = {}) => {
+      const url = new URL(input instanceof Request ? input.url : String(input))
+      if (url.origin !== API || url.pathname !== call.path || url.username || url.password) {
+        throw new AudioIssue('wrong-endpoint')
+      }
+      const method = call.path === '/v1/audio-effects/catalog' ? 'GET' : 'POST'
+      const paid = priced.has(call.path) || /^\/v1\/text-to-speech\/[A-Za-z0-9_-]{5,100}(?:\/with-timestamps)?$/.test(call.path)
+      if (init.method !== method || !(free.has(call.path) || paid)) throw new AudioIssue('wrong-endpoint')
+      if (called) throw new AudioIssue('duplicate-dispatch')
+      called = true
+      const attempt = call.attempt ?? 1
+      if (!credits(call.reserve) || (paid && !call.reserve) || !Number.isInteger(attempt) || attempt < 1 || attempt > 3) {
+        throw new AudioIssue('invalid-reservation')
+      }
+      const entry = await readJson<Cached | null>(cacheFile, null)
+      if (entry) return serve(entry, true)
+      if (this.blocked) throw new AudioIssue(this.blocked)
+
+      return exclusive(this.dir, 'credits', async () => {
+        const hit = await readJson<Cached | null>(cacheFile, null)
+        if (hit) return serve(hit, true)
+        const { journal, period, available, quota } = await this.period()
+        if (call.reserve > available) throw new AudioIssue('insufficient-credits')
+        if (call.path === '/v1/text-to-voice' && quota.slots < 1) throw new AudioIssue('no-voice-slot')
+        if (Object.values(journal.periods).some(p => p.charges.some(c => c.id === id))) {
+          throw new AudioIssue('previous-attempt-uncertain')
+        }
+        const charge: Charge = {
+          id, at: new Date(this.now()).toISOString(), purpose: call.purpose,
+          reserved: call.reserve, debit: call.reserve, state: 'reserved'
+        }
+        period.charges.push(charge)
+        await writeJson(this.journal, journal)
+        try {
+          if (call.reserve > 0) this.paid++
+          const response = await this.transmit(url, init)
+          charge.status = response.status
+          const headers = response.headers
+          const current = Number(headers.get('current-concurrent-requests'))
+          const maximum = Number(headers.get('maximum-concurrent-requests'))
+          if (Number.isFinite(current) && maximum > 0) {
+            charge.concurrency = [current, maximum]
+            if (current >= maximum) period.pauseUntil = this.now() + 500
+          }
+          if (response.status === 429) {
+            const retry = Number(headers.get('retry-after')) || 10
+            period.pauseUntil = this.now() + Math.min(300, Math.max(2, retry)) * 1000
+          }
+          if (!response.ok) {
+            await response.body?.cancel()
+            throw new AudioIssue('provider-http-' + response.status)
+          }
+          const cost = headers.get('character-cost')
+          if (cost !== null && /^[0-9]+(?:\.[0-9]+)?$/.test(cost) && credits(Math.ceil(+cost))) {
+            charge.debit = Math.ceil(+cost)
+            charge.state = 'reported'
+            if (charge.debit > charge.reserved) period.blocked = true
+          } else {
+            charge.state = 'upper-bound'
+          }
+          if (Number(headers.get('content-length')) > MAX_RESPONSE) throw new AudioIssue('oversized-response')
+          const bytes = Buffer.from(await response.arrayBuffer())
+          if (!bytes.length || bytes.length > MAX_RESPONSE) throw new AudioIssue('invalid-response')
+          const saved = {
+            body: bytes.toString('base64'),
+            contentType: headers.get('content-type') ?? 'application/octet-stream',
+            debit: charge.debit, reported: charge.state === 'reported'
+          }
+          await writeJson(cacheFile, saved)
+          return serve(saved, false)
+        } catch (error) {
+          charge.state = 'failed'
+          throw error
+        } finally {
+          await writeJson(this.journal, journal)
+        }
+      })
+    }
+    return { wrapped, receipt }
+  }
+}
