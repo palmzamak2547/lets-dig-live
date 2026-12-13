@@ -32,6 +32,7 @@ let worker: ChildProcessWithoutNullStreams | undefined
 let active: Job | undefined
 let timeout: ReturnType<typeof setTimeout> | undefined
 let stopped = false
+let primed = false
 let lifecycle = 0
 let recent: number[] = []
 
@@ -104,6 +105,7 @@ function finish(wav: Buffer | null) {
 
 export function stopVoices() {
   stopped = true
+  primed = false
   lifecycle++
   finish(null)
   for (const job of queue.splice(0)) job.done(null)
@@ -197,7 +199,8 @@ async function getVoice(line: Voice): Promise<Buffer | null> {
 
 /** Start asynchronously. A missing voice, non-Windows host or denied process is non-fatal. */
 export async function primeVoices() {
-  if (process.platform !== 'win32') return
+  if (process.platform !== 'win32' || primed) return
+  primed = true
   if (stopped) {
     stopped = false
     recent = []

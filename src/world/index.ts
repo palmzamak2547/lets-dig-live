@@ -138,9 +138,8 @@ export class World {
     const silent={level:0,voiceLevel:0,speaking:null}
     this.camp.root.visible=this.mine.root.visible=this.other.root.visible=this.plinth.visible=this.orbit.visible=true
     this.itemTool()
-    // Submit a frame between the heavy uploads so audio decoding and
-    // compositor work get a turn alongside the GPU driver.
-    await new Promise(requestAnimationFrame)
+    await this.film.prepare(this.scene,this.camera)
+    performance.mark('programs-ready')
     // ANGLE often defers shader work and first uploads to the draw itself.
     // Exercise every vertex layout behind black before the first prompt.
     // None of the rehearsal game's events go to audio, storage or the relay.

@@ -89,6 +89,19 @@ export class Film {
     this.renderer.setRenderTarget(output)
     this.renderer.render(this.scene,this.camera)
   }
+  async prepare(scene:T.Scene,camera:T.Camera) {
+    // Submit all programs before any draw has to wait for the driver. Use
+    // the real targets so Three selects the same colour and lighting paths.
+    const r=this.renderer
+    r.setRenderTarget(this.target)
+    const materials=r.compileAsync(scene,camera)
+    this.screen.material=this.blurMat
+    r.setRenderTarget(this.blurA)
+    const bloom=r.compileAsync(this.scene,this.camera)
+    this.screen.material=this.finish
+    r.setRenderTarget(null)
+    await Promise.all([materials,bloom,r.compileAsync(this.scene,this.camera)])
+  }
   render(scene:T.Scene,camera:T.Camera) {
     const r=this.renderer
     r.setRenderTarget(this.target)

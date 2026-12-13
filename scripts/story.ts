@@ -180,13 +180,17 @@ try{
   const seconds=(await view()).time-start
   await page.locator('[data-do="archive"]').click()
   await page.locator('[data-do="first-0"]').click()
+  // Watch the response as it plays. A full-resolution screenshot on slower
+  // graphics can take longer than the two short highlights we want to see.
+  const note=await page.waitForSelector('.listening-stand[data-source="first"] .stand-notes .sounding',{timeout:3200})
+  const index=Number(await note.getAttribute('data-note'))
+  assert.ok(result.firsts[0].dna.alloy[index]>0)
   await page.waitForFunction(n=>window.__dig.view().landmarkCount===n,history.length)
   assert.equal(await page.locator('.marker').count(),history.length)
   assert.equal(await page.locator('.marker.safe').count(),best.history.filter(h=>!h.lost).length)
   assert.ok((await page.locator('.supply').textContent())!.includes('144 / 144'))
-  await shot('09-local-firsts',461)
+  await shot('09-local-firsts')
   assert.equal(await page.locator('.listening-stand').getAttribute('data-source'),'first')
-  await page.waitForSelector('.stand-notes .sounding',{timeout:3200})
   await press('Escape')
   await phase('camp')
   await press('p')
