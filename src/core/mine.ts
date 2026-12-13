@@ -1,6 +1,6 @@
 import { hash } from './dna.ts'
 
-export const WIDTH = 17
+export const WIDTH = 11
 export const SIDE = (WIDTH - 1) / 2
 export const ROWS = 6
 export const FLOORS = 6

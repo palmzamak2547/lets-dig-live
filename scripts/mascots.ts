@@ -22,7 +22,7 @@ for (const id of ['kubit','echo']) {
   }
   const sat = (v:number) => Math.max(0, Math.min(1,v))
   for(let i=0; i<pos.getCount(); i++) {
-    const [x,y,z] = pos.getElement(i,[])
+    const [x,y,z] = pos.getElement(i,[0,0,0])
     const a = Math.abs(x)
     if (id === 'kubit') {
       // The auto-rig spreads shoulder influence over the rigid monitor. Keep the whole CRT on 018.
