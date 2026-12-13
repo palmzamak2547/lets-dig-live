@@ -60,6 +60,7 @@
     "bake": "node --env-file-if-exists=.env --import tsx scripts/bake/index.ts",
     "agent:setup": "node --env-file-if-exists=.env --import tsx scripts/agent.ts",
     "deploy": "npm run test:chain && node --env-file-if-exists=.env --import tsx scripts/chain/deploy.ts",
+    "trailer": "npm run build && node --import tsx scripts/film/index.ts",
     "verify:chain": "node --env-file-if-exists=.env --import tsx scripts/chain/live.ts",
     "verify:browser": "node --import tsx scripts/lap.ts",
     "verify:story": "node --import tsx scripts/story.ts",

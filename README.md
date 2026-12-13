@@ -105,9 +105,12 @@ The local test chain is created and destroyed inside the test commands. It never
 | `npm run verify:performance` | After a build, native fullscreen, visible Chrome on the presentation panel. Logs actual ANGLE renderer, render scale, frame intervals and waits. No software renderer counts. Leave that window in front. Run separately from capture |
 | `npm run sim` | Seeded players across three timing profiles, grade and recipe analysis. Timing estimates come from bots |
 | `npm run sim:descent` | Full expeditions to floor 36 for 1,800 seeds and three tool preferences. See `scripts/descent.ts` for timing and decision assumptions |
+| `npm run trailer` | Record a local Thai Stage trailer with both caption languages in `work/reel/Lets-Dig-Trailer.mp4`. Requires Chrome, FFmpeg and about 1 GB free. Add `-- --edit-only` to reuse prior takes. |
 | `npm run mascots` | Regenerate optimized GLBs from the four supplied references |
 
 The game requests a high-performance WebGL 2 adapter. The verified path uses Three.js with a 3D scene, dynamic internal resolution and a full-resolution composite and HUD. In Windows 11 go to **Settings → System → Display → Graphics**, add or select Google Chrome, choose **Options → High performance (NVIDIA GeForce RTX 5050 Laptop GPU) → Save**, and restart Chrome if you want to request the discrete GPU. Confirm the renderer from a new benchmark. No system settings were changed during development.
+
+The trailer recorder uses the game canvas and HUD from one isolated Chrome tab. It streams the game's own mix, with no desktop or microphone recording. The two deeper takes start from saves earned by the simulation. All four takes use Stage assists, no deployed contract and no paid calls. The last card reuses the game logo, anvil and chord. The audio runs on the same clock as the action. Review the cuts in `work/reel/edit.json` after a new take. Spoken timing varies with the installed voices.
 
 ## Local operation and hosting
 
