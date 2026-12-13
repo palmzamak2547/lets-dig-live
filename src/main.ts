@@ -9,7 +9,7 @@ import { Sound, echoWords, type Scene } from './audio/index.ts'
 import { discover,reconcile,remember } from './records.ts'
 import { ChainClient, packDNA } from './chain/index.ts'
 import { BEAT, calibrate } from './core/beat.ts'
-import { clamp, firstWords, nameOf, ORES } from './core/dna.ts'
+import { clamp, firstWords, nameOf } from './core/dna.ts'
 import { DigGame, type GameEvent } from './core/game.ts'
 import { Dialogue } from './core/dialogue.ts'
 import { LINES, type LineId } from './core/lines.ts'
@@ -18,6 +18,8 @@ import { restore } from './core/profile.ts'
 import { Photo } from './ui/photo.ts'
 import { WalletDialog } from './ui/wallet.ts'
 import { Hud, prepareHud } from './ui/hud.ts'
+import { instrument } from './ui/exhibit.ts'
+import type { PanelState } from './ui/panels.ts'
 import { keep, preferences, read, settingsKey, buses, type Bus } from './ui/settings.ts'
 import { World } from './world/index.ts'
 import { Radio } from './echo/radio.ts'
@@ -64,7 +66,9 @@ const chain=new ChainClient(()=>{
   }
   checksum=last?.hash??'-'
 })
-const data={g,prefs,net:chain}
+const gallery=matchMedia('(min-width: 1024px) and (min-height: 561px) and (min-aspect-ratio: 7/5)')
+const data:PanelState={g,prefs,net:chain,wide:gallery.matches}
+gallery.addEventListener('change',()=>{data.wide=gallery.matches;hud?.invalidate()})
 const hum=new Hum(audio,prefs,()=>hud.announce(pair('เปิดไมค์ไม่ได้ กดตามจังหวะได้เลย','Mic unavailable. Tap on the beat.'),3,'bad'))
 const photo=new Photo(()=>g,chain,prefs,()=>{
   held=''
@@ -342,6 +346,22 @@ function action(id:string){
     if(prefs.stage&&!['camp','shop','birth','hall'].includes(g.phase)){jump(1)}
     g.hall()
   }
+  else if (g.phase==='hall' && (id==='ping'||id==='sound-pick'||id==='audition-pick'||kind==='play'||kind==='first')){
+    const page=chain.state.hall
+    if(kind==='play'||kind==='first'){
+      const entry=kind==='play'?page?.picks[index]:page?.firsts[index]
+      if(!entry)return
+      data.heard=packDNA(entry.dna)
+    }
+    const focus=instrument(g.archive,g.pick,page,data.heard)
+    if(!focus)return
+    dialogue.clear();audio.stopVoice();hud.silence()
+    data.heard=packDNA(focus.dna)
+    audio.listen(focus.dna)
+    world.strum(g.time)
+    hud.announce(pair('กำลังฟัง · '+focus.name.th,'Listening · '+focus.name.en),2.07,'good')
+    hud.invalidate()
+  }
   else if (id==='ping')g.ping()
   else if (id==='climb')g.climb()
   else if (id==='sell')g.sell()
@@ -367,20 +387,18 @@ function action(id:string){
   }
   else if((id==='archive'||id==='picks') && g.phase==='hall'){
     g.archive=id==='archive'
+    world.strum()
+    audio.stopReplies()
+    data.heard=undefined
     hud.invalidate()
     if(chain.state.status==='online')void chain.refresh(0)
   }
   else if (id==='refresh')void chain.refresh()
-  else if (kind==='page')void chain.refresh((chain.state.hall?.page??0)+(tail==='up'?1:-1))
-  else if (kind==='play'||kind==='first'){
-    const p=kind==='play'?chain.state.hall?.picks[index]:chain.state.hall?.firsts[index]
-    if (p) {
-      dialogue.clear();audio.stopVoice();hud.silence()
-      audio.signature(p.dna)
-      const notes=p.dna.alloy.map((v,i)=>v?ORES[i].note:'').filter(Boolean).join(' · ')
-      const name=kind==='play'?chain.state.hall!.picks[index].name:{th:notes,en:notes}
-      hud.announce(pair('กำลังฟัง · '+name.th,'Listening · '+name.en),2.07,'good')
-    }
+  else if (kind==='page'){
+    world.strum()
+    audio.stopReplies()
+    data.heard=undefined
+    void chain.refresh((chain.state.hall?.page??0)+(tail==='up'?1:-1))
   }
 }
 
@@ -459,6 +477,7 @@ function handlePad(c:Control){
   else if(!g.paused&&(g.phase==='fire'||g.phase==='vista')){
     if(c==='strike'||c==='confirm')action('strike')
   }
+  else if(!g.paused&&c==='ping'&&g.phase==='hall')action('audition-pick')
   else if(!g.paused&&c==='ping'&&g.phase==='geode')action('shake')
   else if(!g.paused&&c==='ping'&&g.phase==='birth')action('sound-pick')
   else if(!g.paused&&c==='ping'&&g.phase==='forge')action('audition')
@@ -652,6 +671,7 @@ function frame(){
     if(photo.open)audio.hold()
   }
   hud.draw()
+  if(g.phase==='hall')hud.highlight(audio.reply)
   if(hum.active)hum.draw()
   if(inputMode==='pad')menu.paint(padScene())
   radio.draw()

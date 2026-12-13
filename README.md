@@ -45,7 +45,7 @@ The six shades approach differently. A wisp follows you, a hollow moth weaves, a
 | Geodes | B at camp after finding a geode. Left and right choose a stone. Q shakes it. Click notes to compare or press 1–4 in Story. Space cracks it. Matching the note adds a flawless piece. A closed geode counts as one item in a dive and breaks first during a collapse |
 | Ore and form | [ and ] or the location tabs switch ores at the stall and anvil. X cycles the three tool forms at the anvil |
 | Collection | P, then left or right to equip. N rolls a new name before queuing. E requests the etch for the current pick |
-| Hall | H. Play a waveform to hear its alloy. Follow a confirmed receipt or scan its QR |
+| Hall | H. Select a waveform, then press Q to hear it again. The strike rings first and the individual minerals answer. Follow a confirmed receipt or scan its QR |
 | Thai and English, mute | L and M at any time |
 | Pause, options, back | / opens settings. Esc backs out or pauses. Adjust the master and five buses, input offset, graphics, motion, shake, flashes and captions |
 
@@ -78,7 +78,7 @@ The build laptop's generated testnet-only relayer is **`[operator address omitte
 2. Run `npm run verify:chain` for a hidden test mint or `npm run verify:live` for that mint **and a paid birth when configured**. Check the actual [KUBScan](https://testnet.kubscan.com/) results, restart Stage and rehearse on the deployed address.
 3. Keep the chain state and public deployment file with the server. See [operator guide](docs/CHAIN.md) for addresses, gas, replay safety, the relay trust model and pending jobs.
 
-Open **H** and select *Firsts & markers*. The first confirmed Story forge of a proportion earns the discovery across forms and grades. A new name is never a new alloy. Each unassisted landing stores its actual exit coordinates, deepest floor and outcome. The active Hall page puts turquoise lift flags and red collapse flags in the mine. Local collapse markers are gold. A safe personal best, a marker and any ore allocation share one transaction.
+On a wide screen, **H** places the selected tool and its notes beside the records. The same DNA drives its model, strike and sigil. An empty Hall can still play your equipped tool, marked **On this device**, outside the list. Playing or inspecting another tool never equips it. Select *Firsts & markers*. The first confirmed Story forge of a proportion earns the discovery across forms and grades. A new name is never a new alloy. Each unassisted landing stores its actual exit coordinates, deepest floor and outcome. The active Hall page puts turquoise lift flags and red collapse flags in the mine. Local collapse markers are gold. A safe personal best, a marker and any ore allocation share one transaction.
 
 All guests on one Hall share **144 Last Light per UTC day**. Until a current receipt arrives the ore stays out of your forge, including after a reload. An exhausted allocation yields Sleep Quartz for the shortfall and preserves flawless stones. The day is determined by the block that confirms the request. Without a deployment there's a separate local practice supply. A later deployment starts with its own balance. Disconnecting from a linked Hall keeps claims queued.
 
@@ -92,6 +92,7 @@ The local test chain is created and destroyed inside the test commands. It never
 | --- | --- |
 | `npm run verify` | Offline types, lint, units, real contracts on an isolated local chain, balance simulation, Vite build, Chrome stage lap, rendered pixels, browser console, disconnect and queue recovery |
 | `npm run verify:browser -- --capture` | Save 1920 × 1080 Thai stage frames, mix and event log under `work/verification/`. Add `--en` for English. Receipts here belong to the temporary test chain |
+| `npm run verify:hall` | Check the empty Hall, then mint nine test instruments on a disposable local chain. Hear their notes, refresh during playback, page, disconnect and resize. No public calls. |
 | `npm run verify:story -- --capture` | No scene keys. Dive, sell, build a pick, clear the first Motherlode, upgrade, reconnect, hear a discovery, check wallet validation and cancellation, transfer a test token on Anvil and reload. Add `--en --mute` to check the visual twins |
 | `npm run verify:geodes` | Open stones from earned saves in both languages. Compare a matching and missed note, check double input and inventory after reload |
 | `npm run verify:encounters -- --audio` | Locate all six creatures in earned saves, stun and hit them on the beat, verify the actual drops and save a mix and frames for each |

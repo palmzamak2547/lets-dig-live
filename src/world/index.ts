@@ -46,6 +46,9 @@ export class World {
   private echo=makeEcho(this.scene)
   private bot!:Awaited<ReturnType<typeof makeKubit>>
   private fx:Motes
+  exhibit?:DNA
+  private lastStrum=-Infinity
+  strum(time=-Infinity){this.lastStrum=time}
   private plinth=group(this.scene)
   private itemGroup=group(this.plinth)
   private axe?:T.Group
@@ -94,6 +97,7 @@ export class World {
   private glHeight=0
   private readonly mobile=matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<=620
   private portrait=false
+  private shiftX=0
   private shiftY=0
   projection={x:0,y:0,cell:0}
   get info(){
@@ -187,7 +191,7 @@ export class World {
     this.glHeight=Math.round(h*scaleFor[this.tier])
     this.renderer.setSize(w,h,false)
     this.camera.aspect=this.width/this.height
-    this.shiftY=0
+    this.shiftX=this.shiftY=0
     this.camera.clearViewOffset()
     this.camera.fov=this.portrait?clamp(2*Math.atan(.268/this.camera.aspect)*180/Math.PI,45.9,72):
       34*Math.max(1,Math.min(1.35,1.6/this.camera.aspect))
@@ -247,6 +251,7 @@ export class World {
   event(e:GameEvent,g:DigGame,level:number,starting=false){
     if(e.type==='phase') {
       if (!['return','collapse','vista','birth'].includes(e.phase))this.fx.clear()
+      this.lastStrum=-Infinity
       this.windup=false;this.firstContact=-Infinity
       if(e.phase!=='camp')this.contactAt=Infinity
       if(e.phase==='cold'){this.ding=this.shake=this.lightning=this.punch=this.burst=0;this.was='init'}
@@ -361,6 +366,8 @@ export class World {
     const cave=(g.inPit || shop) && !vista
     const firstVista=phase==='vista' && !vista
     const birth=phase==='birth'
+    const show=phase==='hall' && !!this.exhibit
+    const resonance=show?g.time-this.lastStrum:Infinity
     const geode=phase==='geode'
     const camp=phase==='camp'
     const cold=phase==='cold'
@@ -427,9 +434,11 @@ export class World {
     const ph=this.portrait
     const short=this.height<740
     const offset=ph?(shop?.29:phase==='forge'?(short?.247:.287):geode?.22:birth?.134:0):0
-    if(offset!==this.shiftY){
+    const shift=show?.304:0
+    if(offset!==this.shiftY || shift!==this.shiftX){
+      this.shiftX=shift
       this.shiftY=offset
-      if(offset)this.camera.setViewOffset(this.width,this.height,0,this.height*offset,this.width,this.height)
+      if(offset||shift)this.camera.setViewOffset(this.width,this.height,this.width*shift,this.height*offset,this.width,this.height)
       else this.camera.clearViewOffset()
     }
     if (cave) {
@@ -498,6 +507,11 @@ export class World {
       } else if(geode) {
         target.set(ph?0:1.627,2.48,.4)
         pos.set(ph?.123:1.757,3.31,8.715-kick)
+      } else if(show){
+        target.set(0,2.763,0)
+        pos.set(motion?.48*Math.sin(t*.273):.2,2.715,9.58)
+        this.key.color.copy(this.firefly.material.color)
+        this.key.intensity=13.4+sat(1-resonance)*(this.prefs.flash?14:3.2)
       } else if(phase==='hall'){
         target.set(-.384,2.74,0)
         pos.set(-3.021,3.431,14.533)
@@ -544,12 +558,12 @@ export class World {
     if(this.echo.root.visible)this.echo.update({...base,facing:camp?-1:1,voice:singing,
       swing:mining && echoStrike<.959 ? echoStrike/.959 : 0,walk:0,cheer:shop&&age<1.085,lost:0,hurt:0})
     if(cave)this.mine.update(g,t,this.focal.y,pulse,this.echo.heads,a.level,!motion,ph)
-    else if(!vista)this.camp.update(t,pulse,this.ding*(this.prefs.flash?1:.18),forge?.28+g.layers*.111:quench?1:0,tuning,quench||birth)
+    else if(!vista)this.camp.update(t,pulse,this.ding*(this.prefs.flash?1:.18),forge?.28+g.layers*.111:quench?1:0,tuning,quench||birth||show)
     this.geode.root.visible=geode
     if(geode)this.geode.update(g,t,!motion,a.level)
-    this.orbit.visible=birth||quench
+    this.orbit.visible=birth||quench||resonance<2.52
     const preview=phase==='forge' && g.mixTotal>0
-    this.plinth.visible=birth||quench||preview
+    this.plinth.visible=birth||quench||preview||show
     if(preview){
       this.itemTool(g.dna(3))
       this.plinth.position.set(-.44,2.628+.076*Math.sin(t*2.21),.233)
@@ -559,19 +573,22 @@ export class World {
       this.firefly.material.opacity=.331+.107*pulse
       this.shard.material.opacity=.25
     }
-    if (birth||quench) {
-      this.itemTool(g.pick?.dna)
-      const grow=birth?smooth(0,.65,age):0
-      this.plinth.position.set(0,2.3+.512*grow+.048*Math.sin(t*2.23),.703)
-      this.itemGroup.rotation.set(.218+.124*Math.cos(t),.325*Math.sin(t*1.093)+TAU*(1-grow),-.671+.138*Math.sin(t*1.413))
-      this.itemGroup.scale.setScalar(1.101+.749*grow)
+    if (birth||quench||show) {
+      this.itemTool(show?this.exhibit:g.pick?.dna)
+      const grow=show?1:birth?smooth(0,.65,age):0
+      const spin=show?(motion?t*.68:0):t
+      const accent=show&&motion?Math.sin(sat(resonance/.37)*Math.PI)*.11:0
+      this.plinth.position.set(0,2.3+.512*grow+.048*Math.sin(spin*2.23)+accent,.703)
+      this.itemGroup.rotation.set(.218+.124*Math.cos(spin),.325*Math.sin(spin*1.093)+TAU*(1-grow),-.671+.138*Math.sin(spin*1.413)-accent)
+      this.itemGroup.scale.setScalar(show?this.exhibit!.form===2?1.529:1.681:1.101+.749*grow)
       this.firefly.scale.setScalar(2.462+1.882*grow+.233*pulse)
       this.firefly.material.opacity=.452+.09*pulse
       this.orbit.position.set(0,2.811,-.155)
-      this.sigil.update(birth,age,a.level,this.prefs.flash,motion)
+      const onset=show?resonance:age
+      this.sigil.update(birth||show,onset,a.level,this.prefs.flash,motion)
       for(let i=0;i<3;i++){
-        const r=sat((age-.23*i)/1.776)
-        this.pulseRings[i].material.opacity=.88*(1-r)
+        const r=sat((onset-.23*i)/1.776)
+        this.pulseRings[i].material.opacity=(show?(motion?.45:0):.88)*(1-r)
         this.pulseRings[i].scale.setScalar(.15+r*(3.94+i*.32))
       }
       this.shard.material.opacity=(birth?.53:.24)+.14*Math.sin(t*4.52)
@@ -587,7 +604,7 @@ export class World {
     this.projection.cell=Math.abs((enemy?this.project(enemy.x+1,-enemy.y+.118,1.41):this.project(g.x+g.dir.x+1,-g.y-g.dir.y,.4)).x-aim.x)
     this.fx.update(t,td,this.focal.y,cave,this.width,a.level,!motion||this.mobile)
     const film=this.film.params
-    const highlight=cold?this.project(0,1.8,.3):cave?this.project(g.x,-g.y,.48):this.project(0,birth?2.8:1.82,.4)
+    const highlight=cold?this.project(0,1.8,.3):cave?this.project(g.x,-g.y,.48):this.project(0,birth||show?2.8:1.82,.4)
     film.center.value.set(highlight.x/this.width,1-highlight.y/this.height)
     film.gain.value=cave?shop?1:.96:vista?.88:.94
     film.cave.value=cave?1:0
@@ -601,7 +618,7 @@ export class World {
     const coldLight=[0,.022,.149,.364][g.strikes]??1
     film.dim.value=warm?0:cold?coldLight+(this.windup||this.contactAt<Infinity ? .169 : 0)+
       this.ding*(this.prefs.flash ? .5+.103*g.strikes : .237):phase==='collapse'?Math.max(.016,1-smooth(.13,1.17,age)):
-      quench?.215+this.steam*.657:phase==='hall'?.185:birth?.79:1
+      quench?.215+this.steam*.657:show?.793:phase==='hall'?.185:birth?.79:1
     film.flash.value=(this.prefs.flash?1:.136)*(cold?this.ding*1.96:Math.max(.56*this.burst,.135*this.lightning))
     film.strength.value=(cave?.83:1.09)+(this.prefs.flash?.393:.05)*pending
     this.renderer.info.reset()

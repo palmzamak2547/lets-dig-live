@@ -1,4 +1,5 @@
 import QRCode from 'qrcode'
+import { instrument } from './exhibit.ts'
 import { SHADES } from '../core/shades.ts'
 import { FLOORS } from '../core/mine.ts'
 import { BEAT, LISTEN_AT, REPLY_AT, beatError, grade, scoreBeats } from '../core/beat.ts'
@@ -110,6 +111,7 @@ export class Hud {
   private prev:Phase|'init'='init'
   private redraw=true
   private stamps=new Map<string,string>()
+  private sounding=-1
   private lastSecond=-1
   private memo=''
   private beatIndex=-1
@@ -127,6 +129,18 @@ export class Hud {
     this.alert=node('#announcement')
     this.flags=node('#flags')
     this.floating=node('#events')
+  }
+  highlight(ore:number){
+    if(ore===this.sounding)return
+    this.sounding=ore
+    const row=this.scene.querySelector('.stand-notes')
+    if(row){
+      row.querySelector('.sounding')?.classList.remove('sounding')
+      if(ore>=0)row.querySelector('[data-note="'+ore+'"]')?.classList.add('sounding')
+    }else if(ore>=0){
+      const o=ORES[ore]
+      this.announce(pair(o.th+' · '+o.note,o.en+' · '+o.note),.595,'pinging')
+    }
   }
   invalidate(){this.redraw=true}
   clear(){
@@ -359,6 +373,9 @@ export class Hud {
     const change=this.prev!==g.phase || g.zone!==this.zone
     this.zone=g.zone
     if (this.redraw || change) {
+      if(g.phase!=='hall')this.data.heard=undefined
+      this.world.exhibit=g.phase==='hall'&&this.data.wide ?
+        instrument(g.archive,g.pick,this.data.net.state.hall,this.data.heard)?.dna : undefined
       this.main.dataset.phase=g.phase
       this.main.dataset.zone=String(g.zone)
       this.main.classList.toggle('stage',prefs.stage)
@@ -372,7 +389,13 @@ export class Hud {
       if(html!==oldBar)this.toolbar.innerHTML=html
       const view=panel(this.data)
       if(change || this.stamps.get('body')!==view) {
+        // Keep a scrolled row under the player's finger as the instrument changes.
+        const scroll=g.phase==='hall' && !change &&
+          !!this.scene.querySelector('.hall.archive')===g.archive ?
+          Array.from(this.scene.querySelectorAll('.hall-grid>section'),el=>el.scrollTop):[]
         this.scene.innerHTML=view
+        this.sounding=-1
+        if(scroll.length)this.scene.querySelectorAll('.hall-grid>section').forEach((el,i)=>el.scrollTop=scroll[i]||0)
         this.stamps.set('body',view)
         this.stamps.delete('lesson')
         this.beatIndex=-1

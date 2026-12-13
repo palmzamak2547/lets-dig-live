@@ -110,6 +110,18 @@ export function strikeRecipe(dna: DNA): Note[] {
   return strikes
 }
 
+/** After the unmodified strike, the Hall returns its separate ore notes.
+ * A small recipe leaves a beat between tones. A large recipe uses half beats. */
+export function hallReplies(dna:DNA):Note[] {
+  if(!isDNA(dna))return []
+  const notes=alloyChord(dna.alloy)
+  const step=notes.length>4?1:2
+  return notes.map((n,i)=>({
+    ...n,delay:HALF*(3+i*step),gain:.253+n.gain*.431,
+    shape:{attack:.013,hold:.054,release:HALF*step*1.453},
+  }))
+}
+
 /** Air and proximity shape the entire stereo field, not just the music bed. */
 export function acoustics(frame: SoundFrame, stage: boolean) {
   const air = clamp(frame.air)

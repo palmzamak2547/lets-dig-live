@@ -3,7 +3,7 @@ import { LINES, type Lang, type LineId, type Speaker, type Text } from '../core/
 import { echoWords, type EchoFacts } from './facts.ts'
 import { Graph, type Playing } from './graph.ts'
 import { Library, type Clip } from './library.ts'
-import { alloyChord, bearingNotes, chamberAt, effectNotes, fractureNotes, HALF, note, rooms, sequence, strikeRecipe, strikesAt, veinNotes,
+import { alloyChord, bearingNotes, chamberAt, effectNotes, fractureNotes, HALF, hallReplies, note, rooms, sequence, strikeRecipe, strikesAt, veinNotes,
   type Bus, type Fx, type Note, type SoundFrame } from './score.ts'
 
 export type { Bus, Fx, SoundFrame, Scene } from './score.ts'
@@ -50,6 +50,7 @@ export class Sound {
   private sprayTime = -1
   private spray = 0
   private struck?: DNA
+  private returns:{ore:number;voice:Playing}[]=[]
   private destroyed = false
   level = 0
   voiceLevel = 0
@@ -213,6 +214,7 @@ export class Sound {
     const g = this.graph
     if (!this.unlocked || !g || this.destroyed) return
     if (frame.scene === 'cold' && previous.scene !== 'cold') this.reset()
+    if(this.returns.length && (frame.scene!=='hall'||frame.paused))this.stopReplies()
     if (previous.air > 0 && frame.air <= 0) this.stopVoice()
     if (lang !== this.lang && this.phrase && (this.speaking || !this.voice)) {
       const p = this.phrase
@@ -340,6 +342,31 @@ export class Sound {
     for (const item of strikeRecipe(dna)) this.play(item, 0, mix * (clip ? .45 : 1))
   }
 
+  listen(dna:DNA) {
+    if(!this.unlocked || !this.graph || this.frame.scene!=='hall')return
+    this.stopReplies()
+    this.signature(dna)
+    for(const tone of hallReplies(dna)){
+      const voice=this.play(tone)
+      if(voice)this.returns.push({ore:Number(tone.id.slice(3)),voice})
+    }
+  }
+
+  get reply(){
+    if(!this.graph || !this.returns.length)return -1
+    const now=this.graph.ctx.currentTime
+    for(let k=this.returns.length-1;k>=0;k--){
+      const {voice,ore}=this.returns[k]
+      if(now>=voice.start)return now-voice.start<.42?ore:-1
+    }
+    return -1
+  }
+
+  stopReplies(){
+    for(const item of this.returns)item.voice.stop(.025)
+    this.returns.length=0
+  }
+
   quench(dna: DNA) {
     if (!this.unlocked || !isDNA(dna)) return
     this.fx('quench')
@@ -438,6 +465,7 @@ export class Sound {
     this.companionSpeaking = false
     this.pending++
     this.stopVoice()
+    this.returns.length=0
     this.graph?.stopAll()
     this.graph?.wake()
     this.room = {}

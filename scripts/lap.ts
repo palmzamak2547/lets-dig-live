@@ -204,6 +204,9 @@ async function lap(){
     await p.locator('[data-do="play-0"]').waitFor()
     await p.locator('[data-do="play-0"]').click()
     await capture('21-local-hall',257)
+    await p.waitForSelector('.listening-stand[data-source="pick"]')
+    assert.equal(await p.locator('.stand-title h2').textContent(),confirmed.name![lang])
+    await p.waitForSelector('.stand-notes .sounding',{timeout:3200})
     const chain=(await local.hall.read(0)).hall!
     assert.equal(chain.totalDives,0)
     assert.equal(chain.totalMarkers,0)

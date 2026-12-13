@@ -1,3 +1,4 @@
+import { instrument, type Exhibit } from './exhibit.ts'
 import { photoScene } from './postcard.ts'
 import { available } from '../echo/tools.ts'
 import type { ChainClient, Confirmation } from '../chain/index.ts'
@@ -11,7 +12,7 @@ import { buses } from './settings.ts'
 import { cuts, gifts, labels, lodes, region, stageKeys, textFor, traits, type Translate } from './copy.ts'
 import { esc,gem,icon,key,logo,type Mark } from './symbols.ts'
 
-export type PanelState={ g:DigGame; prefs:Settings; net:ChainClient }
+export type PanelState={ g:DigGame; prefs:Settings; net:ChainClient; wide?:boolean; heard?:string }
 const btn=(action:string,text:string,hot='',mark?:Mark,style='',disable=false,title='')=>
   '<button data-do="'+action+'" class="btn '+style+'"'+(disable?' disabled':'')+(title?' aria-label="'+esc(title)+'" title="'+esc(title)+'"':'')+'>'+
   (mark?icon(mark):'')+(text?'<span>'+text+'</span>':'')+(hot?key(hot):'')+'</button>'
@@ -225,10 +226,23 @@ export function birth({g,prefs,net}:PanelState) {
     btn('hall',t('หอเสียง','Hall'),'H','hall',receipt?'gold':'')+
     (p.length>1?btn('next','','→','right','',false,t('ถัดไป','Next')):'')+'</nav>'
 }
-export function hall({prefs,net,g}:PanelState) {
+function listeningStand(p:Exhibit,l:Settings['lang'],cached:boolean) {
+  const t=textFor(l),d=p.dna
+  const source=p.source==='device'?t('อีเต้อในเครื่อง','On this device'):
+    (cached?t('สำเนา · ','Cached · '):'')+(p.source==='first'?t('ผู้ค้นพบคนแรก · บล็อก ','World First · Block '):'KUB Testnet · #')+p.number
+  const notes=ORES.flatMap((o,i)=>d.alloy[i]?['<span data-note="'+i+'" title="'+esc(o[l])+' · '+d.alloy[i]+'/16">'+gem(i)+o.note+'</span>']:[]).join('')
+  return '<aside class="listening-stand" data-source="'+p.source+'"><div class="stand-title">'+chapter(source)+
+    '<h2>'+esc(p.name[l])+'</h2>'+stars(d.grade)+'</div>'+
+    '<div class="stand-player"><div class="stand-notes">'+notes+'</div>'+
+    btn(p.source==='device'?'sound-pick':'audition-pick',p.source==='device'?t('ฟังอีเต้อในเครื่อง','Hear local pick'):t('ฟังเสียง','Hear it'),'Q','sound','cyan')+
+    '</div></aside>'
+}
+export function hall({prefs,net,g,wide,heard}:PanelState) {
   const l=prefs.lang,t=textFor(l),s=net.state,h=s.hall
+  const focus=instrument(g.archive,g.pick,h,heard)
+  const split=wide && focus
   const status=h?.cached?t('สำเนาล่าสุด · ออฟไลน์','Cached · offline'):s.status==='checking'?t('กำลังเชื่อมต่อ','Connecting'):s.status==='online'?t('อ่านจากบล็อก ','Block ')+(h?.block??''):t('ออฟไลน์','Offline')
-  const picks=h?.picks.map((p,i)=>'<div class="hall-row">'+
+  const picks=h?.picks.map((p,i)=>'<div class="hall-row'+(focus?.source==='pick'&&focus.row===i?' current':'')+'">'+
     '<button data-do="play-'+i+'"><span class="mark">'+sigil(p.dna)+'</span><span><b>'+esc(p.name[l])+'</b><small>'+address(p.owner)+' · '+labels[stats(p.dna).trait][l]+'</small></span>'+
     stars(p.dna.grade)+icon('play')+'</button><a class="explore" href="'+p.url+'" target="_blank" rel="noopener">#'+p.tokenId+' '+icon('link')+'</a></div>').join('')
   const dives=h?.dives.map((d,i)=>'<a class="rank" target="_blank" rel="noopener" href="'+d.url+'"><i>'+String(h.page*8+i+1).padStart(2,'0')+
@@ -236,7 +250,7 @@ export function hall({prefs,net,g}:PanelState) {
   const firsts=h?.firsts?.map((d,i)=>{
     const names=d.dna.alloy.map((n,k)=>n?ORES[k].note:'').filter(Boolean).join(' · ')
     const recipe=d.dna.alloy.map((n,k)=>n?ORES[k][l]+' '+n+'/16':'').filter(Boolean).join(' · ')
-    return '<div class="hall-row"><button data-do="first-'+i+'" title="'+esc(recipe)+'"><span class="mark">'+sigil(d.dna)+'</span><span><b>'+
+    return '<div class="hall-row'+(focus?.source==='first'&&focus.row===i?' current':'')+'"><button data-do="first-'+i+'" title="'+esc(recipe)+'"><span class="mark">'+sigil(d.dna)+'</span><span><b>'+
       names+'</b><small>'+address(d.owner)+' · '+labels[stats(d.dna).trait][l]+'</small></span>'+icon('play')+
       '</button><a class="explore" href="'+d.url+'" target="_blank" rel="noopener">#'+d.block+' '+icon('link')+'</a></div>'
   }).join('')
@@ -253,7 +267,8 @@ export function hall({prefs,net,g}:PanelState) {
       h.page>0?t('หน้านี้ไม่มีรายการ','No entries on this page'):
       alt?i?t('ยังไม่มีใครค้นพบสูตร','No registered alloys yet'):t('ยังไม่มีจุดสิ้นสุดการขุด','No dive markers yet'):
       i?t('ยังไม่มีใครจารึกอีเต้อ','No picks etched here yet'):t('ยังไม่มีสถิติ','No dives recorded here yet'))+'</b></div>'
-  return '<article class="hall panel'+(alt?' archive':'')+'"><div class="panel-head"><div><span class="eyebrow">KUB TESTNET · 25925 · '+status+'</span><h1>'+labels.hall[l]+'</h1></div>'+
+  return (split?listeningStand(focus,l,!!h?.cached):'')+
+    '<article class="hall panel'+(alt?' archive':'')+(split?' split':'')+'"><div class="panel-head"><div><span class="eyebrow">KUB TESTNET · 25925 · '+status+'</span><h1>'+labels.hall[l]+'</h1></div>'+
     '<div class="hall-actions">'+btn('refresh',t('โหลดใหม่','Refresh'),'','reroll')+btn('back',t('กลับ','Back'),'Esc','back','cyan')+'</div></div>'+
     '<div class="hall-tabs"><button data-do="picks" aria-pressed="'+(!alt)+'">'+icon('pick')+t('อีเต้อและสถิติ','Picks & records')+'</button>'+
     '<button data-do="archive" aria-pressed="'+alt+'">'+icon('star')+t('ผู้ค้นพบและร่องรอย','Firsts & markers')+'</button>'+
@@ -264,7 +279,7 @@ export function hall({prefs,net,g}:PanelState) {
     '<span>'+(h?alt?h.totalMarkers:h.totalDives:'—')+'</span></h3>'+((alt?markers:dives)||empty(false))+
     '</section></div><div class="hall-foot"><div class="guest"><small>'+t('ที่อยู่ผู้เล่น','Guest address')+'</small><b>'+address(s.address)+'</b></div>'+
     (s.pending?'<span class="pending">'+t('รอยืนยัน ','Awaiting receipts · ')+s.pending+'</span>':'')+
-    (g.pick && !picks&&!alt?btn('sound-pick',t('ฟังอีเต้อในเครื่อง','Hear local pick'),'','sound'):'')+
+    (!split && focus?.source==='device'?btn('sound-pick',t('ฟังอีเต้อในเครื่อง','Hear local pick'),'','sound'):'')+
     (h && h.pages>1?'<div class="pager">'+btn('page-down','','','back','',h.page<=0)+'<span>'+(h.page+1)+' / '+h.pages+'</span>'+btn('page-up','','','right','',h.page+1>=h.pages)+'</div>':'')+'</div>'+
     lastReceipt(net,t)+'</article>'
 }

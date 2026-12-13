@@ -26,7 +26,7 @@ No public scorecard was established. This running order follows the team's four 
 | 108–124 s | Play its strike. **N** once before etching. **9** to the first Motherlode. | เปลี่ยนชื่อได้ แต่เสียงกับลายคลื่นยังเหมือนเดิม ลองเอาไปตีสายแร่ใหญ่กันครับ | We can change its name. Its voice and waveform stay the same. Let's take it to the Motherlode. |
 | 124–145 s | Six **Space** hits as the rings meet. Hold the reveal. If necessary **−** cuts straight to the vista. | ยิ่งตีตรงจังหวะ เสียงยิ่งเต็ม พอสายแร่แตก เราก็เห็นว่าใต้เหมืองยังมีอะไรอีก | Every good hit brings another layer back. When the vein breaks, look underneath. |
 | 145–164 s | Finish the climb. **=** opens the actual equipped pick. **E** once. Point to the state, then use the applicable line below. | เรากดครั้งเดียว เล่นต่อได้เลย ระหว่างรอเครือข่ายยืนยัน | One press. We can keep playing while the network confirms. |
-| 164–177 s | **H**. Play an etched waveform or the clearly labelled local pick. End on the sound. | คนอื่นได้ยินอีเต้อเล่มนี้จากสูตรเดียวกัน ฟังให้ดี แล้วขุดให้ลึก | Someone else can hear the same pick from its recipe. Listen before you dig. |
+| 164–177 s | **H**. Select a waveform or point out the local label. Press **Q** at 172 s. Let the minerals answer. | คนอื่นได้ยินอีเต้อเล่มนี้จากสูตรเดียวกัน ฟังให้ดี แล้วขุดให้ลึก | Someone else can hear the same pick from its recipe. Listen before you dig. |
 
 Fallback scene keys are **1** camp, **2** meeting, **3** sonar, **4** shade, **5** air, **6** shop, **7** anvil, **8** quench, **9** Motherlode, **−** vista, **=** pick, **H** Hall. A jump to the pick is a preview until **E**. No shortcut creates a receipt.
 
@@ -39,7 +39,7 @@ Fallback scene keys are **1** camp, **2** meeting, **3** sonar, **4** shade, **5
 | Cached | นี่คือข้อมูลที่อ่านสำเร็จครั้งล่าสุด เราจะลองส่งรายการค้างอีกครั้งเมื่อเชื่อมต่อได้ | This is the last successful read. Pending requests retry when the connection returns. |
 | Audio fallback | รอบนี้ใช้เสียงสังเคราะห์ของทีมกับเสียงอ่านในเครื่อง ยังไม่ได้สร้างเสียงจาก ElevenLabs | This run uses our synthesized sounds and local speech. We haven't generated ElevenLabs audio. |
 
-If a confirmation arrives later, return to **=** and show its actual block. Open only the receipt for the pick being discussed. Leave an empty Hall empty.
+If the Hall is empty, the instrument on the left says *On this device*. The two lists on the right stay empty. If a confirmation arrives later, return to **=** and show its actual block. Open only the receipt for the pick being discussed. Leave an empty Hall empty.
 
 ## What the jury can hear
 

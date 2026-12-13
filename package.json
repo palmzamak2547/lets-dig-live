@@ -63,6 +63,7 @@
     "trailer": "npm run build && node --import tsx scripts/film/index.ts",
     "verify:chain": "node --env-file-if-exists=.env --import tsx scripts/chain/live.ts",
     "verify:browser": "node --import tsx scripts/lap.ts",
+    "verify:hall": "node --import tsx scripts/gallery.ts",
     "verify:story": "node --import tsx scripts/story.ts",
     "verify:touch": "node --import tsx scripts/touch.ts",
     "verify:daily": "node --import tsx scripts/daily.ts",

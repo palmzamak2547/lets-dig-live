@@ -185,6 +185,8 @@ try{
   assert.equal(await page.locator('.marker.safe').count(),best.history.filter(h=>!h.lost).length)
   assert.ok((await page.locator('.supply').textContent())!.includes('144 / 144'))
   await shot('09-local-firsts',461)
+  assert.equal(await page.locator('.listening-stand').getAttribute('data-source'),'first')
+  await page.waitForSelector('.stand-notes .sounding',{timeout:3200})
   await press('Escape')
   await phase('camp')
   await press('p')
