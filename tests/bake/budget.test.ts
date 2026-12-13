@@ -28,6 +28,9 @@ test('guard binds host and endpoint before any credential can be attached', asyn
   const tx = book.transport(spec)
   await assert.rejects(() => tx.wrapped('https://example.invalid/v1/sound-generation'), /wrong-endpoint/)
   await assert.rejects(() => tx.wrapped('https://api.elevenlabs.io/v1/music'), /wrong-endpoint/)
+  const endpoint = 'https://api.elevenlabs.io/v1/sound-generation'
+  await assert.rejects(() => book.transport({ ...spec, reserve: 0 }).wrapped(endpoint, { method: 'POST' }), /invalid-reservation/)
+  await assert.rejects(() => book.transport({ ...spec, attempt: 4 }).wrapped(endpoint, { method: 'POST' }), /invalid-reservation/)
   assert.equal(calls.length, 0)
 })
 

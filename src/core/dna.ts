@@ -35,7 +35,7 @@ export function quantize(input: number[]): number[] {
   return weights
 }
 
-export function chord(weights: number[]) {
+export function chord(weights: number[]): 'purity'|'harmony'|'discord' {
   const pitches = ORES.filter((_, i) => weights[i] > 0).map(o => o.pitch)
   if (pitches.length === 1) return 'purity'
   // The untempered second, semitone or tritone makes a discord.

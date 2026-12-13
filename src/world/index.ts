@@ -1,0 +1,417 @@
+import { at, BOTTOM, EMPTY } from '../core/mine.ts'
+import type { DigGame, GameEvent, Phase } from '../core/game.ts'
+import { beatError } from '../core/beat.ts'
+import { ORES, clamp, stats, type DNA } from '../core/dna.ts'
+import type { Speaker } from '../core/lines.ts'
+import { brassDeeps, cavern, SHOP_X } from './cavern.ts'
+import { Film } from './film.ts'
+import { foundry } from './foundry.ts'
+import { makeEcho, makeKubit } from './heroes.ts'
+import { T, TAU,V, damp, disposeObject, glow, group, sat, smooth } from './kit.ts'
+import { Motes } from './motes.ts'
+import { pickaxe } from './tools.ts'
+
+export type Quality = 'auto' | 'low' | 'medium' | 'high' | 'ultra'
+export type Look = { motion: boolean; flash: boolean; shake: boolean; quality:Quality }
+export type Meter = { level:number; voiceLevel:number; speaking:Speaker|null }
+const scaleFor = [.575,.72,.883,1]
+const tierNames = ['low','medium','high','ultra']
+const GOLD=0xffb448
+const X=V()
+
+export class World {
+  readonly renderer:T.WebGLRenderer
+  readonly scene=new T.Scene()
+  readonly camera=new T.PerspectiveCamera(34,16/9,.08,130)
+  private film:Film
+  private halo=new T.HemisphereLight(0xeafaff,0xd69b69,1.34)
+  private sun=new T.DirectionalLight(0xffdfb1,1.96)
+  private rim=new T.DirectionalLight(0x6fe2ff,2.31)
+  private key=new T.PointLight(0xff7d2a,33,14,1.77)
+  private fill=new T.PointLight(0x5ab6ff,14,12,1.8)
+  private impact=new T.PointLight(0xffba41,0,6,1.7)
+  private fog=new T.FogExp2(0x1f1d32,.048)
+  private camp=foundry()
+  private mine=cavern()
+  private other=brassDeeps()
+  private echo=makeEcho(this.scene)
+  private bot!:Awaited<ReturnType<typeof makeKubit>>
+  private fx:Motes
+  private plinth=group(this.scene)
+  private itemGroup=group(this.plinth)
+  private axe?:T.Group
+  private seedKey=''
+  private firefly=glow(this.plinth,GOLD,3,0,0,-.55,.48)
+  private shard=glow(this.plinth,0xfff4af,1,.33,.24,.4,.7,true)
+  private orbit=group(this.scene)
+  private pulseRings:T.Mesh<T.RingGeometry,T.MeshBasicMaterial>[]=[]
+  private shake=0
+  private lightning=0
+  private punch=0
+  private freeze=0
+  private steam=0
+  private ding=0
+  private burst=0
+  private t=0
+  private hero=V(0,0,0)
+  private old=V()
+  private was:Phase|'init'='init'
+  private focal=V(0,2,0)
+  private eye=V(0,3.5,12.8)
+  private look=V()
+  private desired=V()
+  private previousQuality:Quality='auto'
+  private tier=2
+  private width=0
+  private height=0
+  private avg=14
+  private frames=0
+  private adaptAfter=3
+  private adjusted=0
+  private rendererName=''
+  private started=false
+  private sparkClock=0
+  private active=true
+  private query=new T.Raycaster()
+  private plane=new T.Plane(V(0,0,1),-.207)
+  private mouse=new T.Vector2()
+  private ref=V()
+  private glHeight=0
+  projection={x:0,y:0,cell:0}
+  get info(){
+    return {renderer:this.rendererName,quality:tierNames[this.tier],adjustments:this.adjusted,
+      width:this.renderer.domElement.width,height:this.renderer.domElement.height,internalHeight:this.glHeight,
+      calls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,ready:this.started}
+  }
+  constructor(canvas:HTMLCanvasElement,private prefs:Look) {
+    this.renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance',stencil:false})
+    const gl=this.renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info')
+    this.rendererName=ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)
+    this.tier=/nvidia|radeon rx|apple m/i.test(this.rendererName)?3:1
+    this.scene.background=new T.Color(0x142333)
+    this.scene.fog=this.fog
+    this.sun.position.set(5,9,6)
+    this.rim.position.set(-5,4,-5)
+    this.scene.add(this.halo,this.rim,this.sun,this.key,this.fill,this.impact,this.camp.root,this.mine.root,this.other.root)
+    this.camp.root.visible=this.mine.root.visible=this.other.root.visible=false
+    this.fx=new Motes(this.scene)
+    for(let i=0;i<3;i++){
+      const m=new T.Mesh(new T.RingGeometry(1-.021/(i+1),1,72),new T.MeshBasicMaterial({color:0xffd462,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
+      this.pulseRings.push(m)
+      this.orbit.add(m)
+    }
+    this.renderer.info.autoReset=false
+    this.film=new Film(this.renderer)
+    this.resize()
+    window.addEventListener('resize',()=>this.resize())
+    canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.active=false})
+    canvas.addEventListener('webglcontextrestored',()=>{this.resize();this.active=true})
+  }
+  async load(g:DigGame){
+    this.bot=await makeKubit(this.scene)
+    this.started=true
+    this.draw(g,{level:0,voiceLevel:0,speaking:null},0,true)
+    this.mine.root.visible=this.other.root.visible=this.plinth.visible=this.orbit.visible=true
+    this.itemTool()
+    await this.renderer.compileAsync(this.scene,this.camera)
+    this.draw(g,{level:0,voiceLevel:0,speaking:null},0,true)
+  }
+  resize(){
+    this.width=innerWidth
+    this.height=innerHeight
+    const scale=Math.min(devicePixelRatio,1920/this.width,1080/this.height)
+    const w=Math.max(4,Math.round(this.width*scale)),h=Math.max(4,Math.round(this.height*scale))
+    this.glHeight=Math.round(h*scaleFor[this.tier])
+    this.renderer.setSize(w,h,false)
+    this.camera.aspect=this.width/this.height
+    this.camera.fov=34*Math.max(1,Math.min(1.35,1.6/this.camera.aspect))
+    this.camera.updateProjectionMatrix()
+    this.film.resize(Math.round(w*scaleFor[this.tier]),this.glHeight,this.tier)
+  }
+  private quality(dt:number,eligible:boolean) {
+    if (this.previousQuality!==this.prefs.quality) {
+      this.previousQuality=this.prefs.quality
+      this.tier=this.prefs.quality==='auto'?(/nvidia|radeon rx|apple m/i.test(this.rendererName)?3:1):tierNames.indexOf(this.prefs.quality)
+      this.resize()
+    }
+    if (this.prefs.quality!=='auto' || dt<=0 || dt>.15 || !eligible || document.hidden) return
+    this.avg+=.071*(dt*1000-this.avg)
+    this.frames++
+    if (this.t<this.adaptAfter || this.frames<90) return
+    const delta=this.avg>18.58 && this.tier>0 ? -1 :
+      this.avg<12.2 && this.tier<3 && this.frames>248 ? 1 : 0
+    if(delta){
+      this.tier+=delta
+      this.adjusted++
+      this.frames=0
+      this.avg=16
+      this.adaptAfter=this.t+(delta>0?9:4)
+      this.resize()
+    }
+  }
+  project(x:number,y:number,z:number){
+    const v=this.ref.set(x,y,z).project(this.camera)
+    return {x:(v.x+1)*.5*this.width,y:(1-v.y)*.5*this.height}
+  }
+  point(x:number,y:number){
+    this.mouse.set(2*x/this.width-1,1-2*y/this.height)
+    this.query.setFromCamera(this.mouse,this.camera)
+    const at=this.query.ray.intersectPlane(this.plane,this.ref)
+    if (!at) return {x:0,y:0}
+    return {x:Math.round(at.x),y:Math.round(-at.y)}
+  }
+  private itemTool(dna?:DNA) {
+    const key=JSON.stringify(dna)??'starter'
+    if (this.seedKey===key) return
+    if (this.axe) disposeObject(this.axe)
+    this.axe=pickaxe(this.itemGroup,dna)
+    this.axe.position.y=-.22
+    this.seedKey=key
+    this.firefly.material.color.set(dna?stats(dna).tint:GOLD)
+    for(const m of this.pulseRings)m.material.color.copy(this.firefly.material.color)
+  }
+  private hit(x:number,y:number,z:number,color:T.ColorRepresentation,force:number) {
+    this.impact.color.set(color)
+    this.impact.position.set(x,y,z)
+    this.lightning=force
+    this.shake=force
+    this.punch=Math.min(force,1.25)
+  }
+  event(e:GameEvent,g:DigGame,level:number){
+    if(e.type==='phase') {
+      if (!['return','collapse','vista','birth'].includes(e.phase))this.fx.clear()
+      if(e.phase==='cold'){this.shake=this.lightning=this.punch=this.burst=0;this.was='init'}
+      if(e.phase==='mine'){this.hero.set(0,-.45,.366)}
+      if(e.phase==='shop')this.hero.set(-1.55,-.435,.448)
+    } else if (e.type==='fx') {
+      if (e.id==='anvil' || e.id==='hammer' || e.id==='bellows') {
+        this.ding=1
+        this.hit(0,2,.351,GOLD,e.id==='anvil'?1.31:.762)
+        this.fx.burst(0,1.896,.404,0xffb639,this.prefs.motion?67:18,5.3+level)
+      } else if (e.id==='hurt')this.hit(g.x,-g.y,.9,0xff492e,1.12)
+      else if (e.id==='break') {
+        this.hit(g.x,-BOTTOM,1,0xff719f,2.25)
+        this.fx.burst(g.x,-BOTTOM,.906,0xff6baa,237,8.3,true)
+        this.burst=1.3
+      } else if(e.id==='vista') {
+        this.fx.burst(0,-1.4,1,0xffbe4a,112,6.1)
+      }
+    } else if(e.type==='impact'){
+      const hue=ORES[e.ore]?.hue??(e.ore===-4?0xff518e:0xffe0a4)
+      this.hit(e.x,-e.y,.917,hue,e.resonance?.847:.466)
+      this.fx.burst(e.x,-e.y,.538,hue,Math.round((e.resonance?38:18)*(this.prefs.motion?1:.31)),(e.broke?3.68:2.41)+level,true)
+      this.freeze=e.resonance?.054:.026
+    } else if(e.type==='quench') {
+      this.steam=1
+      this.hit(0,1.88,.63,0xffb74e,.993)
+      this.fx.burst(0,1.86,.412,0xa6ffff,64,3.67)
+    } else if(e.type==='birth') {
+      this.itemTool(g.pick?.dna)
+      this.hit(0,2.83,1.071,this.firefly.material.color,1.437)
+      this.fx.burst(0,2.865,.57,this.firefly.material.color,151,5.677)
+      this.burst=1
+    }
+  }
+  private stageLights(g:DigGame,cave:boolean,shop:boolean,vista:boolean,air:number,beat:number) {
+    const low=cave?sat(1-air*2):0
+    if (cave) {
+      this.fog.color.set(0x092539)
+      this.fog.density=.052+g.y*.00064
+      this.halo.color.set(0xbbeaff);this.halo.groundColor.set(0x676aa7)
+      this.halo.intensity=shop?1.48:.764*(1-.71*low)
+      this.sun.color.set(0xbad8ff);this.sun.intensity=shop?1.75:1.31*(1-.7*low)
+      this.rim.color.set(0x8aecff);this.rim.intensity=1.95*(1-.6*low)
+      this.key.color.set(shop?0xffad43:0x6ef4ff)
+      this.key.position.set(shop?SHOP_X:g.x-.81,shop?1.1:-g.y+1.5,shop?2.21:2.113)
+      this.key.intensity=shop?9.11:4.57+beat*.39
+      this.fill.position.set(shop?SHOP_X+1:g.atBoss?g.x:SHOP_X,g.atBoss && !shop?-BOTTOM+1.067:.717,1.542)
+      this.fill.color.set(g.atBoss && !shop?0xff4488:0xffab51)
+      this.fill.intensity=shop?1.97:g.atBoss?12+beat*4:6.34
+    } else {
+      this.fog.color.set(vista?0x682933:0x231d2b)
+      this.fog.density=vista?.059:.054
+      this.halo.color.set(0xd5ecff);this.halo.groundColor.set(0xb3695f)
+      this.halo.intensity=vista?.967:1.03
+      this.sun.color.set(0xffebe0);this.sun.intensity=vista?1.93:1.59
+      this.rim.color.set(vista?0xffca89:0x70dbff);this.rim.intensity=2.26
+      this.key.color.set(0xff791b);this.key.position.set(0,2.78,-1.604)
+      this.key.intensity=26+this.ding*14+beat*1.097
+      this.fill.position.set(-3.283,4.317,1.446)
+      this.fill.color.set(0x63c8ff)
+      this.fill.intensity=vista?5:13.842
+    }
+    this.impact.intensity=this.lightning*(cave?6.2:24)*(this.prefs.flash?1:.22)
+  }
+
+  draw(g:DigGame,a:Meter,dt:number,warm=false) {
+    if (!this.started || !this.active) return
+    const phase=g.phase
+    const cut=this.was!==phase
+    const shop=phase==='shop'
+    const vista=phase==='vista' && g.age>.89
+    const cave=(g.inPit || shop) && !vista
+    const firstVista=phase==='vista' && !vista
+    const birth=phase==='birth'
+    const camp=phase==='camp'
+    const cold=phase==='cold'
+    const tuning=phase==='forge' || phase==='fire'
+    const quench=phase==='quench'
+    const forge=phase==='fire'
+    const air=g.inPit?sat(g.air/g.cap):1
+    const motion=this.prefs.motion
+    const opening=cold && g.strikes===0
+    if (!warm && !cut && opening)return
+    this.quality(dt,!cold && !g.paused && !cut)
+    const td=g.paused?0:dt
+    this.freeze=Math.max(0,this.freeze-td)
+    this.t+=this.freeze>0 && motion ? td*.14:td
+    const t=this.t,age=g.age
+    const pulse=1-smooth(.013,.263,Math.abs(beatError(g.time)))
+    const pending=clamp(1-(g.time-g.lastStrike)/.44)
+    const rate=motion ? 1-Math.exp(-dt*6.36) : 1
+    this.lightning=damp(this.lightning,0,9.36,td)
+    this.punch=damp(this.punch,0,10.338,td)
+    this.ding=damp(this.ding,0,8.29,td)
+    this.burst=damp(this.burst,0,2.129,td)
+    this.steam=damp(this.steam,0,3.61,td)
+    this.shake=damp(this.shake,0,12.83,td)
+    this.camp.root.visible=!cave&&!vista
+    this.mine.root.visible=cave
+    this.other.root.visible=vista
+    this.echo.root.visible=shop || cave && g.y<10 || camp && g.p.met
+    this.bot.root.visible=!birth&&!quench&&!shop&&phase!=='hall'
+    this.stageLights(g,cave,shop,vista,air,pulse)
+    const kick=(motion?this.punch*.174:0)
+    const target=this.look,pos=this.desired
+    const shot=motion?sat(g.cinematic/2):0
+    if (cave) {
+      if (shop) {
+        target.set(SHOP_X+1.49,.721,0)
+        pos.set(SHOP_X+1.812,1.477,6.778+shot*1.22)
+        this.echo.root.position.set(SHOP_X,-.316,.041)
+        this.echo.root.scale.setScalar(.94)
+      } else {
+        const descending=phase==='mine'
+        const climbing=phase==='return'
+        const loss=phase==='collapse'
+        const riding=climbing?smooth(.08,1.42,age):0
+        const lowered=g.y*(1-riding)
+        const x=g.x*(1-riding)
+        const threshold=Math.abs(this.hero.y+lowered) > 5.39 || cut && descending
+        const heroStep=motion?1-Math.exp(-dt*(climbing?24.423:19.17)):1
+        this.old.copy(this.hero)
+        this.hero.lerp(X.set(x,-lowered-.446,.368),threshold?1:heroStep)
+        this.bot.root.position.copy(this.hero)
+        this.bot.root.scale.setScalar(.538)
+        this.echo.root.scale.setScalar(.722)
+        this.echo.root.position.set(SHOP_X,-.325,.059)
+        const nearVent=g.y>2 && g.grid[at(0,g.y)]===EMPTY && g.get(-2,g.y)===EMPTY && g.get(2,g.y)===EMPTY
+        const boss=g.y>=BOTTOM-3
+        const tx=clamp(x*.52,-2.88,2.88)
+        const centre=-(lowered+.884)+shot*1.086
+        target.set(tx-shot*1.074,centre+(boss?.029:0),0)
+        const distance=(boss?13.692:nearVent?13.748:12.551)+(motion?shot*2.246+1.251*riding:0)
+        pos.set(tx+.243*x-.739*shot,centre+1.735,distance-(loss?2.42*smooth(0,1.64,age):0)-kick)
+        if(firstVista){ pos.z+=age*4.5; target.y-=age*2.82 }
+      }
+    } else if(vista) {
+      const f=motion?1-smooth(.84,5.255,age):.3
+      target.set(-.25+.62*f,.288-1.3*f,-2)
+      pos.set(.8+2.35*f,1.119+2.913*f,13.8-4.311*f)
+      this.bot.root.position.set(.065,-1.493,-.112)
+      this.bot.root.scale.setScalar(.641)
+    } else {
+      this.bot.root.position.set(-2.418,.017,.529)
+      this.bot.root.scale.setScalar(.97)
+      this.echo.root.scale.setScalar(.961)
+      this.echo.root.position.set(2.494,.018,.161)
+      if (cold) {
+        const d=[8.491,6.836,9.624,11.494][g.strikes]??12.282
+        target.set(0,1.637+g.strikes*.173,0)
+        pos.set(1.43-g.strikes*.39,2.096+.777*g.strikes,d-kick)
+      } else if(tuning) {
+        const dx=forge?0:2.123
+        target.set(dx,1.721,0)
+        pos.set(dx-.92,3.353,forge?8.923:9.47)
+        this.bot.root.scale.setScalar(.792)
+        this.bot.root.position.set(-1.79,.013,.712)
+      } else if(quench || birth) {
+        target.set(0,2.589,0)
+        pos.set(.534*Math.sin(t*.19),2.53,(birth?9.303:6.27)-kick)
+      } else if(phase==='hall'){
+        target.set(-.384,2.74,0)
+        pos.set(-3.021,3.431,14.533)
+      } else {
+        target.set(0,2.674,0)
+        pos.set(motion?.176*Math.sin(t*.217):0,3.631,13.767+shot*.772-kick)
+      }
+    }
+    const jumpDistance=this.look.distanceTo(this.focal)
+    const hardCut=this.was==='init'||warm||jumpDistance>8.5||cut && (shop || this.was==='shop'|| g.inPit && !['mine','return'].includes(this.was) || camp && this.was!=='cold')
+    this.eye.lerp(pos,hardCut?1:rate)
+    this.focal.lerp(target,hardCut?1:rate)
+    this.camera.position.copy(this.eye)
+    const shake=motion&&this.prefs.shake?this.shake*.058:0
+    this.camera.position.x+=Math.sin(t*167+1.4)*shake
+    this.camera.position.y+=Math.cos(t*131-.65)*shake
+    this.camera.lookAt(this.focal)
+    this.camera.updateMatrixWorld()
+    this.was=phase
+    const dist=g.time-g.lastStrike
+    const anim=dist>0&&dist<.44?Math.min(1,.43+dist*1.35):0
+    const walking=g.phase==='mine'?sat(1-(g.time-g.lastStep)*3.797):0
+    const singing=a.speaking==='echo'?a.voiceLevel:0
+    const base={t,air,voice:a.speaking==='kubit'?a.voiceLevel:0,energy:a.level,ping:sat(1-(g.time-g.lastPing)/.97),walk:walking,
+      swing:anim,hurt:sat(1-(g.time-g.lastDamage)/.751),facing:cave && !shop?g.facing:1,cheer:camp&&g.p.opened&&age<2,
+      lost:phase==='collapse'?smooth(.16,1.06,age):0,twoHands:forge||cave && g.lastSwing.y===1,forge,aimDown:cave&&g.lastSwing.y>0}
+    if(this.bot.root.visible)this.bot.update(base,g.pick)
+    this.bot.lamp.intensity*=this.bot.root.visible?1:0
+    const echoStrike=(t%2.747)
+    if(this.echo.root.visible)this.echo.update({...base,facing:camp?-1:1,voice:singing,
+      swing:!shop&&cave&&echoStrike<.959 && g.p.met ? echoStrike/.959 : 0,walk:0,cheer:shop&&age<1.085,lost:0,hurt:0})
+    if(cave)this.mine.update(g,t,this.focal.y,pulse)
+    else if(vista)this.other.update(t)
+    else this.camp.update(t,pulse,this.ding,forge?.28+g.layers*.139:quench?1:0)
+    this.orbit.visible=this.plinth.visible=birth||quench
+    if (birth||quench) {
+      this.itemTool(g.pick?.dna)
+      const grow=birth?smooth(0,.65,age):0
+      this.plinth.position.set(0,2.3+.512*grow+.048*Math.sin(t*2.23),.703)
+      this.itemGroup.rotation.set(.218+.124*Math.cos(t),.325*Math.sin(t*1.093)+TAU*(1-grow),-.671+.138*Math.sin(t*1.413))
+      this.itemGroup.scale.setScalar(1.101+.749*grow)
+      this.firefly.scale.setScalar(2.462+1.882*grow+.233*pulse)
+      this.firefly.material.opacity=.452+.09*pulse
+      this.orbit.position.set(0,2.811,-.155)
+      for(let i=0;i<3;i++){
+        const r=sat((age-.23*i)/1.776)
+        this.pulseRings[i].material.opacity=.88*(1-r)
+        this.pulseRings[i].scale.setScalar(.15+r*(3.94+i*.32))
+      }
+      this.shard.material.opacity=.69+.28*Math.sin(t*4.52)
+    }
+    if (this.steam>.07 && t>this.sparkClock) {
+      this.fx.burst(0,1.922,.514,0xcdece3,8,3.215)
+      this.sparkClock=t+.032
+    }
+    const aim=this.project(g.x+g.dir.x,-g.y-g.dir.y,.4)
+    this.projection.x=aim.x
+    this.projection.y=aim.y
+    this.projection.cell=Math.abs(this.project(g.x+g.dir.x+1,-g.y-g.dir.y,.4).x-aim.x)
+    this.fx.update(t,td,this.focal.y,cave,this.width,a.level,!motion)
+    const film=this.film.params
+    const highlight=cold?this.project(0,1.8,.3):cave?this.project(g.x,-g.y,.48):this.project(0,birth?2.8:1.82,.4)
+    film.center.value.set(highlight.x/this.width,1-highlight.y/this.height)
+    film.gain.value=cave?shop?1:.96:vista?.88:.94
+    film.cave.value=cave?1:0
+    film.alarm.value=cave && !shop?(sat(1-air*2.81)*(.6+pulse*.4)+base.hurt*.437)*.91:0
+    film.blue.value=cave?sat(1-(g.time-g.lastPing)/1.94)*.55:0
+    film.hush.value=cold?1-g.strikes*.21:cave?sat((.32-air)*3.18):0
+    const coldLight=[0,.022,.149,.364][g.strikes]??1
+    film.dim.value=cold?coldLight+this.ding*(.5+.103*g.strikes):phase==='collapse'?Math.max(.016,1-smooth(.13,1.17,age)):
+      quench?.215+this.steam*.657:phase==='hall'?.185:birth?.79:1
+    film.flash.value=(this.prefs.flash?1:.136)*(cold?this.ding*1.96:Math.max(.56*this.burst,.135*this.lightning))
+    film.strength.value=(cave?.83:1.09)+(this.prefs.flash?.393:.05)*pending
+    this.renderer.info.reset()
+    this.film.render(this.scene,this.camera)
+  }
+}

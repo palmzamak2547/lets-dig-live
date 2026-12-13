@@ -262,8 +262,9 @@ $('#command').onclick = () => {
   const bytes = new TextEncoder().encode(JSON.stringify(patch))
   const encoded = btoa(String.fromCharCode(...bytes)).replaceAll('/', '_').replaceAll('+', '-').replace(/=+$/, '')
   // Very large batches can exceed the Windows command-length limit inherited by npm.
+  const pipe = /Win/i.test(navigator.platform) ? '' : 'printf %s '
   $('#shell').value = encoded.length < 6800 ? 'npm run bake -- --edits ' + encoded
-    : "'" + encoded + "' | npm run bake -- --edits-stdin"
+    : pipe + "'" + encoded + "' | npm run bake \"--\" --edits-stdin"
   $('#copy').textContent = t('copy')
   $('#modal').showModal()
 }

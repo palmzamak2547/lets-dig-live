@@ -64,7 +64,8 @@ export class ChainClient {
 
   constructor(onChange = () => {}, store?: GuestStore, request: typeof fetch = fetch) {
     this.onChange = onChange
-    this.request = request
+    // Calling window.fetch as an instance method otherwise fails Chrome's receiver check.
+    this.request = request.bind(globalThis)
     try {
       this.store = store ?? localStorage
       const cached = JSON.parse(this.store.getItem(CACHE) ?? 'null') as Cache | null

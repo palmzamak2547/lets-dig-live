@@ -666,9 +666,10 @@ export class DigGame {
   /** Assisted snapshots contain no records or receipts. Only a manual etch can reach the relay. */
   jump(id: number) {
     if (!this.stage || id < 0 || id > 11) return
-    const seed = this.p.seed, latency = this.latency, attract = this.attract
+    const profile = this.p, latency = this.latency, attract = this.attract
     const time = this.time
-    Object.assign(this,new DigGame(fresh(seed),true))
+    // A jump resets the scene. Only 0 resets the player's kit or overwrites a forged pick.
+    Object.assign(this,new DigGame(id && !attract ? profile : fresh(profile.seed),true))
     this.assist = true
     this.latency = latency
     this.attract = attract
@@ -685,27 +686,30 @@ export class DigGame {
         for (let i=1;i<=4;i++) this.cut(0,i)
         this.bag = [6,4,0,0]
         this.gems = [1,0,0,0]
+        if(id===5)this.spawned=1
         this.move(0,4)
         if (id === 5) { this.mob = null; this.air = 14; this.shadow = 1 }
       }
       return
     }
     this.p.met = true
-    this.p.stock = [8,6,3,2]
-    this.p.flawless = [2,1,0,0]
-    this.p.shadows = 1
-    if (id === 6) { this.shop(); return }
-    this.forge()
-    if (id === 7) return
-    this.mix = [3,2,2,0]
-    this.finishFire(5)
-    if (id === 8) return
+    if(id <= 8 || !this.pick) {
+      this.p.stock = [8,6,3,2].map((floor,i)=>Math.max(floor,this.p.stock[i]))
+      this.p.flawless = [2,1,0,0].map((floor,i)=>Math.max(floor,this.p.flawless[i]))
+      this.p.shadows = Math.max(1,this.p.shadows)
+      if (id === 6) { this.shop(); return }
+      this.forge()
+      if (id === 7) return
+      this.mix = [3,2,2,0]
+      this.finishFire(5)
+      if (id === 8) return
+    }
     this.events = []
     this.phaseTo('birth')
     if (id === 11) { this.emit({type:'reroll'}); return }
     this.p.tank = 1
     this.dive()
-    for (let i=1; i<BOTTOM-1; i++) this.cut(0,i)
+    for (let i=1; i<BOTTOM-1; i++) if(this.get(0,i)!==EMPTY)this.cut(0,i)
     this.move(0,BOTTOM-1)
     this.lastMove = NO_TIME
     this.air = 44

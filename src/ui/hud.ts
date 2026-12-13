@@ -1,0 +1,270 @@
+import QRCode from 'qrcode'
+import { BOSS_HITS } from '../core/mine.ts'
+import { BEAT, LISTEN_AT, REPLY_AT, beatError, grade, scoreBeats } from '../core/beat.ts'
+import { ORES, clamp, sum } from '../core/dna.ts'
+import { HEROES, type Speaker, type Text } from '../core/lines.ts'
+import type { GameEvent, Phase } from '../core/game.ts'
+import type { World } from '../world/index.ts'
+import { cueText, pair, textFor } from './copy.ts'
+import { icon, key, gem, esc } from './symbols.ts'
+import { panel, top, settings, type PanelState } from './panels.ts'
+const node=(selector:string)=>document.querySelector<HTMLElement>(selector)!
+const put=(selector:string,text: string|number)=>{
+  const n=node(selector)
+  if(n && n.textContent!==String(text))n.textContent=String(text)
+}
+const digit=(v:number)=>String(v).padStart(2,'0')
+type Message={text:Text;expires:number;kind:string}
+type Caption={text:Text;expires:number;speaker:Speaker}
+export class Hud {
+  private main=node('#hud')
+  private scene:HTMLElement
+  private toolbar:HTMLElement
+  private overlay:HTMLElement
+  private caption:HTMLElement
+  private alert:HTMLElement
+  private flags:HTMLElement
+  private floating:HTMLElement
+  private msg?:Message
+  private voice?:Caption
+  private prev:Phase|'init'='init'
+  private redraw=true
+  private stamps=new Map<string,string>()
+  private lastSecond=-1
+  private memo=''
+  private beatIndex=-1
+  private hits=''
+  private qrs=new Map<string,string>()
+  private captionKey=''
+  private entry=-1
+  constructor(private data:PanelState,private world:World) {
+    this.main.innerHTML='<div id="panel"></div><div id="bar"></div><div id="events"></div><div id="announcement" role="status"></div><div id="speech" aria-live="polite"></div><div id="flags"></div><div id="options"></div>'
+    this.scene=node('#panel')
+    this.toolbar=node('#bar')
+    this.overlay=node('#options')
+    this.caption=node('#speech')
+    this.alert=node('#announcement')
+    this.flags=node('#flags')
+    this.floating=node('#events')
+  }
+  invalidate(){this.redraw=true}
+  clear(){
+    this.msg=this.voice=undefined
+    this.floating.replaceChildren()
+    this.prev='init'
+    this.stamps.clear()
+    this.invalidate()
+  }
+  announce(text:Text,duration=1.82,kind='') {
+    this.msg={text,expires:this.data.g.time+duration,kind}
+  }
+  say(text:Text,who:Speaker,duration:number) {
+    this.voice={text,expires:this.data.g.time+duration,speaker:who}
+  }
+  silence(){this.voice=undefined}
+  private float(markup:string,x:number,y:number,hue:string,kind=''){
+    const item=document.createElement('div')
+    item.className='popup '+kind
+    item.innerHTML=markup
+    item.style.cssText='left:'+x+'px;top:'+y+'px;--tint:'+hue
+    this.floating.append(item)
+    const finish=()=>item.remove()
+    item.addEventListener('animationend',finish,{once:true})
+    window.setTimeout(finish,1700)
+  }
+  event(e:GameEvent){
+    const {g,prefs}=this.data
+    const t=textFor(prefs.lang)
+    if(e.type==='phase'){
+      this.msg=undefined
+      this.floating.replaceChildren()
+      this.entry=g.time
+      this.invalidate()
+    }
+    if(e.type==='cue'){
+      const emergency=['low','lost','hurt','hard','monster'].includes(e.id)
+      const importance=['perfect','trade','upgrade','kill','flawless','stunned','saved'].includes(e.id)
+      if(e.id!=='low' && e.id!=='lost' && e.id!=='saved')this.announce(cueText(e.n)[e.id],emergency?2.35:importance?1.46:1.14,emergency?'bad':importance?'good':'')
+    }
+    if(e.type==='ore' && g.phase==='mine'){
+      const {x,y}=this.world.project(e.x,-e.y,.43)
+      if(y>0 && y<innerHeight){
+        this.float(ORES[e.i].note,x,y,ORES[e.i].hue,'note')
+      }
+    }
+    if(e.type==='impact'){
+      const {x,y}=this.world.project(e.x,-e.y,.4)
+      if(e.amount>0)this.float(gem(e.ore)+' +'+e.amount,x+15,y,ORES[e.ore].hue)
+      else if(e.resonance && e.ore<0) this.float(t('เป๊ะ!','Perfect!'),x,y,'#ffdc7d')
+    }
+    if(e.type==='fx' && e.id==='ping') {
+      this.announce(pair('ส่งเสียง · ฟังว่าแร่อยู่ไหน','Ping · listen for ore'),1.31,'pinging')
+    }
+    if(e.type==='save'||e.type==='reroll'||e.type==='chord'||e.type==='birth')this.invalidate()
+  }
+  private async qr(){
+    for (const el of this.scene.querySelectorAll<HTMLElement>('[data-qr]')) {
+      const url=el.dataset.qr!
+      if(!url.startsWith('https://testnet.kubscan.com/tx/'))continue
+      try {
+        if(!this.qrs.has(url))this.qrs.set(url,await QRCode.toDataURL(url,{width:340,margin:4,errorCorrectionLevel:'M',color:{dark:'#0b1a22',light:'#fffdf6'}}))
+        const img=document.createElement('img')
+        img.alt='KUBScan QR'
+        img.src=this.qrs.get(url)!
+        el.replaceChildren(img)
+      } catch { el.hidden=true }
+    }
+  }
+  private messages() {
+    const {g,prefs}=this.data,l=prefs.lang,other=l==='th'?'en':'th'
+    if (this.voice && this.voice.expires<=g.time)this.voice=undefined
+    if (this.msg && this.msg.expires<=g.time)this.msg=undefined
+    const c=this.voice,m=this.msg
+    const show=!!c&&(prefs.stage||prefs.captions)&&g.phase!=='cold'
+    const ck=String(show)+(c?.text[l]??'')+prefs.stage
+    if(ck!==this.captionKey){
+      this.captionKey=ck
+      this.caption.hidden=!show
+      if (show) {
+        const who=c.speaker==='spirit'?textFor(l)('จิตแห่งอีเต้อ','Spirit'):HEROES[c.speaker]
+        this.caption.innerHTML='<div class="speaker '+c.speaker+'">'+icon(c.speaker==='echo'?'echo':c.speaker==='kubit'?'wave':'pick')+who+'</div><div class="speech-text"><b>'+esc(c.text[l])+'</b>'+
+          (prefs.stage?'<span>'+esc(c.text[other])+'</span>':'')+'</div>'
+      } else this.caption.replaceChildren()
+      this.main.classList.toggle('says',show)
+    }
+    const text=m?m.text[l]:''
+    if(this.memo!==text) {
+      this.memo=text
+      this.alert.hidden=!m
+      this.alert.className=m?.kind??''
+      this.alert.innerHTML=m?'<b>'+esc(text)+'</b>'+(prefs.stage?'<small>'+esc(m.text[other])+'</small>':''):''
+    }
+  }
+  private mine(){
+    const {g,prefs}=this.data, l=prefs.lang, t=textFor(l)
+    const amount=clamp(g.air/g.cap), air=Math.ceil(g.air)
+    const pulse=1-clamp(Math.abs(beatError(g.time))/.29)
+    const low=amount<=.29 || g.air<=g.reserve+8
+    const danger=g.air<=g.reserve
+    this.main.classList.toggle('low',low)
+    this.main.classList.toggle('danger',danger)
+    this.main.classList.toggle('boss',g.atBoss)
+    const fraction=Math.round(amount*100)
+    put('#air-number',air)
+    put('#air-percent',fraction+'%')
+    put('#cost',g.reserve+' O₂')
+    node('#air-meter').style.setProperty('--air',fraction+'%')
+    node('#air-mark').style.left=(g.reserve/g.cap*100)+'%'
+    put('#floor',digit(g.floor))
+    put('#row',digit(g.floor)+' / 06')
+    for(let i=0;i<4;i++)put('#ore'+i,g.bag[i])
+    put('#drop',g.shadow)
+    put('#helped','+'+g.helped)
+    const link='▮'.repeat(1+Math.round(g.hearing*3))
+    put('#link-strength',link)
+    node('#urgent').hidden=!low||g.phase!=='mine'
+    node('#bossbar').hidden=!g.atBoss || g.phase!=='mine'
+    if(g.atBoss){
+      node('#bossbar').querySelectorAll('i').forEach((el,i)=>el.classList.toggle('filled',i<g.bossHits))
+      put('#boss-count',g.bossHits+' / '+BOSS_HITS)
+    }
+    if(g.phase!=='mine')return
+    const r=this.world.projection
+    const aim=node('#aim')
+    aim.style.transform='translate3d('+r.x.toFixed(1)+'px,'+r.y.toFixed(1)+'px,0) translate(-50%,-50%)'
+    aim.style.width=Math.max(4,r.cell*.94).toFixed(1)+'px'
+    aim.style.setProperty('--power',pulse.toFixed(2))
+    aim.style.setProperty('--expand',(1.5-.68*pulse).toFixed(2))
+    aim.classList.toggle('lit',Math.abs(beatError(g.time))<g.tool.window)
+    aim.classList.toggle('fight',!!g.mob && g.danger>.57)
+    const target=g.get(g.x+g.dir.x,g.y+g.dir.y)
+    aim.title=target>=0?ORES[target][l]:''
+    const phase=((g.time/BEAT)%1+1)%1
+    const rhythm=node('#rhythm')
+    rhythm.style.setProperty('--gap',(Math.abs(beatError(g.time))/BEAT*98)+'%')
+    rhythm.classList.toggle('pulse',phase<.117 || phase>.883)
+    const cool=Math.ceil(g.cooldown)
+    const ping=node('[data-do="ping"]') as HTMLButtonElement
+    ping.classList.toggle('cool',!!cool)
+    ping.disabled=cool>0
+    put('[data-do="ping"] span',cool?t('รอ ','Wait ')+cool+'s':t('ส่งเสียง','Ping'))
+    const lesson=node('#lesson')
+    let html=''
+    if (g.hard) html=key('R')+t(' กลับไปตีอีเต้อ',' Ascend to forge')
+    else if (g.mob && g.time<g.mob.stun)html=key('Space')+t(' ฟาดเงา',' Strike the shade')
+    else if (g.mob && g.time-g.mob.born<3.5) html=key('Q')+t(' หยุดเงา',' Stun the shade')
+    else if(!g.pick && sum(g.bag)>=3 && g.y>=4)html=key('R')+t(' เก็บแร่ไปตีอีเต้อ',' Bank this haul to forge')
+    else if (g.p.dives===0 && g.y===0)html=g.lastPing<0?key('Q')+t(' ให้เอคโคหาแร่',' Ask Echo to ping'):key('Space')+t(' ขุดลงไป',' Dig down')
+    else if (g.atBoss)html=key('Space')+t(' ตีให้ตรงจังหวะ',' Strike on the pulse')
+    if(low)html=''
+    if(html!==this.stamps.get('lesson')){this.stamps.set('lesson',html);lesson.innerHTML=html;lesson.hidden=!html}
+  }
+  private fire(){
+    const {g,prefs}=this.data,t=textFor(prefs.lang),s=g.heat
+    const b=scoreBeats(s,g.time)
+    const listening=b>=3.67 && b<REPLY_AT-.61
+    const pumping=b<3.67, before=b<-.44
+    const index=pumping?0:listening?1:2
+    if(index!==this.beatIndex || this.lastSecond!==Number(before)) {
+      this.lastSecond=Number(before)
+      this.beatIndex=index
+      put('#movement',pumping?t('สูบลมเร่งไฟ','Tune the fire'):listening?t('ฟังเสียงโลหะ','Listen to the metal'):t('ตีตอบกลับ','Answer the metal'))
+      put('#fire-cue',pumping?t('กดเมื่อเส้นทองทับวงกลม','Tap as the gold line crosses each circle'):listening?t('จำจังหวะไว้ ยังไม่ต้องตี','Remember the rhythm. Don’t strike yet.'):t('ตีตามจังหวะที่ได้ยิน','Play back the pattern you just heard'))
+    }
+    const beat=pumping?b:b-(listening?LISTEN_AT:REPLY_AT)
+    const track=node('#hammer-track')
+    track.style.setProperty('--beat',clamp(.125+beat*.25,0,1)*100+'%')
+    track.classList.toggle('listening',listening)
+    track.querySelectorAll<HTMLElement>('[data-i]').forEach((el,i)=>{
+      const n=(pumping?i:s.pattern.indexOf(i))
+      const hit=pumping?s.results[n]:listening?-1:s.results[n+4]
+      el.className=n<0?'gap':hit===2?'perfect':hit===1?'ok':hit===0?'miss':Math.abs(beat-i)<.25?'now':''
+      const name=n<0?'':pumping?String(n+1):ORES[s.pitches[n]].note
+      if(el.textContent!==name)el.textContent=name
+    })
+    const results=s.results.join()
+    if(this.hits!==results) {
+      this.hits=results
+      node('#hits').querySelectorAll('i').forEach((el,i)=>el.className=s.results[i]===2?'perfect':s.results[i]===1?'ok':s.results[i]===0?'miss':'')
+      put('#grade',t('ขั้น ','Grade ')+['I','II','III','IV','V'][grade(s,g.mixFlawless)-1])
+    }
+    const heat=clamp(s.results.slice(0,4).reduce((r,v)=>r+Math.max(0,v),0)/8)
+    node('#heat').style.height=(14+80*heat)+'%'
+    node('#heat-mark').style.bottom=(13+80*heat+3*Math.cos(b*6.283))+'%'
+  }
+  draw() {
+    const {g,prefs}=this.data
+    const change=this.prev!==g.phase
+    if (this.redraw || change) {
+      this.main.dataset.phase=g.phase
+      this.main.classList.toggle('stage',prefs.stage)
+      this.main.classList.toggle('motion',prefs.motion)
+      this.main.classList.toggle('pause',g.paused)
+      this.main.classList.toggle('attract',g.attract)
+      document.documentElement.lang=prefs.lang
+      const oldBar=this.toolbar.innerHTML
+      const html=top(this.data)
+      if(html!==oldBar)this.toolbar.innerHTML=html
+      const view=panel(this.data)
+      if(change || this.stamps.get('body')!==view) {
+        this.scene.innerHTML=view
+        this.stamps.set('body',view)
+        this.stamps.delete('lesson')
+        this.beatIndex=-1
+        this.hits=''
+        if (view.includes('data-qr='))void this.qr()
+      }
+      this.overlay.innerHTML=g.paused?settings(this.data):''
+      this.flags.innerHTML=g.attract?'<b>'+textFor(prefs.lang)('กดปุ่มใดก็ได้เพื่อเริ่ม','Press any key to play')+'</b>':''
+      this.prev=g.phase
+      this.redraw=false
+      this.captionKey=''
+    }
+    this.messages()
+    const newScene=g.time-this.entry
+    this.main.classList.toggle('scene-in',newScene<.5)
+    this.main.classList.toggle('shine',prefs.flash && g.time-g.lastPerfect<.18)
+    if (g.phase==='mine'||g.phase==='return'||g.phase==='collapse')this.mine()
+    if (g.phase==='fire')this.fire()
+  }
+}

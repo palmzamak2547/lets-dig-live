@@ -78,6 +78,7 @@ export class CreditBook {
   private readonly options: BudgetOptions
   private readonly now: () => number
   private readonly journal: string
+  private prepared?: { key: string; revision: number; at: number; quota: Quota }
   requests = 0
   paid = 0
   hits = 0
@@ -127,7 +128,7 @@ export class CreditBook {
     return { remaining: Math.max(0, limit - spent), slots: Math.max(0, max - slots) }
   }
 
-  private async period() {
+  private async period(usePreflight = false) {
     const key = periodName(this.now())
     const journal = await readJson<Journal>(this.journal, { version: 1, periods: {} })
     if (journal.version !== 1 || !journal.periods) throw new AudioIssue('invalid-ledger')
@@ -142,7 +143,13 @@ export class CreditBook {
       if (pause > 2500) throw new AudioIssue('rate-limit')
       await delay(pause)
     }
-    const quota = await this.subscription()
+    // A live line should need a single subscription round trip. Consume the just-written
+    // preflight once, only if nobody has reserved a credit in the meantime.
+    const prepared = this.prepared
+    this.prepared = undefined
+    const canReuse = usePreflight && prepared && prepared.key === key &&
+      prepared.revision === existing?.charges.length && this.now() - prepared.at < 1500
+    const quota = canReuse ? prepared.quota : await this.subscription()
     const initialCap = key === 'build' ? Math.floor(quota.remaining * 0.60) : this.options.dailyCap
     const period: Period = existing ?? {
       starting: quota.remaining, cap: Math.min(initialCap, quota.remaining), charges: []
@@ -165,6 +172,7 @@ export class CreditBook {
       }
       await writeJson(this.journal, journal)
       await writeJson(join(this.dir, 'estimate-' + key + '-' + scope + '.json'), estimate)
+      this.prepared = { key, revision: period.charges.length, at: this.now(), quota }
       return estimate
     })
   }
@@ -204,7 +212,7 @@ export class CreditBook {
       return exclusive(this.dir, 'credits', async () => {
         const hit = await readJson<Cached | null>(cacheFile, null)
         if (hit) return serve(hit, true)
-        const { journal, period, available, quota } = await this.period()
+        const { journal, period, available, quota } = await this.period(true)
         if (call.reserve > available) throw new AudioIssue('insufficient-credits')
         if (call.path === '/v1/text-to-voice' && quota.slots < 1) throw new AudioIssue('no-voice-slot')
         if (Object.values(journal.periods).some(p => p.charges.some(c => c.id === id))) {

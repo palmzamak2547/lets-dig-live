@@ -1,0 +1,281 @@
+import assert from 'node:assert/strict'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { chromium, type Page } from 'playwright-core'
+import { packDNA, sigil } from '../src/chain/codec.ts'
+import { MIN_MIX } from '../src/core/game.ts'
+import { sum } from '../src/core/dna.ts'
+import { BEAT, REPLY_AT, type ForgeScore } from '../src/core/beat.ts'
+import type { ChainJob, ChainState } from '../src/chain/protocol.ts'
+import type { History } from '../src/core/profile.ts'
+
+type View = {
+  phase:string;strikes:number;time:number;age:number;lang:string;paused:boolean;stage:boolean;attract:boolean
+  y:number;x:number;bag:number[];gems:number[];low:boolean;mob:{hp:number;stun:number}|null
+  help:number;air:number;reserve:number;heat:ForgeScore;firstForge:number;boot:number
+  world:{renderer:string;width:number;height:number;quality:string;internalHeight:number}
+  audio:{state:string;loaded:number;issues:string[];localVoices:number;loops:{actual:number;expected:number}[]}
+  network:ChainState;history:History[];marks:unknown[];job:ChainJob|null;name:{en:string;th:string}|null
+  tank:number;helper:number;mix:number[];coins:number;stock:number[];grade:number;dna:string;boss:number;opened:boolean
+}
+declare global {
+  interface Window {
+    __dig:{view:()=>View;capture:()=>void;stop:()=>Promise<string>;pixels:()=>Promise<number[]>}
+  }
+}
+const record=process.argv.includes('--capture')
+const headed=process.argv.includes('--headed')
+const lang=process.argv.includes('--en')?'en':'th'
+const root='work/verification/'+(record?'rehearsal-':'checks-')+lang
+const issues:string[]=[],events:Record<string,unknown>[]=[],calls:Record<string,number>={}
+const view=(page:Page)=>page.evaluate(()=>window.__dig.view())
+const delay=(ms:number)=>new Promise(done=>setTimeout(done,ms))
+const fail=(msg:string)=>{issues.push(msg);console.error(msg)}
+async function lap(){
+  process.env.LETSDIG_OFFLINE='1'
+  await mkdir(root,{recursive:true})
+  const [{startServer},{localTestChain}]=await Promise.all([import('../server/app.ts'),import('../tests/chain/harness.ts')])
+  const local=await localTestChain()
+  const app=await startServer({port:0,stage:true,chain:local.chainApi}).catch(async e=>{await local.close();throw e})
+  const browser=await chromium.launch({channel:'chrome',headless:!headed,args:['--no-first-run','--disable-background-networking']}).catch(async e=>{await app.close();await local.close();throw e})
+  const p=await browser.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:1})
+  p.setDefaultTimeout(8500)
+  p.on('console',m=>{if(['error','warning','assert'].includes(m.type()))fail(m.type()+' · '+m.text().slice(0,230))})
+  p.on('pageerror',e=>fail('Page exception · '+e.message))
+  p.on('response',r=>{if(r.status()>=400)fail(r.status()+' '+r.url().slice(0,160))})
+  p.on('request',r=>{
+    const url=new URL(r.url())
+    if(url.protocol.startsWith('http') && url.origin!==app.origin)fail('External request '+url.origin)
+    if(url.pathname.startsWith('/api/')) {
+      calls[url.pathname]=(calls[url.pathname]??0)+1
+      if(['/api/audio/birth','/api/audio/echo'].includes(url.pathname))fail('Generation route called during offline test')
+    }
+  })
+  const press=(code:string)=>p.keyboard.press(code)
+  const step=async(code:string,wait=0)=>{await press(code);if(wait)await delay(wait)}
+  const phase=async(value:string,timeout=7500)=>{await p.waitForFunction(v=>window.__dig?.view().phase===v,value,{timeout})}
+  const enter=async(stage:boolean)=>{
+    await p.goto(app.origin+'/?qa=1&stage='+Number(stage)+'&lang='+lang)
+    await p.locator('.cold-prompt').waitFor()
+    await p.waitForFunction(()=>window.__dig.view().network.status!=='checking' && window.__dig.view().audio.loaded>=82)
+  }
+  const capture=async(label:string,wait=0)=>{
+    if(wait)await delay(wait)
+    const state=await view(p)
+    const pixels=state.phase!=='cold' || state.strikes ? await p.evaluate(()=>window.__dig.pixels()):[]
+    if(pixels.length && state.phase!=='collapse' && state.phase!=='cold')assert.ok(pixels[0]>4,label+' blank frame')
+    const over=await p.evaluate(()=>Array.from(document.querySelectorAll<HTMLElement>('button,a,h1,h2,.panel,#speech,.air-meter,.bank')).filter(el=>{
+      const r=el.getBoundingClientRect()
+      return r.width>0 && r.height>0 && getComputedStyle(el).visibility!=='hidden' && !el.closest('[hidden]') && (r.left< -2 || r.right>innerWidth+2 || r.top< -2 || r.bottom>innerHeight+2)
+    }).map(el=>el.getAttribute('data-do')||el.className).slice(0,8))
+    assert.deepEqual(over,[],label+' off screen '+over.join(','))
+    events.push({label,clock:+state.time.toFixed(2),phase:state.phase,floor:state.y,air:+state.air.toFixed(1),pixels})
+    if(record)await p.screenshot({path:root+'/'+label+'.png',timeout:8000})
+  }
+  const beat=async (target?:number)=>{
+    await p.waitForFunction(({b,t})=>{
+      const v=window.__dig.view()
+      return t===null ? Math.abs((v.time+.016)/b-Math.round((v.time+.016)/b))<.064 : v.time>=t-.036
+    },{b:BEAT,t:target??null},{timeout:7500})
+    await press('Space')
+  }
+  const cold=async(art:boolean)=>{
+    for(let i=1;i<=4;i++){
+      await press('Space')
+      if(art && i<4 && record)await capture('0'+i+'-strike',93)
+      else if(i<4)await delay(art?410:192)
+    }
+    await phase('camp')
+  }
+  let result:Record<string,unknown>={}
+  try{
+    await enter(true)
+    const initial=await view(p)
+    console.log('Chrome',browser.version(),'·',initial.world.renderer)
+    console.log('Ready',Math.round(initial.boot),'ms ·',initial.audio.loaded,'clips ·',initial.audio.localVoices,'OS voices')
+    assert.equal(initial.network.status,'online')
+    assert.equal(initial.network.hall?.totalPicks,0)
+    assert.equal(initial.network.hall?.totalDives,0)
+    assert.deepEqual(initial.audio.issues,[])
+    assert.equal(initial.audio.loops.length,6)
+    for(const l of initial.audio.loops)assert.equal(l.actual,l.expected)
+    if(record)await p.evaluate(()=>window.__dig.capture())
+    await capture('00-cold')
+    await cold(true)
+    await capture('04-title',record?1510:610)
+    await step('l')
+    assert.equal((await view(p)).lang,lang==='en'?'th':'en')
+    await step('l')
+    await step('Space')
+    await phase('mine')
+    await capture('05-meet',record?2890:367)
+    await step('q')
+    await capture('06-ping',551)
+    await p.locator('#scene').click({position:{x:957,y:609}})
+    await delay(332)
+    assert.ok((await view(p)).y>=1)
+    for(let i=0;i<6 && (await view(p)).y<3;i++)await step('s',377)
+    assert.ok((await view(p)).mob)
+    await capture('07-shade',607)
+    await p.waitForFunction(()=>!(document.querySelector('[data-do="ping"]') as HTMLButtonElement).disabled)
+    await press('q')
+    assert.ok((await view(p)).mob!.stun>(await view(p)).time)
+    await beat()
+    if ((await view(p)).mob) {await delay(280);await beat()}
+    assert.equal((await view(p)).mob,null)
+    await capture('08-mined',226)
+    await step('5')
+    await p.waitForFunction(()=>window.__dig.view().low)
+    await capture('09-low',record?1754:311)
+    assert.ok((await view(p)).air>(await view(p)).reserve)
+    await press('r')
+    await phase('camp')
+    const bank=await view(p)
+    assert.equal(bank.history[0].lost,false)
+    assert.ok(bank.history[0].assisted)
+    assert.ok(sum(bank.stock)>=MIN_MIX)
+    await capture('10-banked',412)
+    await press('t')
+    await phase('shop')
+    await capture('11-shop',record?900:341)
+    await p.locator('[data-do="sell"]').click()
+    assert.ok((await view(p)).coins>0)
+    await capture('12-sale',record?631:105)
+    await press('u')
+    assert.equal((await view(p)).tank,1)
+    await step('6',121)
+    await press('e')
+    assert.equal((await view(p)).helper,1)
+    await press('f')
+    await phase('forge')
+    await capture('13-crucible',record?1055:358)
+    const before=(await view(p)).mix
+    await p.locator('.icon-btn[data-do="add-0"]').click()
+    assert.equal((await view(p)).mix[0],before[0]+1)
+    await press('Space')
+    await phase('fire')
+    const heat=(await view(p)).heat
+    if(record)await capture('14-fire',141)
+    for(let i=0;i<4;i++)await beat(heat.start+i*BEAT)
+    if(record)await capture('15-listen',1520)
+    for (const n of heat.pattern)await beat(heat.start+(REPLY_AT+n)*BEAT)
+    await phase('quench')
+    if(record)await capture('16-quench',681)
+    await phase('birth')
+    const born=await view(p)
+    assert.ok(born.grade>=3,'Expected rhythmic forging success. Got '+JSON.stringify(born.heat))
+    await capture('17-birth',record?1451:680)
+    await press('n')
+    const rerolled=await view(p)
+    assert.notDeepEqual(rerolled.name,born.name)
+    assert.equal(rerolled.dna,born.dna)
+    // A jump prepares the boss challenge. The grade and break below are played by real keypresses.
+    await step('9',356)
+    await capture('18-motherlode',337)
+    for(let i=0;i<12 && (await view(p)).phase==='mine';i++){
+      await beat()
+      await delay(282)
+    }
+    await phase('vista')
+    await capture('19-reveal',record?2490:1120)
+    assert.equal((await view(p)).opened,true)
+    await press('Space')
+    await phase('camp')
+    await press('p')
+    await phase('birth')
+    const beforeTx=await view(p)
+    assert.equal(beforeTx.dna,rerolled.dna,'Boss shortcut must carry the pick we forged')
+    assert.deepEqual(beforeTx.name,rerolled.name)
+    await press('e')
+    await p.waitForFunction(()=>window.__dig.view().job?.status==='confirmed')
+    await press('e')
+    await press('n')
+    const confirmed=await view(p)
+    assert.equal(confirmed.job?.status,'confirmed')
+    assert.equal(confirmed.name?.en,beforeTx.name?.en)
+    assert.ok(confirmed.job?.receipt?.block)
+    await p.locator('.qr img').waitFor()
+    await capture('20-local-receipt',425)
+    await press('h')
+    await phase('hall')
+    await p.locator('[data-do="play-0"]').waitFor()
+    await p.locator('[data-do="play-0"]').click()
+    await capture('21-local-hall',257)
+    const chain=(await local.hall.read(0)).hall!
+    assert.equal(chain.totalDives,0)
+    assert.equal(chain.totalPicks,1)
+    assert.equal(packDNA(chain.picks[0].dna),confirmed.dna)
+    assert.match(sigil(chain.picks[0].dna),/^<svg/)
+    const timed=(await view(p)).time
+    if(record){
+      const base64=await p.evaluate(()=>window.__dig.stop())
+      await writeFile(root+'/master.webm',Buffer.from(base64,'base64'))
+    }
+    console.log('Stage lap',Math.round(timed*10)/10,'game seconds · local mint block',confirmed.job?.receipt?.block,'· no assisted record')
+    assert.ok(timed<180)
+    local.setOffline(true)
+    await enter(true)
+    await step('1')
+    await step('h')
+    await phase('hall')
+    const cached=await view(p)
+    assert.equal(cached.network.status,'offline')
+    assert.equal(cached.network.hall?.cached,true)
+    assert.equal(cached.network.lastEtch?.cached,true)
+    await p.locator('.qr img').waitFor()
+    await capture('22-local-cached',347)
+    await step('5',624)
+    await p.waitForFunction(()=>window.__dig.view().air<=window.__dig.view().reserve-.1,undefined,{timeout:18000})
+    await step('r')
+    await phase('collapse')
+    assert.equal((await view(p)).air,0)
+    await capture('23-collapse',846)
+    await phase('camp')
+    const failed=await view(p)
+    assert.equal(failed.marks.length,1)
+    assert.equal(failed.history[0].lost,true)
+    assert.ok(failed.history[0].bonus>=1)
+    await step('Escape',111)
+    assert.ok((await view(p)).paused)
+    await capture('24-pause')
+    await step('Escape')
+    await step('0')
+    await phase('cold')
+    assert.equal((await view(p)).strikes,0)
+    local.setOffline(false)
+    await p.setViewportSize({width:1280,height:720})
+    await enter(false)
+    await cold(false)
+    await step('Space')
+    await phase('mine')
+    await step('q',701)
+    await capture('25-normal-mine')
+    await step('s',411)
+    await step('s',411)
+    assert.ok(sum((await view(p)).bag)>=2)
+    await step('r')
+    await phase('camp')
+    await p.waitForFunction(()=>!!window.__dig.view().network.lastDive)
+    const normal=await view(p)
+    assert.ok(!normal.history[0].assisted)
+    const observed=(await local.hall.read(0)).hall!
+    assert.equal(observed.totalDives,1)
+    assert.equal(observed.dives[0].floor,1)
+    assert.equal(observed.totalPicks,1)
+    await capture('26-normal-record',399)
+    console.log('Recall, collapse, restored queue and unassisted local dive verified.')
+    result={initial:initial.world,browser:browser.version(),loadMs:initial.boot,audio:initial.audio,lapSeconds:timed,
+      chain:'isolated local Anvil',testReceipt:confirmed.job?.receipt?.block,testDive:normal.network.lastDive?.block}
+    assert.deepEqual(issues,[],'No browser errors, warnings or remote requests')
+  }catch(e){
+    await p.screenshot({path:root+'/failure.png'}).catch(()=>{})
+    const s=await view(p).catch(()=>null)
+    if(s)console.log('Last state',s.phase,s.time,s.y,s.air,s.network.status,s.audio.issues)
+    throw e
+  }finally{
+    await writeFile(root+'/run.json',JSON.stringify({result,events,calls,issues},null,2))
+    await browser.close()
+    await app.close()
+    await local.close()
+  }
+}
+await lap()

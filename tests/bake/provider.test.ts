@@ -6,6 +6,7 @@ import { align, master, readStems } from '../../scripts/bake/master.ts'
 import { cues, parseEdits, type Voice } from '../../scripts/bake/plan.ts'
 import { plainScript, segment } from '../../scripts/bake/render.ts'
 import { Provider } from '../../server/audio/provider.ts'
+import { writeJson } from '../../server/audio/files.ts'
 import { DESIGNS } from '../../server/audio/voices.ts'
 import { mock, scratch, tone } from './fixture.ts'
 
@@ -79,6 +80,7 @@ test('small configured bake chooses one open slot, flags Thai discrepancies, the
   const count = calls.length
   const b = await bake(settings)
   assert.equal(b.rendered, 0)
+  assert.equal(b.requests, 0)
   assert.equal(calls.length, count)
   assert.deepEqual(b.manifest, a.manifest)
 })
@@ -90,6 +92,31 @@ test('local mastering retunes ore and rejects empty files', () => {
   assert.ok(clip.metrics.truePeak < -1)
   assert.equal(clip.bytes.subarray(0, 4).toString(), 'OggS')
   assert.throws(() => master(new Float32Array(9000), { seconds: 1, bus: 'voice', loop: false, fallback: false }), /silence/)
+})
+
+test('retrying an unfunded transcript reuses the exact original take and honors Bangkok rollover', async t => {
+  const dir = await scratch(t)
+  const { state, book, calls } = mock(dir)
+  state.available = 8
+  state.slots = 0
+  state.transcript = 'Tap'
+  await writeJson(join(dir, 'voices.json'), {
+    room: 'hall', voices: { echo: { id: 'voiceDemo', name: 'letsdig-echo', credits: 0 } }
+  })
+  const cue = { ...(cues().find(c => c.id === 'voice.open.en') as Voice), text: 'Tap', prompt: 'Tap' }
+  const settings = {
+    items: [cue], api: new Provider(book), root: join(dir, 'audio'), scratch: join(dir, 'scratch')
+  }
+  const first = await bake(settings)
+  assert.equal(first.manifest.assets[cue.id].check, 'unverified')
+  assert.equal(first.manifest.assets[cue.id].fallback, false)
+  state.now += 86400000
+  state.available = 200
+  const retried = await bake({ ...settings, retry: true })
+  assert.equal(retried.manifest.assets[cue.id].check, 'match')
+  assert.equal(retried.manifest.assets[cue.id].sha256, first.manifest.assets[cue.id].sha256)
+  assert.equal(calls.filter(c => c.path.includes('with-timestamps')).length, 1)
+  assert.equal(calls.filter(c => c.path === '/v1/speech-to-text').length, 1)
 })
 
 test('review edits permit script fields only and preserve Thai combining marks', () => {

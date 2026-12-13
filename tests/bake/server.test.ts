@@ -4,11 +4,11 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { join } from 'node:path'
-import { LiveAudio } from '../../server/audio/live.ts'
+import { LiveAudio, normalizeLive } from '../../server/audio/live.ts'
 import { createAudioRoute } from '../../server/audio/index.ts'
 import { writeJson } from '../../server/audio/files.ts'
 import { Provider } from '../../server/audio/provider.ts'
-import { mock, recipe, scratch } from './fixture.ts'
+import { mock, recipe, scratch, tone } from './fixture.ts'
 import { echoWords } from '../../src/audio/facts.ts'
 
 async function serve(t: TestContext, offline = false) {
@@ -48,6 +48,12 @@ test('offline birth and Echo remarks remain truthful with no API access', async 
   assert.deepEqual(echo.words, echoWords(facts))
   assert.match(echo.words.th, /3/)
   assert.equal(calls.length, 0)
+})
+
+test('a silent live clip cannot replace the audible fallback', async () => {
+  const silent = tone(.65)
+  silent.fill(0, 44)
+  await assert.rejects(() => normalizeLive(silent, -16), /live-normalization/)
 })
 
 test('strict request shapes and rate limits prevent arbitrary generation', async t => {
@@ -99,9 +105,11 @@ test('live birth never designs a voice and caches one signature per DNA, replay 
   assert.equal(english.signature, born.signature)
   assert.notEqual(english.voice, born.voice)
   assert.equal(calls.filter(c => c.path === '/v1/sound-generation').length, 1)
+  const beforeTrade = calls.length
   const trade = await (await post('echo', { kind: 'haul', coins: 40, floor: 5, collapsed: false, lang: 'th' })).json()
   assert.equal(trade.fallback, false)
   assert.match(trade.words.th, /40/)
   assert.equal(calls.at(-1)?.payload.text, trade.words.th)
+  assert.deepEqual(calls.slice(beforeTrade).map(c => c.path), ['/v1/user/subscription', '/v1/text-to-speech/echoVoice'])
   assert.equal(calls.filter(c => c.path.includes('text-to-voice')).length, 0)
 })

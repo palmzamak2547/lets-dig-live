@@ -89,7 +89,8 @@ export class Provider {
     const { data } = await this.invoke({
       path: '/v1/audio-effects/catalog', params: {}, purpose: 'effects-catalog', reserve: 0
     }, client => client.audioEffects.getCatalog())
-    return data.environments.find(env => /^(hall|cathedral|cave)$/i.test(env.environmentId))?.environmentId
+    const preferred = data.environments.find(env => /hall|cathedral|cave|cavern/i.test(env.environmentId + ' ' + env.name))
+    return (preferred ?? data.environments.find(env => /room/i.test(env.environmentId)))?.environmentId
   }
 
   async design(name: string, description: string, text: string, seed: number) {

@@ -1,4 +1,6 @@
 import { spawnSync } from 'node:child_process'
+import process from 'node:process'
+import console from 'node:console'
 
 let failed=false
 for(const [name,script] of [['Live birth','scripts/bake/live.ts'],['KUB Testnet etch','scripts/chain/live.ts']]) {
