@@ -24,7 +24,7 @@ export type GameEvent =
   | { type: 'impact'; x: number; y: number; ore: number; resonance: boolean; broke: boolean; amount: number }
   | { type:'geode'; action:'found'|'shake'|'note'|'crack'; i:number }
   | { type: 'ore'; i: number; x: number; y: number; distance: number }
-  | { type: 'bank'; result: History; record: boolean }
+  | { type: 'bank'; result: History; record: boolean; x:number; y:number; rare:number; flawless:number }
   | { type: 'remark'; kind: 'haul' | 'memory'; coins: number; floor: number; collapsed: boolean }
   | { type: 'chord' | 'save' | 'reroll' | 'mineChanged' | 'quench' | 'birth' | 'cut' }
 export type { Monster } from './shades.ts'
@@ -48,6 +48,8 @@ const START = { power: 1, window: .122, strikeAir: .8, bonus: 0, gift: '', trait
 const NO_TIME = -1e4
 
 export class DigGame {
+  archive=false
+  landmarks:readonly {x:number;y:number;lost:boolean}[]=[]
   phase: Phase = 'cold'
   from: Phase = 'camp'
   events: GameEvent[] = []
@@ -529,7 +531,7 @@ export class DigGame {
     this.phaseTo('camp')
     this.cue(lost ? 'lost' : 'saved', result.count)
     this.say(lost ? 'lost' : 'bank', .55)
-    this.emit({type:'bank', result, record})
+    this.emit({type:'bank', result, record, x:this.x, y:this.y, rare:haul[11],flawless:Math.min(haul[11],this.gems[11])})
     this.bag = blank()
     this.stones=[]
     this.gems = blank()
@@ -775,6 +777,7 @@ export class DigGame {
   hall() {
     if (!['camp','shop','birth'].includes(this.phase)) return
     this.from = this.phase
+    this.archive=false
     this.phaseTo('hall',.55)
     this.fx('ui')
   }

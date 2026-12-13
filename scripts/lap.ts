@@ -15,6 +15,7 @@ type View = {
   world:{renderer:string;width:number;height:number;quality:string;internalHeight:number;calls:number;triangles:number}
   audio:{state:string;loaded:number;issues:string[];localVoices:number;loops:{actual:number;expected:number}[]}
   network:ChainState;history:History[];marks:unknown[];zone:number;needed:number;orePage:number;form:number;seals:number;power:number;job:ChainJob|null;name:{en:string;th:string}|null
+  landmarkCount:number;light:import('../src/core/supply.ts').LightSupply
   geodes:number;stones:number;geode:import('../src/core/geode.ts').Geode|null;prize:import('../src/core/geode.ts').Opened|null;flawless:number[];guess:number
   tank:number;cap:number;helper:number;mix:number[];coins:number;stock:number[];grade:number;dna:string;boss:number;opened:boolean
 }
@@ -203,6 +204,8 @@ async function lap(){
     await capture('21-local-hall',257)
     const chain=(await local.hall.read(0)).hall!
     assert.equal(chain.totalDives,0)
+    assert.equal(chain.totalMarkers,0)
+    assert.equal(chain.totalFirsts,0)
     assert.equal(chain.totalPicks,1)
     assert.equal(packDNA(chain.picks[0].dna),confirmed.dna)
     assert.match(sigil(chain.picks[0].dna),/^<svg/)
@@ -260,6 +263,10 @@ async function lap(){
     assert.ok(!normal.history[0].assisted)
     const observed=(await local.hall.read(0)).hall!
     assert.equal(observed.totalDives,1)
+    assert.equal(observed.totalMarkers,1)
+    assert.equal(observed.markers[0].lost,false)
+    assert.equal(observed.markers[0].floor,1)
+    assert.equal(observed.totalFirsts,0)
     assert.equal(observed.dives[0].floor,1)
     assert.equal(observed.totalPicks,1)
     await capture('26-normal-record',399)

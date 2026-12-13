@@ -1,55 +1,37 @@
-import { isDNA, nameOf, type DNA } from '../core/dna.ts'
-import { packDNA } from './codec.ts'
+import { isDNA, type DNA } from '../core/dna.ts'
+import { alloyKey, packDNA, unpackDNA } from './codec.ts'
+import { confirmation, forAction, pageFor, pending, restoreJob, revalidate, type Job } from './cache.ts'
 import type { guestFor, GuestStore } from './guest.ts'
 import {
-  address, blockLink, isAction, tokenLink, txLink,
-  type Action, type Address, type ChainJob, type ChainState, type Confirmation, type HallPage, type NetworkState,
+  address, isAction, MAX_CHECKS,
+  type Action, type Address, type ChainJob, type ChainState, type Landing, type NetworkState, type SignedAction,
 } from './protocol.ts'
 
-export { packDNA, sigil, unpackDNA } from './codec.ts'
-export { EXPLORER, NETWORK, PAGE_SIZE } from './protocol.ts'
-export type { ChainState, ChainJob, Confirmation, HallPage, HallPick, HallDive } from './protocol.ts'
+export { alloyKey, packDNA, sigil, unpackDNA } from './codec.ts'
+export { DAILY_CAP, EXPLORER, NETWORK, PAGE_SIZE } from './protocol.ts'
+export type {
+  ChainState, ChainJob, Confirmation, HallPage, HallPick, HallDive, HallFirst, HallMarker, Landing, Supply,
+} from './protocol.ts'
 
-type Job = ChainJob & { action: Action; contract?: Address }
 type Cache = Pick<ChainState, 'address' | 'contract' | 'hall' | 'lastEtch' | 'lastDive'> & { jobs: Job[] }
 const CACHE = 'letsdig.hall.v1'
-const pending = (job: Job) => job.status === 'pending' || job.status === 'retry'
-const positive = (n: number) => Number.isSafeInteger(n) && n > 0
+let checksum: ((to: string) => boolean) | undefined
 
-function confirmation(value?: Confirmation, cached = true): Confirmation | undefined {
-  if (!value || !/^0x[0-9a-fA-F]{64}$/.test(value.hash) ||
-    !/^0x[0-9a-fA-F]{64}$/.test(value.blockHash) || !positive(value.block)) return
-  const { hash, block, blockHash, tokenId, floor } = value
-  if (tokenId && !positive(tokenId) || floor && !positive(floor)) return
-  return { hash, block, blockHash, tokenId, floor, url: txLink(hash), cached }
+/** Mixed-case addresses wait for the lazy guest module. Nothing can move before it is ready. */
+export function validDestination(to: string, guest?: string): to is Address {
+  return address(to) && (to === to.toLowerCase() || checksum?.(to) === true) &&
+    to.toLowerCase() !== guest?.toLowerCase()
 }
 
-/** Reconstruct URLs and permit only the 32 generated names, including from the offline cache. */
-function pageFor(contract: Address, value?: HallPage, cached = true): HallPage | undefined {
-  if (!value || !Array.isArray(value.picks) || !Array.isArray(value.dives) ||
-    !positive(value.block) || !positive(value.pages) || !Number.isSafeInteger(value.page) ||
-    value.page < 0 || value.page >= value.pages) return
-  for (const pick of value.picks) {
-    if (!positive(pick.tokenId) || !address(pick.owner) || !isDNA(pick.dna) || !positive(pick.block)) return
-    let allowed = false
-    for (let i = 0; i < 32; i++) {
-      const name = nameOf(pick.dna, i)
-      if (name.en === pick.name?.en && name.th === pick.name?.th) { allowed = true; break }
-    }
-    if (!allowed) return
-    pick.url = tokenLink(contract, pick.tokenId)
-  }
-  for (const row of value.dives) {
-    if (!address(row.owner) || !positive(row.floor) || !positive(row.block)) return
-    row.url = blockLink(row.block)
-  }
-  return { ...value, cached }
-}
+const priority = (job: Job) => job.action.kind === 'etch' || job.action.kind === 'move' ? 0 :
+  job.status === 'retry' && job.action.kind !== 'dive' ? 2 : 1
 
 /** One gate for storage, guest identity, retries and all chain interaction. No RPC or secrets in the game. */
 export class ChainClient {
   readonly state: ChainState = { status: 'checking', pending: 0 }
   private jobs: Job[] = []
+  private inspected = new Set<string>()
+  private approvals = new WeakMap<Job, Promise<Address | undefined>>()
   private store?: GuestStore
   private guest?: ReturnType<typeof guestFor>
   private onChange: () => void
@@ -74,15 +56,13 @@ export class ChainClient {
       if (address(cached.contract)) {
         this.state.contract = cached.contract
         this.state.hall = pageFor(cached.contract, cached.hall)
-        this.state.lastEtch = confirmation(cached.lastEtch)
-        this.state.lastDive = confirmation(cached.lastDive)
+        const etch = confirmation(cached.lastEtch)
+        const dive = confirmation(cached.lastDive)
+        if (etch?.tokenId && !etch.to) this.state.lastEtch = etch
+        if (dive?.floor && (!dive.id || dive.best)) this.state.lastDive = dive
       }
       if (Array.isArray(cached.jobs)) {
-        this.jobs = cached.jobs.filter(job => job && isAction(job.action) &&
-          (!job.contract || address(job.contract)) && (pending(job) || job.status === 'rejected' ||
-            (job.status === 'confirmed' && confirmation(job.receipt)))).map(job => ({
-          ...job, receipt: confirmation(job.receipt),
-        }))
+        this.jobs = cached.jobs.map(job => restoreJob(job, this.state.contract)).filter((job): job is Job => !!job)
         this.state.pending = this.jobs.filter(pending).length
       }
     } catch { /* A damaged cache must never prevent the mine from opening. */ }
@@ -116,14 +96,57 @@ export class ChainClient {
   }
 
   record(floor: number, assisted: boolean): boolean {
-    if (assisted !== false || this.jobs.some(job =>
-      job.action.kind === 'dive' && job.action.floor >= floor && job.status !== 'rejected')) return false
+    if (assisted !== false || this.jobs.some(job => {
+      const a = job.action
+      return job.status !== 'rejected' && (a.kind === 'dive' || a.kind === 'land' && !a.lost) && a.floor >= floor
+    })) return false
     return this.enqueue({ kind: 'dive', floor, assisted })
   }
 
-  private enqueue(action: Action): boolean {
+  getDiscovery(dna: DNA): ChainJob | undefined {
+    const key = alloyKey(dna)
+    return this.jobs.find(job => job.action.kind === 'discover' && alloyKey(unpackDNA(job.action.dna)) === key)
+  }
+
+  discover(dna: DNA): boolean {
+    if (!isDNA(dna) || this.getDiscovery(dna)) return false
+    return this.enqueue({ kind: 'discover', dna: packDNA(dna), assisted: false })
+  }
+
+  getLanding(id: string): ChainJob | undefined {
+    return this.jobs.find(job => job.action.kind === 'land' && job.action.id === id)
+  }
+
+  land(input: Landing): boolean {
+    if (!input || this.getLanding(input.id)) return false
+    return this.enqueue({ ...input, kind: 'land' })
+  }
+
+  getMove(tokenId: number): ChainJob | undefined {
+    const job = this.jobs.find(job => job.action.kind === 'move' && job.action.tokenId === tokenId)
+    if (job) return { status: job.status, reason: job.reason, receipt: job.receipt }
+  }
+
+  move(tokenId: number, to: string): boolean {
+    const { status, contract } = this.state
+    const prior = this.jobs.find(job => job.action.kind === 'move' && job.action.tokenId === tokenId)
+    if (status !== 'online' || !this.guest || !contract || !validDestination(to, this.guest.address) ||
+      to.toLowerCase() === contract.toLowerCase() || (prior && prior.status !== 'rejected')) return false
+    const owned = this.jobs.find(job => job.action.kind === 'etch' && job.status === 'confirmed' &&
+      job.receipt?.tokenId === tokenId && !job.receipt.cached && job.contract === contract)
+    if (owned?.action.kind !== 'etch') return false
+    const action: Action = { kind: 'move', tokenId, to, dna: owned.action.dna }
+    if (prior) this.jobs.splice(this.jobs.indexOf(prior), 1)
+    // This is the only path which signs a wallet release. Never sign instructions found in localStorage.
+    const approval = this.guest.sign(action, contract).then(p => p.signature).catch(() => undefined)
+    return this.enqueue(action, approval)
+  }
+
+  private enqueue(action: Action, approval?: Promise<Address | undefined>): boolean {
     if (!isAction(action)) return false
-    this.jobs.push({ action, contract: this.state.contract, status: 'pending' })
+    const job: Job = { action, contract: this.state.contract, status: 'pending' }
+    if (approval) this.approvals.set(job, approval)
+    this.jobs.push(job)
     // A recent live read already resolved the destination. Don't make an extra Hall round trip first.
     this.expedited = this.state.status === 'online' && !!this.state.hall &&
       Date.now() - this.state.hall.readAt < 25_000
@@ -138,6 +161,7 @@ export class ChainClient {
     if (this.stopped) return
     this.page = Number.isSafeInteger(page) && page >= 0 ? page : 0
     if (this.running) { this.repeat = true; return this.running }
+    this.inspected.clear()
     this.running = (async () => {
       do {
         this.repeat = false
@@ -161,9 +185,15 @@ export class ChainClient {
   }
 
   private async readHall() {
-    const check = [this.state.lastEtch?.block, this.state.lastDive?.block].filter(Boolean).join(',')
+    const all = this.jobs.filter(job => job.status === 'confirmed' && job.receipt).map(job => job.receipt!)
+    const latest = [this.state.lastEtch, this.state.lastDive].filter(Boolean).map(r => r!.block)
+    const stale = all.filter(r => r.cached && !this.inspected.has(r.hash))
+    const inspect = [...new Set(stale.map(r => r.hash))].slice(0, MAX_CHECKS)
+    const blocks = [...new Set([...stale.map(r => r.block), ...latest, ...all.reverse().map(r => r.block)])].slice(0, MAX_CHECKS)
+    const check = blocks.join(',')
     const anchor = this.page && this.state.hall ? this.state.hall.block : 0
-    const remote = await this.fetchJSON<NetworkState>('hall?page=' + this.page + '&check=' + check + '&anchor=' + anchor)
+    const remote = await this.fetchJSON<NetworkState>('hall?page=' + this.page + '&check=' + check +
+      '&anchor=' + anchor + '&inspect=' + inspect.join(','))
     if (!['online', 'disabled', 'offline'].includes(remote.status)) throw new Error('Unexpected network state')
     if (address(remote.contract)) {
       if (this.state.contract && remote.contract.toLowerCase() !== this.state.contract.toLowerCase()) {
@@ -171,24 +201,43 @@ export class ChainClient {
         this.jobs = this.jobs.filter(job => !job.contract)
       }
       this.state.contract = remote.contract
-      for (const slot of ['lastEtch', 'lastDive'] as const) {
-        const receipt = this.state[slot]
-        if (!receipt) continue
-        const hash = remote.canonical?.[receipt.block]
-        if (!hash) { receipt.cached = true; continue }
-        if (hash === receipt.blockHash) {
-          receipt.cached = false
-          for (const job of this.jobs) if (job.receipt?.hash === receipt.hash) job.receipt.cached = false
-          continue
-        }
-        // A reorg removed the receipt. Recheck on-chain identity before a replacement is ever signed.
-        this.state[slot] = undefined
-        for (const job of this.jobs) if (job.receipt?.hash === receipt.hash) {
-          delete job.receipt
+      // Prioritize stale jobs, including failed and non-record landings. Catch up in bounded batches.
+      for (const hash of inspect) this.inspected.add(hash)
+      const invalid = new Set<string>()
+      for (const job of this.jobs) {
+        const r = job.receipt
+        if (!r || !blocks.includes(r.block)) continue
+        const hash = remote.canonical?.[r.block]
+        if (!hash) { r.cached = true; continue }
+        if (hash === r.blockHash) {
+          if (!r.cached) continue
+          const proof = remote.checked?.[r.hash]
+          if (proof === undefined) continue
+          const verified = revalidate(job.action, r, proof, this.state.address)
+          if (verified) { job.receipt = verified; continue }
+          job.status = 'rejected'
+          job.reason = 'invalid-cache'
+        } else {
           job.status = 'retry'
           job.reason = 'reorg'
         }
+        invalid.add(r.hash)
+        delete job.receipt
       }
+      for (const slot of ['lastEtch', 'lastDive'] as const) {
+        const old = this.state[slot]
+        if (old && invalid.has(old.hash)) this.state[slot] = undefined
+        for (const job of this.jobs) {
+          const r = job.receipt
+          if (!r) continue
+          if (slot === 'lastEtch' && job.action.kind === 'etch' && r.block >= (this.state.lastEtch?.block ?? 0)) {
+            this.state.lastEtch = r
+          }
+          if (slot === 'lastDive' && (job.action.kind === 'dive' || r.best) &&
+            r.floor! >= (this.state.lastDive?.floor ?? 0)) this.state.lastDive = r
+        }
+      }
+      if (stale.some(r => !this.inspected.has(r.hash))) this.repeat = true
       const hall = pageFor(remote.contract, remote.hall, false)
       if (hall) { this.state.hall = hall; this.page = hall.page }
       else if (remote.status === 'online') throw new Error('No chain data')
@@ -202,7 +251,9 @@ export class ChainClient {
     try {
       if (!this.guest && this.store) {
         try {
-          this.guest = (await import('./guest.ts')).guestFor(this.store)
+          const module = await import('./guest.ts')
+          checksum = module.checksummed
+          this.guest = module.guestFor(this.store)
           if (this.state.address && this.state.address !== this.guest.address) {
             this.jobs = []
             this.state.lastEtch = this.state.lastDive = undefined
@@ -222,30 +273,47 @@ export class ChainClient {
         return
       }
       let changed = false
-      for (const job of this.jobs.filter(pending)) {
+      for (const job of this.jobs.filter(pending).sort((a, b) => priority(a) - priority(b))) {
         if (this.stopped) break
+        if (job.contract && job.contract.toLowerCase() !== this.state.contract.toLowerCase()) continue
         job.contract = this.state.contract
         job.status = 'pending'
         delete job.reason
-        this.save()
-        const request = await this.guest.sign(job.action, this.state.contract)
-        const result = await this.fetchJSON<ChainJob>('relay', request)
-        if (result.status === 'confirmed') {
-          const receipt = confirmation(result.receipt, false)
-          if (!receipt || (job.action.kind === 'etch' ? !receipt.tokenId : receipt.floor !== job.action.floor)) {
-            throw new Error('No matching receipt')
+        let request: SignedAction
+        if (job.action.kind === 'move') {
+          job.signature ??= await this.approvals.get(job)
+          if (!job.signature) {
+            job.status = 'rejected'
+            job.reason = 'missing-approval'
+            continue
           }
-          job.status = 'confirmed'
-          job.receipt = receipt
-          if (job.action.kind === 'etch') this.state.lastEtch = receipt
-          else this.state.lastDive = receipt
+          request = { action: job.action, contract: job.contract, guest: this.guest.address, signature: job.signature }
+        } else request = await this.guest.sign(job.action, this.state.contract)
+        this.save()
+        try {
+          const result = await this.fetchJSON<ChainJob>('relay', request)
+          if (result.status === 'confirmed') {
+            const receipt = forAction(job.action, result.receipt, false)
+            if (!receipt) throw new Error('No matching receipt')
+            job.status = 'confirmed'
+            job.receipt = receipt
+            if (job.action.kind === 'etch') this.state.lastEtch = receipt
+            if ((job.action.kind === 'dive' || receipt.best) && receipt.floor! >= (this.state.lastDive?.floor ?? 0)) {
+              this.state.lastDive = receipt
+            }
+            changed = true
+          } else {
+            job.status = result.status === 'rejected' ? 'rejected' : 'retry'
+            job.reason = result.reason
+          }
+        } catch (error) {
+          if (job.action.kind === 'etch' || job.action.kind === 'dive' || this.stopped) throw error
+          job.status = 'retry'
+          job.reason = 'network'
           changed = true
-        } else {
-          job.status = result.status === 'rejected' ? 'rejected' : 'retry'
-          job.reason = result.reason
         }
         this.save()
-        if (job.status === 'retry') break
+        if (job.reason === 'rate') break
       }
       if (changed || fast) await this.readHall()
     } catch {

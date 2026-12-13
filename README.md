@@ -63,6 +63,12 @@ The build laptop's generated testnet-only relayer is **`[operator address omitte
 2. Run `npm run verify:chain` for a hidden test mint or `npm run verify:live` for that mint **and a paid birth when configured**. Check the actual [KUBScan](https://testnet.kubscan.com/) results, restart Stage and rehearse on the deployed address.
 3. Keep the chain state and public deployment file with the server. See [operator guide](docs/CHAIN.md) for addresses, gas, replay safety, the relay trust model and pending jobs.
 
+Open **H** and select *Firsts & markers*. The first confirmed Story forge of a proportion earns the discovery across forms and grades. A new name is never a new alloy. Each unassisted landing stores its actual exit coordinates, deepest floor and outcome. The active Hall page puts turquoise lift flags and red collapse flags in the mine. Local collapse markers are gold. A safe personal best, a marker and any ore allocation share one transaction.
+
+All guests on one Hall share **144 Last Light per UTC day**. Until a current receipt arrives the ore stays out of your forge, including after a reload. An exhausted allocation yields Sleep Quartz for the shortfall and preserves flawless stones. The day is determined by the block that confirms the request. Without a deployment there's a separate local practice supply. A later deployment starts with its own balance. Disconnecting from a linked Hall keeps claims queued.
+
+After a confirmed etch, press **P** in camp, select your pick and choose **Move to wallet**. Enter only your public KUB Testnet address. Review both addresses in full and confirm that you control the destination. A release is a real, irreversible ERC-721 transfer of the token. The original discoverer and the playable local tool remain. The receiver needs no connection to the game. This feature works with the same guest and origin that minted the token.
+
 The local test chain is created and destroyed inside the test commands. It never substitutes for KUB Testnet in the stage server.
 
 ## Check the build
@@ -71,9 +77,10 @@ The local test chain is created and destroyed inside the test commands. It never
 | --- | --- |
 | `npm run verify` | Offline types, lint, units, real contracts on an isolated local chain, balance simulation, Vite build, Chrome stage lap, rendered pixels, browser console, disconnect and queue recovery |
 | `npm run verify:browser -- --capture` | Save 1920 × 1080 Thai stage frames, mix and event log under `work/verification/`. Add `--en` for English. Receipts here belong to the temporary test chain |
-| `npm run verify:story -- --capture` | No scene keys. Dive, sell, build a pick, clear the first Motherlode, upgrade, reconnect and reload. Add `--en --mute` to check the visual twins |
+| `npm run verify:story -- --capture` | No scene keys. Dive, sell, build a pick, clear the first Motherlode, upgrade, reconnect, hear a discovery, check wallet validation and cancellation, transfer a test token on Anvil and reload. Add `--en --mute` to check the visual twins |
 | `npm run verify:geodes` | Open stones from earned saves in both languages. Compare a matching and missed note, check double input and inventory after reload |
 | `npm run verify:encounters -- --audio` | Locate all six creatures in earned saves, stun and hit them on the beat, verify the actual drops and save a mix and frames for each |
+| `npm run verify:supply` | Start with an earned save, clear floor 36 in Story, disconnect on the lift, reload, check one allocation on Anvil, return to the flag and lose the next dive. Add `-- --pages` to page nine real landings in both directions |
 | `npm run verify:deep -- --capture` | Simulate a real save then play both lower strata from earned checkpoints, including form previews at 1280 × 720. Supports `--en --mute` |
 | `npm run verify:controls -- --idle --capture` | Settings, accessibility, review UI, license files and a real-time idle tour. Omit `--idle` for the shorter test |
 | `npm run verify:voice` | ElevenLabs browser SDK with a synthetic microphone and an in-memory room, including audio flow in each direction, transcripts, tool calls and shutdown |

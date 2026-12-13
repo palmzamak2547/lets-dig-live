@@ -1,7 +1,9 @@
 import { generatePrivateKey, privateKeyToAddress, signMessage } from 'viem/accounts'
+import { isAddress } from 'viem/utils'
 import { intent, type Action, type Address, type SignedAction } from './protocol.ts'
 
 export type GuestStore = Pick<Storage, 'getItem' | 'setItem'>
+export const checksummed = (to: string) => isAddress(to, { strict: true })
 
 /** The browser owns a separate, unfunded guest identity. Only its signed requests leave the device. */
 export function guestFor(store: GuestStore) {
@@ -14,6 +16,7 @@ export function guestFor(store: GuestStore) {
   return {
     address: guest,
     async sign(action: Action, contract: Address): Promise<SignedAction> {
+      if (action.kind === 'move' && !checksummed(action.to)) throw new TypeError('Bad destination checksum')
       const signature = await signMessage({ privateKey, message: intent(action, contract, guest) })
       return { action, contract, guest, signature }
     },

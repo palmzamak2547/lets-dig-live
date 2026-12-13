@@ -139,7 +139,8 @@
 .forge-panel .preview button b{font-size:1rem}
 .forge-panel .preview small{line-height:1.24}
 .forge-panel .preview .listen-chord{min-height:3.5rem}
-.vault .bank{max-width:46rem;flex-wrap:wrap}
+.vault{max-width:27.5rem}
+.vault .bank{width:max-content;max-width:100%;flex-wrap:wrap;row-gap:.515rem}
 .bank .prior{border-right:1px solid var(--border);padding-right:.67rem;color:var(--muted)}
 #hud[data-zone="1"] .bossbar{color:#ffd379;background:#331d13ec;border-color:#ffc35e82}
 #hud[data-zone="2"] .bossbar{color:#e5e8ff;background:#100e23f6;border-color:#c4d7f594}

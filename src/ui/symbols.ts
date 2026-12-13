@@ -11,6 +11,8 @@ const marks = {
   drill:'<path d="M5 4h10l3 3v4h-6L5 21H2l6-10H4l-2-5z" fill="currentColor"/><path d="M18 7l4 2-4 2M8 4V2h4v2"/>',
   hammer:'<path d="m4 18 9-10 3 3-10 10H3zM9 6l5-5 9 9-5 5z" fill="currentColor"/>',
   strike:'<path d="m4 20 10-10m-6-6 4-2 9 9-2 4-5-3-4-4zm7 16h6m-4-3 4-1M4 6v4M2 8h4"/>',
+  wallet:'<path d="m5 5 12-3v4H5a2 2 0 0 1-2-2v14a2 2 0 0 0 2 2h16V7H6M21 11h-5a2 2 0 0 0 0 4h5"/><circle cx="16" cy="13" r=".72"/>',
+  flag:'<path d="M5 22V3m0 1C11 0 14 9 21 4v10c-7 4-10-4-16 0z" fill="currentColor"/>',
   geode:'<path d="m2.5 11 4-7L15 2l6 6 .5 7-6 6-8.5-.7-4-5zm4.5 1 2.5-4.5L14 7l3 4-.5 4-5 2-4-3z"/><path d="M13 2 11 7m5 8 3 3M3 12l4 1"/>',
   anvil:'<path d="M2 6h20v4h-3l-3 3v3l3 2v2H7v-2l3-2v-3L5 11z" fill="currentColor"/><path d="M10 6V4h9v2M2 20h20"/>',
   dive:'<path d="M12 2v14M6 10l6 6 6-6M3 16l9 6 9-6"/>',

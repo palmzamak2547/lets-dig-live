@@ -51,6 +51,17 @@ export function cold({g,prefs}:PanelState) {
     '<b>'+text+'</b>'+(prefs.stage?'<small>'+ (prefs.lang==='th'?(g.strikes?'Strike again':'Press any key to strike'):(g.strikes?'ตีอีกครั้ง':'กดปุ่มใดก็ได้เพื่อตีทั่ง'))+'</small>':'')+
     (g.strikes?'<span class="notches">'+[0,1,2,3].map(i=>'<i class="'+(i<g.strikes?'on':'')+'"></i>').join('')+'</span>':'')+'</button>'
 }
+function lightBalance(g:DigGame,t:Translate){
+  const bank=g.p.light
+  const pending=bank.pending.reduce((n,c)=>n+(c.hall===bank.hall?c.rare:0),0)
+  const last=bank.last
+  if(!pending && !last && !g.p.stock[11])return ''
+  const words=pending?t('รอยืนยัน '+pending+' ชิ้น',pending+' awaiting allocation'):
+    last?t('ได้รับ '+last.granted+'/'+last.asked+' ชิ้น',last.granted+' of '+last.asked+' granted')+
+      (last.granted<last.asked?t(' · ที่เหลือเป็นผลึกนิทรา',' · Rest in Sleep Quartz'):''):
+    t('ในเครื่อง','Local only')
+  return '<div class="daily-grant">'+gem(11)+t('แสงสุดท้าย · ','Last Light · ')+words+'</div>'
+}
 export function camp({g,prefs,net}:PanelState) {
   const l=prefs.lang,t=textFor(l),p=g.p,first=!p.met,ready=sum(p.stock)>=MIN_MIX
   const latest=p.history[0]
@@ -69,7 +80,7 @@ export function camp({g,prefs,net}:PanelState) {
       '<div class="summary-values"><span>'+icon('bag')+'+'+latest.count+'</span><i></i><span>'+icon('echo')+'+'+latest.bonus+
       '</span><i></i><span>'+(latest.assisted?t('รอบสาธิต','Assisted'):t('สถิติ ','Best ')+String(p.best).padStart(2,'0'))+'</span></div></div>':'')+
       recordPill+'</div><div class="vault">'+tradeResources(g,l)+
-      (p.geodes.length?btn('stones',t('เขย่าจีโอด','Shake a geode')+' · '+p.geodes.length,'B','geode','stones'):'')+'</div>')+
+      lightBalance(g,t)+(p.geodes.length?btn('stones',t('เขย่าจีโอด','Shake a geode')+' · '+p.geodes.length,'B','geode','stones'):'')+'</div>')+
     '<nav class="dock '+(first?'single':'')+'">'+buttons+'</nav>'+
     (first?'<button class="tiny-hall" data-do="hall">'+icon('hall')+labels.hall[l]+' '+key('H')+'</button>':'')
 }
@@ -168,21 +179,30 @@ export function birth({g,prefs,net}:PanelState) {
   const dna=pick.dna, d=stats(dna), name=nameOf(dna,pick.reroll), words=firstWords(dna)
   const job=net.getEtch(dna),receipt=job?.receipt,status=net.state.status
   const lock=!!job
+  const move=receipt?.tokenId?net.getMove(receipt.tokenId):undefined
+  const discovery=net.getDiscovery(dna)
+  const first=discovery?.status==='confirmed'?discovery.receipt:undefined
   const etch=receipt?receiptHtml(receipt,t):job?
     '<div class="etch-pending">'+icon('record')+'<div><b>'+(job.status==='rejected'?t('จารึกไม่สำเร็จ','Etch rejected'):
       status!=='online'?t('ออฟไลน์ · รอส่ง','Offline · queued'):t('กำลังรอยืนยัน','Awaiting receipt'))+'</b><small>'+
       (job.status==='rejected'?t('ตรวจสอบการเชื่อมต่อ','Check the chain connection'):t('ยังไม่ได้รับใบยืนยัน','No receipt yet'))+'</small></div></div>':
     btn('etch',t('จารึกบน KUB','Etch on KUB'),'E','record','gold full')
+  const transfer=!receipt?.tokenId?'':move?.receipt?
+    '<a class="move-note" href="'+move.receipt.url+'" target="_blank" rel="noopener">'+
+    (move.receipt.cached?t('สำเนา · ','Cached · '):'')+t('ย้ายไป ','Sent to ')+address(move.receipt.to)+' '+icon('link')+'</a>':
+    move&&move.status!=='rejected'?'<span class="move-note">'+t('กำลังรอยืนยันการโอน','Transfer pending')+'</span>':
+    (move?'<span class="move-note failed">'+t('โอนไม่สำเร็จ · ตรวจสอบที่อยู่','Transfer declined · Check address')+'</span>':'')+
+    btn('wallet',t('ย้ายไปกระเป๋า','Move to wallet'),'','wallet','subtle full',status!=='online'||receipt.cached)
   const parts=dna.alloy.map((n,i)=>n?'<span class="resource">'+gem(i)+Math.round(n*6.25)+'%</span>':'').join('')
   return '<div class="birth-title">'+chapter(t('เสียงแรกของ'+FORMS[dna.form][l],'A '+FORMS[dna.form].en.toLowerCase()+' awakens'))+
-    '<h1>'+esc(name[l])+'</h1>'+stars(dna.grade)+'</div>'+
+    '<h1>'+esc(name[l])+'</h1>'+stars(dna.grade)+(first?'<a class="first-ribbon" target="_blank" rel="noopener" href="'+first.url+'">'+icon('star')+(first.cached?t('สำเนา · ','Cached · '):'')+t('ผู้ค้นพบคนแรก','World First')+' · #'+first.block+' '+icon('link')+'</a>':'')+'</div>'+
     '<div class="etch-side panel mini"><div class="side-title">'+icon(toolIcon[dna.form])+' '+FORMS[dna.form][l]+' · '+(g.p.equipped+1)+'/'+p.length+'</div>'+
       '<h2>'+labels[d.trait][l]+'</h2><div class="recipe">'+parts+'</div>'+
       '<div class="stat"><span>'+t('แรงขุด','Power')+'</span><b>'+d.power.toFixed(2)+'</b></div>'+
       '<div class="stat"><span>'+t('อากาศต่อครั้ง','Air per strike')+'</span><b>'+d.strikeAir.toFixed(2)+'</b></div>'+
       '<div class="stat"><span>'+t('ช่วงจังหวะ','Beat window')+'</span><b>±'+Math.round(d.window*1000)+' ms</b></div>'+
       '<div class="boon">'+icon('star')+'<span><b>'+labels[d.gift][l]+'</b><small>'+gifts[d.gift][l]+'</small></span></div></div>'+
-    '<div class="sigil-side panel mini"><div class="sigil">'+sigil(dna)+'</div>'+etch+
+    '<div class="sigil-side panel mini"><div class="sigil">'+sigil(dna)+'</div>'+etch+transfer+
     (!lock?'<small class="etch-help">'+(status==='online'?t('จารึกแล้วจะเปลี่ยนชื่อไม่ได้','The name is final once submitted.'):t('ออฟไลน์ · เก็บคำขอในเครื่อง','Offline · queues on this device'))+'</small>':'')+'</div>'+
     '<button class="replay-pick" aria-label="'+esc(words[l])+'" data-do="sound-pick">'+icon('sound')+t('ฟังเสียง','Hear it')+'</button>'+
     '<nav class="dock">'+(p.length>1?btn('prev','', '←','back','',false,t('ก่อนหน้า','Previous')):'')+
@@ -198,15 +218,38 @@ export function hall({prefs,net,g}:PanelState) {
     stars(p.dna.grade)+icon('play')+'</button><a class="explore" href="'+p.url+'" target="_blank" rel="noopener">#'+p.tokenId+' '+icon('link')+'</a></div>').join('')
   const dives=h?.dives.map((d,i)=>'<a class="rank" target="_blank" rel="noopener" href="'+d.url+'"><i>'+String(h.page*8+i+1).padStart(2,'0')+
     '</i><span>'+address(d.owner)+'</span><b>'+t('ชั้น ','F')+d.floor+'</b>'+icon('link')+'</a>').join('')
+  const firsts=h?.firsts?.map((d,i)=>{
+    const names=d.dna.alloy.map((n,k)=>n?ORES[k].note:'').filter(Boolean).join(' · ')
+    const recipe=d.dna.alloy.map((n,k)=>n?ORES[k][l]+' '+n+'/16':'').filter(Boolean).join(' · ')
+    return '<div class="hall-row"><button data-do="first-'+i+'" title="'+esc(recipe)+'"><span class="mark">'+sigil(d.dna)+'</span><span><b>'+
+      names+'</b><small>'+address(d.owner)+' · '+labels[stats(d.dna).trait][l]+'</small></span>'+icon('play')+
+      '</button><a class="explore" href="'+d.url+'" target="_blank" rel="noopener">#'+d.block+' '+icon('link')+'</a></div>'
+  }).join('')
+  const markers=h?.markers?.map(m=>'<a class="rank marker '+(m.lost?'lost':'safe')+'" href="'+m.url+'" target="_blank" rel="noopener">'+
+    icon('flag')+'<span><b>'+address(m.owner)+'</b><small>'+
+    (m.lost?t('อากาศหมด','Out of air'):t('ขึ้นลิฟต์','Lift'))+' · '+t('แถว ','Row ')+m.y+' · X '+(m.x>0?'+':'')+m.x+
+    (m.granted?' · ✦ +'+m.granted:'')+'</small></span><b>'+t('ชั้น ','F')+m.floor+'</b>'+icon('link')+'</a>').join('')
+  const alt=g.archive
+  const supply=h?.supply
+  const word=supply?supply.remaining+' / '+supply.cap+t(' เหลือวันนี้ · UTC',' left · UTC'):
+    t('ไม่มีข้อมูลโควตา','No quota data')
   const empty=(i:boolean)=>'<div class="hall-empty">'+icon(i?'wave':'floor')+'<b>'+
-    (h ? i?t('ยังไม่มีใครจารึกอีเต้อ','No picks etched here yet'):t('ยังไม่มีสถิติ','No dives recorded here yet'):t('ยังไม่มีข้อมูลจากเครือข่าย','No chain data available'))+'</b></div>'
-  return '<article class="hall panel"><div class="panel-head"><div><span class="eyebrow">KUB TESTNET · 25925 · '+status+'</span><h1>'+labels.hall[l]+'</h1></div>'+
+    (!h?t('ยังไม่มีข้อมูลจากเครือข่าย','No chain data available'):
+      h.page>0?t('หน้านี้ไม่มีรายการ','No entries on this page'):
+      alt?i?t('ยังไม่มีใครค้นพบสูตร','No registered alloys yet'):t('ยังไม่มีจุดสิ้นสุดการขุด','No dive markers yet'):
+      i?t('ยังไม่มีใครจารึกอีเต้อ','No picks etched here yet'):t('ยังไม่มีสถิติ','No dives recorded here yet'))+'</b></div>'
+  return '<article class="hall panel'+(alt?' archive':'')+'"><div class="panel-head"><div><span class="eyebrow">KUB TESTNET · 25925 · '+status+'</span><h1>'+labels.hall[l]+'</h1></div>'+
     '<div class="hall-actions">'+btn('refresh',t('โหลดใหม่','Refresh'),'','reroll')+btn('back',t('กลับ','Back'),'Esc','back','cyan')+'</div></div>'+
-    '<div class="hall-grid"><section><h3>'+icon('pick')+t('อีเต้อที่จารึก','Etched picks')+'<span>'+(h?h.totalPicks:'—')+'</span></h3>'+
-    (picks||empty(true))+'</section><section><h3>'+icon('floor')+t('ผู้ลงลึกที่สุด','Deepest dives')+'<span>'+(h?h.totalDives:'—')+'</span></h3>'+
-    (dives||empty(false))+'</section></div><div class="hall-foot"><div class="guest"><small>'+t('ที่อยู่ผู้เล่น','Guest address')+'</small><b>'+address(s.address)+'</b></div>'+
+    '<div class="hall-tabs"><button data-do="picks" aria-pressed="'+(!alt)+'">'+icon('pick')+t('อีเต้อและสถิติ','Picks & records')+'</button>'+
+    '<button data-do="archive" aria-pressed="'+alt+'">'+icon('star')+t('ผู้ค้นพบและร่องรอย','Firsts & markers')+'</button>'+
+    '<span class="supply">'+gem(11)+t('แสงสุดท้าย','Last Light')+' · '+word+'</span></div>'+
+    '<div class="hall-grid"><section><h3>'+icon(alt?'star':'pick')+(alt?t('ผู้ค้นพบสูตรคนแรก','World Firsts'):t('อีเต้อที่จารึก','Etched picks'))+
+    '<span>'+(h?alt?h.totalFirsts:h.totalPicks:'—')+'</span></h3>'+((alt?firsts:picks)||empty(true))+'</section>'+
+    '<section><h3>'+icon(alt?'flag':'floor')+(alt?t('จุดสุดท้ายของการขุด','Dive markers'):t('ผู้ลงลึกที่สุด','Deepest dives'))+
+    '<span>'+(h?alt?h.totalMarkers:h.totalDives:'—')+'</span></h3>'+((alt?markers:dives)||empty(false))+
+    '</section></div><div class="hall-foot"><div class="guest"><small>'+t('ที่อยู่ผู้เล่น','Guest address')+'</small><b>'+address(s.address)+'</b></div>'+
     (s.pending?'<span class="pending">'+t('รอยืนยัน ','Awaiting receipts · ')+s.pending+'</span>':'')+
-    (g.pick && !picks?btn('sound-pick',t('ฟังอีเต้อในเครื่อง','Hear local pick'),'','sound'):'')+
+    (g.pick && !picks&&!alt?btn('sound-pick',t('ฟังอีเต้อในเครื่อง','Hear local pick'),'','sound'):'')+
     (h && h.pages>1?'<div class="pager">'+btn('page-down','','','back','',h.page<=0)+'<span>'+(h.page+1)+' / '+h.pages+'</span>'+btn('page-up','','','right','',h.page+1>=h.pages)+'</div>':'')+'</div>'+
     lastReceipt(net,t)+'</article>'
 }

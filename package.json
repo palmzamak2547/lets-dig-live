@@ -66,6 +66,7 @@
     "verify:controls": "node --import tsx scripts/controls.ts",
     "verify:geodes": "node --import tsx scripts/geodes.ts",
     "verify:encounters": "node --import tsx scripts/encounters.ts",
+    "verify:supply": "node --import tsx scripts/supply.ts",
     "verify:deep": "node --import tsx scripts/deep.ts",
     "verify:voice": "node --import tsx scripts/voice-check.ts",
     "verify:performance": "node --import tsx scripts/performance.ts",

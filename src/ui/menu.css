@@ -57,3 +57,29 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:1.082rem;height:1.
 #hud:not(.motion) .vista-stage,#hud:not(.motion) .quenching{animation:none}
 @media(max-aspect-ratio: 7/5){:root{font-size:1.155vw}.dock{bottom:3.1vh}.panel{max-width:91vw}}
 @media(min-aspect-ratio: 20/9){.shop-panel,.forge-panel,.sigil-side{right:calc(50% - 43rem)}.etch-side{left:calc(50% - 43rem)}}
+
+.hall-tabs{display:flex;align-items:center;gap:.46rem;margin-top:.77rem;padding:.281rem;background:#06121da6;border:1px solid #a8ede71c;border-radius:.74rem}
+.hall-tabs button,.hall-tabs span,.first-ribbon,.move-note,.daily-grant{display:flex;gap:.469rem;align-items:center;justify-content:center;color:var(--muted);font-size:1rem}
+.hall-tabs button{padding:.548rem .864rem;line-height:1.28;border-radius:.497rem;min-height:2.488rem}
+.hall-tabs button[aria-pressed=true]{color:#9effee;background:#154047;border:1px solid #76e6d074}
+.hall-tabs button:not([aria-pressed=true]):hover{color:var(--paper);background:#fff1}
+.hall-tabs .ic,.first-ribbon .ic,.move-note .ic{width:1.086rem;height:1.086rem}
+.hall-tabs .supply{margin:0 .674rem 0 auto;font-size:.956rem;color:#ffe8a8}
+.supply .gem,.daily-grant .gem{width:1.286rem;height:1.286rem}
+.hall .hall-grid{min-height:11rem}
+.hall .hall-grid>section{min-height:11rem;touch-action:pan-y}
+.hall .hall-empty{min-height:11.11rem}
+.hall .hall-row>button span:nth-child(2){flex:1}
+.hall .hall-row small,.marker small{display:block}
+.hall .marker span{font-size:.962rem}
+.marker small{font-size:.804rem;color:var(--muted)}
+.hall .marker.lost>.ic:first-child{color:var(--red)}
+.hall .marker b{color:var(--paper)}
+.hall .marker>.ic:first-child{height:1.298rem;width:1.298rem}
+.hall.archive .hall-grid{grid-template-columns:1.37fr 1fr}
+.sigil-side .btn.subtle{margin-top:.716rem;min-height:2.71rem}
+.move-note{margin:.854rem auto 0;color:var(--aqua)}
+.move-note.failed{color:var(--red)}
+.first-ribbon,.daily-grant{font-size:.987rem;color:var(--gold);background:#0a1a28e6;border:1px solid #ffe3b044;border-radius:.557rem;width:fit-content;margin:.616rem auto 0;padding:.394rem .893rem;pointer-events:auto}
+.daily-grant{margin-left:0}
+.daily-grant+.stones{margin-top:.46rem}

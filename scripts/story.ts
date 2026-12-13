@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
 import { BEAT, slots } from '../src/core/beat.ts'
 import { ECHO_COST, MIN_MIX, TANK_COST } from '../src/core/game.ts'
 import { CHIME_END as BOTTOM, CHIME_FLOORS as FLOORS } from '../src/core/mine.ts'
@@ -171,11 +172,73 @@ try{
   assert.equal(result.dives[0].floor,FLOORS)
   assert.equal(result.picks[0].name.en,reroll)
   assert.equal(packDNA(result.picks[0].dna),forged)
+  assert.equal(result.totalFirsts,1)
+  assert.equal(result.totalMarkers,history.length)
+  assert.equal(result.firsts[0].owner.toLowerCase(),best.network.address!.toLowerCase())
+  assert.equal(packDNA(result.firsts[0].dna),forged)
+  assert.equal(result.supply?.remaining,result.supply?.cap)
   const seconds=(await view()).time-start
+  await page.locator('[data-do="archive"]').click()
+  await page.locator('[data-do="first-0"]').click()
+  await page.waitForFunction(n=>window.__dig.view().landmarkCount===n,history.length)
+  assert.equal(await page.locator('.marker').count(),history.length)
+  assert.equal(await page.locator('.marker.safe').count(),best.history.filter(h=>!h.lost).length)
+  assert.ok((await page.locator('.supply').textContent())!.includes('144 / 144'))
+  await shot('09-local-firsts',461)
+  await press('Escape')
+  await phase('camp')
+  await press('p')
+  await phase('birth')
+  await page.locator('.first-ribbon').waitFor()
+  await shot('10-local-discovery',719)
   if(saveFrames&&!muted){
     const base64=await page.evaluate(()=>window.__dig.stop())
     await writeFile(dir+'/master.webm',Buffer.from(base64,'base64'))
   }
+  // Only the local Anvil fixture exists here. The throwaway destination stays
+  // in this process. Exercise each confirmation through the real desktop UI.
+  const target=privateKeyToAccount(generatePrivateKey()).address
+  const control=(id:string)=>page.locator('[data-wallet="'+id+'"]')
+  const wallet=page.locator('[data-do="wallet"]'),entry=page.locator('#wallet-dialog input[type="text"]')
+  await wallet.click()
+  await entry.pressSequentially('0xdeadbeef')
+  assert.equal((await view()).phase,'birth')
+  for(const bad of ['0x'+'0'.repeat(40),best.network.address!,best.network.contract!,'0xAa'+'a'.repeat(38)]){
+    await entry.fill(bad)
+    assert.ok(await control('review').isDisabled())
+    assert.ok(await page.locator('.bad-address').isVisible())
+  }
+  await entry.fill(target)
+  assert.ok(await control('review').isEnabled())
+  await press('Escape')
+  await page.locator('#wallet-dialog').waitFor({state:'hidden'})
+  assert.equal((await view()).phase,'birth')
+  await page.setViewportSize({width:1280,height:720})
+  await wallet.click()
+  assert.equal(await entry.inputValue(),'')
+  await entry.fill(target)
+  await control('review').click()
+  assert.equal(await page.locator('.wallet-to').textContent(),target)
+  assert.ok(await control('confirm').isDisabled())
+  await control('edit').click()
+  assert.equal(await entry.inputValue(),target)
+  await control('review').click()
+  await shot('11-local-approval')
+  await control('cancel').click()
+  assert.equal((await chain.hall.read(0)).hall?.picks[0].owner.toLowerCase(),best.network.address!.toLowerCase())
+  await wallet.click()
+  await entry.fill(target)
+  await control('review').click()
+  await page.locator('#wallet-dialog input[type="checkbox"]').check()
+  await control('confirm').click()
+  await page.locator('a.move-note').waitFor()
+  await page.waitForFunction(target=>window.__dig.view().network.hall?.picks[0]?.owner.toLowerCase()===target,target.toLowerCase())
+  const moved=(await chain.hall.read(0)).hall!
+  assert.equal(moved.picks[0].owner.toLowerCase(),target.toLowerCase())
+  assert.equal(moved.firsts[0].owner.toLowerCase(),best.network.address!.toLowerCase())
+  assert.equal(moved.totalPicks,1)
+  assert.equal(await wallet.count(),0)
+  await shot('12-local-release',226)
   const reloaded=await enter()
   assert.equal(reloaded.network.address,best.network.address)
   assert.equal(reloaded.dna,forged)
@@ -185,8 +248,13 @@ try{
   assert.equal(reloaded.opened,true)
   assert.equal(reloaded.tank,1)
   assert.equal(reloaded.helper,1)
+  await press('p')
+  await phase('birth')
+  await page.locator('a.move-note').waitFor()
+  assert.equal(await wallet.count(),0)
+  assert.equal(reloaded.network.hall?.picks[0]?.owner.toLowerCase(),target.toLowerCase())
   assert.deepEqual(errors,[])
-  const summary={browser:browser.version(),renderer:first.world.renderer,initMs:first.boot,lang,muted,seconds,birth,history,chain:'isolated Anvil',saved:true,reminders,errors}
+  const summary={browser:browser.version(),renderer:first.world.renderer,initMs:first.boot,lang,muted,seconds,birth,history,chain:'isolated Anvil',firsts:moved.totalFirsts,markers:moved.totalMarkers,guestTransfer:true,saved:true,reminders,errors}
   await writeFile(dir+'/run.json',JSON.stringify(summary,null,2))
   console.log('Unassisted lap',seconds.toFixed(2),'s · persisted kit, dive history, guest, local NFT and verified best floor',FLOORS)
 }finally{await browser.close();await app.close();await chain.close()}

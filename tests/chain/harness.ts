@@ -15,7 +15,7 @@ export async function localTestChain() {
       endpoint: local.url,
       directory: mkdtempSync('work/chain/browser-'),
     })
-    const { hall: deployment } = await publish(kub, { verify: async () => false, checkpoint: () => {} })
+    const { hall: deployment, probe } = await publish(kub, { verify: async () => false, checkpoint: () => {} })
     const hall = new Hall(kub, deployment.address)
     let offline = false
     const chainApi = makeChainApi(() => {
@@ -25,6 +25,9 @@ export async function localTestChain() {
     return {
       chainApi,
       hall,
+      probe: probe.address,
+      test: local.test,
+      endpoint: local.url,
       setOffline: (value: boolean) => { offline = value },
       close: local.stop,
     }

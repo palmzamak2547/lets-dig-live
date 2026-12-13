@@ -2,16 +2,18 @@ import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { mkdir,writeFile } from 'node:fs/promises'
 import type { Profile } from '../src/core/profile.ts'
+import type { ListenOptions } from '../server/app.ts'
 import type { Phase } from '../src/core/game.ts'
 
 /** A real, single-player production origin with no paid routes and no chain.
+ * Supply the in-process Anvil fixture explicitly to exercise receipts.
  * Capture failures before closing both ends, even for an interrupted run. */
-export async function player(name:string,opts:{width?:number;height?:number;touch?:boolean;stage?:boolean}={}){
+export async function player(name:string,opts:{width?:number;height?:number;touch?:boolean;stage?:boolean;chain?:ListenOptions['chain']}={}){
   process.env.LETSDIG_OFFLINE='1'
   const dir='work/verification/'+name
   await mkdir(dir,{recursive:true})
   const {startServer}=await import('../server/app.ts')
-  const app=await startServer({port:0,stage:opts.stage??true})
+  const app=await startServer({port:0,stage:opts.stage??true,chain:opts.chain})
   const browser=await chromium.launch({channel:'chrome'}).catch(async e=>{await app.close();throw e})
   const page=await browser.newPage({viewport:{width:opts.width??1920,height:opts.height??1080},hasTouch:opts.touch,isMobile:opts.touch})
   const issues:string[]=[],trace:object[]=[]
@@ -20,7 +22,7 @@ export async function player(name:string,opts:{width?:number;height?:number;touc
   page.on('response',r=>{if(r.status()>=400)issues.push(r.status()+' '+new URL(r.url()).pathname)})
   await page.route('**/*',route=>{
     const u=new URL(route.request().url())
-    if(u.protocol.startsWith('http')&&u.origin!==app.origin || /^\/api\/(agent|audio\/(birth|echo)|chain\/(record|etch))/.test(u.pathname)){
+    if(u.protocol.startsWith('http')&&u.origin!==app.origin || /^\/api\/(agent|audio\/(birth|echo))/.test(u.pathname) || !opts.chain && /^\/api\/chain\/(record|etch)/.test(u.pathname)){
       issues.push('Unexpected '+u.pathname)
       return route.abort()
     }

@@ -5,9 +5,15 @@ import { EXPLORER } from '../../src/chain/protocol.ts'
 import { explorer } from './verification.ts'
 import { publish } from './publish.ts'
 import { report, setup } from './cli.ts'
+import { estimate } from './estimate.ts'
 
 async function main() {
   const { kub, prior } = await setup()
+  const costs = estimate(await kub.rpc.getGasPrice())
+  console.log('Local Paris samples at', costs.gwei, 'gwei. Actual transactions are estimated individually.')
+  console.table([...costs.typical, costs.total])
+  console.log('Other dive outcomes, excluded from the sample total')
+  console.table(costs.variants)
   const verify = explorer()
   const result = await publish(kub, {
     prior,

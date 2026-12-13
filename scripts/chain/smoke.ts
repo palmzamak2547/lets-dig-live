@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
 import type { Address, Hex } from 'viem'
-import { packDNA, sigil } from '../../src/chain/codec.ts'
+import { alloyKey, packDNA, sigil } from '../../src/chain/codec.ts'
 import { nameOf, type DNA } from '../../src/core/dna.ts'
 import { abi, type Hall } from '../../server/chain/hall.ts'
 import { ChainFault } from '../../server/chain/kub.ts'
@@ -16,12 +16,14 @@ export async function verifyEtch(hall: Hall, expectedOwner: Address) {
   if (!result.tokenId) throw new ChainFault('metadata')
   const args = [BigInt(result.tokenId)] as const
   const { rpc } = hall.kub
-  const [uri, owner, tx] = await Promise.all([
+  const [uri, owner, tx, [discoverer, , firstBlock]] = await Promise.all([
     rpc.readContract({ abi, address, args, functionName: 'tokenURI' }),
     rpc.readContract({ abi, address, args, functionName: 'ownerOf' }),
     rpc.getTransactionReceipt({ hash: result.hash as Hex }),
+    rpc.readContract({ abi, address, functionName: 'firstOf', args: [BigInt(alloyKey(dna))] }),
   ])
   if (tx.status !== 'success' || tx.blockHash !== result.blockHash ||
+    (discoverer === expectedOwner && firstBlock === result.block) ||
     !uri.startsWith('data:application/json;base64,')) throw new ChainFault('metadata')
   const data = JSON.parse(Buffer.from(uri.split(',')[1], 'base64').toString('utf8'))
   const svg = 'data:image/svg+xml;base64,' + Buffer.from(sigil(dna)).toString('base64')

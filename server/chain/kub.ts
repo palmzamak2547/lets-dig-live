@@ -192,7 +192,13 @@ export class Kub {
       const initial = await this.rpc.getBalance({ address })
       const journal = this.load() ?? { startWei: initial.toString(), settled: {} }
       if (!initial && !journal.pending) throw new ChainFault('reserve')
-      const recovered = await this.settle(journal)
+      const settling = journal.pending?.id
+      const recovered = await this.settle(journal).catch(error => {
+        // An unrelated reverted operation has already been removed from the journal.
+        // It must not reject the next miner's request.
+        if (settling !== id && error instanceof ChainFault && error.message === 'reverted') return
+        throw error
+      })
       const prior = journal.settled[id]
       if (prior) {
         if (prior.hash === recovered?.transactionHash) return recovered

@@ -4,6 +4,8 @@ pragma solidity 0.8.28;
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
+import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
+import {MessageHashUtils} from "@openzeppelin/contracts/utils/cryptography/MessageHashUtils.sol";
 
 /// The Hall stores provenance. Rules governing gameplay and stats live off-chain.
 contract HallOfEchoes is ERC721 {
@@ -36,6 +38,29 @@ contract HallOfEchoes is ERC721 {
         string th;
     }
 
+    struct First {
+        address guest;
+        uint104 dna;
+        uint48 atBlock;
+    }
+
+    // One storage slot per marker, plus the replay index.
+    struct Marker {
+        address guest;
+        uint48 atBlock;
+        int8 x;
+        uint8 y;
+        uint8 floor;
+        uint8 granted;
+        bool lost;
+        bool best;
+    }
+
+    struct Release {
+        address to;
+        uint48 atBlock;
+    }
+
     address public immutable minter;
     mapping(uint104 => Birth) public birthOf;
     mapping(address => Dive) public bestDive;
@@ -44,6 +69,13 @@ contract HallOfEchoes is ERC721 {
     uint256[] private listed;
     Dive[] private leaders;
     uint256 private constant BOARD = 32;
+    mapping(uint64 => First) public firstOf;
+    uint64[] private alloys;
+    Marker[] private markers;
+    mapping(address => mapping(bytes16 => uint256)) private markerIndex;
+    mapping(uint256 => uint16) private distributed;
+    mapping(uint256 => Release) private released;
+    uint16 private constant DAILY_CAP = 144;
 
     error Unauthorized();
     error BadPick();
@@ -51,6 +83,9 @@ contract HallOfEchoes is ERC721 {
     error AlreadyEtched();
     error NotDeeper();
     error BadPageSize();
+    error KnownAlloy();
+    error KnownEnding();
+    error BadRelease();
 
     constructor() ERC721("Let's Dig", "LDIG") {
         if (block.chainid != 25925) revert Unauthorized();
@@ -113,6 +148,10 @@ contract HallOfEchoes is ERC721 {
     function record(address guest, uint32 floor) external onlyMinter {
         if (guest == address(0) || floor > 36) revert BadDive();
         if (floor <= bestDive[guest].floor) revert NotDeeper();
+        _record(guest, floor);
+    }
+
+    function _record(address guest, uint32 floor) private {
         Dive memory next = Dive(guest, floor, uint64(block.number));
         bestDive[guest] = next;
         uint256 i;
@@ -126,6 +165,64 @@ contract HallOfEchoes is ERC721 {
             next = prior;
         }
         if (leaders.length < BOARD) leaders.push(next);
+    }
+
+    /// Discoveries belong to proportions alone. v1 gets eight trailing zero weights.
+    function discover(address guest, uint104 dna) external onlyMinter {
+        if (guest == address(0)) revert BadPick();
+        _checkDNA(dna);
+        uint64 key = _slots(dna) == 4
+            ? uint64((dna >> 32) & 0xfffff) << 40
+            : uint64((dna >> 32) & 0xfffffffffffffff);
+        if (firstOf[key].guest != address(0)) revert KnownAlloy();
+        firstOf[key] = First(guest, dna, uint48(block.number));
+        alloys.push(key);
+    }
+
+    /// One atomic ending. A depleted pool still records the position and any new safe best.
+    function land(address guest, bytes16 id, int8 x, uint8 y, uint8 floor, bool lost, uint16 rare)
+        external onlyMinter
+    {
+        if (guest == address(0) || id == bytes16(0) || x < -5 || x > 5 || y > 215 ||
+            floor > 36 || floor <= y / 6 || (rare != 0 && floor < 32)) revert BadDive();
+        if (markerIndex[guest][id] != 0) revert KnownEnding();
+        uint256 day = block.timestamp / 1 days;
+        uint16 left = DAILY_CAP - distributed[day];
+        uint8 granted = uint8(rare < left ? rare : left);
+        if (granted != 0) distributed[day] += granted;
+        bool best = !lost && floor > bestDive[guest].floor;
+        if (best) _record(guest, floor);
+        markers.push(Marker(guest, uint48(block.number), x, y, floor, granted, lost, best));
+        markerIndex[guest][id] = markers.length;
+    }
+
+    function markerOf(address guest, bytes16 id) external view returns (Marker memory marker) {
+        uint256 index = markerIndex[guest][id];
+        if (index != 0) return markers[index - 1];
+    }
+
+    function supply() external view returns (uint256 day, uint16 cap, uint16 remaining) {
+        day = block.timestamp / 1 days;
+        return (day, DAILY_CAP, DAILY_CAP - distributed[day]);
+    }
+
+    function releaseInfo(uint256 tokenId) public view returns (address guest, address holder, address to, uint48 atBlock) {
+        Release storage r = released[tokenId];
+        return (birthOf[archive[tokenId].dna].guest, _ownerOf(tokenId), r.to, r.atBlock);
+    }
+
+    /// The relayer pays, but can never choose a recipient. One release per token, even after a transfer back.
+    function release(address guest, uint256 tokenId, address to, bytes calldata signature) external onlyMinter {
+        if (guest == address(0) || to == address(0) || guest == to || to == address(this) ||
+            released[tokenId].atBlock != 0 || _ownerOf(tokenId) != guest ||
+            birthOf[archive[tokenId].dna].guest != guest) revert BadRelease();
+        bytes memory message = bytes(string.concat(
+            "Let's Dig|v1|25925|", Strings.toHexString(address(this)), "|", Strings.toHexString(guest),
+            "|move|", tokenId.toString(), "|", uint256(archive[tokenId].dna).toString(), "|", Strings.toHexString(to)
+        ));
+        if (ECDSA.recover(MessageHashUtils.toEthSignedMessageHash(message), signature) != guest) revert Unauthorized();
+        released[tokenId] = Release(to, uint48(block.number));
+        _safeTransfer(guest, to, tokenId);
     }
 
     /// Newest public picks and highest dives. Use one block tag when paging.
@@ -148,6 +245,18 @@ contract HallOfEchoes is ERC721 {
     function _count(uint256 total, uint256 offset, uint256 size) private pure returns (uint256) {
         if (offset >= total) return 0;
         return total - offset < size ? total - offset : size;
+    }
+
+    function trail(uint256 offset, uint256 size) external view returns (
+        uint256 totalFirsts, uint256 totalMarkers, First[] memory firsts, Marker[] memory endings
+    ) {
+        if (size == 0 || size > 32) revert BadPageSize();
+        totalFirsts = alloys.length;
+        totalMarkers = markers.length;
+        firsts = new First[](_count(totalFirsts, offset, size));
+        endings = new Marker[](_count(totalMarkers, offset, size));
+        for (uint256 i; i < firsts.length; i++) firsts[i] = firstOf[alloys[totalFirsts - 1 - offset - i]];
+        for (uint256 i; i < endings.length; i++) endings[i] = markers[totalMarkers - 1 - offset - i];
     }
 
     function _ink(uint104 dna) private pure returns (string memory) {

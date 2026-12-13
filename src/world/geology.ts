@@ -209,7 +209,13 @@ export function geology(parent:T.Group) {
   const markers=new Batch().box(0x6c6651,0,0,0,.028,.84,.029)
   markers.box(0xffd77c,.124,.297,0,.277,.173,.041).box(0x1e2233,.123,.299,.029,.076,.076,.019,PI/4)
   const marks=pool(root,markers.geom(),oresMat)
-  const all:Pool[]=[...rocks,...ores,gleam,points,dents,washes,marks]
+  const pennant=new Batch()
+  pennant.box(0xb0bee4,0,.046,0,.035,.81,.043)
+  pennant.add(polygon([[0,0],[-.37,-.12],[0,-.24]],.027,.009),0xffffff,0,.429,.003)
+  pennant.box(0x07132a,-.093,.303,.029,.066,.065,.033,PI*.25)
+  const endings=pool(root,pennant.geom(),oresMat)
+  const safe=C(0x66ffe2),fallen=C(0xff735e)
+  const all:Pool[]=[...rocks,...ores,gleam,points,dents,washes,marks,endings]
   const color=C(0xffffff),shade=C(0xffffff), white=C(0xffffff), high=C(0xb0fff6), light=C(0x83dafe)
   const tones=ORES.map(o=>C(o.hue))
   function update(game:DigGame,yCam:number,pulse:number,t:number){
@@ -260,6 +266,9 @@ export function geology(parent:T.Group) {
       }
     }
     for(const m of game.p.marks)if(m.y>=lo-1 && m.y<=hi)marks.put(white,m.x+.207,-m.y,.53,.99,.072)
+    for(const m of game.landmarks)if(m.y>=lo-1 && m.y<=hi){
+      endings.put(m.lost?fallen:safe,m.x-.371,-m.y+(m.lost?.409:.064),.648,1.02,-.072)
+    }
     for(const p of all)p.flush()
   }
   return {root,update}

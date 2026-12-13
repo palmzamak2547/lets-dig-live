@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { MAX_CHECKS } from '../../src/chain/protocol.ts'
 import { productionHall } from './config.ts'
 import { ChainFault } from './kub.ts'
 import type { Hall } from './hall.ts'
@@ -66,15 +67,21 @@ export function makeChainApi(resolve: () => Hall = productionHall) {
         const page = Number(url.searchParams.get('page') ?? 0)
         const anchor = Number(url.searchParams.get('anchor') ?? 0)
         const check = (url.searchParams.get('check') ?? '').split(',').filter(Boolean).map(Number)
-        if (![page, anchor, ...check].every(n => Number.isSafeInteger(n) && n >= 0) || check.length > 2) {
+        const inspect = (url.searchParams.get('inspect') ?? '').split(',').filter(Boolean)
+        if (![page, anchor, ...check].every(n => Number.isSafeInteger(n) && n >= 0) || check.length > MAX_CHECKS ||
+          inspect.length > MAX_CHECKS || !inspect.every(hash => /^0x[0-9a-f]{64}$/i.test(hash))) {
           return send({ error: 'parameters' }, 400)
         }
-        return send(await hall.read(page, check, anchor))
+        return send(await hall.read(page, check, anchor, inspect))
       }
       const data = await body(req)
       if (!data || typeof data !== 'object') return send({ status: 'rejected', reason: 'invalid' }, 400)
-      const guest = (data as Record<string, unknown>).guest
-      if (typeof guest === 'string' && (!allow('guest:' + guest.toLowerCase(), 10) || !allow('global', 36))) {
+      const { guest, action } = data as {guest?: unknown; action?: {kind?: unknown}}
+      // Leave room for an explicit etch or release while the automatic Story backlog catches up.
+      const automatic = action?.kind === 'land' || action?.kind === 'discover'
+      const lane = automatic ? 'auto:' : 'guest:'
+      if (typeof guest === 'string' && (!allow(lane + guest.toLowerCase(), 10) ||
+        (automatic && !allow('auto:global', 26)) || !allow('global', 36))) {
         return send({ status: 'retry', reason: 'rate' })
       }
       return send(await hall.relay(data))

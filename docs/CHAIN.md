@@ -2,25 +2,35 @@
 
 **KUB Testnet only · chain ID 25925 · tKUB**
 
-On 14 December 2026 in Bangkok the generated relayer [[operator address omitted]](https://testnet.kubscan.com/address/[operator address omitted]) held 0 tKUB. No public deployment, verified source, dive or etch exists from this run. Public gas spent was zero. The offline build keeps gameplay available and shows the chain status. Every successful transaction in the automated tests belongs to a disposable local Anvil chain.
+On 14 December 2026 in Bangkok the generated relayer [[operator address omitted]](https://testnet.kubscan.com/address/[operator address omitted]) held 0 tKUB. This run made no public deployment, source verification, etch, discovery, landing or transfer. Public gas spent was zero. The offline build keeps gameplay available and shows the chain status. Every successful transaction in the automated tests belongs to a disposable local Anvil chain.
 
 ## Bring the Hall online
 
 1. Use Node 24 and run `npm install` in the repository root. Keep the local server's `.env` private. On the original laptop that file already holds the generated key. For a new installation, supply a funded **testnet-only** key as `KUB_DEPLOYER_PRIVATE_KEY`. Keep it out of client variables. The same address deploys and relays.
-2. Confirm that the intended address has tKUB and that `LETSDIG_OFFLINE` is unset. Run `npm run deploy`. This first runs the local contract suite. A small probe checks chain ID, Paris bytecode and a legacy transaction before the Hall goes up. The script submits exact compiler input to KUBScan, writes the deployment to `contracts/deployment.json` and prints direct explorer links.
-3. Run `npm run verify:chain` for the on-chain part of `npm run verify:live`. It mints a hidden test hammer made from all twelve ores to the relayer. The check reads back the receipt, ownership, two names, DNA, decoded fields and SVG. A fixed test vector per deployment makes repeats idempotent. The combined command also exercises audio.
-4. Run `npm run stage` with the same server environment and working directory. Keep the same browser profile, host and port to retain the guest identity. The server reads the public deployment file at runtime. Confirm an ordinary safe return with an unassisted personal best and an etch. Open the receipt in KUBScan and scan the displayed QR. The public Hall starts empty, even after the hidden smoke test.
+2. Confirm that the intended address has tKUB and that `LETSDIG_OFFLINE` is unset. Run `npm run deploy`. This first runs the local contract suite. A small probe checks chain ID, Paris bytecode and a legacy transaction before the Hall goes up. The CLI prints local gas samples priced at the node’s current quote, submits exact compiler input to KUBScan, writes the deployment to `contracts/deployment.json` and prints direct explorer links.
+3. Run `npm run verify:chain` for the on-chain part of `npm run verify:live`. It mints a hidden test hammer made from all twelve ores to the relayer. The check reads back the receipt, ownership, two names, DNA, decoded fields, SVG and World First state. A fixed test vector per deployment makes repeats idempotent. The combined command also exercises audio.
+4. Run `npm run stage` with the same server environment and working directory. Keep the same browser profile, host and port to retain the guest identity. The server reads the public deployment file at runtime. Use [Story mode](http://127.0.0.1:4317/?stage=0) to confirm a safe unassisted dive, its marker and personal best, a forge discovery and a public etch. Open the receipt in KUBScan and scan the displayed QR. The public Hall starts empty, even after the hidden smoke test.
 
 If KUBScan is still indexing, rerun `npm run deploy` without flags. It rechecks the existing addresses without another mint or deployment. A failed verification exits nonzero. The script saves the standard JSON input under `work/chain/<address>.json` for diagnosis. For a **new**, empty Hall run `npm run deploy -- --fresh`. This spends deployment gas and installs a new address. The previous contract and its tokens stay on-chain. Pending requests already bound to the previous deployment cannot cross to the new one.
 
-## What a button press does
+## What the player authorizes
 
-- The browser stores a locally generated guest identity in origin-scoped storage. A guest signs an EIP-191 message binding version, network, contract, guest and a single operation. No wallet or token balance is required of the player. Clearing site data can permanently disconnect the guest from those NFTs. Treat this as a testnet identity.
-- The Node relay accepts same-origin JSON from the game. It checks the signature and the allowed floor or quantized alloy, then derives name and properties from the shared game code. It rejects arbitrary display text and test flags. Rate limits apply per IP, guest and process. The server is the only minter. It relies on the game for match history and skill, so a modified client could misreport a dive.
-- A score requires an eligible, unassisted dive. Stage jumps and assisted yield runs are ineligible. Both relay and contract enforce floors 1–36. Personal bests must strictly improve. All guests retain their highest floor on-chain. The leaderboard displays the best 32, with the earliest arrival first on ties.
-- Each etch is keyed by its packed DNA. A name reroll selects one of 32 generated spellings before submission. The counter stays outside DNA. Neither a reload nor a changed counter can mint that DNA again.
-- The browser persists the queue, the last Hall page and the latest receipts. It retries on reconnect and every 18 seconds. The relay writes a local journal **before** broadcast, checks prior contract state and recovers a missing response from the stored mint or dive block. It can rebroadcast the same signed bytes when delivery is unknown.
-- A public confirmation requires a successful receipt in the canonical block plus one successor. Anvil uses one block because it mines on demand. If a recent block hash changes, the client rechecks the job. If the network fails, the last successful page and receipt are marked cached. No local data can turn a failed request into a new receipt.
+Each browser profile generates an unfunded guest identity in origin-scoped storage. A guest signs one EIP-191 message binding operation, network, deployment and guest. Players need no extension or tKUB. Clearing site data can permanently disconnect the guest from its NFTs and queued work. Keep this identity for testnet use only.
+
+- **World Firsts** in unassisted Story play register a forge independently of an etch. A single 60-bit key packs twelve five-bit quantities. An original recipe gets eight trailing zeroes. Grade, form, seed, name and rule version cannot create another first. The first transaction included on the canonical chain wins. A queued offline forge can lose the race. The winning guest, representative DNA and block remain in the Hall. A hidden mint, Stage forge or assisted run never claims a first through the game.
+- **Dive sites** use one signed request for a real Story ending. The contract accepts a nonzero 16-byte ID scoped to the guest, x from −5 to 5, y from 0 to 215 and deepest floor 1–36 at least as deep as the ending row. Both lost and safe dives leave a marker. Only deeper safe endings update the personal best. The board displays 32 leaders and keeps earlier arrivals ahead on ties. Every guest retains their best. The old `record` operation still accepts queued unassisted bests.
+- **Last Light** is allocated atomically with that marker. At floor 32 or deeper, the request can include the number of rare units banked. One Hall allocates at most 144 per UTC day across all guests. The contract takes the day from the transaction block timestamp. A late retry can settle on a different day. Partial and zero allocations preserve the marker and any new record. Replaying the same ending returns its original allocation without spending today's supply.
+- **Game inventory** holds requested ore outside spendable stock until the current guest and deployment have a confirmed, revalidated allocation. A shortfall becomes Sleep Quartz, preserving flawless quantity. A rejected claim grants no Last Light. The game applies each pending ID once. An installation without a Hall uses a separate local practice balance. Linking a deployment replaces that balance. A network outage leaves a linked claim pending.
+- **Etch** mints the ERC-721 to the guest. The packed DNA is unique. Rerolling the name picks one of 32 generated spellings before submission. A retry with another counter returns the original token. No hidden test pick appears in public listings.
+- **Move to my wallet** is an explicit, irreversible testnet release. From a confirmed pick's birth screen, type a personal KUB Testnet wallet address, review it and confirm ownership. Lowercase and valid EIP-55 spellings are accepted. The zero address, current guest and Hall are refused. The game cannot prove control of the destination, so check the address on the review screen. The guest signs the specific chain, Hall, token ID, DNA and destination. The contract verifies that signature, original recipient and current ownership, then performs a safe ERC-721 transfer. One release is allowed for the token's lifetime, even after an ordinary transfer back. The recipient retains standard ERC-721 control. A definite receiver refusal permits a fresh human decision. An uncertain submission retries only the same authorization.
+
+## Recovery and trust
+
+The same-origin Node relay checks signatures, field bounds and deterministic bilingual names. It rate-limits by peer, guest and process. It rejects arbitrary names, private test flags and out-of-schema fields. It trusts the game for skill, run history and ore counts. A modified client could misreport those facts. The on-chain limits enforce allocation, uniqueness and ownership. They do not provide anti-cheat or prove the recipient's identity.
+
+The browser persists the queue, last page and receipts. It retries on reconnect and every 18 seconds, prioritizing explicit etches and releases. The server journals signed bytes **before** broadcast. A restart checks previous chain state and can recover a missing response from its recorded block without a log scan. The server can rebroadcast the same bytes after an interruption. A transfer found in storage without an approval is never signed automatically.
+
+A public confirmation requires a successful receipt in the canonical block plus one successor. Anvil mines on demand and uses a single block. The client rechecks recent block hashes and verifies restored receipts in batches of eight against the transaction, winning guest or owner, and contract state. This covers non-record landings, prior discoveries and releases. Pending reads remain visibly cached. A changed canonical hash requeues the same operation. Deep reorganizations can change a winning discovery or ore allocation. The local save cannot roll back ore already delivered or spent, so one successor is a practical demo threshold with residual reorganization risk.
 
 ## Deployment and operation
 
@@ -40,7 +50,7 @@ The ledger protects at least half the original balance, rounded up to the next w
 
 ## Data and reproducibility
 
-`contracts/HallOfEchoes.sol` uses OpenZeppelin ERC-721 5.2.0. Solidity 0.8.28 compiles for Paris with 200 optimizer runs. The current ABI takes `uint104` for both DNA versions. An earlier compiled `uint64` contract would need a new deployment. The original guest identity, offline jobs created before first deployment and v1 sigils stay valid in the game.
+`contracts/HallOfEchoes.sol` uses OpenZeppelin ERC-721 5.2.0. Solidity 0.8.28 compiles for Paris with 200 optimizer runs. The current ABI takes `uint104` for both DNA versions. An older deployment without the new trail, allocation and release views needs a new contract. The original guest identity, offline jobs created before first deployment and v1 sigils stay valid in the game.
 
 | Rules | Canonical key after 0x | Tool forms | Ore positions in ascending ID order |
 | --- | --- | --- | --- |
@@ -49,18 +59,22 @@ The ledger protects at least half the original balance, rounded up to the next w
 
 From high to low each value contains 4 bits for version, 4 for form, 4 for grade, 5 per ore and 32 for the seed. Ore weights sum to 16. A v1 key retains its original width. The v2 renderer mixes the high 40 bits into the original 64-bit waveform generator, so the first ores, grade and form all affect the 21 bars. The contract returns UTF-8 JSON with an embedded SVG. The browser independently draws identical waveform bytes from the same DNA. `src/core/dna.ts` owns gameplay stats.
 
-`page(offset,size)` reads newest public picks and deepest dives directly by RPC. The client requests eight entries at a time and pins each page sequence to one block. No explorer index, transaction log scan or remote metadata server is required.
+`page(offset,size)` reads newest public picks with current owners and deepest dives. `trail(offset,size)` reads newest World Firsts and ending markers. Both views cap requests at 32 rows per collection. The client takes eight at a time and pins each page sequence to one block. The `supply()` call follows the latest head while browsing, so a historical page still displays the available allocation. No explorer index, transaction log scan or remote metadata server is required.
 
-`npm run test:chain` uses isolated Anvil nodes running Paris. It covers every v1 grade/alloy combination (4,845) and every v2 one- or two-ore mixture across grades and forms (15,030). Local transactions check on-chain JSON and waveform parity for every dominant ore, all forms and a twelve-ore recipe. Other tests cover mixed-version offline queues, the 36th floor, signatures, invalid encodings, wrong-network refusal, transfers, hidden tests, pagination, rankings, lost acknowledgements, reorgs, duplicate submissions, gas reserves and fresh deployment. Explorer request construction and confirmation parsing are tested offline. Actual public source verification still needs testnet funds.
+`npm run test:chain` uses isolated Anvil nodes running Paris. It covers every v1 grade/alloy combination (4,845) and every v2 one- or two-ore mixture across grades and forms (15,030). Local transactions check on-chain JSON and waveform parity for every dominant ore, all forms and a twelve-ore recipe. Other tests cover mixed-version offline queues, the 36th floor, signatures, invalid encodings, wrong-network refusal, transfers, hidden tests, pagination, rankings, lost acknowledgements, reorgs, duplicate submissions, gas reserves and fresh deployment. The Tier B suite also exercises a 14-receipt restore, grant correction, cross-guest partial and exhausted supply, the UTC boundary, competing discoveries after reorganization, receiver refusal and release replay after an ordinary transfer back. Explorer request construction and confirmation parsing are tested offline. Actual public source verification still needs testnet funds.
 
 | Local Anvil sample | Gas used | Cost if 30 gwei, tKUB |
 | --- | ---: | ---: |
 | Probe | 78,931 | 0.00236793 |
-| Hall deployment | 2,883,525 | 0.08650575 |
-| Hidden twelve-ore etch | 249,394 | 0.00748182 |
-| First public v2 etch after smoke | 278,325 | 0.00834975 |
-| First dive, floor 36 | 89,741 | 0.00269223 |
-| **Total** | **3,579,916** | **0.10739748** |
+| Hall deployment | 4,180,738 | 0.12542214 |
+| Hidden twelve-ore etch | 249,857 | 0.00749571 |
+| First public v2 etch after smoke | 278,360 | 0.00835080 |
+| World First | 114,371 | 0.00343113 |
+| Safe best with Last Light | 184,147 | 0.00552441 |
+| Signed wallet release | 111,109 | 0.00333327 |
+| **Sample total** | **5,197,513** | **0.15592539** |
+
+Separate dive variants cost 80,823 gas for a subsequent ordinary marker, 81,981 for a lost ending with a partial allocation and 89,787 for a legacy personal best. The Paris build uses 19,437 bytes of creation code and 18,873 bytes at runtime.
 
 Gas varies by calldata, name length, storage and leaderboard position. The right column applies the observed public gas price to local samples. These figures are estimates only.
 

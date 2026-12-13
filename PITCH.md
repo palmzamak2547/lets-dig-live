@@ -62,7 +62,7 @@ No paid endpoint is needed for idle animation, Hall replay or the offline gate. 
 
 KUB Testnet **25925**, Paris bytecode, legacy transactions. The contract is [HallOfEchoes.sol](contracts/HallOfEchoes.sol). The relayer is listed above. **Probe, Hall, source verification and live test etch are pending funding.** Deployment writes the addresses and direct explorer links to `contracts/deployment.json`.
 
-The browser creates a guest identity and signs its requests. Only the Node relay mints. It verifies ownership of the request, recomputes the names and stats, rejects duplicates and pays gas. The ERC-721 contains quantized 16-step alloy weights, tool form, grade, seed, version and two fixed names. It renders JSON and the exact SVG waveform on-chain. The Hall reads pages of picks and best safe dives. The key authorizes a request. The game runs on the device, so the score is not proof of honest play.
+The browser creates a guest identity and signs its requests. Only the Node relay mints. It verifies ownership of the request, recomputes the names and stats, rejects duplicates and pays gas. The ERC-721 contains quantized 16-step alloy weights, tool form, grade, seed, version and two fixed names. It renders JSON and the exact SVG waveform on-chain. The Hall reads pages of picks, best safe dives, discoveries and landing markers. The first confirmed unassisted recipe keeps the discovery. The contract shares 144 Last Light per UTC day. A separate guest signature and explicit confirmation can move a token to an external wallet. The key authorizes a request. The game runs on the device, so the score is not proof of honest play.
 
 ```text
        CHROME                                     LOCAL NODE SERVER
@@ -78,5 +78,5 @@ The browser creates a guest identity and signs its requests. Only the Node relay
               ▲                                             │
        QR and Hall ◄─────────── receipt + pages ────── KUB Testnet 25925
                                                             │
-                                                  ERC-721, SVG, best dives
+                                                  ERC-721, SVG, records, ore quota
 ```

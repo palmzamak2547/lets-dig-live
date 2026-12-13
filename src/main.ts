@@ -1,12 +1,14 @@
 import './ui/menu.css'
 import { Sound, echoWords, type Scene } from './audio/index.ts'
+import { discover,reconcile,remember } from './records.ts'
 import { ChainClient, packDNA } from './chain/index.ts'
 import { BEAT, calibrate } from './core/beat.ts'
-import { clamp, firstWords, nameOf } from './core/dna.ts'
+import { clamp, firstWords, nameOf, ORES } from './core/dna.ts'
 import { DigGame, type GameEvent } from './core/game.ts'
 import { Dialogue } from './core/dialogue.ts'
 import { LINES, type LineId } from './core/lines.ts'
 import { restore } from './core/profile.ts'
+import { WalletDialog } from './ui/wallet.ts'
 import { Hud, prepareHud } from './ui/hud.ts'
 import { keep, preferences, read, settingsKey, buses, type Bus } from './ui/settings.ts'
 import { World } from './world/index.ts'
@@ -43,6 +45,8 @@ let held=''
 let repeatAfter=0
 const chain=new ChainClient(()=>{
   if(!hud)return
+  reconcile(g,chain,save)
+  wallet.refresh()
   hud.invalidate()
   const last=chain.state.lastEtch
   if(last && checksum && last.hash!==checksum && !last.cached) {
@@ -52,6 +56,7 @@ const chain=new ChainClient(()=>{
   checksum=last?.hash??'-'
 })
 const data={g,prefs,net:chain}
+const wallet=new WalletDialog(chain,()=>g,prefs,()=>{lastUse=lastTime=performance.now();held=''})
 const radio=new Radio({game:()=>g,prefs,audio,online:!qa,project:(x,y)=>world.project(x,y,.47),
   active:()=>{lastUse=performance.now();held='';audio.unlock()},
   refresh:()=>{hud.invalidate();afterInput()},
@@ -128,13 +133,14 @@ function event(e: GameEvent) {
       if(e.ore>=0)audio.ore(e.ore,(e.x-g.x)*.3,.17)
       break
     case 'bank':
-      if(e.record&&!e.result.assisted&&!g.attract)chain.record(e.result.floor,false)
+      remember(g,e,chain,save)
       break
     case 'remark':
       dialogue.line(g.time,e.kind==='memory'?'again':e.coins>=20?'rich':'poor',.09,e)
       break
     case 'chord':audio.chord(g.mix);break
     case 'quench':
+      discover(g,chain)
       hud.silence()
       audio.quench(g.pick.dna)
       break
@@ -159,8 +165,10 @@ function flush(){
   void audio.remark(facts,next.line,!g.attract)
 }
 function changeGame(next:DigGame) {
+  wallet.close()
   radio.close(true)
   g=data.g=next
+  reconcile(g,chain,save)
   g.latency=prefs.latency
   held=''
   tapped=[]
@@ -249,6 +257,7 @@ function action(id:string){
     applyPrefs();return
   }
   if(g.paused)return
+  if(id==='wallet'){held='';dialogue.clear();audio.stopVoice();hud.silence();wallet.show();return}
   if(id==='radio'){held='';radio.toggle();return}
   if(id==='back') {
     if (['camp','mine','fire'].includes(g.phase))pause(true)
@@ -308,14 +317,21 @@ function action(id:string){
     else chain.retry()
     hud.invalidate()
   }
+  else if((id==='archive'||id==='picks') && g.phase==='hall'){
+    g.archive=id==='archive'
+    hud.invalidate()
+    if(chain.state.status==='online')void chain.refresh(0)
+  }
   else if (id==='refresh')void chain.refresh()
   else if (kind==='page')void chain.refresh((chain.state.hall?.page??0)+(tail==='up'?1:-1))
-  else if (kind==='play'){
-    const p=chain.state.hall?.picks[index]
+  else if (kind==='play'||kind==='first'){
+    const p=kind==='play'?chain.state.hall?.picks[index]:chain.state.hall?.firsts[index]
     if (p) {
       dialogue.clear();audio.stopVoice();hud.silence()
       audio.signature(p.dna)
-      hud.announce(pair('กำลังฟัง · '+p.name.th,'Listening · '+p.name.en),2.07,'good')
+      const notes=p.dna.alloy.map((v,i)=>v?ORES[i].note:'').filter(Boolean).join(' · ')
+      const name=kind==='play'?chain.state.hall!.picks[index].name:{th:notes,en:notes}
+      hud.announce(pair('กำลังฟัง · '+name.th,'Listening · '+name.en),2.07,'good')
     }
   }
 }
@@ -329,7 +345,7 @@ function move(code:string) {
   g.dig(x,y)
 }
 function beforeInput(){
-  if(!prepared)return false
+  if(!prepared||wallet.open)return false
   audio.unlock()
   if(inactive())return false
   advance(performance.now())
@@ -340,7 +356,7 @@ function afterInput(){
   hud.draw()
 }
 document.addEventListener('keydown',e=>{
-  if(!prepared || e.altKey || e.ctrlKey || e.metaKey || ['Tab','F5','F11','F12','ShiftLeft','ShiftRight'].includes(e.code))return
+  if(!prepared || wallet.open || e.altKey || e.ctrlKey || e.metaKey || ['Tab','F5','F11','F12','ShiftLeft','ShiftRight'].includes(e.code))return
   const code=e.code
   if(radio.open){
     lastUse=performance.now()
@@ -381,12 +397,12 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>{if(e.code==='KeyV')radio.hold(false);if(e.code===held)held=''})
 window.addEventListener('blur',()=>{held='';radio.hold(false)})
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)radio.close(true)
+  if(document.hidden){radio.close(true);wallet.close()}
   if(document.hidden && !g.attract && !g.paused && ['mine','fire'].includes(g.phase))pause(true)
   lastTime=performance.now()
 })
 document.addEventListener('pointerdown',e=>{
-  if((e.target as HTMLElement).closest('#radio'))return
+  if(wallet.open||(e.target as HTMLElement).closest('#radio'))return
   if (!prepared || e.button!==0 && e.button!==2)return
   if (!beforeInput()) {e.preventDefault();return}
   if ((e.target as HTMLElement).closest('input,select,button,a,label,.panel'))return
@@ -431,7 +447,7 @@ function advance(now:number) {
   const dt=clamp((now-lastTime)/1000,0,.25)
   if(now>lastTime)lastTime=now
   if(!g.paused){
-    if(g.stage&&!g.attract&&now-lastUse>75_000 && !qa)startIdle()
+    if(g.stage&&!g.attract&&!wallet.open&&now-lastUse>75_000 && !qa)startIdle()
     if(g.attract)showIdle(dt)
     g.tick(dt)
     if(held && g.phase==='mine' && g.time>repeatAfter){
@@ -478,7 +494,7 @@ function diagnosticsApi(){
       strikes:g.strikes,x:g.x,y:g.y,air:g.air,cap:g.cap,reserve:g.reserve,low:g.low,bag:g.bag,gems:g.gems,
       mob:g.mob,help:g.helped,grade:g.pick?.dna.grade,stock:g.p.stock,flawless:g.p.flawless,
       coins:g.p.coins,tank:g.p.tank,helper:g.p.helper,mix:g.mix,heat:g.heat,history:g.p.history,
-      geodes:g.p.geodes.length,stones:g.stones.length,geode:g.stone,prize:g.prize,guess:g.guess,
+      landmarkCount:g.landmarks.length,light:g.p.light,geodes:g.p.geodes.length,stones:g.stones.length,geode:g.stone,prize:g.prize,guess:g.guess,
       marks:g.p.marks,boss:g.bossHits,needed:g.needed,zone:g.zone,seals:g.p.seals,form:g.form,orePage:g.orePage,power:g.tool.power,opened:g.p.opened,firstForge:g.firstForgeAt,dna:g.pick?packDNA(g.pick.dna):'',
       name:g.pick?nameOf(g.pick.dna,g.pick.reroll):null,job:g.pick?chain.getEtch(g.pick.dna):null,
       network:chain.state,world:world.info,audio:audio.status,beat:BEAT,latency:g.latency,boot:diagnostics.ready,
@@ -514,6 +530,7 @@ async function bootGame(){
   await Promise.all([prepareHud(data,world,gpuReady),prefs.stage?localBank:null])
   performance.mark('hud-ready')
   hud=new Hud(data,world)
+  reconcile(g,chain,save)
   applyPrefs()
   if(qa)diagnosticsApi()
   hud.draw()

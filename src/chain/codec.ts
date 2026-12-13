@@ -31,6 +31,14 @@ export function unpackDNA(encoded: string | bigint): DNA {
   return dna
 }
 
+/** The alloy is exactly twelve 5-bit weights. Original four-ore recipes have eight trailing zeros. */
+export function alloyKey(dna: DNA): string {
+  if (!isDNA(dna)) throw new RangeError('Invalid DNA')
+  let weights = 0n
+  for (let i = 0; i < 12; i++) weights = (weights << 5n) | BigInt(dna.alloy[i] ?? 0)
+  return '0x' + weights.toString(16).padStart(15, '0')
+}
+
 // This exact draw order and integer math are also in HallOfEchoes._sigil.
 // No metadata request, SVG parser, random source or remote image is needed.
 export function sigilWave(dna: DNA): number[] {
