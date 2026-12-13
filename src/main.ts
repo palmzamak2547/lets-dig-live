@@ -244,12 +244,15 @@ function jump(n:number){
   dialogue.clear()
   tapped=[]
   held=''
-  hud.clear()
-  audio.reset()
   if(n===0) {
     changeGame(new DigGame(restore(null,seed()),true))
     save()
-  } else g.jump(n)
+    return
+  }
+  g.jump(n)
+  if(n===5 && g.low)return // Keep a natural low-air warning playing.
+  hud.clear()
+  audio.reset()
 }
 function action(id:string){
   const [kind,tail]=id.split('-')

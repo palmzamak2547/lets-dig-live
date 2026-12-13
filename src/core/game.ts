@@ -115,6 +115,7 @@ export class DigGame {
   heat: ForgeScore = scoreFor([1,1,1,0], 0)
   forgeNonce = 0
   low = false
+  private lowAt = NO_TIME
   hard = false
   sampled=-1
   firstForgeAt = -1
@@ -213,7 +214,7 @@ export class DigGame {
       this.say('open', .85)
     }
   }
-  dive() {
+  dive(announce = true) {
     if (!['camp','birth'].includes(this.phase)) return
     this.grid = grid(this.p)
     this.damage.fill(0)
@@ -238,13 +239,13 @@ export class DigGame {
     this.nextEncounter=3
     this.mob = null
     this.phaseTo('mine', this.p.met ? .6 : 2.5)
-    this.fx('dive')
+    if (announce) this.fx('dive')
     if (!this.p.met) {
       this.say('who', .65)
       this.say('meet', 2.71)
       this.p.met = true
       this.save()
-    } else if (this.p.history.length) {
+    } else if (announce && this.p.history.length) {
       const h = this.p.history[0]
       this.emit({type:'remark', kind:'memory', coins:0, floor:h.floor, collapsed:h.lost})
     }
@@ -852,6 +853,7 @@ export class DigGame {
         this.air = Math.max(0,this.air - dt * drainRate(this.y,this.p.tank))
         if (!this.low && this.air < Math.max(this.cap * .29, this.reserve + 8)) {
           this.low = true
+          this.lowAt = this.time
           this.cue('low')
           this.fx('low')
           this.say('low')
@@ -880,6 +882,9 @@ export class DigGame {
     if (!this.stage || id < 0 || id > 11) return
     const profile = this.p, latency = this.latency, attract = this.attract
     const time = this.time
+    // The presenter may reach the alarm naturally a moment before pressing 5.
+    // Keep the first performance and its captions across the assisted snapshot.
+    const alarm = id===5 && this.phase==='mine' && this.low && time-this.lowAt<4 ? this.lowAt : undefined
     // A jump resets the scene. Only 0 resets the player's kit or overwrites a forged pick.
     Object.assign(this,new DigGame(id && !attract ? profile : fresh(profile.seed),true))
     this.assist = true
@@ -892,7 +897,8 @@ export class DigGame {
     if (id === 1) { this.fx('title'); this.say('open'); return }
     if (id <= 5) {
       this.p.met = id !== 2
-      this.dive()
+      this.dive(alarm===undefined)
+      if (alarm!==undefined) { this.low=true; this.lowAt=alarm }
       if (id === 3) this.ping()
       if (id >= 4) {
         for (let i=1;i<=4;i++) this.cut(0,i)
