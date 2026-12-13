@@ -4,7 +4,7 @@
 #hud[data-phase=mine] #panel::before,#hud[data-phase=return] #panel::before{
   content:'';position:absolute;inset:0;background:linear-gradient(180deg,#06101a9c 0%,transparent 19%,transparent 75%,#01071279);z-index:-1
 }
-.depth-badge,.air-meter,.echoLink,.haul{position:absolute;display:flex;align-items:center;background:linear-gradient(150deg,#0c2532f5,#071825f5);box-shadow:0 .331rem .9rem #04112565,inset 0 1px #e9fafd15;border:1px solid #91ccc948;border-radius:.754rem}
+.depth-badge,.air-meter,.echoLink,.haul{position:absolute;display:flex;align-items:center;background:linear-gradient(150deg,#0c2532f5,#071825f5);box-shadow:inset 0 1px #e9fafd15;border:1px solid #91ccc948;border-radius:.754rem}
 .depth-badge{left:50%;top:1.33rem;transform:translateX(-50%);padding:.29rem 1.302rem .32rem .514rem;gap:.665rem;min-height:3.53rem}
 .depth-bolt{display:grid;grid-template-columns:1.83rem auto;gap:.366rem;align-items:center;color:var(--gold);font-size:1.221rem;font-family:var(--display)}
 .depth-bolt b{font-size:1.94rem;line-height:1}

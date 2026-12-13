@@ -107,13 +107,24 @@ The local test chain is created and destroyed inside the test commands. It never
 | `npm run verify:touch` | Play a touch-only route with a two-finger ping and actual Anvil receipt. Add `-- --landscape`, `-- --small` or `-- --layout` for landscape, smaller phones or extra Stage scenes without a relay |
 | `npm run verify:controls -- --idle --capture` | Settings, accessibility, review UI, license files and a real-time idle tour. Omit `--idle` for the shorter test |
 | `npm run verify:voice` | ElevenLabs browser SDK with a synthetic microphone and an in-memory room, including audio flow in each direction, transcripts, tool calls and shutdown |
-| `npm run verify:performance` | After a build, native fullscreen, visible Chrome on the presentation panel. Logs actual ANGLE renderer, render scale, frame intervals and waits. No software renderer counts. Leave that window in front. Run separately from capture. Add `-- --ultra` to test native 3D with multisampling, or `-- --strict` to fail on a scene below 60 fps, a gap over 50 ms or a five-second page start |
+| `npm run verify:performance` | After a build, native fullscreen, visible Chrome on the presentation panel. Logs actual ANGLE renderer, render scale, frame intervals and waits. No software renderer counts. Leave that window in front. Run separately from capture. Add `-- --high` for native 3D, `-- --ultra` for native 3D with multisampling, or `-- --strict` to fail on a scene below 60 fps, a gap over 50 ms or a five-second page start |
 | `npm run sim` | Seeded players across three timing profiles, grade and recipe analysis. Timing estimates come from bots |
 | `npm run sim:descent` | Full expeditions to floor 36 for 1,800 seeds and three tool preferences. See `scripts/descent.ts` for timing and decision assumptions |
 | `npm run trailer` | Record a local Thai Stage trailer with both caption languages in `work/reel/Lets-Dig-Trailer.mp4`. Requires Chrome, FFmpeg and about 1 GB free. Add `-- --edit-only` to reuse prior takes. |
 | `npm run mascots` | Regenerate optimized GLBs from the four supplied references |
 
 The game requests a high-performance WebGL 2 adapter. The verified path uses Three.js with a 3D scene, dynamic internal resolution and a full-resolution composite and HUD. In Windows 11 go to **Settings → System → Display → Graphics**, add or select Google Chrome, choose **Options → High performance (NVIDIA GeForce RTX 5050 Laptop GPU) → Save**, and restart Chrome if you want to request the discrete GPU. Confirm the renderer from a new benchmark. No system settings were changed during development.
+
+### Projector choice on this laptop
+
+Keep **Auto** on the Intel panel. In a visible fullscreen Chrome 148.0.7778.168 window at 125% desktop scaling, the 1536 × 864 CSS viewport produced a 1920 × 1080 canvas. The game composites the scene at panel size and keeps the HUD at full resolution. Auto selected Medium, a 1382 × 778 scene, for the whole sample. High draws at native resolution. Ultra adds multisampling. These are measurements of the laptop panel. Recheck after changing outputs.
+
+| Setting and renderer | Frames | Average fps | 95th percentile | Worst | Over 50 ms | Page to prompt |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Auto](docs/benchmarks/auto.json) · ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11) | 7,200 | 127.40 | 12.1 ms | 38.7 ms | 0 | 3.97 s |
+| [High](docs/benchmarks/high.json) · ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11) | 5,860 | 103.62 | 15.5 ms | 57.2 ms | 1 | 3.90 s |
+
+Both runs cover ten scenes from the anvil through the Hall. The script times successive animation callbacks without a recorder. It measures page start after the server and Chrome have launched. It rejects a software renderer, a hidden window, a different output size and console errors. High missed the worst-frame target during the Motherlode. Earlier development builds also showed intermittent first-use stalls on Auto. The scene warmup now exercises chip and spark shaders, the waveform, a banked return and the wide Hall. Run `npm run build` and `npm run verify:performance -- --strict` in the room before the show.
 
 The trailer recorder uses the game canvas and HUD from one isolated Chrome tab. It streams the game's own mix, with no desktop or microphone recording. The two deeper takes start from saves earned by the simulation. All four takes use Stage assists, no deployed contract and no paid calls. The last card reuses the game logo, anvil and chord. The audio runs on the same clock as the action. Review the cuts in `work/reel/edit.json` after a new take. Spoken timing varies with the installed voices.
 

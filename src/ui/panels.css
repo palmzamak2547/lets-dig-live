@@ -2,8 +2,7 @@
 @import './mine.css';
 
 .panel{position:absolute;padding:1.522rem 1.692rem 1.685rem;background:radial-gradient(at 18% -16%,#28647161,transparent 47%),var(--plate);
- border-radius:1.09rem;border:1px solid #7f9d995e;box-shadow:0 1.2rem 3.6rem #02091466,inset 0 .105rem #dfedcb24,inset 0 0 0 .238rem #06141f68;
- backdrop-filter:blur(.725rem)}
+ border-radius:1.09rem;border:1px solid #7f9d995e;box-shadow:0 1.2rem 3.6rem #02091466,inset 0 .105rem #dfedcb24,inset 0 0 0 .238rem #06141f68}
 .panel::before{content:'';position:absolute;top:0;height:2px;left:14%;width:72%;background:linear-gradient(90deg,transparent,#e9ce89c9,transparent)}
 .panel-head,.panel-foot,.upgrade,.quantity,.hall-actions,.hall-foot,.pager,.quality,.toggle{display:flex;align-items:center;justify-content:space-between;gap:.687rem}
 .panel-head h1{color:var(--paper)}
@@ -92,7 +91,7 @@
 @keyframes ignite{0%{opacity:0;filter:blur(.716rem);transform:translateX(-50%) scale(.8)}100%{opacity:1;filter:none;transform:translateX(-50%) scale(1)}}
 .stars{display:flex;justify-content:center;align-items:center;gap:.52rem;padding:.34rem}
 .stars i{width:.795rem;height:.795rem}
-.mini{padding:1.392rem 1.372rem;top:48%;transform:translateY(-50%);border-radius:.831rem;background:linear-gradient(160deg,#132534f7,#07121eeb)}
+.mini{padding:1.392rem 1.372rem;top:48%;transform:translateY(-50%);border-radius:.831rem;background:linear-gradient(160deg,#132534fa,#07121ef7)}
 .etch-side{left:6.214%;width:18.913rem}
 .sigil-side{right:6.214%;width:17.974rem;text-align:center}
 .side-title,.stat,.boon,.recipe,.etch-pending,.receipt a,.replay-pick{display:flex;align-items:center;gap:.532rem}

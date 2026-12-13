@@ -124,7 +124,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;vertical-align
 .vault{position:absolute;top:4.674rem;left:1.9rem}
 .bank{display:flex;align-items:center;gap:.816rem;padding:.594rem .907rem;border-radius:.57rem;background:#071621e8;border:1px solid #a0d2dc45;box-shadow:0 .22rem .75rem #02112780}
 .bank span,.resource,.coin{display:inline-flex;gap:.318rem;align-items:center;font:700 1.08rem/1.38 var(--display)}
-.bank span .gem{width:1.418rem;height:1.418rem}
+.bank span .gem{width:1.418rem;height:1.418rem;filter:none}
 .bank span.core{color:#dbadff}
 .coin{color:var(--gold)}
 .coin .ic{width:1.38rem;height:1.38rem}

@@ -112,7 +112,7 @@ try{
   await writeFile(path+'.frames.json',JSON.stringify({renderer,frames,scenes}))
   console.log('Total',total,'target',target,'warnings',warnings)
   if (segments.length!==10 || (quality!=='auto' && segments.some(s=>s.tier!==quality)) ||
-      (quality==='ultra' && segments.some(s=>s.internal!==1080)))throw Error('Unexpected scene count, quality or render height')
+      ((quality==='high' || quality==='ultra') && segments.some(s=>s.internal!==1080)))throw Error('Unexpected scene count, quality or render height')
   if(process.argv.includes('--strict') && !Object.values(target).every(Boolean))throw Error('Missed performance target. See '+path+'.json')
   if(warnings.length || segments.some(s=>!s.visible))throw Error('Browser visibility or console issue. Review the report.')
 }finally{await browser.close();await app.close()}

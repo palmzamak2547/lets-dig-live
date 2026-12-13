@@ -5,7 +5,7 @@ import { FLOORS } from '../core/mine.ts'
 import { BEAT, LISTEN_AT, REPLY_AT, beatError, grade, scoreBeats } from '../core/beat.ts'
 import { ORES, clamp, sum } from '../core/dna.ts'
 import { HEROES, type Speaker, type Text } from '../core/lines.ts'
-import { DigGame, type GameEvent, type Phase } from '../core/game.ts'
+import { CLIMB, DigGame, type GameEvent, type Phase } from '../core/game.ts'
 import { fresh } from '../core/profile.ts'
 import type { World } from '../world/index.ts'
 import { cueText, pair, textFor } from './copy.ts'
@@ -24,19 +24,16 @@ type Caption={text:Text;expires:number;speaker:Speaker}
  * Chrome on D3D11 otherwise blocks the first mine frame for hundreds of ms.
  * This single inert layer is composited to black and discarded before input.
  */
-export async function prepareHud({prefs,net}:PanelState,world:World,gpuReady:Promise<void>){
+export async function prepareHud({prefs,net,wide}:PanelState,world:World,gpuReady:Promise<void>){
   const el=node('#hud')
   el.inert=true
   el.classList.add('warm')
   el.dataset.phase='mine'
-  const g=new DigGame(fresh(1),true),data={g,prefs,net}
+  const g=new DigGame(fresh(1),true),data={g,prefs,net,wide}
   const samples:string[]=[]
   g.jump(1)
   samples.push(top(data),panel(data))
   g.jump(2)
-  samples.push(panel(data))
-  g.climb()
-  g.tick(1.6)
   samples.push(panel(data))
   for(const id of [6,7,11]) {
     g.jump(id)
@@ -81,11 +78,24 @@ export async function prepareHud({prefs,net}:PanelState,world:World,gpuReady:Pro
     if (i===8) g.ping()
     g.tick(.057)
     rehearsal.draw()
+    world.presentBlack()
     node('#aim').style.transform='translate3d(50vw,55vh,0) translate(-50%,-50%) scale('+(1.112+i*.03)+')'
     await new Promise(requestAnimationFrame)
   }
+  // Return with a full bag to exercise the bank and the safe-lift summary.
+  // This rehearsal never dispatches events to the live profile.
+  g.climb()
+  g.tick(CLIMB+.01)
+  rehearsal.silence()
+  rehearsal.draw()
+  await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
   g.jump(11)
   rehearsal.invalidate()
+  rehearsal.draw()
+  await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+  // The split gallery has different text masks and compositor layers.
+  // Draw the same responsive layout that will receive the first real pick.
+  g.hall()
   rehearsal.draw()
   await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
   g.jump(9)

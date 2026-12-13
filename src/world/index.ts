@@ -18,7 +18,8 @@ import { pickaxe } from './tools.ts'
 export type Quality = 'auto' | 'low' | 'medium' | 'high' | 'ultra'
 export type Look = { motion: boolean; flash: boolean; shake: boolean; quality:Quality }
 export type Meter = { starting?:boolean; level:number; voiceLevel:number; speaking:Speaker|null }
-const scaleFor = [.575,.72,.883,1]
+// High preserves the panel resolution. Ultra adds multisampling in Film.
+const scaleFor = [.575,.72,1,1]
 const tierNames = ['low','medium','high','ultra']
 const GOLD=0xffb448
 // At this point in a normal swing the teeth have reached the steel.
@@ -85,6 +86,7 @@ export class World {
   private rendererName=''
   private started=false
   private autoCeiling=1
+  private blackElapsed=0
   private sparkClock=0
   private contactAt=Infinity
   private windup=false
@@ -143,15 +145,29 @@ export class World {
     // Exercise every vertex layout behind black before the first prompt.
     // None of the rehearsal game's events go to audio, storage or the relay.
     const warm=new DigGame(fresh(43),true)
+    // Zero instances don't exercise the instanced spark or stone shader.
+    // Touch both layouts in the hidden pass, then leave the anvil clean.
+    this.fx.burst(0,1.86,.63,GOLD,24,3.1,true)
     for(const id of [1,3,4,6,8,9,10]) {
-      warm.jump(id)
+      warm.jump(id===3?2:id)
+      if(id===3){
+        this.draw(warm,silent,0,true) // Arrival uses a wider frustum than sonar.
+        warm.ping()
+        warm.tick(.43)
+      }
       if(id===4)warm.tick(.69)
+      if(id===8){
+        // Steam alone omits the instanced waveform, which first lights at 1.1 s.
+        this.draw(warm,silent,0,true)
+        warm.tick(1.53)
+      }
       if(id===10) {
         warm.tick(.28)
         this.draw(warm,silent,0,true)
         warm.tick(.99)
       }
       this.draw(warm,silent,0,true)
+      if (id===1)this.fx.clear()
       if (id===1 || id===3)await new Promise(requestAnimationFrame)
     }
     for(const zone of [1,2]){
@@ -179,6 +195,13 @@ export class World {
       gl.deleteSync(fence)
     }
     performance.mark('gpu-ready')
+  }
+  /** Present the already-black frame during the HUD's raster passes. On
+   * D3D11 a fenced offscreen draw alone doesn't warm the swap chain. */
+  presentBlack(){
+    if(!this.active || this.film.params.dim.value!==0)return
+    this.renderer.info.reset()
+    this.film.render(this.scene,this.camera)
   }
   resize(){
     this.width=innerWidth
@@ -377,7 +400,16 @@ export class World {
     const air=g.inPit?sat(g.air/g.cap):1
     const motion=this.prefs.motion
     const opening=cold && g.strikes===0
-    if (!warm && !cut && opening)return
+    if (!warm && !cut && opening){
+      // Keep the composited canvas active at low cadence while the operator
+      // is waiting at the anvil. Never advance the scene or the beat clock.
+      this.blackElapsed+=dt
+      if (!this.mobile && this.blackElapsed>=.038){
+        this.blackElapsed=0
+        this.presentBlack()
+      }
+      return
+    }
     this.quality(dt,!cold && !g.paused && !cut)
     const td=g.paused?0:dt
     this.freeze=Math.max(0,this.freeze-td)
