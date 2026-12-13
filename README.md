@@ -61,7 +61,7 @@ The tuner analyses pitch on this device only. It accepts a steady note within 43
 
 The story and stage keep different local saves. Stage yields and jump keys disqualify dives from the chain. A manual Stage etch can still spend real testnet gas. **0 resets only the Stage game.** The device's guest key, pending chain jobs and receipts survive. The idle tour starts after 75 seconds of inactivity. Press a key to return. Use [story mode](http://127.0.0.1:4317/?stage=0) to record a genuine best dive. Keep the same host, port and Chrome profile. Clearing site data can permanently lose access to the guest identity.
 
-See [the bilingual three-minute script](PITCH.md) for the exact stage route and network contingencies.
+See [the bilingual three-minute script](PITCH.md) for the stage route and network contingencies. Print [two A4 cue sheets](docs/Stage-Cues.pdf), Thai on page one and English on page two.
 
 ## Audio setup
 
@@ -92,6 +92,7 @@ The local test chain is created and destroyed inside the test commands. It never
 | --- | --- |
 | `npm run verify` | Offline types, lint, units, real contracts on an isolated local chain, balance simulation, Vite build, Chrome stage lap, rendered pixels, browser console, disconnect and queue recovery |
 | `npm run verify:browser -- --capture` | Save 1920 × 1080 Thai stage frames, mix and event log under `work/verification/`. Add `--en` for English. Receipts here belong to the temporary test chain |
+| `npm run verify:show` | Rehearse the entire 177-second script in real time with no deployment. Saves 23 stills, audio and the actual offline queue state. Add `-- --en` or `-- --projector` for English or 1280 × 720. |
 | `npm run verify:hall` | Check the empty Hall, then mint nine test instruments on a disposable local chain. Hear their notes, refresh during playback, page, disconnect and resize. No public calls. |
 | `npm run verify:story -- --capture` | No scene keys. Dive, sell, build a pick, clear the first Motherlode, upgrade, reconnect, hear a discovery, check wallet validation and cancellation, transfer a test token on Anvil and reload. Add `--en --mute` to check the visual twins |
 | `npm run verify:geodes` | Open stones from earned saves in both languages. Compare a matching and missed note, check double input and inventory after reload |
@@ -106,7 +107,7 @@ The local test chain is created and destroyed inside the test commands. It never
 | `npm run verify:touch` | Play a touch-only route with a two-finger ping and actual Anvil receipt. Add `-- --landscape`, `-- --small` or `-- --layout` for landscape, smaller phones or extra Stage scenes without a relay |
 | `npm run verify:controls -- --idle --capture` | Settings, accessibility, review UI, license files and a real-time idle tour. Omit `--idle` for the shorter test |
 | `npm run verify:voice` | ElevenLabs browser SDK with a synthetic microphone and an in-memory room, including audio flow in each direction, transcripts, tool calls and shutdown |
-| `npm run verify:performance` | After a build, native fullscreen, visible Chrome on the presentation panel. Logs actual ANGLE renderer, render scale, frame intervals and waits. No software renderer counts. Leave that window in front. Run separately from capture |
+| `npm run verify:performance` | After a build, native fullscreen, visible Chrome on the presentation panel. Logs actual ANGLE renderer, render scale, frame intervals and waits. No software renderer counts. Leave that window in front. Run separately from capture. Add `-- --ultra` to test native 3D with multisampling, or `-- --strict` to fail on a scene below 60 fps, a gap over 50 ms or a five-second page start |
 | `npm run sim` | Seeded players across three timing profiles, grade and recipe analysis. Timing estimates come from bots |
 | `npm run sim:descent` | Full expeditions to floor 36 for 1,800 seeds and three tool preferences. See `scripts/descent.ts` for timing and decision assumptions |
 | `npm run trailer` | Record a local Thai Stage trailer with both caption languages in `work/reel/Lets-Dig-Trailer.mp4`. Requires Chrome, FFmpeg and about 1 GB free. Add `-- --edit-only` to reuse prior takes. |

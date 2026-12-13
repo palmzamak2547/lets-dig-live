@@ -3,9 +3,8 @@ import {writeFile,mkdir} from 'node:fs/promises'
 import { performance } from 'node:perf_hooks'
 process.env.LETSDIG_OFFLINE='1'
 const {startServer}=await import('../server/app.ts')
-const id=process.argv.includes('--low')?'low':'auto'
-const quality=id
-const path='work/verification/bench-'+id
+const quality=(['low','medium','high','ultra'] as const).find(level=>process.argv.includes('--'+level))??'auto'
+const path='work/verification/bench-'+quality
 const dir='work/verification'
 await mkdir(dir,{recursive:true})
 const start=performance.now()
@@ -47,7 +46,7 @@ try{
   if(!hw)throw Error('No hardware renderer. Performance measurements skipped.')
   if(info.hidden || first.world.height!==1080 || first.world.width!==1920)throw Error('Must benchmark a visible 1080p game canvas')
   const next=()=>p.evaluate(()=>window.__dig.readFrames())
-  const segments:Record<string,unknown>[]=[],frames:number[]=[],scenes:string[]=[]
+  const segments:(ReturnType<typeof metrics>&{visible:boolean;name:string;internal:number;tier:string})[]=[],frames:number[]=[],scenes:string[]=[]
   const rounded=(x:number)=>Number(x.toFixed(2))
   function metrics(values:number[]){
    const a=values.slice().sort((x,y)=>x-y),s=a.reduce((x,y)=>x+y,0)
@@ -107,9 +106,13 @@ try{
   await k('h',1663)
   await mark('Hall')
   const total=metrics(frames)
-  const diag={quality,renderer,browser:browser.version(),info,serverInit:serve,loadMs:first.boot,ready,initial:first.world,warnings,segments,total}
+  const target={sixty:total.fps>=60&&segments.every(s=>s.fps>=60),noHitches:total.over50===0,ready:ready<5000}
+  const diag={quality,target,renderer,browser:browser.version(),info,serverInit:serve,loadMs:first.boot,ready,initial:first.world,warnings,segments,total}
   await writeFile(path+'.json',JSON.stringify(diag,null,2))
   await writeFile(path+'.frames.json',JSON.stringify({renderer,frames,scenes}))
-  console.log('Total',total,'warnings',warnings)
+  console.log('Total',total,'target',target,'warnings',warnings)
+  if (segments.length!==10 || (quality!=='auto' && segments.some(s=>s.tier!==quality)) ||
+      (quality==='ultra' && segments.some(s=>s.internal!==1080)))throw Error('Unexpected scene count, quality or render height')
+  if(process.argv.includes('--strict') && !Object.values(target).every(Boolean))throw Error('Missed performance target. See '+path+'.json')
   if(warnings.length || segments.some(s=>!s.visible))throw Error('Browser visibility or console issue. Review the report.')
 }finally{await browser.close();await app.close()}

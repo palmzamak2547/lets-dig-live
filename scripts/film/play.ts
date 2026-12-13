@@ -45,7 +45,7 @@ export async function take(id:'run'|'entry'|'brass'|'hush'){
       await phase('camp')
       await wait(3570)
       await mark('dive')
-      await key('Space',entry?5110:2440)
+      await key('Space',entry?5370:2440)
       await phase('mine')
       await mark('sonar')
       await key('q',entry?3320:2230)
@@ -55,7 +55,7 @@ export async function take(id:'run'|'entry'|'brass'|'hush'){
       }
       assert.ok((await state()).mob)
       await mark('shade')
-      await wait(entry?2420:1000)
+      await wait(entry?2130:1000)
       await page.waitForSelector('[data-do=ping]:enabled')
       await key('q',610)
       for(let n=0;n<4&&(await state()).mob;n++){

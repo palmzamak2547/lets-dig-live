@@ -8,6 +8,8 @@ No public scorecard was established. This running order follows the team's four 
 
 ## Before the room fills
 
+[Print the operator's A4 cues](docs/Stage-Cues.pdf). Page 1 is Thai and page 2 is English. After a production build, `npm run verify:show` performs this whole route on a disposable offline profile. Add `-- --en` to rehearse in English. Check the frames and sound under `work/verification/show-th` or `show-en`.
+
 1. Follow [audio operations](docs/AUDIO.md) and [KUB Testnet setup](docs/CHAIN.md). Check one **unassisted** safe return using the actual stage profile's guest at `/?stage=0` if the contract is live. A hidden verification mint cannot fill the Hall. Never seed it with demo entries.
 2. Run `npm run stage`, open [the local stage](http://127.0.0.1:4317/) in Chrome, enter fullscreen with F11 and leave sound muted only until the PA operator is ready. Check voice versus low-air pulse and the full mix on the actual speakers. **L** switches the spoken language and caption order. Use one script column. Leave room for the characters.
 3. Press **0** at the black prompt and give the laptop one second to open the audio device before the first public strike. This silently restarts the assisted save. Check anvil prompt, language, PA levels, power supply and connectivity. Stage idles into a tour after 75 s. Wake it, then press **0** before the first strike. Scene keys can add demo inventory. Stage dives never enter the leaderboard.
