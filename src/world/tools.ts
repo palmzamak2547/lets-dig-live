@@ -36,7 +36,7 @@ export function pickaxe(parent:T.Object3D, dna?:DNA) {
     fittings.cyl(gold,.092,h,0,.223,.079,12,0,PI/2)
   } else if(dna?.form===2){
     const half=tip*.737
-    mount.userData.edge=[half+.046,h,0]
+    mount.userData.edge=[half+.046,h-.199,0]
     steel.add(box(half*1.95,.396,.325,.033),0x293449,0,h,0)
     for(const sign of [-1,1]){
       steel.add(box(.157,.474,.411,.049),metalColor,sign*(half-.02),h,0)

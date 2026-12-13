@@ -21,6 +21,8 @@ export type Meter = { starting?:boolean; level:number; voiceLevel:number; speaki
 const scaleFor = [.575,.72,.883,1]
 const tierNames = ['low','medium','high','ultra']
 const GOLD=0xffb448
+// At this point in a normal swing the teeth have reached the steel.
+const ANVIL_CONTACT=.056
 const X=V()
 const pingLight=new T.Color(0x68ffdf)
 
@@ -242,24 +244,18 @@ export class World {
     this.shake=force
     this.punch=Math.min(force,1.25)
   }
-  private flare(g:DigGame,level:number,power:number,delay=.07){
-    this.ding=1
-    this.hit(-.89,2,.45,GOLD,power)
-    this.contactAt=g.time+delay
-    this.fx.burst(.098,1.887,.371,0xffcb6a,this.prefs.motion?18:4,2.62+level)
-  }
   event(e:GameEvent,g:DigGame,level:number,starting=false){
     if(e.type==='phase') {
       if (!['return','collapse','vista','birth'].includes(e.phase))this.fx.clear()
       this.windup=false;this.firstContact=-Infinity
-      if(e.phase==='cold'){this.shake=this.lightning=this.punch=this.burst=0;this.was='init'}
+      if(e.phase!=='camp')this.contactAt=Infinity
+      if(e.phase==='cold'){this.ding=this.shake=this.lightning=this.punch=this.burst=0;this.was='init'}
       if(e.phase==='mine'){this.hero.set(0,-.45,.366)}
       if(e.phase==='shop')this.hero.set(-1.55,-.435,.448)
     } else if (e.type==='fx') {
       if (e.id==='anvil' || e.id==='hammer' || e.id==='bellows') {
         this.windup=starting&&e.id==='anvil'&&g.phase==='cold'&&g.strikes===1
-        if(this.windup){this.contactAt=Infinity;this.ding=.203}
-        else this.flare(g,level,e.id==='anvil'?1.31:.762)
+        this.contactAt=this.windup?Infinity:g.time+ANVIL_CONTACT
       } else if (e.id==='hurt')this.hit(g.x,-g.y,.9,0xff492e,1.12)
       else if (e.id==='break') {
         this.hit(g.x,-g.seal,1,ORES[g.zone*4+3].hue,2.25)
@@ -391,10 +387,10 @@ export class World {
     this.shake=damp(this.shake,0,12.83,td)
     // The visor comes up immediately. A cold sound device can take a
     // fraction of a beat to open, so hold the upswing until its first block.
-    if(this.windup&&(!a.starting||g.time-g.lastStrike>=.34)){
+    if(this.windup&&g.time-g.lastStrike>=ANVIL_CONTACT&&(!a.starting||g.time-g.lastStrike>=.34)){
       this.windup=false
       this.firstContact=g.time
-      this.flare(g,a.level,1.31,.014)
+      this.contactAt=g.time
     }
     this.camp.root.visible=!cave&&!vista
     this.mine.root.visible=cave
@@ -416,6 +412,12 @@ export class World {
     this.echo.root.visible=shop || cave && g.y<10 || camp && g.p.met
     this.bot.root.visible=!geode&&!birth&&!quench&&!shop&&phase!=='hall'
     this.bot.root.rotation.z=0
+    const contact=g.time>=this.contactAt && (cold||camp||forge) && !warm
+    if(contact) {
+      this.contactAt=Infinity
+      this.ding=1
+      this.hit(-.69,forge?1.994:1.86,.63,GOLD,forge?.762:1.31)
+    }
     this.stageLights(g,cave,shop,vista,air,pulse,lowered)
     const kick=(motion?this.punch*.174:0)
     const target=this.look,pos=this.desired
@@ -515,9 +517,10 @@ export class World {
     this.camera.lookAt(this.focal)
     this.camera.updateMatrixWorld()
     this.was=phase
-    const dist=this.windup?Math.min(.053,g.time-g.lastStrike):
-      cold&&g.strikes===1&&Number.isFinite(this.firstContact)?g.time-this.firstContact+.071:g.time-g.lastStrike
-    const anim=dist<0 || dist>.426 ? 0 : dist<.094 ? dist/.094*.54 :
+    const dist=this.windup?Math.min(.022,g.time-g.lastStrike):
+      cold&&g.strikes===1&&Number.isFinite(this.firstContact)?g.time-this.firstContact+ANVIL_CONTACT:g.time-g.lastStrike
+    const stroke=(cold || forge || camp) ? .064 : .094
+    const anim=dist<0 || dist>.426 ? 0 : dist<stroke ? dist/stroke*.54 :
       dist<.141?.54:.54+sat((dist-.141)/.285)*.46
     const walking=g.phase==='mine'?sat(1-(g.time-g.lastStep)*3.797):0
     const singing=a.speaking==='echo'?a.voiceLevel:0
@@ -525,12 +528,12 @@ export class World {
       swing:anim,hurt:sat(1-(g.time-g.lastDamage)/.751),facing:cave && !shop?g.facing:1,cheer:camp&&g.p.opened&&age<2,
       lost:phase==='collapse'?smooth(.16,1.06,age):0,twoHands:forge||cold||cave && g.lastSwing.y===1,forge:forge||cold||camp,billet:forge,aimDown:cave&&g.lastSwing.y>0}
     if(this.bot.root.visible)this.bot.update(base,g.pick)
-    if(g.time>=this.contactAt) {
-      this.contactAt=Infinity
-      if(base.forge && !warm) {
-        const tip=this.bot.tip()
-        this.fx.burst(tip.x,tip.y,tip.z,0xffb639,this.prefs.motion?49:14,5.3+a.level)
-      }
+    if(contact) {
+      const tip=this.bot.tip()
+      this.impact.position.copy(tip)
+      this.camp.contact(tip)
+      this.fx.burst(tip.x,tip.y,tip.z,0xffb639,motion?52:14,5.3+a.level)
+      this.fx.burst(tip.x,tip.y,tip.z,0xffeed0,motion?20:4,2.71+a.level)
     }
     this.bot.lamp.intensity*=this.bot.root.visible?1:0
     const echoStrike=g.echoSwing
@@ -541,7 +544,7 @@ export class World {
     if(this.echo.root.visible)this.echo.update({...base,facing:camp?-1:1,voice:singing,
       swing:mining && echoStrike<.959 ? echoStrike/.959 : 0,walk:0,cheer:shop&&age<1.085,lost:0,hurt:0})
     if(cave)this.mine.update(g,t,this.focal.y,pulse,this.echo.heads,a.level,!motion,ph)
-    else if(!vista)this.camp.update(t,pulse,this.ding,forge?.28+g.layers*.111:quench?1:0,tuning,quench||birth)
+    else if(!vista)this.camp.update(t,pulse,this.ding*(this.prefs.flash?1:.18),forge?.28+g.layers*.111:quench?1:0,tuning,quench||birth)
     this.geode.root.visible=geode
     if(geode)this.geode.update(g,t,!motion,a.level)
     this.orbit.visible=birth||quench
@@ -596,7 +599,8 @@ export class World {
     film.hush.value=cold?1-g.strikes*.21:cave?Math.max(eclipse?.83-.64*film.blue.value:0,sat((.32-air)*3.18)):eclipse?.51:0
     film.black.value=eclipse||vista&&g.zone===2?1:0
     const coldLight=[0,.022,.149,.364][g.strikes]??1
-    film.dim.value=warm?0:cold?coldLight+(this.windup?.088:0)+this.ding*(.5+.103*g.strikes):phase==='collapse'?Math.max(.016,1-smooth(.13,1.17,age)):
+    film.dim.value=warm?0:cold?coldLight+(this.windup||this.contactAt<Infinity ? .169 : 0)+
+      this.ding*(this.prefs.flash ? .5+.103*g.strikes : .237):phase==='collapse'?Math.max(.016,1-smooth(.13,1.17,age)):
       quench?.215+this.steam*.657:phase==='hall'?.185:birth?.79:1
     film.flash.value=(this.prefs.flash?1:.136)*(cold?this.ding*1.96:Math.max(.56*this.burst,.135*this.lightning))
     film.strength.value=(cave?.83:1.09)+(this.prefs.flash?.393:.05)*pending

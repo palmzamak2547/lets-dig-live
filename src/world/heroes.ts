@@ -176,7 +176,42 @@ export async function makeKubit(parent:T.Object3D) {
   joint(2).attach(tank)
   const contact=shadow(pivot,0,.018,0,1.87,.965)
   const hpos=V(), handPos=V(),worldHand = new T.Quaternion()
+  // The upper arm and the forearm/glove act as two rigid links. Aim each
+  // link in world space, then express the rotation in the rig's bone axes.
+  const goal=V(),a=V(),b=V(),palm=V(),ray=V(),pole=V(),toward=V(),from=V()
+  const delta=new T.Quaternion(),parentRotation=new T.Quaternion()
+  function aim(bone:T.Bone,origin:T.Vector3,end:T.Vector3,point:T.Vector3,mix:number){
+    from.subVectors(end,origin).normalize()
+    toward.subVectors(point,origin).normalize()
+    delta.setFromUnitVectors(from,toward)
+    bone.parent!.getWorldQuaternion(parentRotation)
+    delta.multiply(parentRotation).premultiply(parentRotation.invert()).multiply(bone.quaternion)
+    bone.quaternion.slerp(delta,mix)
+  }
+  function reach(side:number,point:T.Vector3,weight:number){
+    const upper=bind[side>0?12:16].b,elbow=bind[side>0?11:15].b
+    const grip=side>0?rightHand:leftHand
+    upper.getWorldPosition(a)
+    elbow.getWorldPosition(b)
+    grip.getWorldPosition(palm)
+    const u=a.distanceTo(b),v=b.distanceTo(palm)
+    ray.subVectors(point,a)
+    const d=Math.min(u+v-.0005,Math.max(Math.abs(u-v)+.0005,ray.length()))
+    ray.normalize()
+    const along=(u*u+d*d-v*v)/(2*d)
+    pole.set(side*.57,-1,.06).applyQuaternion(q)
+    pole.addScaledVector(ray,-pole.dot(ray)).normalize()
+    pole.multiplyScalar(Math.sqrt(Math.max(0,u*u-along*along))).addScaledVector(ray,along).add(a)
+    aim(upper,a,b,pole,weight)
+    elbow.getWorldPosition(b)
+    grip.getWorldPosition(palm)
+    aim(elbow,b,palm,point,weight)
+  }
   const tip=()=>tool.localToWorld(hpos.fromArray(axe.userData.edge))
+  function placeGrip(drop:number,z:number){
+    tool.position.set(0,drop,0).applyQuaternion(tool.quaternion)
+    tool.position.z+=z
+  }
   function update(f:HeroFrame,pick?:Pick) {
     const id=pick ? JSON.stringify(pick.dna) : ''
     if (id!==dnaKey) {
@@ -187,18 +222,20 @@ export async function makeKubit(parent:T.Object3D) {
     const t=f.t, walk=Math.sin(t*15.7)*f.walk, inhale=Math.sin(t*3.1), weary=smooth(.35,0,f.air), hit=f.hurt
     const swing=f.swing, up=Math.sin(PI*sat(swing/.36))*(1-smooth(.26,.46,swing))
     const drive=smooth(.22,.53,swing)*(1-smooth(.58,1,swing))
+    const brace=f.twoHands && f.forge ? smooth(.01,.24,swing)*(1-smooth(.67,.987,swing)):0
     const recovery=Math.sin(PI*sat((swing-.45)/.55))
     const jump=f.cheer?Math.pow(Math.max(0,Math.sin(t*6.2)),2)*.255:0
     const tilt=(f.aimDown ? .18 : .09)*drive
     const sign=f.facing<0?-1:1
     const yaw=sign * ((f.walk?.63:.29) + drive*(f.forge?.023:.25))
-    feet.rotation.y=yaw
+    feet.rotation.y=yaw+sign*.537*brace
     // Swap the working hand and joint arcs. Mirroring the model reverses its chest emblem.
     const hand=sign<0?leftHand:rightHand
     if(grip.parent!==hand)hand.add(grip)
     body.position.y=.01 + .016*inhale + jump + .075*Math.abs(walk) - (f.forge?.045:.11)*drive - .06*hit - .055*weary + .062*up
     body.rotation.set(tilt - .14*up + .064*weary,sign*.1*drive,sign*(.035*inhale + .14*up - .18*drive + .14*hit + f.lost*1.35))
     body.position.x=sign*(hit*-.092 + .12*drive)
+    body.position.z=brace*.227*drive
     body.position.y+=f.lost*.29
     const leg=.53*walk
     pose(6,leg,0,-.035-.085*drive)
@@ -206,28 +243,39 @@ export async function makeKubit(parent:T.Object3D) {
     pose(5,Math.max(0,-leg*.77),0,0)
     pose(8,Math.max(0,leg*.77),0,0)
     pose(1,.04*inhale+.09*weary+.07*drive,Math.sin(t*1.4)*.051,-.023*walk)
-    pose(18,.055*inhale+.17*drive-.09*up+.14*weary,-.13*sign+Math.sin(t*1.66)*.11,.055*Math.sin(t*2.65))
+    pose(18,.055*inhale+.17*drive-.09*up+.14*weary,-(.13+.33*brace)*sign+Math.sin(t*1.66)*.11,.055*Math.sin(t*2.65)+brace*drive*.205)
     const cheer=Number(f.cheer)
     pose(sign>0?12:16,-.27+.13*walk-.25*up-.54*drive,-.08*sign,sign*(.143+1.12*up+(f.forge?.22:-.51)*drive+.76*cheer))
     pose(sign>0?11:15,-.15-.59*up-.64*drive,-.08*sign,sign*(.23+.38*up+(f.forge?.092:-.25)*drive))
     pose(sign>0?16:12,-.17-.55*walk - (f.twoHands ? .86*recovery : .25*up),f.twoHands?-.82*drive*sign:0,sign*(.24-.073*inhale-1.54*cheer-.23*drive))
     pose(sign>0?15:11,-.16-(f.twoHands?.85*drive:0),f.twoHands?-.63*drive*sign:0,sign*(.07-.29*cheer))
-    hand.getWorldQuaternion(worldHand)
     body.getWorldQuaternion(q)
+    if(brace>0){
+      body.localToWorld(goal.set(.064*sign,1.127+.12*up,.351-.038*up))
+      reach(sign,goal,brace)
+    }
+    hand.getWorldQuaternion(worldHand)
     grip.quaternion.copy(worldHand.invert()).multiply(q)
     tool.rotation.z=sign*(f.forge?-.246+.038*inhale+.417*up-.09*drive:-.52+.067*inhale+up*1.09-(f.aimDown?1.69:1.08)*drive+.19*cheer)
     tool.rotation.x=.19+.15*drive
-    tool.rotation.y=-.18*sign
-    tool.position.z=.071+(f.forge?.038:.15)*drive
+    tool.rotation.y=-(.18+.36*brace)*sign
+    const handle=.165*brace
+    const forward=.071+(f.forge?.038:.15)*drive
+    placeGrip(handle,forward)
     if(f.forge && drive>.05){
       // Keep the working edge against the actual billet even on long forged heads.
       const y=f.billet?1.994:1.86
       grip.getWorldPosition(handPos)
-      for(let i=0;i<2;i++){
+      for(let i=0;i<4;i++){
         const point=tip()
         const turn=(y-point.y)/Math.max(.3,point.x-handPos.x)
         tool.rotation.z+=Math.min(.248,Math.max(-.232,turn))*smooth(.1,.96,drive)
+        placeGrip(handle,forward)
       }
+    }
+    if(brace>0){
+      tool.localToWorld(goal.set(0,-.345,0))
+      reach(-sign,goal,brace)
     }
     hat.halo.material.opacity=.57+f.energy*.37+up*.18
     hat.spark.material.opacity=.77+f.energy*.19

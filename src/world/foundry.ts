@@ -178,7 +178,7 @@ export function foundry() {
   blank.add(box(1.413,.077,.255,.025),0xffd267,0,1.986,.293)
   for(let i=-2;i<=2;i++)blank.box(0xffcb73,.25*i,1.924,.458,.093,.03,.018)
   const billet=blank.bake(root,'unlit')
-  billet.position.set(-.256,0,.213)
+  billet.position.set(-.316,0,.213)
   const smith=group(root,-2.294,0,.592)
   const lift=new Batch()
   lift.cyl(0x372934,0,.313,0,.613,.626,14)
@@ -289,9 +289,13 @@ export function foundry() {
   for (const bld of [b,silhouettes,floor]) bld.bake(root)
   trim.bake(root,'metal')
   l.bake(root,'unlit')
-  const flash=glow(root,0xffc557,4.2,0,1.917,.902,0,true)
+  const flash=glow(root,0xffd16a,2.91,0,1.917,.902,0,true)
   const glare=glow(root,0xffaf4d,9,0,2.143,0,0)
-  return {root,update(t:number,pulse:number,anvilHit:number,heat:number,tuning:boolean,forged:boolean){
+  return {root,contact(tip:T.Vector3) {
+    // Both light sources sit just in front of the working edge.
+    flash.position.set(tip.x,tip.y,tip.z+.074)
+    glare.position.copy(flash.position)
+  },update(t:number,pulse:number,anvilHit:number,heat:number,tuning:boolean,forged:boolean){
     bell.shell.rotation.z=-.098+.017*Math.sin(t*.481)
     bell.clapper.rotation.z=(forged?-.883:-.39)+.163*Math.sin(t*1.732)+anvilHit*.041
     billet.visible=tuning
@@ -300,7 +304,7 @@ export function foundry() {
     fires.forEach(f=>f(t))
     gears[0].rotation.z=t*.051
     gears[1].rotation.z=t*-.047
-    flash.material.opacity=anvilHit*1.38
+    flash.material.opacity=anvilHit*1.074
     glare.material.opacity=anvilHit*.42+heat*.11
     jewel.pool.material.opacity=.27+.097*pulse+heat*.425+anvilHit*.513
     jewel.flare.material.opacity=sat(.49+heat*.31+anvilHit+.14*Math.sin(t*3))
