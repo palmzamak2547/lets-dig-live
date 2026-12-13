@@ -9,7 +9,7 @@ import type { ChainJob, ChainState } from '../src/chain/protocol.ts'
 import type { History } from '../src/core/profile.ts'
 
 type View = {
-  phase:string;strikes:number;lastStrike:number;time:number;age:number;lang:string;paused:boolean;stage:boolean;attract:boolean
+  phase:string;day:string;seed:number;strikes:number;lastStrike:number;time:number;age:number;lang:string;paused:boolean;stage:boolean;attract:boolean
   y:number;x:number;bag:number[];gems:number[];low:boolean;mob:{kind:number;hp:number;stun:number}|null
   help:number;air:number;reserve:number;heat:ForgeScore;firstForge:number;boot:number;latency:number
   world:{renderer:string;light:boolean;width:number;height:number;quality:string;internalHeight:number;calls:number;triangles:number}

@@ -36,10 +36,12 @@ export function top({prefs,g,net}:PanelState){
   const status=net.state.status
   const statusText=status==='online'?t('เชื่อมต่อแล้ว','Online'):status==='checking'?t('กำลังเชื่อมต่อ','Connecting'):t('ออฟไลน์','Offline')
   const netText='<div class="network '+status+'"><i></i>KUB Testnet <small>'+statusText+'</small></div>'
-  const label= g.phase==='hall'||g.inPit?'':g.phase==='camp'?netText:
+  const daily=prefs.stage?'':btn('daily',prefs.day?t('กลับเนื้อเรื่อง','Story'):t('ประจำวัน','Daily'),'O','calendar','daily'+(prefs.day?' on':''),false,
+    prefs.day?t('กลับไปเหมืองเดิม (O)','Back to Story (O)'):t('เข้าเหมืองประจำวัน ใช้เซฟแยก (O)','Enter today’s mine in a separate save (O)'))
+  const label= g.phase==='hall'||g.inPit?'':g.phase==='camp'?'<div class="camp-menu">'+netText+daily+'</div>':
     '<div class="back-row">'+btn('back',t('กลับ','Back'),'Esc','back','subtle')+(g.phase==='birth'?netText:'')+'</div>'
   return '<div class="upper">'+(g.phase==='fire'||g.phase==='quench'?'':label)+
-    '<div class="tools">'+(prefs.stage?'<button data-do="settings" class="stage-flag" title="Stage Mode · ?"><i></i>STAGE</button>':'')+
+    '<div class="tools">'+(prefs.stage?'<button data-do="settings" class="stage-flag" title="Stage Mode · ?"><i></i>STAGE</button>':prefs.day?'<button data-do="settings" class="stage-flag day-flag" title="'+prefs.day+' UTC">'+t('รายวัน','DAILY')+'</button>':'')+
     (photoScene(g)?small('photo','camera',t('ถ่ายรูป (I)','Photo mode (I)')):'')+
     (available(g)?btn('radio',HEROES.echo,'C','echo','contact',false,t('คุยกับเอคโค (C)','Talk to Echo (C)')):'')+
     btn('language',l==='th'?'EN':'ไทย','',undefined,'language',false,t('เปลี่ยนเป็น English (L)','สลับเป็นภาษาไทย (L)'))+
@@ -77,8 +79,8 @@ export function camp({g,prefs,net}:PanelState) {
   const record=net.state.lastDive
   const recordPill = record?'<a class="last-dive" target="_blank" rel="noopener" href="'+record.url+'">'+icon('record')+
     (record.cached?t('สำเนา · ','Cached · '):'')+'#'+record.block+' '+icon('link')+'</a>':''
-  return (first?'<div class="mast">'+logo()+'<div class="tagline">'+t('ฟังให้ดี แล้วขุดให้ลึก','Listen before you dig.')+'</div></div>':
-    '<div class="camp-label">'+chapter(labels.camp[l])+(latest?'<div class="safe-summary">'+
+  return (first?'<div class="mast">'+logo()+'<div class="tagline">'+(!prefs.stage&&prefs.day?t('เหมืองประจำวัน · ','Daily mine · ')+prefs.day+' UTC':t('ฟังให้ดี แล้วขุดให้ลึก','Listen before you dig.'))+'</div></div>':
+    '<div class="camp-label">'+chapter(!prefs.stage&&prefs.day?prefs.day+' UTC':labels.camp[l])+(latest?'<div class="safe-summary">'+
       '<span class="result '+(latest.lost?'red':'')+'">'+t('ชั้น ','Floor ')+latest.floor+' · '+
       (latest.lost?t('เสียของครึ่งหนึ่ง','Half lost'):t('กลับมาอย่างปลอดภัย','Safe return'))+'</span>'+
       '<div class="summary-values"><span>'+icon('bag')+'+'+latest.count+'</span><i></i><span>'+icon('echo')+'+'+latest.bonus+
@@ -270,7 +272,7 @@ export function settings({prefs}:PanelState) {
   const toggle=(name:'motion'|'shake'|'flash'|'stage'|'captions',label:string)=>'<button data-do="toggle-'+name+'" class="toggle" role="switch" aria-checked="'+(prefs[name]?'true':'false')+'"><span>'+label+'</span><i></i></button>'
   const items=[t('เสียงหลัก','Master'),t('ดนตรี','Music'),t('บรรยากาศ','Ambience'),t('เอฟเฟกต์','Effects'),t('เสียงพูด','Voice'),t('เมนู','Interface')]
   const slider=(name:string,label:string,value:number,min=0,max=100)=>'<label class="slider"><span>'+label+'</span><input aria-label="'+label+'" data-var="'+name+'" type="range" min="'+min+'" max="'+max+'" step="1" value="'+value+'"><output>'+value+(name==='latency'?' ms':'%')+'</output></label>'
-  return '<div class="veil"></div><article class="panel settings"><div class="panel-head"><h1>'+t('พักเกม','Paused')+'</h1><div class="tools-static">'+
+  return '<div class="veil"></div><article class="panel settings"><div class="panel-head"><h1>'+t('พักเกม','Paused')+(!prefs.stage&&prefs.day?'<small class="cursor-date">'+prefs.day+' UTC</small>':'')+'</h1><div class="tools-static">'+
     btn('language',prefs.lang==='en'?'ภาษาไทย':'English','L')+btn('resume',t('เล่นต่อ','Resume'),'Esc','play','gold')+'</div></div>'+
     '<div class="settings-grid"><div><h3>'+t('เสียงและจังหวะ','Sound & timing')+'</h3>'+
     buses.map((b,i)=>slider(b,items[i],Math.round(prefs.levels[b]*100))).join('')+slider('latency',t('ชดเชย','Latency'),Math.round(prefs.latency*1000),-220,220)+

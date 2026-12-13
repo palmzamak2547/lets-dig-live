@@ -1,0 +1,21 @@
+.camp-menu{display:flex;align-items:center;gap:.62rem}
+#hud .daily{font-size:.953rem;padding:.42rem .75rem;min-height:2.46rem;height:auto;color:#e5eeee;gap:.491rem}
+#hud .daily.on{color:#82ffdb;background:#073334ed;border-color:#78ffdb80}
+#hud .day-flag{color:#a5ffe2}
+.cursor-date{margin-left:.7rem;font:600 .949rem Plex;color:var(--aqua);letter-spacing:0}
+@media(max-width:1023px) and (orientation:portrait),(max-height:560px) and (max-width:1100px){
+  #hud .daily{min-height:34px;min-width:34px;font-size:1.02rem;padding:.392rem .6rem}
+  .cursor-date{display:block;margin:0}
+}
+@media(max-width:460px) and (orientation:portrait){
+  .camp-menu{gap:3px}
+  #hud .daily{gap:.359rem;padding:.36rem .48rem}
+  #hud .daily .ic{width:1.03rem;height:1.03rem}
+}
+@media(max-width:364px) and (orientation:portrait){
+  #hud .daily .ic{display:none}
+  #hud .camp-menu .network small{font-size:9px}
+}
+@media(max-width:340px) and (orientation:portrait){
+  .camp-menu:has(.daily) .network{display:none}
+}

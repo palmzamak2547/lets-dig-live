@@ -2,6 +2,7 @@ import './ui/menu.css'
 import './ui/input.css'
 import './ui/phone.css'
 import './ui/hum.css'
+import './ui/day.css'
 import { Hum } from './input/hum.ts'
 import { direction,PadMenu,pollPads,type Control } from './input/pad.ts'
 import { Sound, echoWords, type Scene } from './audio/index.ts'
@@ -12,6 +13,7 @@ import { clamp, firstWords, nameOf, ORES } from './core/dna.ts'
 import { DigGame, type GameEvent } from './core/game.ts'
 import { Dialogue } from './core/dialogue.ts'
 import { LINES, type LineId } from './core/lines.ts'
+import { profileFor, profileSlot, utcDay } from './core/day.ts'
 import { restore } from './core/profile.ts'
 import { Photo } from './ui/photo.ts'
 import { WalletDialog } from './ui/wallet.ts'
@@ -29,8 +31,8 @@ const localBank=audio.preload().then(()=>performance.mark('audio-bank'))
 const canvas=document.querySelector<HTMLCanvasElement>('#scene')!
 const boot=document.getElementById('boot')!
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
-const slot=()=>prefs.stage?'letsdig.stage.v1':'letsdig.story.v1'
-const load=()=>new DigGame(restore(read(slot()),seed()),prefs.stage)
+const slot=()=>profileSlot(prefs.stage,prefs.day)
+const load=()=>new DigGame(profileFor(read(slot()),prefs.stage?'':prefs.day,seed()),prefs.stage)
 let g=load()
 g.latency=prefs.latency
 let hud:Hud
@@ -277,6 +279,20 @@ function action(id:string){
     applyPrefs();return
   }
   if(g.paused)return
+  if(id==='daily'&&g.phase==='camp'&&!prefs.stage&&!g.attract){
+    save()
+    prefs.day=prefs.day?'':utcDay()
+    changeGame(load())
+    g.phaseTo('camp')
+    g.strikes=4
+    applyPrefs()
+    save()
+    audio.fx('ui')
+    hud.announce(prefs.day?
+      pair('เหมืองประจำวัน · '+prefs.day+' UTC','Daily mine · '+prefs.day+' UTC'):
+      pair('กลับเหมืองเดิมแล้ว','Story restored'),2.44,'good')
+    return
+  }
   if(id==='photo'){
     photo.request()
     if(photo.pending){radio.close(true);held='';contact=-1}
@@ -363,7 +379,7 @@ function action(id:string){
 }
 
 const arrows: Record<string,number[]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]}
-const actions:Record<string,string>={KeyI:'photo',KeyV:'hum',KeyB:'stones',KeyC:'radio',KeyQ:'ping',KeyR:'climb',KeyT:'shop',KeyF:'forge',KeyH:'hall',KeyE:'etch',KeyP:'pick',
+const actions:Record<string,string>={KeyO:'daily',KeyI:'photo',KeyV:'hum',KeyB:'stones',KeyC:'radio',KeyQ:'ping',KeyR:'climb',KeyT:'shop',KeyF:'forge',KeyH:'hall',KeyE:'etch',KeyP:'pick',
   KeyN:'rename',KeyU:'tank',KeyG:'quick',Space:'strike',Enter:'strike',Escape:'back',Slash:'settings',KeyL:'language',KeyM:'mute'}
 const stageDigits:Record<string,number>={Minus:10,Equal:11}
 function move(code:string) {
@@ -652,7 +668,7 @@ function diagnosticsApi(){
   let packets:Blob[]=[]
   const api={
     view:()=>({
-      phase:g.phase,stage:g.stage,attract:g.attract,lang:prefs.lang,paused:g.paused,time:g.time,age:g.age,
+      phase:g.phase,stage:g.stage,day:g.stage?'':prefs.day,seed:g.p.seed,attract:g.attract,lang:prefs.lang,paused:g.paused,time:g.time,age:g.age,
       strikes:g.strikes,lastStrike:g.lastStrike,x:g.x,y:g.y,air:g.air,cap:g.cap,reserve:g.reserve,low:g.low,bag:g.bag,gems:g.gems,
       mob:g.mob,help:g.helped,grade:g.pick?.dna.grade,stock:g.p.stock,flawless:g.p.flawless,
       coins:g.p.coins,tank:g.p.tank,helper:g.p.helper,mix:g.mix,heat:g.heat,history:g.p.history,

@@ -36,6 +36,7 @@ The six shades approach differently. A wisp follows you, a hollow moth weaves, a
 | Ping, climb | Q or right click, R |
 | Echo | C opens the radio. Choose a request or type in Thai or English. After a live connection, hold V to talk. Esc ends the call. |
 | Stall | T once you've met Echo. Click an ore or drop to sell one. Space sells the surplus. U upgrades the tank and E upgrades Echo |
+| Daily mine | O at camp, outside Stage. Toggle between Story and the shared daily map. Each has a separate local save. |
 | Photo | I or the camera captures camp, the mine, a reveal or an awakened tool. Zoom and drag. Save a clean image or a share card in the selected language. I or Esc returns to play. |
 | Hum | Optional at the anvil. Close the radio, press V or tap the mic, allow local input, then hum the displayed note in any octave. Follow the arrows until the needle turns green. Start the forge and hold for four pumps. Tap the three replies as usual. V stops the mic. |
 | Forge | F. Click an ore or + to add it, use − to remove it. Click the chord to replay it. Outside Stage Mode, 1–4 add and Shift plus a number removes. Click the gift to reroll for ore. G offers a lower-ceiling quick forge after the first pick |
@@ -45,6 +46,8 @@ The six shades approach differently. A wisp follows you, a hollow moth weaves, a
 | Hall | H. Play a waveform to hear its alloy. Follow a confirmed receipt or scan its QR |
 | Thai and English, mute | L and M at any time |
 | Pause, options, back | / opens settings. Esc backs out or pauses. Adjust the master and five buses, input offset, graphics, motion, shake, flashes and captions |
+
+The **daily mine** uses a common UTC date for terrain, geodes and first-floor regrowth, with a separate tool roll on each device. Everyone starts empty. It changes at 00:00 UTC (07:00 Bangkok). An open run keeps its date until you reload or switch out and back at camp. Daily dives are unassisted. The guest, discovery ledger and global Last Light allowance are shared. Use `?stage=0&daily=1` for today, `?stage=0&daily=0` for Story or `?stage=0&daily=YYYY-MM-DD` to reopen a saved day on this device. A missing or invalid archive returns to Story.
 
 Photo mode freezes the game and sound. It saves a 1920 × 1080 PNG, or 1080 × 1920 in portrait, on the device. A card uses the rendered scene, equipped pick’s sigil and recipe. Only a confirmed etch on that tool adds a transaction QR. Cached receipts are labelled. Nothing is posted.
 
@@ -93,6 +96,7 @@ The local test chain is created and destroyed inside the test commands. It never
 | `npm run verify:supply` | Start with an earned save, clear floor 36 in Story, disconnect on the lift, reload, check one allocation on Anvil, return to the flag and lose the next dive. Add `-- --pages` to page nine real landings in both directions |
 | `npm run verify:deep -- --capture` | Simulate a real save then play both lower strata from earned checkpoints, including form previews at 1280 × 720. Supports `--en --mute` |
 | `npm run verify:pad` | Emulate a standard gamepad at Chrome’s input boundary and play through the Hall, including hold, disconnect and keyboard recovery |
+| `npm run verify:daily` | Drive across the 07:00 Bangkok boundary, return to Story, check old and new saves and Stage isolation. Use `-- --phone` for portrait. |
 | `npm run verify:photo` | Verify the downloaded PNG, freeze and resume, zoom and every module of the QR for an actual local receipt, then check offline fallback. Add `-- --phone` to test portrait. |
 | `npm run verify:hum` | Send controlled tones through Chrome’s microphone boundary, including denial, late release and a wrong note. Add `-- --phone` for touch. No physical capture. |
 | `npm run verify:touch` | Play a touch-only route with a two-finger ping and actual Anvil receipt. Add `-- --landscape`, `-- --small` or `-- --layout` for landscape, smaller phones or extra Stage scenes without a relay |

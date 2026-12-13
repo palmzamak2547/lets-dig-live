@@ -28,6 +28,7 @@ const marks = {
   echo:'<path d="M10 7v7m4-7v7M10 17q2 3 4 0M6 6q-5 6 0 12m12-12q5 6 0 12M3 4q-6 8 0 16M21 4q6 8 0 16"/>',
   ping:'<circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M7 7a7 7 0 0 0 0 10m10-10a7 7 0 0 1 0 10M4 4a11.3 11.3 0 0 0 0 16M20 4a11.3 11.3 0 0 1 0 16"/>',
   tank:'<path d="M10 6V3m4 3V3M8 3h8M6 11q0-5 6-5t6 5v8q0 2-2 2H8q-2 0-2-2zM6 12h12M6 17h12"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-14 5h2m3 0h2m3 0h.1"/>',
   camera:'<path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4.4"/><path d="M18.5 9h.2"/>',
   mic:'<rect x="8.3" y="2" width="7.4" height="13" rx="3.7"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-3 0h6"/>',
   wave:'<path d="M2 12h3l2-6 4 13 3-16 3 14 2-5h3"/>',

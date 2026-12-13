@@ -51,7 +51,7 @@ function type(c:Brush,value:string,x:number,y:number,maxWidth:number,height:numb
   c.fillText(value,x,y,maxWidth)
 }
 
-export function letterpress(c:Brush,g:DigGame,lang:Lang,pictures:Awaited<ReturnType<typeof illustrations>>,receipt:ReturnType<typeof imprint>){
+export function letterpress(c:Brush,g:DigGame,lang:Lang,pictures:Awaited<ReturnType<typeof illustrations>>,receipt:ReturnType<typeof imprint>,day=''){
   const t=textFor(lang),w=c.canvas.width,h=c.canvas.height,portrait=h>w
   const p=g.pick,dna=p?.dna,details=dna&&stats(dna)
   const [wordmark,seal]=pictures
@@ -88,7 +88,7 @@ export function letterpress(c:Brush,g:DigGame,lang:Lang,pictures:Awaited<ReturnT
   c.textAlign='right'
   c.shadowColor='#000d'
   c.shadowBlur=10
-  const mode=g.stage?'STAGE':g.inPit?t('รอบที่ ','DIVE  ')+String(g.p.dives+1).padStart(2,'0'):''
+  const mode=g.stage?'STAGE':day?day+' UTC':g.inPit?t('รอบที่ ','DIVE  ')+String(g.p.dives+1).padStart(2,'0'):''
   if(mode)type(c,mode,w-77,110,w-494,35,amber)
   c.textAlign='left'
   const base=h-84

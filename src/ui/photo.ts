@@ -147,7 +147,7 @@ export class Photo {
     this.panY=clamp(this.panY,-b,b)
     const c=dest.getContext('2d',{alpha:false})!
     c.drawImage(src,this.panX-a,this.panY-b,src.width*k,src.height*k)
-    if(this.card&&this.images)letterpress(c,g,this.prefs.lang,this.images,receipt)
+    if(this.card&&this.images)letterpress(c,g,this.prefs.lang,this.images,receipt,this.prefs.day)
   }
   save(){
     if(!this.open||this.card&&!this.images)return
