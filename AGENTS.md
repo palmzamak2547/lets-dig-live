@@ -16,4 +16,6 @@
 
 ## Current checkpoint
 
-Preflight complete. Next build the first playable loop, then inspect the five moments, verify offline, and document remaining blockers. Keep this section current at milestones. No raw keys or transcripts here.
+At 01:32 the pure Tier A game, six-floor mine, 100 BPM forge, shared DNA and bilingual lines are in `src/core/`. `scripts/sim.ts` tested three timing profiles across 3,000 simulated players and 9,697 dives. All reached the reveal and all forged in under 60s. Median birth 44.4s and median lap 157.06s including menu + Hall inspection assumptions. The first economy paid for a tank too easily. Set the price to 42, tank to 80 and missed boss penalty to 1.2 after a simulation exposed repeat failures. No claim of human timing. See `work/simulation.json`.
+
+Rebuilt assets in `public/models/` via `scripts/mascots.ts`. Kubit 839,272 bytes, Echo 1,475,976 bytes. Re-rendered four sides and stress poses. Kubit's corrected head weights keep the CRT rigid. Echo's arms are welded to the discs, causing tears, so build the animated Echo from the supplied reference with separate glass discs and fur. Next integrate WebGL, playable UI and audio, then script a complete browser lap. Keep this section current at milestones.

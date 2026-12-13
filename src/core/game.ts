@@ -1,0 +1,716 @@
+import { BEAT, END_AT, LISTEN_AT, REPLY_AT, grade, onBeat, scoreBeats, scoreFor, slots, tapScore, type ForgeScore } from './beat.ts'
+import { ORES, clamp, hash, quantize, stats, sum, type DNA } from './dna.ts'
+import type { LineId } from './lines.ts'
+import { BOSS_HITS, BOTTOM, EDGE, EMPTY, FLOORS, ROCK, ROWS, SEAL, SIDE, WIDTH, at, capacity, climbCost, drainRate, floorAt, grid, hardness, pingReach, tankRate } from './mine.ts'
+import { blank, fresh, type History, type Profile } from './profile.ts'
+
+export type Phase = 'cold' | 'camp' | 'mine' | 'return' | 'collapse' | 'shop' | 'forge' | 'fire' | 'quench' | 'birth' | 'hall' | 'vista'
+export type Cue =
+  | 'depth' | 'miss' | 'full' | 'reserve' | 'short' | 'gained' | 'ready' | 'rerolled' | 'blocked' | 'stunned'
+  | 'cooldown' | 'bag' | 'low' | 'monster' | 'hurt' | 'kill' | 'hard' | 'upgrade' | 'boss' | 'fire'
+  | 'saved' | 'trade' | 'flawless' | 'listen' | 'reply' | 'perfect' | 'discharge' | 'pulse' | 'pick' | 'noOre'
+  | 'echoOre' | 'tankCost' | 'noShop' | 'tooSoon' | 'paid' | 'return' | 'lost' | 'max' | 'needPick'
+export type Fx =
+  | 'anvil' | 'title' | 'dive' | 'step' | 'ping' | 'hit' | 'rock' | 'resonant' | 'flawless'
+  | 'monster' | 'hurt' | 'kill' | 'low' | 'collapse' | 'return' | 'trade' | 'upgrade' | 'bellows' | 'hammer'
+  | 'miss' | 'boss' | 'break' | 'vista' | 'etch' | 'ui' | 'error'
+export type GameEvent =
+  | { type: 'fx'; id: Fx; power: number; pan: number }
+  | { type: 'line'; id: LineId; after: number }
+  | { type: 'cue'; id: Cue; n: number }
+  | { type: 'phase'; phase: Phase }
+  | { type: 'impact'; x: number; y: number; ore: number; resonance: boolean; broke: boolean; amount: number }
+  | { type: 'ore'; i: number; x: number; y: number; distance: number }
+  | { type: 'bank'; result: History; record: boolean }
+  | { type: 'remark'; kind: 'haul' | 'memory'; coins: number; floor: number; collapsed: boolean }
+  | { type: 'chord' | 'save' | 'reroll' | 'mineChanged' | 'quench' | 'birth' | 'cut' }
+export type Monster = { x: number; y: number; hp: number; stun: number; born: number; touch: number }
+export type Vec = { x: number; y: number }
+type EchoReply = { at: number; i: number; x: number; y: number; distance: number }
+export const MIN_MIX = 3
+export const MAX_MIX = 8
+export const TANK_COST = 42
+export const ECHO_COST = 2
+export const SHADE_PRICE = 19
+export const PING_DELAY = 3.6
+export const QUENCH = 2.15
+export const CLIMB = 1.3
+export const QUICK_MAX = 2
+export const DROP = .106
+export const DOWN = {x: 0, y: 1}
+const START = { power: 1, window: .122, strikeAir: .8, bonus: 0, gift: '', trait: 'starter', roll: 0, dominant: 0, tint: '#ffd15e' }
+const NO_TIME = -1e4
+
+export class DigGame {
+  phase: Phase = 'cold'
+  from: Phase = 'camp'
+  events: GameEvent[] = []
+  time = 0
+  entered = 0
+  strikes = 0
+  latency = 0
+  cinematic = 0
+  assist = false
+  stage = false
+  attract = false
+  paused = false
+  x = 0
+  y = 0
+  deepest = 0
+  dir: Vec = DOWN
+  facing = 1
+  air = 52
+  bag = blank()
+  gems = blank()
+  shadow = 0
+  grid: Int8Array
+  damage: Float32Array
+  flash: Float64Array
+  bossHits = 0
+  bossKnown = false
+  mob: Monster | null = null
+  spawned = 0
+  helped = 0
+  private nextHelp = 0
+  private inAt = 0
+  private strikeCount = 0
+  private lastMove = NO_TIME
+  private lastGravity = 0
+  private lastBossBeat = NO_TIME
+  private taught = new Set<string>()
+  private wave: EchoReply[] = []
+  private returnAir = 0
+  private returnCost = 0
+  private firedReply = false
+  lastPing = NO_TIME
+  lastStrike = NO_TIME
+  lastDamage = NO_TIME
+  lastPerfect = NO_TIME
+  lastStep = NO_TIME
+  lastBreak = NO_TIME
+  lastSwing: Vec = DOWN
+  pingOrigin = { x: 0, y: 0 }
+  mix = blank()
+  heat: ForgeScore = scoreFor([1,1,1,0], 0)
+  forgeNonce = 0
+  low = false
+  hard = false
+  firstForgeAt = -1
+  firstClearAt = -1
+  constructor(public p: Profile, stage = false) {
+    this.stage = stage
+    this.grid = grid(p)
+    this.damage = new Float32Array(this.grid.length)
+    this.flash = new Float64Array(this.grid.length).fill(NO_TIME)
+    this.air = this.cap
+  }
+  get age() { return this.time - this.entered }
+  get pick() { return this.p.picks[this.p.equipped] }
+  get tool() { return this.pick ? stats(this.pick.dna) : START }
+  get floor() { return floorAt(this.y) }
+  get cap() { return capacity(this.p.tank) }
+  get reserve() { return climbCost(this.y, this.p.tank) }
+  get range() { return pingReach(this.p.helper) }
+  get cooldown() { return Math.max(0, this.lastPing + PING_DELAY - this.time) }
+  get atBoss() { return this.y === BOTTOM - 1 }
+  get depth() { return this.y }
+  get inPit() { return this.phase === 'mine' || this.phase === 'collapse' || this.phase === 'return' || this.phase === 'vista' }
+  get mixTotal() { return sum(this.mix) }
+  get mixFlawless() { return this.mix.some((n, i) => n > 0 && this.p.flawless[i] > 0) }
+  get forging() { return this.phase === 'fire' || this.phase === 'forge' || this.phase === 'quench' || this.phase === 'birth' }
+  get danger() {
+    if (!this.mob || this.mob.stun > this.time) return 0
+    return clamp(1 - Math.hypot(this.mob.x - this.x, this.mob.y - this.y) / 6)
+  }
+  get layers() {
+    if (this.phase === 'fire') return this.heat.results.filter(r => r === 2).length
+    return this.inPit ? this.bossHits : 0
+  }
+  get hearing() { return clamp(1 - Math.max(0, this.floor - 2 - this.p.helper * 3) * .19) }
+  get sellable() { return sum(this.p.stock) + this.p.shadows }
+  private emit(e: GameEvent) { this.events.push(e) }
+  private fx(id: Fx, power = 1, pan = 0) { this.emit({ type: 'fx', id, power, pan }) }
+  private say(id: LineId, after = 0) { this.emit({ type: 'line', id, after }) }
+  cue(id: Cue, n = 0) { this.emit({ type: 'cue', id, n }) }
+  save() { this.emit({ type: 'save' }) }
+  private teach(id: LineId, after = 0) {
+    if (this.taught.has(id)) return
+    this.taught.add(id)
+    this.say(id, after)
+  }
+  phaseTo(phase: Phase, shot = 0) {
+    this.phase = phase
+    this.entered = this.time
+    this.cinematic = shot
+    this.emit({ type: 'phase', phase })
+  }
+  coldStrike() {
+    if (this.phase !== 'cold' || this.strikes > 0 && this.time - this.lastStrike < .105) return
+    this.strikes++
+    this.lastStrike = this.time
+    this.fx('anvil', .68 + this.strikes * .14)
+    if (this.strikes >= 4) {
+      this.phaseTo('camp', 1.2)
+      this.fx('title')
+      this.say('open', .85)
+    }
+  }
+  dive() {
+    if (!['camp','birth'].includes(this.phase)) return
+    this.grid = grid(this.p)
+    this.damage.fill(0)
+    this.flash.fill(NO_TIME)
+    this.bag = blank()
+    this.gems = blank()
+    this.shadow = 0
+    this.assist = this.assist || this.stage
+    this.air = this.cap
+    this.helped = 0
+    this.y = this.x = this.deepest = 0
+    this.dir = DOWN
+    this.inAt = this.time
+    this.lastGravity = this.time
+    this.lastStep = this.lastDamage = this.lastMove = this.lastStrike = this.lastPerfect = this.lastPing = this.lastBossBeat = NO_TIME
+    this.nextHelp = this.time + 9
+    this.low = this.hard = this.bossKnown = false
+    this.strikeCount = this.bossHits = this.spawned = 0
+    this.wave = []
+    this.mob = null
+    this.phaseTo('mine', this.p.met ? .6 : 2.5)
+    this.fx('dive')
+    if (!this.p.met) {
+      this.say('who', .65)
+      this.say('meet', 2.48)
+      this.p.met = true
+      this.save()
+    } else if (this.p.history.length) {
+      const h = this.p.history[0]
+      this.emit({type:'remark', kind:'memory', coins:0, floor:h.floor, collapsed:h.lost})
+    }
+    this.emit({ type: 'mineChanged' })
+  }
+  ping() {
+    if (this.phase !== 'mine') return
+    if (this.cooldown > 0) { this.cue('cooldown', Math.ceil(this.cooldown)); return }
+    this.cinematic = 0
+    this.lastPing = this.time
+    this.pingOrigin = {x: this.x, y: this.y}
+    this.fx('ping')
+    this.wave = []
+    // An initial travel from the stall accelerates through previously opened shafts.
+    for (let row = Math.max(1, this.y - 3); row <= Math.min(BOTTOM - 1, this.y + this.range); row++) {
+      for (let x = -SIDE; x <= SIDE; x++) {
+        const i = this.get(x, row)
+        const distance = Math.hypot(x - this.x, row - this.y)
+        if (i < 0 || distance > this.range) continue
+        const silence = this.mob && Math.hypot(this.mob.x - x, this.mob.y - row) < 1.12
+        if (!silence) this.wave.push({at: this.time + this.arrival(x, row), i, x, y:row, distance})
+      }
+    }
+    this.wave.sort((a,b) => a.at - b.at)
+    if (this.mob) {
+      this.mob.stun = this.time + 2.7
+      this.cue('stunned')
+    } else this.teach('ping', .65)
+  }
+  arrival(x: number, row: number) {
+    const {x:px,y:py} = this.pingOrigin
+    return .065 + Math.min(.33, py * .014) + Math.hypot(x - px, row - py) * .17
+  }
+  get(x: number, y: number) {
+    if (y < 0 || y > BOTTOM || Math.abs(x) > SIDE) return EDGE
+    return this.grid[at(x,y)]
+  }
+  canBreak(y: number) { return this.tool.power + .001 >= Math.min(2.15, hardness(y)) || y <= 10 }
+  private resonant() { return onBeat(this.time, this.tool.window + (this.stage ? .032 : 0), this.latency) }
+  private spendAir(cost: number) { this.air = Math.max(0, this.air - cost * tankRate(this.p.tank)) }
+  private cut(x: number, y: number) {
+    const index = at(x,y)
+    this.grid[index] = EMPTY
+    if (y >= ROWS) this.p.cleared.push(index)
+    this.emit({type:'mineChanged'})
+  }
+  private move(x: number, y: number) {
+    this.lastMove = this.lastGravity = this.lastStep = this.time
+    this.x = x
+    this.y = y
+    this.deepest = Math.max(y, this.deepest)
+    if (y >= 3 + this.spawned * 14 && !this.mob && y < BOTTOM - 3 && this.time - this.lastDamage > 2) this.spawn()
+    if (this.atBoss && !this.bossKnown) {
+      this.mob = null
+      this.bossKnown = true
+      this.bossHits = 0
+      this.cinematic = 1.15
+      this.fx('boss')
+      this.say('boss')
+      this.cue('boss')
+    }
+  }
+  private spawn() {
+    this.spawned++
+    const x = this.x + (this.x > 2 ? -1 : 1) * 3.25
+    this.mob = {x, y: this.y - .32, hp:3, stun:0, born:this.time, touch:0}
+    this.fx('monster', .8, clamp((x - this.x) / 4, -1, 1))
+    this.cue('monster')
+    this.teach('monster')
+  }
+  private hitMonster(perfect: boolean) {
+    const m = this.mob!
+    this.lastSwing = {x: Math.sign(m.x - this.x), y: 0}
+    this.facing = this.lastSwing.x || this.facing
+    m.hp -= perfect ? 3 : (this.pick ? 2 : 1)
+    this.fx(perfect ? 'resonant' : 'hit')
+    this.emit({type:'impact', x:m.x, y:m.y, ore:EDGE, resonance:perfect, broke:m.hp <= 0, amount:0})
+    if (m.hp <= 0) {
+      this.shadow++
+      this.mob = null
+      this.cue('kill')
+      this.fx('kill')
+    } else {
+      m.stun = Math.max(m.stun, this.time + .45)
+      m.x += this.facing * .15
+    }
+  }
+  private hitBoss(perfect: boolean) {
+    const b = Math.round((this.time - this.latency) / BEAT)
+    if (perfect && b !== this.lastBossBeat) {
+      this.lastBossBeat = b
+      this.bossHits++
+      this.fx('resonant', 1 + this.bossHits / 9)
+      this.lastPerfect = this.time
+      this.emit({type:'impact',x:this.x,y:BOTTOM,ore:3,resonance:true,broke:this.bossHits === BOSS_HITS,amount:0})
+      if (this.bossHits >= BOSS_HITS && this.air > 0) this.reveal()
+    } else if (!perfect) {
+      this.spendAir(1.2)
+      this.fx('miss')
+      this.cue('miss')
+    }
+  }
+  private reveal() {
+    this.p.opened = true
+    if (this.firstClearAt < 0) this.firstClearAt = this.time
+    this.bag[3] += 3
+    this.gems[3]++
+    this.phaseTo('vista', 5.5)
+    this.fx('break')
+    this.say('vista', 1.85)
+    this.save()
+  }
+  dig(dx: number = this.dir.x, dy: number = this.dir.y) {
+    if (this.phase !== 'mine' || Math.abs(dx) + Math.abs(dy) !== 1) return
+    this.cinematic = 0
+    if (this.time - this.lastMove < .078) return
+    const x = this.x + dx, y = this.y + dy, tile = this.get(x,y)
+    this.dir = { x:dx, y:dy }
+    if (dx) this.facing = dx
+    const fight = this.mob && Math.hypot(this.mob.x - this.x, this.mob.y - this.y) < (this.mob.stun > this.time ? 3.9 : 1.62)
+    if (tile === EMPTY && !fight) {
+      this.move(x,y)
+      this.fx('step', .48)
+      return
+    }
+    if (this.time - this.lastStrike < .225) return
+    if (tile === EDGE && !fight) { this.cue('blocked'); return }
+    const perfect = this.resonant()
+    this.lastStrike = this.time
+    this.lastSwing = {x:dx,y:dy}
+    this.strikeCount++
+    this.spendAir(this.tool.strikeAir)
+    if (!this.air) { this.collapse(); return }
+    if (fight) { this.hitMonster(perfect); return }
+    if (tile === SEAL) {
+      this.hitBoss(perfect)
+      if (this.air <= 0) this.collapse()
+      return
+    }
+    if (!this.canBreak(y)) {
+      this.fx('error')
+      this.hard = true
+      this.cue('hard')
+      this.teach('hard')
+      return
+    }
+    const index = at(x,y)
+    const tool = this.tool
+    const roll = hash(this.p.seed ^ this.strikeCount ^ this.p.dives * 719 ^ index * 91)
+    const discord = tool.trait === 'discord' && roll % 4 === 0
+    this.damage[index] += tool.power * (perfect ? 1.78 : 1) * (discord ? 1.8 : 1)
+    const broke = this.damage[index] + .001 >= hardness(y)
+    let amount = 0
+    if (perfect) this.lastPerfect = this.time
+    if (broke) {
+      this.cut(x,y)
+      if (tile >= 0) {
+        amount = 1 + Number(perfect) + Number((roll >>> 8) % 1000 < tool.bonus * 1000) + Number(this.stage) + Number(discord)
+        this.bag[tile] += amount
+        const flawless = perfect && (roll % 100 < 36 || !this.pick && sum(this.gems) === 0)
+        if (flawless) {
+          this.gems[tile]++
+          this.fx('flawless')
+          this.cue('flawless')
+          this.teach('perfect', .12)
+        }
+      }
+      this.lastBreak = this.time
+      this.move(x,y)
+      if (this.y === 1 && !perfect) this.teach('strike', .1)
+      if (this.y >= 5 && !this.pick && sum(this.bag) >= MIN_MIX) this.teach('forgeReady', .25)
+    }
+    this.fx(perfect ? 'resonant' : broke ? 'rock' : 'hit', tile === ROCK ? .85 : 1)
+    this.emit({type:'impact', x, y, ore:tile, resonance:perfect, broke, amount})
+    if (discord) { this.spendAir(.55); this.cue('discharge') }
+  }
+  private updateMonster(dt: number) {
+    const m = this.mob
+    if (!m || m.stun > this.time) return
+    const dx = this.x - m.x, dy = this.y - m.y
+    const dist = Math.hypot(dx,dy)
+    const speed = (1.16 + .085 * this.floor) * dt
+    const fall = Math.min(1, speed / (dist || 1))
+    m.x += dx * fall
+    m.y += dy * fall
+    if (dist >= .71 || m.touch > this.time) return
+    m.touch = this.time + 3.2
+    m.stun = this.time + .75
+    m.x = this.x + (dx > 0 ? -1 : 1) * 1.92
+    this.lastDamage = this.time
+    this.spendAir(6.7)
+    const i = this.bag.findLastIndex(n => n > 0)
+    if (i >= 0) {
+      this.bag[i]--
+      this.gems[i] = Math.min(this.bag[i], this.gems[i])
+    }
+    this.cue('hurt')
+    this.fx('hurt')
+    this.teach('hurt')
+  }
+  climb() {
+    if (this.phase !== 'mine' && this.phase !== 'vista') return
+    this.returnAir = this.air
+    this.returnCost = this.reserve
+    this.mob = null
+    this.wave = []
+    this.phaseTo('return')
+    this.fx('return')
+  }
+  private collapse() {
+    if (this.phase === 'collapse') return
+    this.air = 0
+    this.mob = null
+    this.bossHits = 0
+    this.wave = []
+    this.phaseTo('collapse')
+    this.cue('lost')
+  }
+  private bank(lost: boolean) {
+    const p = this.p
+    const haul = this.bag.slice()
+    let drops = this.shadow
+    if (lost) {
+      let lose = Math.ceil((sum(haul) + drops) / 2)
+      for (let i = 3; i >= 0; i--) {
+        const take = Math.min(lose, haul[i])
+        haul[i] -= take
+        lose -= take
+      }
+      drops -= lose
+      p.marks.unshift({ x:this.x, y:this.y, dive:p.dives + 1 })
+      p.marks.length = Math.min(20, p.marks.length)
+    }
+    p.dives++
+    p.shadows += drops
+    for (let i = 0; i < 4; i++) {
+      p.stock[i] += haul[i]
+      p.flawless[i] += Math.min(haul[i],this.gems[i])
+    }
+    p.stock[0] += this.helped
+    const floor = floorAt(this.deepest)
+    const result = { floor, lost, count:sum(haul) + drops, bonus:this.helped, seconds:Math.round(this.time - this.inAt), assisted:this.assist || this.stage || this.attract }
+    p.history.unshift(result)
+    p.history.length = Math.min(32,p.history.length)
+    const record = !lost && !result.assisted && floor > p.record
+    if (!lost) p.best = Math.max(p.best,floor)
+    if (record) p.record = floor
+    this.air = this.cap
+    this.phaseTo('camp')
+    this.cue(lost ? 'lost' : 'saved', result.count)
+    this.say(lost ? 'lost' : 'bank', .32)
+    this.emit({type:'bank', result, record})
+    this.bag = blank()
+    this.gems = blank()
+    this.shadow = 0
+    this.helped = 0
+    this.bossHits = 0
+    this.save()
+  }
+  shop() {
+    if (this.phase !== 'camp' && this.phase !== 'birth') return
+    if (!this.p.met) { this.cue('noShop'); this.fx('error'); return }
+    this.phaseTo('shop', .55)
+    this.say('shop')
+  }
+  private take(i: number, n: number, finest = false) {
+    this.p.stock[i] -= n
+    this.p.flawless[i] = finest ? Math.max(0,this.p.flawless[i] - n) : Math.min(this.p.stock[i],this.p.flawless[i])
+  }
+  sell(ore = -1) {
+    if (this.phase !== 'shop') return
+    let price = 0
+    const p = this.p
+    if (ore === -1 || ore === 4) {
+      price += p.shadows * SHADE_PRICE
+      p.shadows = 0
+    }
+    // The one-button sale always keeps enough for a pick and the rare link upgrade.
+    let spare = Math.max(0, sum(p.stock) - (p.picks.length ? 0 : MIN_MIX))
+    for (let i = 0; i < 4; i++) {
+      const n = ore === i ? Math.min(p.stock[i],1) :
+        ore === -1 ? Math.min(spare,Math.max(0,p.stock[i] - Math.max(p.flawless[i],i === 3 && !p.helper ? ECHO_COST : 0))) : 0
+      if (n <= 0) continue
+      this.take(i,n)
+      price += ORES[i].price * n
+      spare -= n
+    }
+    if (!price) { this.cue(ore === -1 ? 'reserve' : 'noOre'); this.fx('error'); return }
+    p.coins += price
+    this.cue('trade',price)
+    this.fx('trade')
+    this.emit({type:'remark',kind:'haul',coins:price,floor:p.history[0]?.floor ?? 1,collapsed:p.history[0]?.lost ?? false})
+    this.save()
+  }
+  upgrade(which: 'tank' | 'helper') {
+    const p = this.p
+    if (this.phase !== 'shop') return
+    if (p[which]) { this.cue('max'); return }
+    if (which === 'tank') {
+      if (p.coins < TANK_COST) { this.cue('tankCost',TANK_COST - p.coins); this.fx('error'); return }
+      p.coins -= TANK_COST
+      p.tank++
+      this.air = this.cap
+    } else {
+      if (p.stock[3] < ECHO_COST) { this.cue('echoOre', ECHO_COST - p.stock[3]); this.fx('error'); return }
+      this.take(3, ECHO_COST)
+      p.helper++
+    }
+    this.say(which)
+    this.fx('upgrade')
+    this.cue('upgrade')
+    this.save()
+  }
+  forge() {
+    if (!['camp','shop','birth'].includes(this.phase)) return
+    this.mix = blank()
+    for (let n = 0; n < MIN_MIX; n++) {
+      const i = this.p.stock.findIndex((v, i) => v > this.mix[i] && this.mix[i] === 0)
+      const choice = i < 0 ? this.p.stock.findIndex((v, i) => v > this.mix[i]) : i
+      if (choice >= 0) this.mix[choice]++
+    }
+    this.forgeNonce = this.p.nonce
+    this.phaseTo('forge',.43)
+    this.emit({type:'chord'})
+    this.teach('alloy')
+  }
+  adjust(index: number, delta: 1 | -1) {
+    if (this.phase !== 'forge' || index < 0 || index > 3) return
+    if (delta > 0 && this.mixTotal >= MAX_MIX) { this.cue('full'); return }
+    if (this.mix[index] + delta < 0 || this.mix[index] + delta > this.p.stock[index]) { this.cue('noOre'); return }
+    this.mix[index] += delta
+    this.emit({type:'chord'})
+  }
+  dna(grade: number): DNA {
+    return {version:1,form:0,alloy:quantize(this.mix),grade,seed:hash(this.p.seed + this.forgeNonce * 31991)}
+  }
+  rerollTool() {
+    if (this.phase !== 'forge') return
+    const i = this.p.stock.findIndex((n,i) => n > this.mix[i])
+    if (i < 0) { this.cue('short',1); this.fx('error'); return }
+    this.take(i,1)
+    this.forgeNonce = ++this.p.nonce
+    this.fx('ui')
+    this.cue('rerolled')
+    this.save()
+  }
+  startFire(quick = false) {
+    if (this.phase !== 'forge') return
+    if (this.mixTotal < MIN_MIX || this.mix.some((n,i) => n > this.p.stock[i])) { this.cue('short',MIN_MIX - this.mixTotal); this.fx('error'); return }
+    if (quick && this.p.tuned) { this.finishFire(QUICK_MAX); return }
+    this.heat = scoreFor(this.mix,this.time)
+    this.firedReply = false
+    this.phaseTo('fire')
+    this.say('fire')
+  }
+  hammer() {
+    if (this.phase !== 'fire') return
+    const i = tapScore(this.heat,this.time,this.latency)
+    if (i < 0) {
+      const b = scoreBeats(this.heat,this.time)
+      if (b >= LISTEN_AT - .5 && b <= REPLY_AT - .5) { this.cue('listen'); return }
+      this.fx('miss',.53)
+      this.cue('miss')
+      return
+    }
+    this.lastStrike = this.time
+    const perfect = this.heat.results[i] === 2
+    this.fx(i < 4 ? 'bellows' : 'hammer', perfect ? 1 : .68)
+    if (i >= 4) this.emit({type:'ore', i:this.heat.pitches[i-4], x:0, y:0, distance:0})
+    this.cue(perfect ? 'perfect' : 'pulse')
+    if (perfect) this.lastPerfect = this.time
+  }
+  private updateFire() {
+    const s = this.heat, b = scoreBeats(s,this.time)
+    slots(s).forEach((v, i) => {
+      if (s.results[i] < 0 && b > v + .64) s.results[i] = 0
+    })
+    if (b >= 3.7 && !this.firedReply) {
+      this.say('answer')
+      this.firedReply = true
+    }
+    while (s.played < s.pattern.length && b >= LISTEN_AT + s.pattern[s.played]) {
+      this.emit({type:'ore', i:s.pitches[s.played++], x:0, y:0, distance:0})
+      this.fx('hammer',.56)
+      this.lastStrike = this.time
+    }
+    if (b >= END_AT) {
+      this.p.tuned = true
+      this.finishFire(grade(s,this.mixFlawless))
+    }
+  }
+  private finishFire(quality: number) {
+    const dna = this.dna(quality)
+    this.mix.forEach((n,i) => this.take(i,n,true))
+    this.p.nonce++
+    this.p.equipped = this.p.picks.push({dna,reroll:0}) - 1
+    this.phaseTo('quench')
+    this.emit({type:'quench'})
+    this.save()
+  }
+  birth() {
+    if (this.phase !== 'quench') return
+    this.phaseTo('birth')
+    if (this.firstForgeAt < 0) this.firstForgeAt = this.time
+    this.emit({type:'birth'})
+  }
+  rename() {
+    if (this.phase !== 'birth' || !this.pick) return
+    this.pick.reroll++
+    this.emit({type:'reroll'})
+    this.fx('ui')
+    this.save()
+  }
+  showPick(step = 0) {
+    if (!['camp','birth'].includes(this.phase)) return
+    const n = this.p.picks.length
+    if (!n) { this.cue('needPick'); return }
+    this.p.equipped = (this.p.equipped + n + step) % n
+    this.phaseTo('birth')
+    this.emit({type:'reroll'})
+    this.save()
+  }
+  hall() {
+    if (!['camp','shop','birth'].includes(this.phase)) return
+    this.from = this.phase
+    this.phaseTo('hall',.55)
+    this.fx('ui')
+  }
+  back() {
+    if (this.phase === 'hall') this.phaseTo(this.from)
+    else if (['shop','forge','birth'].includes(this.phase)) this.phaseTo('camp')
+    else if (this.phase === 'vista') this.climb()
+    else return
+    this.fx('ui')
+  }
+  tick(dt: number) {
+    if (this.paused || this.phase === 'cold' && this.strikes === 0) return
+    this.time += dt
+    this.cinematic = Math.max(0,this.cinematic - dt)
+    switch (this.phase) {
+      case 'mine': {
+        while (this.wave.length && this.wave[0].at <= this.time) {
+          const r = this.wave.shift()!
+          if (this.get(r.x,r.y) !== r.i) continue
+          this.flash[at(r.x,r.y)] = this.time
+          this.emit({type:'ore',i:r.i,x:r.x,y:r.y,distance:r.distance / this.range})
+        }
+        if (this.time > this.nextHelp && this.p.met) {
+          this.helped++
+          this.nextHelp += this.p.helper ? 5.5 : 9
+        }
+        if (this.time - this.lastGravity > DROP && this.get(this.x,this.y+1) === EMPTY) this.move(this.x,this.y + 1)
+        this.updateMonster(dt)
+        this.air = Math.max(0,this.air - dt * drainRate(this.y,this.p.tank))
+        if (!this.low && this.air < Math.max(this.cap * .29, this.reserve + 8)) {
+          this.low = true
+          this.cue('low')
+          this.fx('low')
+          this.say('low')
+        }
+        if (!this.air) this.collapse()
+        break
+      }
+      case 'return':
+        this.air = Math.max(0, this.returnAir - this.returnCost * clamp(this.age / CLIMB))
+        if (this.air <= 0) this.collapse()
+        else if (this.age >= CLIMB) this.bank(false)
+        break
+      case 'collapse':
+        if (this.age >= 1.96) { this.bank(true); this.fx('collapse') }
+        break
+      case 'fire': this.updateFire(); break
+      case 'quench': if (this.age >= QUENCH) this.birth(); break
+      case 'vista':
+        if (this.age - dt < .9 && this.age >= .9) this.fx('vista')
+        if (this.age >= 7) this.climb()
+        break
+    }
+  }
+  /** Assisted snapshots contain no records or receipts. Only a manual etch can reach the relay. */
+  jump(id: number) {
+    if (!this.stage || id < 0 || id > 11) return
+    const seed = this.p.seed, latency = this.latency, attract = this.attract
+    const time = this.time
+    Object.assign(this,new DigGame(fresh(seed),true))
+    this.assist = true
+    this.latency = latency
+    this.attract = attract
+    this.time = id ? time : 0
+    if (id === 0) { this.phaseTo('cold'); return }
+    this.strikes = 4
+    this.phaseTo('camp')
+    if (id === 1) { this.fx('title'); this.say('open'); return }
+    if (id <= 5) {
+      this.p.met = id !== 2
+      this.dive()
+      if (id === 3) this.ping()
+      if (id >= 4) {
+        for (let i=1;i<=4;i++) this.cut(0,i)
+        this.bag = [6,4,0,0]
+        this.gems = [1,0,0,0]
+        this.move(0,4)
+        if (id === 5) { this.mob = null; this.air = 14; this.shadow = 1 }
+      }
+      return
+    }
+    this.p.met = true
+    this.p.stock = [8,6,3,2]
+    this.p.flawless = [2,1,0,0]
+    this.p.shadows = 1
+    if (id === 6) { this.shop(); return }
+    this.forge()
+    if (id === 7) return
+    this.mix = [3,2,2,0]
+    this.finishFire(5)
+    if (id === 8) return
+    this.events = []
+    this.phaseTo('birth')
+    if (id === 11) { this.emit({type:'reroll'}); return }
+    this.p.tank = 1
+    this.dive()
+    for (let i=1; i<BOTTOM-1; i++) this.cut(0,i)
+    this.move(0,BOTTOM-1)
+    this.lastMove = NO_TIME
+    this.air = 44
+    if (id === 10) this.reveal()
+  }
+}
+
+export { FLOORS, WIDTH }
