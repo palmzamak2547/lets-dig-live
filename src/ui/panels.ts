@@ -1,3 +1,4 @@
+import { photoScene } from './postcard.ts'
 import { available } from '../echo/tools.ts'
 import type { ChainClient, Confirmation } from '../chain/index.ts'
 import { sigil } from '../chain/index.ts'
@@ -39,6 +40,7 @@ export function top({prefs,g,net}:PanelState){
     '<div class="back-row">'+btn('back',t('กลับ','Back'),'Esc','back','subtle')+(g.phase==='birth'?netText:'')+'</div>'
   return '<div class="upper">'+(g.phase==='fire'||g.phase==='quench'?'':label)+
     '<div class="tools">'+(prefs.stage?'<button data-do="settings" class="stage-flag" title="Stage Mode · ?"><i></i>STAGE</button>':'')+
+    (photoScene(g)?small('photo','camera',t('ถ่ายรูป (I)','Photo mode (I)')):'')+
     (available(g)?btn('radio',HEROES.echo,'C','echo','contact',false,t('คุยกับเอคโค (C)','Talk to Echo (C)')):'')+
     btn('language',l==='th'?'EN':'ไทย','',undefined,'language',false,t('เปลี่ยนเป็น English (L)','สลับเป็นภาษาไทย (L)'))+
     small('mute',prefs.muted?'mute':'sound',t('เปิดหรือปิดเสียง (M)','Mute or unmute (M)'))+

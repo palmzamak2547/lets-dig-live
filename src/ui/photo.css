@@ -1,0 +1,57 @@
+#photo{
+  border:0;inset:0;padding:clamp(10px,2.25vh,32px) max(12px,2.25vw,env(safe-area-inset-left));
+  margin:auto;background:#06121ffc;color:var(--white,#fffcf3);
+  height:100dvh;width:100vw;max-width:100%;max-height:100%;overscroll-behavior:contain
+}
+#photo::backdrop{background:#06121f}
+#photo[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:1.34vh}
+#photo h1{font-size:clamp(21px,1.972rem,46px);letter-spacing:0}
+#photo header,#photo footer,#photo .photo-tools{display:flex;flex-flow:row nowrap;align-items:center;justify-content:space-between;gap:.95rem}
+#photo .photo-tools{gap:.722rem;font-weight:600}
+#photo .btn{height:clamp(36px,2.86rem,66px);min-height:36px}
+#photo a:not([hidden]){display:inline-flex;align-items:center;color:#78ffdb;gap:.343rem;margin-right:.94rem}
+#photo small{color:#a1bcc8;padding-left:.459rem;font-size:.994rem}
+#photo input{max-width:18vw;accent-color:#5de9cf;cursor:pointer}
+#photo .print{display:grid;place-items:center;min-height:0;min-width:0;grid-template-rows:minmax(0,1fr)}
+#photo canvas{
+  max-width:100%;max-height:100%;height:auto;width:auto;box-shadow:0 8px 32px #000a;
+  touch-action:none;cursor:grab;display:block
+}
+#photo canvas:active{cursor:grabbing}
+#photo button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+@media(max-width:1050px),(max-height:600px){
+  #photo .photo-tools{font-size:14px;gap:6px}
+  #photo small{display:none}
+  #photo .btn{font-size:14px;padding:6px 12px;min-height:34px;gap:5px}
+  #photo .icon-btn{min-width:34px;padding:4px}
+  #photo a:not([hidden]){margin:0}
+}
+@media(max-width:620px) and (orientation:portrait){
+  #photo{padding-top:max(env(safe-area-inset-top),10px);padding-bottom:max(env(safe-area-inset-bottom),12px)}
+  #photo footer{flex-flow:column;gap:8px}
+  #photo footer .photo-tools{width:100%;justify-content:center;gap:9px}
+  #photo input{flex-grow:1;max-width:61%}
+  #photo .btn{font-size:14px;padding-inline:10px}
+  #photo a .ic{display:none}
+}
+@media(max-width:800px) and (orientation:landscape){
+  #photo{padding:6px max(10px,env(safe-area-inset-left));gap:5px}
+  #photo .btn{font-size:13px}
+  #photo .photo-tools{gap:6px}
+  #photo .photo-tools a .ic{display:none}
+}
+@media(max-width:460px) and (orientation:portrait){
+  #hud .tools:has([data-do=photo]){gap:3px}
+  #hud .tools:has([data-do=photo]) .btn{padding:0;min-width:33px}
+  #hud .upper:has([data-do=photo]) .network{font-size:0;gap:0;min-height:34px}
+  #hud .upper:has([data-do=photo]) .network small{font-size:10px;padding:0;border:0}
+  #hud .upper:has([data-do=photo]) .network i{display:none}
+  #hud .upper:has([data-do=photo]) .stage-flag{letter-spacing:0;padding:.25rem}
+  #hud .tools:has([data-do=photo]) .btn kbd{display:none}
+  #hud[data-phase=mine] .depth-badge{max-width:calc(100vw - 251px)}
+  #hud[data-phase=mine] .depth-badge .place{font-size:clamp(9px,2.68vw,12px)}
+}
+@media(max-width:348px) and (orientation:portrait){
+  #hud .upper:has([data-do=photo]) .back-row .network,#hud[data-phase=mine] .depth-badge .place{display:none}
+  #photo .photo-tools .btn .ic:not(.icon-btn .ic){display:none}
+}

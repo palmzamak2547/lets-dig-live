@@ -64,6 +64,7 @@
     "verify:browser": "node --import tsx scripts/lap.ts",
     "verify:story": "node --import tsx scripts/story.ts",
     "verify:touch": "node --import tsx scripts/touch.ts",
+    "verify:photo": "node --import tsx scripts/photo.ts",
     "verify:hum": "node --import tsx scripts/hum.ts",
     "verify:pad": "node --import tsx scripts/pad-check.ts",
     "verify:controls": "node --import tsx scripts/controls.ts",

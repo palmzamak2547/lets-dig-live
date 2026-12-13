@@ -13,6 +13,7 @@ import { DigGame, type GameEvent } from './core/game.ts'
 import { Dialogue } from './core/dialogue.ts'
 import { LINES, type LineId } from './core/lines.ts'
 import { restore } from './core/profile.ts'
+import { Photo } from './ui/photo.ts'
 import { WalletDialog } from './ui/wallet.ts'
 import { Hud, prepareHud } from './ui/hud.ts'
 import { keep, preferences, read, settingsKey, buses, type Bus } from './ui/settings.ts'
@@ -52,6 +53,7 @@ const chain=new ChainClient(()=>{
   if(!hud)return
   reconcile(g,chain,save)
   wallet.refresh()
+  photo.paint()
   hud.invalidate()
   const last=chain.state.lastEtch
   if(last && checksum && last.hash!==checksum && !last.cached) {
@@ -62,6 +64,14 @@ const chain=new ChainClient(()=>{
 })
 const data={g,prefs,net:chain}
 const hum=new Hum(audio,prefs,()=>hud.announce(pair('เปิดไมค์ไม่ได้ กดตามจังหวะได้เลย','Mic unavailable. Tap on the beat.'),3,'bad'))
+const photo=new Photo(()=>g,chain,prefs,()=>{
+  held=''
+  lastTime=lastUse=performance.now()
+  audio.release()
+},()=>hud.announce(pair('บันทึกภาพไม่ได้','Couldn’t save this image'),3,'bad'),()=>{
+  action('language')
+  photo.layout()
+})
 const wallet=new WalletDialog(chain,()=>g,prefs,()=>{lastUse=lastTime=performance.now();held=''})
 const radio=new Radio({game:()=>g,prefs,audio,online:!qa,project:(x,y)=>world.project(x,y,.47),
   active:()=>{lastUse=performance.now();held='';audio.unlock()},
@@ -267,6 +277,11 @@ function action(id:string){
     applyPrefs();return
   }
   if(g.paused)return
+  if(id==='photo'){
+    photo.request()
+    if(photo.pending){radio.close(true);held='';contact=-1}
+    return
+  }
   if(id==='wallet'){held='';dialogue.clear();audio.stopVoice();hud.silence();wallet.show();return}
   if(id==='radio'){held='';hum.close();radio.toggle();return}
   if(id==='hum'&&!radio.open){void hum.toggle(g);return}
@@ -348,7 +363,7 @@ function action(id:string){
 }
 
 const arrows: Record<string,number[]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]}
-const actions:Record<string,string>={KeyV:'hum',KeyB:'stones',KeyC:'radio',KeyQ:'ping',KeyR:'climb',KeyT:'shop',KeyF:'forge',KeyH:'hall',KeyE:'etch',KeyP:'pick',
+const actions:Record<string,string>={KeyI:'photo',KeyV:'hum',KeyB:'stones',KeyC:'radio',KeyQ:'ping',KeyR:'climb',KeyT:'shop',KeyF:'forge',KeyH:'hall',KeyE:'etch',KeyP:'pick',
   KeyN:'rename',KeyU:'tank',KeyG:'quick',Space:'strike',Enter:'strike',Escape:'back',Slash:'settings',KeyL:'language',KeyM:'mute'}
 const stageDigits:Record<string,number>={Minus:10,Equal:11}
 function move(code:string) {
@@ -356,7 +371,7 @@ function move(code:string) {
   g.dig(x,y)
 }
 function beforeInput(){
-  if(!prepared||wallet.open)return false
+  if(!prepared||wallet.open||photo.busy)return false
   if(document.documentElement.dataset.unlock)delete document.documentElement.dataset.unlock
   audio.unlock()
   if(inactive())return false
@@ -371,6 +386,8 @@ const menu=new PadMenu()
 let inputMode='keys'
 const touchOnly=matchMedia('(pointer:coarse)')
 function setInputMode(mode:'keys'|'pad'|'touch'){
+  // Keep the touch targets on a small phone with an external keyboard.
+  if(mode==='keys'&&touchOnly.matches&&Math.min(innerWidth,innerHeight)<=620)mode='touch'
   if(mode===inputMode)return
   if(inputMode==='pad')menu.clear()
   inputMode=mode
@@ -382,6 +399,11 @@ const padScene=()=>g.paused?'pause':radio.open?'radio':g.phase
 const padDirs={left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown'}
 function handlePad(c:Control){
   if(!prepared)return
+  if(photo.busy){
+    if(c==='back'||c==='pause')photo.close()
+    if(c==='language'){action('language');photo.layout()}
+    return
+  }
   if(wallet.open){
     if(c==='back')wallet.close()
     return
@@ -456,6 +478,12 @@ for(const name of ['pointerup','pointercancel','lostpointercapture'] as const)do
 
 document.addEventListener('keydown',e=>{
   if(!prepared || wallet.open || e.altKey || e.ctrlKey || e.metaKey || ['Tab','F5','F11','F12','ShiftLeft','ShiftRight'].includes(e.code))return
+  if(photo.busy){
+    if(e.code==='KeyI'||e.code==='Escape'){e.preventDefault();if(!e.repeat)photo.close()}
+    else if(e.code==='KeyL'){e.preventDefault();if(!e.repeat){action('language');photo.layout()}}
+    else if(e.code==='KeyM'){e.preventDefault();if(!e.repeat)action('mute')}
+    return
+  }
   setInputMode('keys')
   const code=e.code
   if(radio.open){
@@ -497,13 +525,13 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>{if(e.code==='KeyV')radio.hold(false);if(e.code===held)held=''})
 window.addEventListener('blur',()=>{held='';contact=-1;hum.close();radio.hold(false)})
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){hum.close();radio.close(true);wallet.close()}
+  if(document.hidden){photo.close();hum.close();radio.close(true);wallet.close()}
   if(document.hidden && !g.attract && !g.paused && ['mine','fire'].includes(g.phase))pause(true)
   lastTime=performance.now()
 })
 const immediateTouch='.mine-keys button[data-do],#hud[data-phase=fire] .dock button[data-do=strike]'
 document.addEventListener('pointerdown',e=>{
-  if(wallet.open||(e.target as HTMLElement).closest('#radio'))return
+  if(photo.busy||wallet.open||(e.target as HTMLElement).closest('#radio'))return
   if (!prepared || e.button!==0 && e.button!==2)return
   setInputMode(e.pointerType==='touch'?'touch':'keys')
   if (!beforeInput()) {e.preventDefault();return}
@@ -566,7 +594,7 @@ document.addEventListener('input',e=>{
 function advance(now:number) {
   const dt=clamp((now-lastTime)/1000,0,.25)
   if(now>lastTime)lastTime=now
-  if(!g.paused){
+  if(!g.paused&&!photo.busy){
     if(g.stage&&!g.attract&&!wallet.open&&now-lastUse>75_000 && !qa)startIdle()
     if(g.attract)showIdle(dt)
     g.tick(dt)
@@ -583,6 +611,12 @@ let pixel:((value:number[])=>void)|undefined
 function frame(){
   const now=performance.now()
   readPad(now)
+  if(photo.open){
+    lastTime=now
+    lastDraw=0
+    requestAnimationFrame(frame)
+    return
+  }
   const dt=advance(now)
   if(qa && lastDraw && !document.hidden){
     diagnostics.frames.push(now-lastDraw)
@@ -590,7 +624,11 @@ function frame(){
   }
   lastDraw=now
   flush()
-  world.draw(g,audio,dt)
+  world.draw(g,audio,photo.pending?0:dt)
+  if(photo.pending){
+    photo.expose(canvas)
+    if(photo.open)audio.hold()
+  }
   hud.draw()
   if(hum.active)hum.draw()
   if(inputMode==='pad')menu.paint(padScene())
@@ -674,6 +712,7 @@ void bootGame().catch(error=>{
   console.error('Game startup failed',error instanceof Error?error.name:'unknown')
 })
 window.addEventListener('pagehide',()=>{
+  photo.close()
   hum.close()
   radio.close(true)
   chain.stop()

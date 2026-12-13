@@ -94,8 +94,19 @@ export class Sound {
   }
 
   capture() { return this.engine().capture() }
-  /** The companion's remote voice uses the same air filter, meter, mix and limiter. */
+  // The photo shutter stops the actual Web Audio clock too. Resume after any
+  // pending suspend, even when the player immediately dismisses the preview.
+  private held=false
+  hold() {
+    this.held=true
+    const ctx=this.graph?.ctx
+    if(ctx?.state==='running')void ctx.suspend().then(()=>{
+      if(!this.held&&!this.destroyed)this.unlock()
+    }).catch(()=>undefined)
+  }
+  release() { this.held=false;this.unlock() }
   get inputContext() { return this.engine().ctx }
+  /** The companion's remote voice uses the same air filter, meter, mix and limiter. */
   get voiceIn() { return this.engine().buses.voice }
   companionSpeaking = false
   mute(muted = true) {
