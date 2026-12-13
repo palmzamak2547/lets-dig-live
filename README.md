@@ -44,6 +44,10 @@ The six shades approach differently. A wisp follows you, a hollow moth weaves, a
 | Thai and English, mute | L and M at any time |
 | Pause, options, back | / opens settings. Esc backs out or pauses. Adjust the master and five buses, input offset, graphics, motion, shake, flashes and captions |
 
+**Controller.** Use a standard-mapped gamepad. The left stick or D-pad digs. A selects and strikes, B backs out, X pings or auditions, Y ascends. The right trigger also strikes. Use the bumpers to cycle available actions, including the shop and forge. In settings, choose a slider and press left or right. Start pauses, Select switches language, pressing the right stick mutes, and pressing the left stick opens the radio. Use the bumpers and A for local radio requests. Use touch or keyboard for text, microphone consent and wallet entry. If Chrome blocks audio until a click, tap the audio prompt.
+
+**Touch.** Tap the scene or slide the four-way pad to dig. You can ping, strike or return with a second finger. Rotate at any time. On coarse-pointer screens up to 620 CSS pixels on the short edge, Auto uses the low tier with a maximum 1280 × 720 output or portrait equivalent, smaller particle budget and one bloom scale. Menus keep native text resolution. Scroll the recipe independently of the Start forge button. The server remains local by default. A phone needs access to the same static game and server over a secure origin, with its own save and guest.
+
 The story and stage keep different local saves. Stage yields and jump keys disqualify dives from the chain. A manual Stage etch can still spend real testnet gas. **0 resets only the Stage game.** The device's guest key, pending chain jobs and receipts survive. The idle tour starts after 75 seconds of inactivity. Press a key to return. Use [story mode](http://127.0.0.1:4317/?stage=0) to record a genuine best dive. Keep the same host, port and Chrome profile. Clearing site data can permanently lose access to the guest identity.
 
 See [the bilingual three-minute script](PITCH.md) for the exact stage route and network contingencies.
@@ -82,6 +86,8 @@ The local test chain is created and destroyed inside the test commands. It never
 | `npm run verify:encounters -- --audio` | Locate all six creatures in earned saves, stun and hit them on the beat, verify the actual drops and save a mix and frames for each |
 | `npm run verify:supply` | Start with an earned save, clear floor 36 in Story, disconnect on the lift, reload, check one allocation on Anvil, return to the flag and lose the next dive. Add `-- --pages` to page nine real landings in both directions |
 | `npm run verify:deep -- --capture` | Simulate a real save then play both lower strata from earned checkpoints, including form previews at 1280 × 720. Supports `--en --mute` |
+| `npm run verify:pad` | Emulate a standard gamepad at Chrome’s input boundary and play through the Hall, including hold, disconnect and keyboard recovery |
+| `npm run verify:touch` | Play a touch-only route with a two-finger ping and actual Anvil receipt. Add `-- --landscape`, `-- --small` or `-- --layout` for landscape, smaller phones or extra Stage scenes without a relay |
 | `npm run verify:controls -- --idle --capture` | Settings, accessibility, review UI, license files and a real-time idle tour. Omit `--idle` for the shorter test |
 | `npm run verify:voice` | ElevenLabs browser SDK with a synthetic microphone and an in-memory room, including audio flow in each direction, transcripts, tool calls and shutdown |
 | `npm run verify:performance` | After a build, native fullscreen, visible Chrome on the presentation panel. Logs actual ANGLE renderer, render scale, frame intervals and waits. No software renderer counts. Leave that window in front. Run separately from capture |

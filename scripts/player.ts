@@ -8,14 +8,14 @@ import type { Phase } from '../src/core/game.ts'
 /** A real, single-player production origin with no paid routes and no chain.
  * Supply the in-process Anvil fixture explicitly to exercise receipts.
  * Capture failures before closing both ends, even for an interrupted run. */
-export async function player(name:string,opts:{width?:number;height?:number;touch?:boolean;stage?:boolean;chain?:ListenOptions['chain']}={}){
+export async function player(name:string,opts:{width?:number;height?:number;scale?:number;touch?:boolean;stage?:boolean;chain?:ListenOptions['chain']}={}){
   process.env.LETSDIG_OFFLINE='1'
   const dir='work/verification/'+name
   await mkdir(dir,{recursive:true})
   const {startServer}=await import('../server/app.ts')
   const app=await startServer({port:0,stage:opts.stage??true,chain:opts.chain})
   const browser=await chromium.launch({channel:'chrome'}).catch(async e=>{await app.close();throw e})
-  const page=await browser.newPage({viewport:{width:opts.width??1920,height:opts.height??1080},hasTouch:opts.touch,isMobile:opts.touch})
+  const page=await browser.newPage({viewport:{width:opts.width??1920,height:opts.height??1080},hasTouch:opts.touch,isMobile:opts.touch,deviceScaleFactor:opts.scale})
   const issues:string[]=[],trace:object[]=[]
   page.on('pageerror',e=>issues.push(e.message.slice(0,125)))
   page.on('console',m=>{if(['warning','error','assert'].includes(m.type()))issues.push(m.type()+' '+m.text().slice(0,125))})
@@ -51,7 +51,7 @@ export async function player(name:string,opts:{width?:number;height?:number;touc
       return r.width>0&&(r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5)
     }).map(e=>e.dataset.do||e.className))
     trace.push({id,phase:s.phase,y:s.y,air:s.air,pixel,off,viewport:page.viewportSize()})
-    await page.screenshot({path:dir+'/'+id+'.jpg',quality:94})
+    await page.screenshot({path:dir+'/'+id+'.jpg',quality:94,scale:'css'})
     return off
   }
   const startAudio=()=>page.evaluate(()=>window.__dig.capture())
@@ -60,7 +60,7 @@ export async function player(name:string,opts:{width?:number;height?:number;touc
     await writeFile(dir+'/'+id+'.webm',Buffer.from(mix,'base64'))
   }
   const close=async(success:boolean)=>{
-    if(!success)await page.screenshot({path:dir+'/failure.jpg'}).catch(()=>{})
+    if(!success)await page.screenshot({path:dir+'/failure.jpg',scale:'css'}).catch(()=>{})
     await writeFile(dir+'/report.json',JSON.stringify({issues,trace},null,2))
     await browser.close()
     await app.close()

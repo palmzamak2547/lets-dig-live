@@ -46,9 +46,11 @@ export function top({prefs,g,net}:PanelState){
 }
 export function cold({g,prefs}:PanelState) {
   const t=textFor(prefs.lang)
-  const text=g.strikes?t('ตีอีกครั้ง','Strike again'):t('กดปุ่มใดก็ได้เพื่อตีทั่ง','Press any key to strike')
+  const touch=document.documentElement.dataset.input==='touch'
+  const hint=touch?['แตะเพื่อตีทั่ง','Tap to strike']:['กดปุ่มใดก็ได้เพื่อตีทั่ง','Press any key to strike']
+  const text=g.strikes?t('ตีอีกครั้ง','Strike again'):t(hint[0],hint[1])
   return '<button type="button" data-do="strike" class="cold-prompt '+(g.strikes?'again':'')+'"><span class="seal">'+icon('anvil')+'</span>'+
-    '<b>'+text+'</b>'+(prefs.stage?'<small>'+ (prefs.lang==='th'?(g.strikes?'Strike again':'Press any key to strike'):(g.strikes?'ตีอีกครั้ง':'กดปุ่มใดก็ได้เพื่อตีทั่ง'))+'</small>':'')+
+    '<b>'+text+'</b>'+(prefs.stage?'<small>'+ (prefs.lang==='th'?(g.strikes?'Strike again':hint[1]):(g.strikes?'ตีอีกครั้ง':hint[0]))+'</small>':'')+
     (g.strikes?'<span class="notches">'+[0,1,2,3].map(i=>'<i class="'+(i<g.strikes?'on':'')+'"></i>').join('')+'</span>':'')+'</button>'
 }
 function lightBalance(g:DigGame,t:Translate){
@@ -101,6 +103,7 @@ export function mine({prefs,g}:PanelState) {
     '<div id="bossbar" class="bossbar" hidden><b>'+lodes[g.zone][l]+'</b><div>'+Array.from({length:g.needed},()=>'<i></i>').join('')+'</div><small id="boss-count"></small></div>'+
     '<div class="rhythm" id="rhythm"><div class="rhythm-track"><i></i><i></i><span></span></div><b>100 BPM</b></div>'+
     '<div id="urgent" class="urgent" hidden>'+icon('tank')+'<b>'+t('อากาศใกล้หมด','LOW AIR')+'</b>'+key('R')+'</div>'+
+    '<div class="thumbpad" role="group" aria-label="'+t('ลากเพื่อขุดตามทิศ','Slide to move and dig')+'">'+('<i>'+icon('right')+'</i>').repeat(4)+'</div>'+
     '<div class="mine-keys">'+btn('ping',t('ส่งเสียง','Ping'),'Q','ping','cyan')+
     '<div class="dig-controls"><div class="walk-keys">'+key('W')+key('A')+key('S')+key('D')+'</div><span>'+t('ขุดตามทิศ','Dig / Move')+'</span>'+
     btn('strike',t('ฟาด','Strike'),'Space',toolIcon[g.pick?.dna.form??0],'dig-hit')+'</div>'+
@@ -142,7 +145,7 @@ export function forge({g,prefs}:PanelState) {
     '<div class="quantity">'+small('sub-'+i,'minus',t('ลด','Remove')+' '+o[l])+'<b>'+g.mix[i]+'</b>'+small('add-'+i,'plus',t('เพิ่ม','Add')+' '+o[l])+'</div></div>').join('')
   const power=data?data.power.toFixed(2)+'–'+stats(g.dna(g.mixFlawless?5:4)).power.toFixed(2):'—'
   const forms='<div class="forms">'+FORMS.map((f,i)=>'<button data-do="form-'+i+'" aria-pressed="'+(i===g.form)+'">'+icon(toolIcon[i])+f[l]+'</button>').join('')+'</div>'
-  return '<article class="panel forge-panel'+(g.unlocked?' extended':'')+'"><div class="panel-head"><div><span class="eyebrow">'+labels.camp[l]+'</span><h1>'+t('ผสมแร่','Build a chord')+'</h1></div><div class="mix-amount">'+n+' <small>/ '+MAX_MIX+'</small></div></div>'+
+  return '<article class="panel forge-panel'+(g.unlocked?' extended':'')+'"><div class="forge-body"><div class="panel-head"><div><span class="eyebrow">'+labels.camp[l]+'</span><h1>'+t('ผสมแร่','Build a chord')+'</h1></div><div class="mix-amount">'+n+' <small>/ '+MAX_MIX+'</small></div></div>'+
     forms+'<div class="form-hint"><span>'+cuts[g.form][l]+'</span><b>'+t('แรงขุด ','Power ')+power+'</b></div>'+
     (zoneTabs(g,l)||'<p class="hint">'+t('เลือกแร่ 3–8 ชิ้น ฟังเสียงประสานก่อนหลอม','Choose 3–8 ore. Hear the alloy before you forge.')+'</p>')+
     '<div class="ore-set">'+rows+'</div><div class="mix-strip">'+g.mix.map((v,i)=>'<i style="background:'+ORES[i].hue+';flex:'+v+'"></i>').join('')+'</div>'+
@@ -150,7 +153,7 @@ export function forge({g,prefs}:PanelState) {
       '<button data-do="audition" class="listen-chord">'+icon('wave')+'<div><b>'+labels[data.trait][l]+' · '+ORES.filter((_,i)=>g.mix[i]).map(o=>o.note).join(' ')+'</b><small>'+traits[data.trait][l]+'</small></div></button>'+
       '<button class="gift" data-do="gift" title="'+t('สุ่มพรใหม่ ใช้แร่สำรอง 1 ชิ้น','Reroll gift · 1 spare ore')+'">'+icon('reroll')+'<div>'+labels[data.gift][l]+'<small>'+t('สุ่มใหม่ · 1 แร่','Reroll · 1 ore')+'</small></div></button>':
       '<small>'+t('เลือกแร่เพื่อฟังคอร์ด','Add ore to hear it')+'</small>')+'</div>'+
-    '<div class="cap-note">'+(g.mixFlawless?'✦ '+t('มีแร่ไร้ตำหนิ · ตีได้ถึงขั้น 5','Flawless ore · Grade V possible'):t('สูงสุดขั้น 4 · ใช้แร่ไร้ตำหนิเพื่อไปขั้น 5','Grade IV limit · Add flawless ore to reach V'))+'</div>'+
+    '<div class="cap-note">'+(g.mixFlawless?'✦ '+t('มีแร่ไร้ตำหนิ · ตีได้ถึงขั้น 5','Flawless ore · Grade V possible'):t('สูงสุดขั้น 4 · ใช้แร่ไร้ตำหนิเพื่อไปขั้น 5','Grade IV limit · Add flawless ore to reach V'))+'</div></div>'+
     '<div class="panel-foot">'+(p.tuned?btn('quick',t('ตีด่วน · II','Quick · II'),'G','strike','',n<MIN_MIX):'')+
     btn('fire',t('เริ่มตี','Start forge'),'Space','flame','gold grow',n<MIN_MIX)+'</div></article>'
 }
@@ -268,7 +271,9 @@ export function settings({prefs}:PanelState) {
     '<label class="quality">'+t('กราฟิก','Graphics')+'<select data-var="quality">'+['auto','low','medium','high','ultra'].map(q=>'<option '+(prefs.quality===q?'selected ':'')+'value="'+q+'">'+q.toUpperCase()+'</option>').join('')+'</select></label></div></div>'+
     (prefs.stage?'<div class="jumpkeys">'+stageKeys.map(([k,th,en])=>'<button data-do="go-'+k+'">'+key(k)+t(th,en)+'</button>').join('')+
     '</div><p class="hint">'+t('Stage Mode แยกเซฟ เพิ่มผลผลิต และไม่บันทึกสถิติการลงเหมือง','Stage Mode uses its own save, boosts yields and excludes dives from records.')+'</p>':
-    '<p class="guide">'+key('WASD')+t(' เดินและขุด ',' Move and dig ')+key('Q')+t(' ส่งเสียง ',' Ping ')+key('Space')+t(' ฟาด ',' Strike ')+key('R')+t(' ขึ้นไป ',' Ascend ')+key('F')+t(' ตีอีเต้อ ',' Forge ')+key('M')+t(' ปิดเสียง',' Mute')+'</p>')+'</article>'
+    '<p class="guide pad-guide">'+t('แกนซ้าย ขุด · A เลือกหรือฟาด · B กลับ · X ส่งเสียง · Y ขึ้นไป · LB / RB เลื่อนเมนู','Stick to dig · A select or strike · B back · X ping · Y ascend · LB / RB cycle menus')+'</p>'+
+    '<p class="guide touch-guide">'+t('ลากแป้นทิศเพื่อขุด หรือแตะแผ่นหินที่อยู่ติดกัน','Slide the pad to dig or tap a neighbouring tile.')+'</p>'+
+    '<p class="guide keys-guide">'+key('WASD')+t(' เดินและขุด ',' Move and dig ')+key('Q')+t(' ส่งเสียง ',' Ping ')+key('Space')+t(' ฟาด ',' Strike ')+key('R')+t(' ขึ้นไป ',' Ascend ')+key('F')+t(' ตีอีเต้อ ',' Forge ')+key('M')+t(' ปิดเสียง',' Mute')+'</p>')+'</article>'
 }
 function geode({g,prefs}:PanelState){
   const stone=g.stone

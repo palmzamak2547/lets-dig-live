@@ -1,4 +1,7 @@
 import './ui/menu.css'
+import './ui/input.css'
+import './ui/phone.css'
+import { direction,PadMenu,pollPads,type Control } from './input/pad.ts'
 import { Sound, echoWords, type Scene } from './audio/index.ts'
 import { discover,reconcile,remember } from './records.ts'
 import { ChainClient, packDNA } from './chain/index.ts'
@@ -100,6 +103,7 @@ function event(e: GameEvent) {
   switch(e.type) {
     case 'phase':
       held=''
+      contact=-1
       dialogue.clear()
       if(['cold','quench','collapse','vista','geode'].includes(e.phase)){audio.stopVoice();hud.silence()}
       if(e.phase==='hall'&&!g.attract)void chain.refresh()
@@ -346,6 +350,7 @@ function move(code:string) {
 }
 function beforeInput(){
   if(!prepared||wallet.open)return false
+  if(document.documentElement.dataset.unlock)delete document.documentElement.dataset.unlock
   audio.unlock()
   if(inactive())return false
   advance(performance.now())
@@ -355,8 +360,96 @@ function afterInput(){
   flush()
   hud.draw()
 }
+const menu=new PadMenu()
+let inputMode='keys'
+const touchOnly=matchMedia('(pointer:coarse)')
+function setInputMode(mode:'keys'|'pad'|'touch'){
+  if(mode===inputMode)return
+  if(inputMode==='pad')menu.clear()
+  inputMode=mode
+  document.documentElement.dataset.input=mode
+  held=''
+}
+if(touchOnly.matches)setInputMode('touch')
+const padScene=()=>g.paused?'pause':radio.open?'radio':g.phase
+const padDirs={left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown'}
+function handlePad(c:Control){
+  if(!prepared)return
+  if(wallet.open){
+    if(c==='back')wallet.close()
+    return
+  }
+  setInputMode('pad')
+  // Browsers may require a trusted click before allowing gamepad audio.
+  if(navigator.userActivation?.hasBeenActive===false){
+    document.documentElement.dataset.unlock='true'
+    if(inactive())return
+  }else if(!beforeInput())return
+  menu.paint(padScene())
+  if(radio.open&&c!=='language'&&c!=='mute'&&c!=='pause'){
+    if(c==='back'||c==='radio')radio.close()
+    else if(c==='confirm')menu.ask()
+    else if(c==='ascend'&&g.phase==='mine'){radio.close();action('climb')}
+    else menu.move(c)
+    afterInput()
+    return
+  }
+  if(c==='language'||c==='mute')action(c)
+  else if(c==='pause')action('settings')
+  else if(c==='back')action(g.paused?'resume':'back')
+  else if(!g.paused&&g.phase==='cold')action('strike')
+  else if(!g.paused&&c==='radio')action('radio')
+  else if(!g.paused&&g.phase==='mine'){
+    if(direction(c))move(padDirs[c])
+    else if(c==='ping')action('ping')
+    else if(c==='ascend')action('climb')
+    else if(c==='strike'||c==='confirm')action('strike')
+  }
+  else if(!g.paused&&(g.phase==='fire'||g.phase==='vista')){
+    if(c==='strike'||c==='confirm')action('strike')
+  }
+  else if(!g.paused&&c==='ping'&&g.phase==='geode')action('shake')
+  else if(!g.paused&&c==='ping'&&g.phase==='birth')action('sound-pick')
+  else if(!g.paused&&c==='ping'&&g.phase==='forge')action('audition')
+  else if(c==='confirm'){
+    const id=menu.choose()
+    if(id)action(id)
+  }else menu.move(c)
+  afterInput()
+}
+const readPad=pollPads(handlePad)
+let contact=-1
+function moveTouchPad(e:PointerEvent,el:HTMLElement){
+  const r=el.getBoundingClientRect()
+  const dx=(e.clientX-r.left)/r.width-.5
+  const dy=(e.clientY-r.top)/r.height-.5
+  const d=Math.max(Math.abs(dx),Math.abs(dy))
+  const dir=d<.09||d>.74?'':Math.abs(dx)>Math.abs(dy)?dx<0?'ArrowLeft':'ArrowRight':dy<0?'ArrowUp':'ArrowDown'
+  if(held===dir)return
+  held=dir
+  el.dataset.direction=dir
+  if(dir&&g.phase==='mine'&&!g.paused){
+    move(dir)
+    repeatAfter=g.time+.314
+    afterInput()
+  }
+}
+function endTouch(e:PointerEvent){
+  if(e.pointerId!==contact)return
+  contact=-1
+  held=''
+  document.querySelector('.thumbpad')?.removeAttribute('data-direction')
+}
+document.addEventListener('pointermove',e=>{
+  if(e.pointerId!==contact)return
+  const el=document.querySelector<HTMLElement>('.thumbpad')
+  if(el)moveTouchPad(e,el)
+})
+for(const name of ['pointerup','pointercancel','lostpointercapture'] as const)document.addEventListener(name,endTouch)
+
 document.addEventListener('keydown',e=>{
   if(!prepared || wallet.open || e.altKey || e.ctrlKey || e.metaKey || ['Tab','F5','F11','F12','ShiftLeft','ShiftRight'].includes(e.code))return
+  setInputMode('keys')
   const code=e.code
   if(radio.open){
     lastUse=performance.now()
@@ -395,17 +488,37 @@ document.addEventListener('keydown',e=>{
   afterInput()
 })
 document.addEventListener('keyup',e=>{if(e.code==='KeyV')radio.hold(false);if(e.code===held)held=''})
-window.addEventListener('blur',()=>{held='';radio.hold(false)})
+window.addEventListener('blur',()=>{held='';contact=-1;radio.hold(false)})
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){radio.close(true);wallet.close()}
   if(document.hidden && !g.attract && !g.paused && ['mine','fire'].includes(g.phase))pause(true)
   lastTime=performance.now()
 })
+const immediateTouch='.mine-keys button[data-do],#hud[data-phase=fire] .dock button[data-do=strike]'
 document.addEventListener('pointerdown',e=>{
   if(wallet.open||(e.target as HTMLElement).closest('#radio'))return
   if (!prepared || e.button!==0 && e.button!==2)return
+  setInputMode(e.pointerType==='touch'?'touch':'keys')
   if (!beforeInput()) {e.preventDefault();return}
-  if ((e.target as HTMLElement).closest('input,select,button,a,label,.panel'))return
+  const pad=(e.target as HTMLElement).closest<HTMLElement>('.thumbpad')
+  if(pad&&g.phase==='mine'&&!g.paused){
+    e.preventDefault()
+    if(contact<0){
+      contact=e.pointerId
+      pad.setPointerCapture(contact)
+      moveTouchPad(e,pad)
+    }
+    return
+  }
+  const instant=(e.target as HTMLElement).closest<HTMLButtonElement>(immediateTouch)
+  // A second finger may never generate a click. Judge taps at touch-down,
+  // while keeping ordinary keyboard activation and single click semantics.
+  if(e.pointerType==='touch'&&instant&&!g.paused){
+    e.preventDefault()
+    if(!instant.disabled){action(instant.dataset.do!);afterInput()}
+    return
+  }
+  if ((e.target as HTMLElement).closest('input,select,button,a,label,.panel,.mine-keys'))return
   if (g.paused)return
   if (e.button===2)g.ping()
   else if(g.phase==='mine') {
@@ -420,7 +533,7 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('contextmenu',e=>e.preventDefault())
 document.addEventListener('click',e=>{
   const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-do]')
-  if(!b || b.disabled || !beforeInput())return
+  if(!b||b.disabled||inputMode==='touch'&&e.detail>0&&b.matches(immediateTouch)||!beforeInput())return
   b.blur()
   action(b.dataset.do!)
   afterInput()
@@ -461,7 +574,9 @@ let lastDraw=0
 const diagnostics={frames:[] as number[],phase:[] as string[],firstFrame:0,ready:0,quality:[] as string[]}
 let pixel:((value:number[])=>void)|undefined
 function frame(){
-  const now=performance.now(),dt=advance(now)
+  const now=performance.now()
+  readPad(now)
+  const dt=advance(now)
   if(qa && lastDraw && !document.hidden){
     diagnostics.frames.push(now-lastDraw)
     diagnostics.phase.push(g.phase)
@@ -470,6 +585,7 @@ function frame(){
   flush()
   world.draw(g,audio,dt)
   hud.draw()
+  if(inputMode==='pad')menu.paint(padScene())
   radio.draw()
   if (pixel) {
     const gl=world.renderer.getContext(), n=32, buffer=new Uint8Array(n*n*4)
@@ -491,7 +607,7 @@ function diagnosticsApi(){
   const api={
     view:()=>({
       phase:g.phase,stage:g.stage,attract:g.attract,lang:prefs.lang,paused:g.paused,time:g.time,age:g.age,
-      strikes:g.strikes,x:g.x,y:g.y,air:g.air,cap:g.cap,reserve:g.reserve,low:g.low,bag:g.bag,gems:g.gems,
+      strikes:g.strikes,lastStrike:g.lastStrike,x:g.x,y:g.y,air:g.air,cap:g.cap,reserve:g.reserve,low:g.low,bag:g.bag,gems:g.gems,
       mob:g.mob,help:g.helped,grade:g.pick?.dna.grade,stock:g.p.stock,flawless:g.p.flawless,
       coins:g.p.coins,tank:g.p.tank,helper:g.p.helper,mix:g.mix,heat:g.heat,history:g.p.history,
       landmarkCount:g.landmarks.length,light:g.p.light,geodes:g.p.geodes.length,stones:g.stones.length,geode:g.stone,prize:g.prize,guess:g.guess,
@@ -534,6 +650,10 @@ async function bootGame(){
   applyPrefs()
   if(qa)diagnosticsApi()
   hud.draw()
+  const activate=document.createElement('button')
+  activate.id='pad-audio'
+  activate.textContent='แตะเพื่อเปิดเสียง · Tap for audio'
+  document.body.append(activate)
   prepared=true
   lastTime=lastUse=performance.now()
   diagnostics.ready=lastTime

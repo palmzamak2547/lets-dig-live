@@ -372,7 +372,7 @@ export function cavern() {
   const sonar=makeSonar(root)
   const well=glow(root,0x50eaea,4.34,0,0,-.68,.34)
   const starter=mesh(root,new T.OctahedronGeometry(.149),flat(0xffcb65))
-  function update(game:DigGame,t:number,camY:number,pulse:number,heads:T.Object3D[],energy:number,still:boolean) {
+  function update(game:DigGame,t:number,camY:number,pulse:number,heads:T.Object3D[],energy:number,still:boolean,portrait:boolean) {
     const shop=game.phase==='shop'
     first.visible=shop||camY>-CHIME_END-9
     const openTo=shop?0:game.get(0,CHIME_END)!==EMPTY?0:game.get(0,BRASS_END)!==EMPTY?1:2
@@ -380,7 +380,7 @@ export function cavern() {
     deep(still?0:t,shop?0:camY,game.x,pulse,openTo)
     town.visible=shop || game.y<10
     town.position.x=SHOP_X
-    rock.update(game,camY,pulse,t)
+    rock.update(game,camY,pulse,t,portrait)
     monster(game,still?0:t,still)
     boss(game,t,pulse,still)
     sonar(game,heads,energy,still)

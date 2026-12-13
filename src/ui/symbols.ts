@@ -59,7 +59,8 @@ const ores=[
 export function gem(i:number){
   return '<svg viewBox="0 0 32 32" class="gem" aria-hidden="true" style="--tint:'+ORES[i].hue+'">'+ores[i]+'</svg>'
 }
-export const key = (k:string) => '<kbd>'+k+'</kbd>'
+const faces:Record<string,string>={Q:'X',R:'Y',Space:'A',Esc:'B'}
+export const key = (k:string) => '<kbd'+(faces[k]?' data-face="'+faces[k]+'"':'')+'>'+k+'</kbd>'
 export const esc=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 
 export function logo(){

@@ -63,6 +63,8 @@
     "verify:chain": "node --env-file-if-exists=.env --import tsx scripts/chain/live.ts",
     "verify:browser": "node --import tsx scripts/lap.ts",
     "verify:story": "node --import tsx scripts/story.ts",
+    "verify:touch": "node --import tsx scripts/touch.ts",
+    "verify:pad": "node --import tsx scripts/pad-check.ts",
     "verify:controls": "node --import tsx scripts/controls.ts",
     "verify:geodes": "node --import tsx scripts/geodes.ts",
     "verify:encounters": "node --import tsx scripts/encounters.ts",

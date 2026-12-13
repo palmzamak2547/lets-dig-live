@@ -88,9 +88,12 @@ export class World {
   private mouse=new T.Vector2()
   private ref=V()
   private glHeight=0
+  private readonly mobile=matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<=620
+  private portrait=false
+  private shiftY=0
   projection={x:0,y:0,cell:0}
   get info(){
-    return {renderer:this.rendererName,quality:tierNames[this.tier],adjustments:this.adjusted,
+    return {renderer:this.rendererName,light:this.mobile,quality:tierNames[this.tier],adjustments:this.adjusted,
       width:this.renderer.domElement.width,height:this.renderer.domElement.height,internalHeight:this.glHeight,
       calls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,ready:this.started}
   }
@@ -98,7 +101,7 @@ export class World {
     this.renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance',stencil:false})
     const gl=this.renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info')
     this.rendererName=ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)
-    this.tier=this.autoCeiling=/nvidia|radeon rx|apple m/i.test(this.rendererName)?3:1
+    this.tier=this.autoCeiling=this.mobile?0:/nvidia|radeon rx|apple m/i.test(this.rendererName)?3:1
     this.scene.background=new T.Color(0x142333)
     this.scene.fog=this.fog
     this.sun.position.set(5,9,6)
@@ -172,12 +175,18 @@ export class World {
   resize(){
     this.width=innerWidth
     this.height=innerHeight
-    const scale=Math.min(devicePixelRatio,1920/this.width,1080/this.height)
+    this.portrait=this.width<this.height
+    const light=this.mobile&&this.prefs.quality==='auto'
+    const scale=light ? Math.min(devicePixelRatio,1280/Math.max(this.width,this.height),720/Math.min(this.width,this.height)):
+      Math.min(devicePixelRatio,1920/this.width,1080/this.height)
     const w=Math.max(4,Math.round(this.width*scale)),h=Math.max(4,Math.round(this.height*scale))
     this.glHeight=Math.round(h*scaleFor[this.tier])
     this.renderer.setSize(w,h,false)
     this.camera.aspect=this.width/this.height
-    this.camera.fov=34*Math.max(1,Math.min(1.35,1.6/this.camera.aspect))
+    this.shiftY=0
+    this.camera.clearViewOffset()
+    this.camera.fov=this.portrait?clamp(2*Math.atan(.268/this.camera.aspect)*180/Math.PI,45.9,72):
+      34*Math.max(1,Math.min(1.35,1.6/this.camera.aspect))
     this.camera.updateProjectionMatrix()
     this.film.resize(Math.round(w*scaleFor[this.tier]),this.glHeight,this.tier)
   }
@@ -396,10 +405,20 @@ export class World {
     const kick=(motion?this.punch*.174:0)
     const target=this.look,pos=this.desired
     const shot=motion?sat(g.cinematic/2):0
+    // Portrait panels sit below the actors. An off-axis projection keeps
+    // the framing independent of the ray used to tap individual tiles.
+    const ph=this.portrait
+    const short=this.height<740
+    const offset=ph?(shop?.29:phase==='forge'?(short?.247:.287):geode?.22:birth?.134:0):0
+    if(offset!==this.shiftY){
+      this.shiftY=offset
+      if(offset)this.camera.setViewOffset(this.width,this.height,0,this.height*offset,this.width,this.height)
+      else this.camera.clearViewOffset()
+    }
     if (cave) {
       if (shop) {
-        target.set(SHOP_X+1.49,.721,0)
-        pos.set(SHOP_X+1.812,1.477,6.778+shot*1.22)
+        target.set(SHOP_X+(ph?0:1.49),.721,0)
+        pos.set(SHOP_X+(ph?.222:1.812),1.477,(ph?7.91:6.778)+shot*1.22)
         this.echo.root.position.set(SHOP_X,-.316,.041)
         this.echo.root.scale.setScalar(.94)
       } else {
@@ -417,7 +436,8 @@ export class World {
         this.echo.root.position.set(SHOP_X,-.325,.059)
         const nearVent=g.y>2 && g.grid[at(0,g.y)]===EMPTY && g.get(-2,g.y)===EMPTY && g.get(2,g.y)===EMPTY
         const boss=g.y>=g.seal-3
-        const tx=clamp(x*.52,-2.88,2.88)
+        const threat=ph&&g.mob&&descending?clamp((g.mob.x-x)*.34,-1.13,1.13):0
+        const tx=ph?clamp(x*.86+threat-.711*sat(1-g.y/4),-4.09,4.09):clamp(x*.52,-2.88,2.88)
         const focusEnemy=g.mob && !climbing?clamp(g.y-g.mob.y,-1.8,2.6)*.42:0
         const centre=-(lowered+.884)+shot*1.086+focusEnemy
         target.set(tx-shot*1.074,centre+(boss?.029:0),0)
@@ -451,16 +471,16 @@ export class World {
         target.set(0,1.637+g.strikes*.173,0)
         pos.set(1.43-g.strikes*.39,2.096+.777*g.strikes,d-kick)
       } else if(tuning) {
-        const dx=forge?0:1.57
+        const dx=ph?(forge?-.604:-.952):forge?0:1.57
         target.set(dx,1.721,0)
         pos.set(dx-.92,3.353,forge?8.923:10.434)
         this.bot.root.scale.setScalar(forge?.995:.856)
       } else if(quench || birth) {
         target.set(0,2.589,0)
-        pos.set(.534*Math.sin(t*.19),2.53,(birth?9.303:6.27)-kick)
+        pos.set(.534*Math.sin(t*.19),2.53,(birth?ph?10.163:9.303:6.27)-kick)
       } else if(geode) {
-        target.set(1.627,2.48,.4)
-        pos.set(1.757,3.31,8.715-kick)
+        target.set(ph?0:1.627,2.48,.4)
+        pos.set(ph?.123:1.757,3.31,8.715-kick)
       } else if(phase==='hall'){
         target.set(-.384,2.74,0)
         pos.set(-3.021,3.431,14.533)
@@ -504,7 +524,7 @@ export class World {
     this.echoImpact=echoHits
     if(this.echo.root.visible)this.echo.update({...base,facing:camp?-1:1,voice:singing,
       swing:mining && echoStrike<.959 ? echoStrike/.959 : 0,walk:0,cheer:shop&&age<1.085,lost:0,hurt:0})
-    if(cave)this.mine.update(g,t,this.focal.y,pulse,this.echo.heads,a.level,!motion)
+    if(cave)this.mine.update(g,t,this.focal.y,pulse,this.echo.heads,a.level,!motion,ph)
     else if(!vista)this.camp.update(t,pulse,this.ding,forge?.28+g.layers*.111:quench?1:0,tuning,quench||birth)
     this.geode.root.visible=geode
     if(geode)this.geode.update(g,t,!motion,a.level)
@@ -546,7 +566,7 @@ export class World {
     this.projection.x=aim.x
     this.projection.y=aim.y
     this.projection.cell=Math.abs((enemy?this.project(enemy.x+1,-enemy.y+.118,1.41):this.project(g.x+g.dir.x+1,-g.y-g.dir.y,.4)).x-aim.x)
-    this.fx.update(t,td,this.focal.y,cave,this.width,a.level,!motion)
+    this.fx.update(t,td,this.focal.y,cave,this.width,a.level,!motion||this.mobile)
     const film=this.film.params
     const highlight=cold?this.project(0,1.8,.3):cave?this.project(g.x,-g.y,.48):this.project(0,birth?2.8:1.82,.4)
     film.center.value.set(highlight.x/this.width,1-highlight.y/this.height)

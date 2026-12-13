@@ -160,7 +160,7 @@ export function crystal(kind:number) {
 }
 
 type Pool = ReturnType<typeof pool>
-function pool(root:T.Group,g:T.BufferGeometry,m:T.Material,n=WIDTH*15) {
+function pool(root:T.Group,g:T.BufferGeometry,m:T.Material,n=WIDTH*27) {
   const instances=new T.InstancedMesh(g,m,n),matrix=new T.Matrix4(),rot=new T.Euler(),scale=V()
   instances.frustumCulled=false
   instances.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -218,13 +218,15 @@ export function geology(parent:T.Group) {
   const all:Pool[]=[...rocks,...ores,gleam,points,dents,washes,marks,endings]
   const color=C(0xffffff),shade=C(0xffffff), white=C(0xffffff), high=C(0xb0fff6), light=C(0x83dafe)
   const tones=ORES.map(o=>C(o.hue))
-  function update(game:DigGame,yCam:number,pulse:number,t:number){
-    const lo=Math.max(1,Math.floor(-yCam)-6),hi=Math.min(BOTTOM-1,Math.ceil(-yCam)+6)
+  function update(game:DigGame,yCam:number,pulse:number,t:number,portrait:boolean){
+    const rows=portrait?12:6
+    const lo=Math.max(1,Math.floor(-yCam)-rows),hi=Math.min(BOTTOM-1,Math.ceil(-yCam)+rows)
     for (const p of all)p.reset()
     const ox=game.time-game.lastPing, air=sat(game.air/game.cap)
     const lit=.9+.36*air
     for(let j=lo; j<=hi; j++){
       for(let x=-SIDE;x<=SIDE;x++){
+        if(portrait&&Math.abs(x-game.x)>6&&game.phase==='mine')continue
         const index=at(x,j), value=game.get(x,j)
         if (value===EMPTY || value===EDGE || value===SEAL) continue
         const zone=stratumAt(j)
