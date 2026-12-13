@@ -4,7 +4,8 @@ import { readFile } from 'node:fs/promises'
 import { BEAT } from '../../src/core/beat.ts'
 import { firstWords, ORES, type DNA } from '../../src/core/dna.ts'
 import { LINES } from '../../src/core/lines.ts'
-import { acoustics, alloyChord, effectNotes, HALF, rooms, sequence, strikeRecipe, type Fx, type SoundFrame } from '../../src/audio/score.ts'
+import { acoustics, alloyChord, effectNotes, fractureNotes, HALF, rooms, sequence, strikeRecipe, veinNotes, type Fx, type SoundFrame } from '../../src/audio/score.ts'
+import { colourChannel } from '../../src/audio/colour.ts'
 import { echoWords } from '../../src/audio/facts.ts'
 import { keyOf } from '../../src/audio/library.ts'
 import { catalog } from '../../scripts/sound/catalog.ts'
@@ -15,13 +16,53 @@ const dna: DNA = { alloy: [3, 1, 0, 12], form: 0, grade: 4, seed: 1461, version:
 const ticks = (state: SoundFrame) => Array.from({ length: 8 }, (_, k) => sequence(state, k)).flat()
 const ids = new Set(catalog.map(c => c.id))
 
+test('visors and struck steel process incoming sound without adding a source', () => {
+  for (const kind of ['steel', 'visor'] as const) {
+    const source = new Float32Array(4200)
+    const processed = new Float32Array(source.length)
+    colourChannel(kind, source, processed, 48_000)
+    assert.ok(processed.every(x => x === 0))
+    for (let n = 0; n < source.length; n++) source[n] = .4 * Math.sin(.34*n)
+    colourChannel(kind, source, processed, 48_000)
+    assert.ok(processed.every(x => Number.isFinite(x) && Math.abs(x) < 1))
+    assert.ok(processed.some((x, i) => Math.abs(x - source[i]) > .09))
+  }
+})
+
+test('four cold-open strikes ascend independently of six Motherlode fractures', () => {
+  let priorCold = 0, priorBoss = 0
+  for (let k = 0; k < 4; k++) {
+    const strike = effectNotes('anvil', k)
+    const steel = strike.find(n => n.shape?.steel)!
+    assert.ok(steel.rate > priorCold)
+    assert.ok(strike.some(n => n.delay > .2 && n.pan > .6))
+    priorCold = steel.rate
+  }
+  for (let k = 1; k <= 6; k++) {
+    const fracture = fractureNotes(k)
+    assert.ok(fracture.every(n => ids.has(n.id) && n.id !== 'anvil'))
+    const ringing = fracture.find(n => n.id === 'ore3')!
+    assert.ok(ringing.rate > priorBoss)
+    priorBoss = ringing.rate
+  }
+})
+
+test('all four vein replies keep their own pitch and exact source position', () => {
+  for (let i = 0; i < 4; i++) {
+    const reply = veinNotes(i, .45, -.67)
+    assert.equal(reply[0].id, 'ore' + i)
+    assert.equal(reply[0].rate, 1)
+    assert.ok(reply.every(n => ids.has(n.id) && n.pan === -.67 && n.gain <= .45))
+  }
+})
+
 test('the score locks to the game clock and carries the entire bag', () => {
   assert.equal(HALF * 2, BEAT)
   for (const c of catalog.filter(c => c.loop)) assert.equal(c.seconds % (BEAT * 4), 0)
   for (const air of [1,.5,.15]) {
     const notes = ticks({ ...frame, air, bag:[1,2,3,4] })
     assert.deepEqual(notes.filter(n => n.id.startsWith('ore')).map(n => n.id).sort(), ['ore0','ore1','ore2','ore3'])
-    assert.equal(notes.filter(n => n.id === 'beat').length, 4)
+    assert.equal(notes.filter(n => n.id === 'beat' && n.bus === 'music').length, 4)
     assert.equal(notes.some(n => n.id === 'low'), air < .35)
   }
   for (const scene of ['birth','cold','vista'] as const) assert.equal(ticks({ ...frame, scene }).length, 0)

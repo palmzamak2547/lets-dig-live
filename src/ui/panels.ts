@@ -68,7 +68,7 @@ export function mine({prefs,g}:PanelState) {
   const l=prefs.lang,t=textFor(l)
   const oreRow=ORES.map((o,i)=>'<span style="--tint:'+o.hue+'" title="'+o[l]+' · '+o.note+'">'+gem(i)+'<b id="ore'+i+'">0</b></span>').join('')
   return '<section class="depth-badge"><div class="depth-bolt">'+icon('floor')+'<b id="floor"></b></div><div class="place"><small>'+t('ชั้น','Floor')+' <span id="row"></span></small>'+labels.chime[l]+'</div></section>'+
-    '<div class="air-meter" id="air-meter"><div class="dial"><div><b>O<span>2</span></b><strong id="air-number"></strong></div></div>'+
+    '<div class="air-meter" id="air-meter"><div class="dial"><svg aria-hidden="true" viewBox="0 0 100 100"><circle id="air-arc" cx="50" cy="50" r="47" stroke-width="5.5" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 50 50)"/></svg><div><b>O<span>2</span></b><strong id="air-number"></strong></div></div>'+
     '<div class="air-box"><div><b>'+t('อากาศ','AIR')+'</b><strong id="air-percent"></strong></div>'+
     '<div class="air-track"><i id="air-fill"></i><s id="air-mark"></s></div>'+
     '<div class="cost-line">'+icon('recall')+t('ใช้ขากลับ','Ascent cost')+' <b id="cost"></b></div></div></div>'+

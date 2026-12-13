@@ -1,5 +1,6 @@
 import { at, BOTTOM, EMPTY } from '../core/mine.ts'
-import type { DigGame, GameEvent, Phase } from '../core/game.ts'
+import { DigGame, type GameEvent, type Phase } from '../core/game.ts'
+import { fresh } from '../core/profile.ts'
 import { beatError } from '../core/beat.ts'
 import { ORES, clamp, stats, type DNA } from '../core/dna.ts'
 import type { Speaker } from '../core/lines.ts'
@@ -70,7 +71,9 @@ export class World {
   private adjusted=0
   private rendererName=''
   private started=false
+  private autoCeiling=1
   private sparkClock=0
+  private contactAt=Infinity
   private active=true
   private query=new T.Raycaster()
   private plane=new T.Plane(V(0,0,1),-.207)
@@ -87,7 +90,7 @@ export class World {
     this.renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance',stencil:false})
     const gl=this.renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info')
     this.rendererName=ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)
-    this.tier=/nvidia|radeon rx|apple m/i.test(this.rendererName)?3:1
+    this.tier=this.autoCeiling=/nvidia|radeon rx|apple m/i.test(this.rendererName)?3:1
     this.scene.background=new T.Color(0x142333)
     this.scene.fog=this.fog
     this.sun.position.set(5,9,6)
@@ -110,11 +113,31 @@ export class World {
   async load(g:DigGame){
     this.bot=await makeKubit(this.scene)
     this.started=true
-    this.draw(g,{level:0,voiceLevel:0,speaking:null},0,true)
-    this.mine.root.visible=this.other.root.visible=this.plinth.visible=this.orbit.visible=true
+    const silent={level:0,voiceLevel:0,speaking:null}
+    this.camp.root.visible=this.mine.root.visible=this.other.root.visible=this.plinth.visible=this.orbit.visible=true
     this.itemTool()
     await this.renderer.compileAsync(this.scene,this.camera)
-    this.draw(g,{level:0,voiceLevel:0,speaking:null},0,true)
+    // ANGLE often defers shader work and first uploads to the draw itself.
+    // Exercise every vertex layout behind black before the first prompt.
+    // None of the rehearsal game's events go to audio, storage or the relay.
+    const warm=new DigGame(fresh(43),true)
+    for(const id of [1,3,4,6,8,9,10]) {
+      warm.jump(id)
+      if(id===4)warm.tick(.69)
+      if(id===10)warm.tick(1.27)
+      this.draw(warm,silent,0,true)
+    }
+    this.draw(g,silent,0,true)
+    const gl=this.renderer.getContext() as WebGL2RenderingContext
+    const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+    if(fence) {
+      gl.flush()
+      const deadline=performance.now()+2500
+      while(gl.clientWaitSync(fence,0,0)===gl.TIMEOUT_EXPIRED && performance.now()<deadline) {
+        await new Promise(r=>setTimeout(r,12))
+      }
+      gl.deleteSync(fence)
+    }
   }
   resize(){
     this.width=innerWidth
@@ -131,7 +154,7 @@ export class World {
   private quality(dt:number,eligible:boolean) {
     if (this.previousQuality!==this.prefs.quality) {
       this.previousQuality=this.prefs.quality
-      this.tier=this.prefs.quality==='auto'?(/nvidia|radeon rx|apple m/i.test(this.rendererName)?3:1):tierNames.indexOf(this.prefs.quality)
+      this.tier=this.prefs.quality==='auto'?this.autoCeiling:tierNames.indexOf(this.prefs.quality)
       this.resize()
     }
     if (this.prefs.quality!=='auto' || dt<=0 || dt>.15 || !eligible || document.hidden) return
@@ -139,7 +162,7 @@ export class World {
     this.frames++
     if (this.t<this.adaptAfter || this.frames<90) return
     const delta=this.avg>18.58 && this.tier>0 ? -1 :
-      this.avg<12.2 && this.tier<3 && this.frames>248 ? 1 : 0
+      this.avg<11.8 && this.tier<this.autoCeiling && this.frames>375 ? 1 : 0
     if(delta){
       this.tier+=delta
       this.adjusted++
@@ -186,8 +209,9 @@ export class World {
     } else if (e.type==='fx') {
       if (e.id==='anvil' || e.id==='hammer' || e.id==='bellows') {
         this.ding=1
-        this.hit(0,2,.351,GOLD,e.id==='anvil'?1.31:.762)
-        this.fx.burst(0,1.896,.404,0xffb639,this.prefs.motion?67:18,5.3+level)
+        this.hit(-.89,2,.45,GOLD,e.id==='anvil'?1.31:.762)
+        this.contactAt=g.time+.07
+        this.fx.burst(.098,1.887,.371,0xffcb6a,this.prefs.motion?18:4,2.62+level)
       } else if (e.id==='hurt')this.hit(g.x,-g.y,.9,0xff492e,1.12)
       else if (e.id==='break') {
         this.hit(g.x,-BOTTOM,1,0xff719f,2.25)
@@ -321,7 +345,7 @@ export class World {
       this.bot.root.position.set(.065,-1.493,-.112)
       this.bot.root.scale.setScalar(.641)
     } else {
-      this.bot.root.position.set(-2.418,.017,.529)
+      this.bot.root.position.set(-2.294,.795,.592)
       this.bot.root.scale.setScalar(.97)
       this.echo.root.scale.setScalar(.961)
       this.echo.root.position.set(2.494,.018,.161)
@@ -330,11 +354,10 @@ export class World {
         target.set(0,1.637+g.strikes*.173,0)
         pos.set(1.43-g.strikes*.39,2.096+.777*g.strikes,d-kick)
       } else if(tuning) {
-        const dx=forge?0:2.123
+        const dx=forge?0:1.57
         target.set(dx,1.721,0)
-        pos.set(dx-.92,3.353,forge?8.923:9.47)
-        this.bot.root.scale.setScalar(.792)
-        this.bot.root.position.set(-1.79,.013,.712)
+        pos.set(dx-.92,3.353,forge?8.923:10.434)
+        this.bot.root.scale.setScalar(forge?.995:.856)
       } else if(quench || birth) {
         target.set(0,2.589,0)
         pos.set(.534*Math.sin(t*.19),2.53,(birth?9.303:6.27)-kick)
@@ -358,20 +381,28 @@ export class World {
     this.camera.updateMatrixWorld()
     this.was=phase
     const dist=g.time-g.lastStrike
-    const anim=dist>0&&dist<.44?Math.min(1,.43+dist*1.35):0
+    const anim=dist<0 || dist>.426 ? 0 : dist<.094 ? dist/.094*.54 :
+      dist<.141?.54:.54+sat((dist-.141)/.285)*.46
     const walking=g.phase==='mine'?sat(1-(g.time-g.lastStep)*3.797):0
     const singing=a.speaking==='echo'?a.voiceLevel:0
     const base={t,air,voice:a.speaking==='kubit'?a.voiceLevel:0,energy:a.level,ping:sat(1-(g.time-g.lastPing)/.97),walk:walking,
       swing:anim,hurt:sat(1-(g.time-g.lastDamage)/.751),facing:cave && !shop?g.facing:1,cheer:camp&&g.p.opened&&age<2,
-      lost:phase==='collapse'?smooth(.16,1.06,age):0,twoHands:forge||cave && g.lastSwing.y===1,forge,aimDown:cave&&g.lastSwing.y>0}
+      lost:phase==='collapse'?smooth(.16,1.06,age):0,twoHands:forge||cold||cave && g.lastSwing.y===1,forge:forge||cold||camp,billet:forge,aimDown:cave&&g.lastSwing.y>0}
     if(this.bot.root.visible)this.bot.update(base,g.pick)
+    if(g.time>=this.contactAt) {
+      this.contactAt=Infinity
+      if(base.forge && !warm) {
+        const tip=this.bot.tip()
+        this.fx.burst(tip.x,tip.y,tip.z,0xffb639,this.prefs.motion?49:14,5.3+a.level)
+      }
+    }
     this.bot.lamp.intensity*=this.bot.root.visible?1:0
     const echoStrike=(t%2.747)
     if(this.echo.root.visible)this.echo.update({...base,facing:camp?-1:1,voice:singing,
       swing:!shop&&cave&&echoStrike<.959 && g.p.met ? echoStrike/.959 : 0,walk:0,cheer:shop&&age<1.085,lost:0,hurt:0})
     if(cave)this.mine.update(g,t,this.focal.y,pulse)
     else if(vista)this.other.update(t)
-    else this.camp.update(t,pulse,this.ding,forge?.28+g.layers*.139:quench?1:0)
+    else this.camp.update(t,pulse,this.ding,forge?.28+g.layers*.111:quench?1:0,tuning,quench||birth)
     this.orbit.visible=this.plinth.visible=birth||quench
     if (birth||quench) {
       this.itemTool(g.pick?.dna)
@@ -407,7 +438,7 @@ export class World {
     film.blue.value=cave?sat(1-(g.time-g.lastPing)/1.94)*.55:0
     film.hush.value=cold?1-g.strikes*.21:cave?sat((.32-air)*3.18):0
     const coldLight=[0,.022,.149,.364][g.strikes]??1
-    film.dim.value=cold?coldLight+this.ding*(.5+.103*g.strikes):phase==='collapse'?Math.max(.016,1-smooth(.13,1.17,age)):
+    film.dim.value=warm?0:cold?coldLight+this.ding*(.5+.103*g.strikes):phase==='collapse'?Math.max(.016,1-smooth(.13,1.17,age)):
       quench?.215+this.steam*.657:phase==='hall'?.185:birth?.79:1
     film.flash.value=(this.prefs.flash?1:.136)*(cold?this.ding*1.96:Math.max(.56*this.burst,.135*this.lightning))
     film.strength.value=(cave?.83:1.09)+(this.prefs.flash?.393:.05)*pending

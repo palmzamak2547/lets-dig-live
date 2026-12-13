@@ -80,7 +80,7 @@
 #hits{display:flex;gap:.491rem;padding:.32rem 0 .473rem}
 #hits i:nth-child(5){margin-left:.462rem}
 #grade{font:700 1.164rem var(--display);color:var(--gold)}
-.bellows-gauge{position:absolute;top:35%;left:18.7%;height:11.328rem;width:1.218rem;border-radius:.863rem;background:#05141f;border:.156rem solid #8d7057;box-shadow:0 0 0 .264rem #101a23}
+.bellows-gauge{position:absolute;top:36%;left:9.3%;height:11.328rem;width:1.218rem;border-radius:.863rem;background:#05141f;border:.156rem solid #8d7057;box-shadow:0 0 0 .264rem #101a23}
 .bellows-gauge i{position:absolute;bottom:0;left:0;width:100%;border-radius:.857rem;background:linear-gradient(#fff184,#ffb229,#da4823);transition:height .164s ease;box-shadow:0 0 .875rem #ff793479}
 .bellows-gauge span{position:absolute;left:50%;width:1.922rem;height:.155rem;transform:translateX(-50%);background:#ffefb4;border-radius:.5rem;box-shadow:0 0 .47rem #ffbd62}
 .quenching{top:72%;min-width:22rem;animation:steam 2.08s both}

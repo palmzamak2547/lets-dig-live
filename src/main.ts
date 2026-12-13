@@ -4,9 +4,10 @@ import { ChainClient, packDNA } from './chain/index.ts'
 import { BEAT, calibrate } from './core/beat.ts'
 import { clamp, firstWords, nameOf } from './core/dna.ts'
 import { DigGame, type GameEvent } from './core/game.ts'
+import { Dialogue } from './core/dialogue.ts'
 import { LINES, type LineId } from './core/lines.ts'
 import { restore } from './core/profile.ts'
-import { Hud } from './ui/hud.ts'
+import { Hud, prepareHud } from './ui/hud.ts'
 import { keep, preferences, read, settingsKey, buses, type Bus } from './ui/settings.ts'
 import { World } from './world/index.ts'
 import { pair } from './ui/copy.ts'
@@ -33,7 +34,7 @@ let lastUse=lastTime
 let liveMode=!qa
 let lostStorage=false
 let tapped:number[]=[]
-let queued:{when:number;line:LineId}[]=[]
+const dialogue=new Dialogue()
 let idleStep=-1
 let idleTime=0
 let storedGame:DigGame|undefined
@@ -45,7 +46,7 @@ const chain=new ChainClient(()=>{
   const last=chain.state.lastEtch
   if(last && checksum && last.hash!==checksum && !last.cached) {
     audio.fx('etch')
-    if(g.phase==='birth')speak('etched')
+    if(g.phase==='birth')dialogue.line(g.time,'etched')
   }
   checksum=last?.hash??'-'
 })
@@ -89,17 +90,16 @@ function event(e: GameEvent) {
   switch(e.type) {
     case 'phase':
       held=''
-      queued=[]
-      if(!['return','quench'].includes(e.phase)){audio.stopVoice();hud.silence()}
+      dialogue.clear()
+      if(['cold','quench','collapse','vista'].includes(e.phase)){audio.stopVoice();hud.silence()}
       if(e.phase==='hall'&&!g.attract)void chain.refresh()
       break
     case 'fx':
-      if(e.id==='ping')queued=queued.filter(q=>q.line!=='meet' && q.line!=='who')
+      if(e.id==='ping')dialogue.ping()
       audio.fx(e.id,e.power,e.pan)
       break
     case 'line':
-      if(e.after>0)queued.push({when:g.time+e.after,line:e.id})
-      else {queued=[];speak(e.id)}
+      dialogue.line(g.time,e.id,e.after)
       break
     case 'ore':
       audio.ore(e.i,clamp((e.x-g.x)/Math.max(1,g.range),-1,1),e.distance)
@@ -111,13 +111,9 @@ function event(e: GameEvent) {
     case 'bank':
       if(e.record&&!e.result.assisted&&!g.attract)chain.record(e.result.floor,false)
       break
-    case 'remark':{
-      const facts={kind:e.kind,coins:e.coins,floor:e.floor,collapsed:e.collapsed}
-      const words=echoWords(facts)
-      hud.say(words,'echo',Math.max(3.3,words[prefs.lang].length/14))
-      void audio.remark(facts,e.kind==='memory'?'again':e.coins>=20?'rich':'poor',!g.attract)
+    case 'remark':
+      dialogue.line(g.time,e.kind==='memory'?'again':e.coins>=20?'rich':'poor',.09,e)
       break
-    }
     case 'chord':audio.chord(g.mix);break
     case 'quench':
       hud.silence()
@@ -134,17 +130,21 @@ function flush(){
   updateAudio()
   for(const e of g.events)event(e)
   g.events.length=0
-  for(let i=queued.length-1;i>=0;i--){
-    if(queued[i].when>g.time)continue
-    speak(queued.splice(i,1)[0].line)
-  }
+  const next=dialogue.next(g,audio.voiceRemaining)
+  if(!next)return
+  const e=next.facts
+  if(!e){speak(next.line);return}
+  const facts={kind:e.kind,coins:e.coins,floor:e.floor,collapsed:e.collapsed}
+  const words=echoWords(facts)
+  hud.say(words,'echo',Math.max(3.5,words[prefs.lang].length/13))
+  void audio.remark(facts,next.line,!g.attract)
 }
 function changeGame(next:DigGame) {
   g=data.g=next
   g.latency=prefs.latency
   held=''
   tapped=[]
-  queued=[]
+  dialogue.clear()
   hud.clear()
   audio.reset()
 }
@@ -187,7 +187,7 @@ function pause(state:boolean) {
 function jump(n:number){
   if(!prefs.stage || g.attract || !Number.isInteger(n) || n<0 || n>11)return
   if(g.paused)pause(false)
-  queued=[]
+  dialogue.clear()
   tapped=[]
   held=''
   hud.clear()
@@ -265,7 +265,11 @@ function action(id:string){
   else if (id==='fire'||id==='quick')g.startFire(id==='quick')
   else if (id==='gift')g.rerollTool()
   else if (id==='prev'||id==='next')g.showPick(id==='prev'?-1:1)
-  else if (id==='sound-pick' && g.pick)audio.signature(g.pick.dna)
+  else if (id==='sound-pick' && g.pick){
+    dialogue.clear();audio.stopVoice();hud.silence()
+    audio.signature(g.pick.dna)
+    hud.announce(pair('เสียงอีเต้อ','Pick signature'),1.37,'good')
+  }
   else if (id==='rename' && g.pick && !chain.getEtch(g.pick.dna))g.rename()
   else if (id==='etch' && !g.attract && g.pick && g.phase==='birth'){
     if(chain.etch(g.pick.dna,g.pick.reroll))audio.fx('ui')
@@ -277,6 +281,7 @@ function action(id:string){
   else if (kind==='play'){
     const p=chain.state.hall?.picks[index]
     if (p) {
+      dialogue.clear();audio.stopVoice();hud.silence()
       audio.signature(p.dna)
       hud.announce(pair('กำลังฟัง · '+p.name.th,'Listening · '+p.name.en),2.07,'good')
     }
@@ -451,11 +456,12 @@ function diagnosticsApi(){
 }
 async function bootGame(){
   world=new World(canvas,prefs)
+  chain.start()
+  const fonts=Promise.all(['700 26px Chakra','500 19px Plex','600 20px Plex','700 23px Plex'].map(f=>document.fonts.load(f,'ลงเหมือง Dig')))
+  await Promise.all([world.load(g),fonts.then(()=>prepareHud(data,world))])
   hud=new Hud(data,world)
   applyPrefs()
   if(qa)diagnosticsApi()
-  chain.start()
-  await Promise.all([world.load(g),document.fonts.load('700 22px Chakra','ลงเหมือง Dig'),document.fonts.load('600 20px Plex','กดปุ่มเพื่อเริ่ม Echo')])
   hud.draw()
   prepared=true
   lastTime=lastUse=performance.now()

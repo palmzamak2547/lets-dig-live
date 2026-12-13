@@ -211,7 +211,7 @@ export class DigGame {
     if (this.mob) {
       this.mob.stun = this.time + 2.7
       this.cue('stunned')
-    } else this.teach('ping', .65)
+    } else this.teach('ping', 1.37)
   }
   arrival(x: number, row: number) {
     const {x:px,y:py} = this.pingOrigin
@@ -252,7 +252,7 @@ export class DigGame {
     this.mob = {x, y: this.y - .32, hp:3, stun:0, born:this.time, touch:0}
     this.fx('monster', .8, clamp((x - this.x) / 4, -1, 1))
     this.cue('monster')
-    this.teach('monster')
+    this.teach('monster',.38)
   }
   private hitMonster(perfect: boolean) {
     const m = this.mob!
@@ -434,7 +434,7 @@ export class DigGame {
     this.air = this.cap
     this.phaseTo('camp')
     this.cue(lost ? 'lost' : 'saved', result.count)
-    this.say(lost ? 'lost' : 'bank', .32)
+    this.say(lost ? 'lost' : 'bank', .55)
     this.emit({type:'bank', result, record})
     this.bag = blank()
     this.gems = blank()
@@ -522,10 +522,12 @@ export class DigGame {
   }
   rerollTool() {
     if (this.phase !== 'forge') return
+    if (!this.mixTotal) { this.cue('short',MIN_MIX); return }
     const i = this.p.stock.findIndex((n,i) => n > this.mix[i])
     if (i < 0) { this.cue('short',1); this.fx('error'); return }
+    const previous = stats(this.dna(1)).gift
     this.take(i,1)
-    this.forgeNonce = ++this.p.nonce
+    do { this.forgeNonce = this.p.nonce = (this.p.nonce + 1) >>> 0 } while (stats(this.dna(1)).gift === previous)
     this.fx('ui')
     this.cue('rerolled')
     this.save()
@@ -561,7 +563,7 @@ export class DigGame {
     slots(s).forEach((v, i) => {
       if (s.results[i] < 0 && b > v + .64) s.results[i] = 0
     })
-    if (b >= 3.7 && !this.firedReply) {
+    if (b >= 3.23 && !this.firedReply) {
       this.say('answer')
       this.firedReply = true
     }

@@ -51,7 +51,8 @@ export function stats(d: DNA) {
   const trait = chord(d.alloy)
   const dominant = d.alloy.indexOf(Math.max(...d.alloy))
   const roll = imprint(d)
-  const gift = (['breeze', 'vein', 'pulse', 'edge'] as const)[roll % 4]
+  // The paid roll is visible before the performance. Mixing or scoring can't reroll it for free.
+  const gift = (['breeze', 'vein', 'pulse', 'edge'] as const)[hash(d.seed ^ 0x6eca43a5) & 3]
   return {
     trait, gift, dominant,
     power: 2.1 + .23 * d.grade + .032 * brass + .065 * opal + (gift === 'edge' ? .35 : 0),

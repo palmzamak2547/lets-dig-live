@@ -2,6 +2,7 @@ import { isDNA, type DNA } from '../core/dna.ts'
 import { LINES, type Lang, type LineId, type Speaker, type Text } from '../core/lines.ts'
 import type { EchoFacts } from './facts.ts'
 import type { Bus } from './score.ts'
+import { colourBuffer } from './colour.ts'
 
 type Alignment = { characters: string[], character_start_times_seconds: number[], character_end_times_seconds: number[] }
 type Asset = {
@@ -41,6 +42,7 @@ export class Library {
   private readonly decoder = new OfflineAudioContext(2, 1, 48_000)
   private ready?: Promise<void>
   private provider = false
+  steel?: AudioBuffer
   readonly issues: string[] = []
 
   private async decode(response: Response, origin: Clip['origin']): Promise<Clip | undefined> {
@@ -63,8 +65,10 @@ export class Library {
       if (!result) throw new Error('decode')
       if (a.alignment) result.alignment = a.alignment
       this.samples.set(a.id, result)
+      if (a.id === 'anvil' && a.fallback) this.steel = colourBuffer(this.decoder, result.buffer, 'steel')
       if (a.speaker && a.line && a.lang && a.fallback) {
         const local = await this.local({ kind: 'line', line: a.line, lang: a.lang })
+        if (local && a.speaker === 'kubit') local.buffer = colourBuffer(this.decoder, local.buffer, 'visor')
         if (local) this.voices.set(a.id, local)
       }
     } catch { this.issues.push(a.id) }
@@ -75,7 +79,7 @@ export class Library {
       const list = await fetch('/audio/manifest.json', { cache:'no-cache' })
       const assets = Object.values((await list.json()).assets) as Asset[]
       for (const a of assets) this.assets.set(a.id, a)
-      const priority = ['anvil','hammer','beat','ping','birth','shimmer','voice.open.th','voice.open.en']
+      const priority = ['anvil','hammer','beat','crackle','rock','ping','birth','shimmer','voice.open.th','voice.open.en']
       const first = priority.flatMap(id => this.assets.has(id) ? [this.assets.get(id)!] : [])
       await Promise.all(first.slice(0, 3).map(a => this.fetchAsset(a)))
       this.hitReady()

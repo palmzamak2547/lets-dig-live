@@ -15,6 +15,7 @@ export function pickaxe(parent:T.Object3D, dna?:DNA) {
   const rise = .045 + (dna ? r(1)*.15 : 0)
   const lift = (.15 + r(2)*.13)*scale
   const h = .615 + (spec ? .03 + .09 * r(4) : 0)
+  mount.userData.edge = [tip,h-lift,0]
   const metalColor = dna ? C(tint).lerp(C(0xd7e6ee),.6) : C(0xbacbd2)
   steel.add(cyl(.043,.056,h+.385,10),dna ? 0x4f2f30 : 0x9b5428,0,(h-.385)/2,0)
   for (let i=0;i<8;i++) steel.cyl(i%2 ? 0x4f2e2c:0x321e20,0,-.305+i*.062,0,.058,.055,10,0,.09)

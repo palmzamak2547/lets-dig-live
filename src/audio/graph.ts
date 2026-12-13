@@ -1,5 +1,5 @@
 import { clamp } from '../core/dna.ts'
-import { acoustics, type Bus, type SoundFrame } from './score.ts'
+import { acoustics, type Bus, type Shape, type SoundFrame } from './score.ts'
 
 export type Playing = {
   source: AudioBufferSourceNode
@@ -62,6 +62,8 @@ export class Graph {
   readonly output
   readonly voice
   private readonly duck: GainNode
+  private readonly effectDuck: GainNode
+  private readonly speechSpace: BiquadFilterNode
   private readonly world: GainNode
   private readonly width: GainNode
   private readonly mono: GainNode
@@ -139,10 +141,16 @@ export class Graph {
     this.crackle = gain(ctx, 1, this.voice.node)
     this.link.connect(this.crackle)
     this.voice.node.connect(mix)
+    this.speechSpace = ctx.createBiquadFilter()
+    this.speechSpace.type = 'peaking'
+    this.speechSpace.frequency.value = 1730
+    this.speechSpace.Q.value = .78
+    this.speechSpace.connect(mix)
+    this.effectDuck = gain(ctx, 1, this.speechSpace)
     this.buses = {
       music: gain(ctx, 1, this.duck),
       ambience: gain(ctx, 1, this.world),
-      effects: gain(ctx, 1, mix),
+      effects: gain(ctx, 1, this.effectDuck),
       voice: gain(ctx, 1, this.link),
       interface: gain(ctx, 1, mix),
     }
@@ -152,7 +160,7 @@ export class Graph {
     const send = gain(ctx)
     this.world.connect(gain(ctx, .6, send))
     this.voice.node.connect(gain(ctx, .54, send))
-    this.buses.effects.connect(send)
+    this.speechSpace.connect(send)
     this.hall = gain(ctx, .22, mix)
     this.cave = gain(ctx, 0, mix)
     send.connect(chamber(ctx, 2.38, .039, .48)).connect(this.hall)
@@ -175,13 +183,16 @@ export class Graph {
   mix(frame: SoundFrame, stage: boolean, talking: boolean, focus: number) {
     const ac = acoustics(frame, stage)
     const voice = talking ? stage ? .29 : .39 : 1
-    this.target(this.duck.gain, voice * focus, talking || focus < 1 ? .022 : .22)
+    this.target(this.duck.gain, voice * focus * (1 - .46 * ac.weight), talking || focus < 1 ? .022 : .22)
+    this.target(this.effectDuck.gain, talking ? .74 : 1, talking ? .013 : .13)
+    this.target(this.speechSpace.gain, talking ? -3.4 : 0, talking ? .016 : .15)
     this.target(this.world.gain, ac.world, .071)
-    this.target(this.hall.gain, ac.inMine ? 0 : ac.wet, .14)
+    const room = frame.scene === 'cold' ? .69 : frame.scene === 'vista' ? .41 : ac.wet
+    this.target(this.hall.gain, ac.inMine ? 0 : room, .14)
     this.target(this.cave.gain, ac.inMine ? ac.wet : 0, .14)
     this.target(this.width.gain, ac.width)
     this.target(this.mono.gain, 1 - ac.width)
-    this.target(this.lowPass.frequency, Math.max(230, ac.cutoff), .043)
+    this.target(this.lowPass.frequency, Math.max(talking && frame.air > .07 ? 2000 : 230, ac.cutoff), .043)
     this.target(this.link.frequency, ac.voiceCutoff)
     this.target(this.rumble.frequency, stage ? 73 : 43, .07)
     this.target(this.presence.gain, stage ? 1.4 : .4, .07)
@@ -202,6 +213,18 @@ export class Graph {
     p.exponentialRampToValueAtTime(.002, now + 1.46)
   }
 
+  /** Fragments fly past, then pressure falls just before the city opens. */
+  fracture() {
+    const now = this.ctx.currentTime
+    const p = this.hush.gain
+    p.cancelScheduledValues(now)
+    p.setValueAtTime(1, now)
+    p.setValueAtTime(1, now + .31)
+    p.exponentialRampToValueAtTime(.14, now + .61)
+    p.setValueAtTime(.14, now + .77)
+    p.exponentialRampToValueAtTime(1, now + .96)
+  }
+
   wake() {
     const now = this.ctx.currentTime
     const p = this.hush.gain
@@ -209,7 +232,7 @@ export class Graph {
     p.setTargetAtTime(1, now, .003)
   }
 
-  play(buffer: AudioBuffer, bus: Bus, amount: number, rate = 1, pan = 0, delay = 0, loop = false, offset = 0): Playing {
+  play(buffer: AudioBuffer, bus: Bus, amount: number, rate = 1, pan = 0, delay = 0, loop = false, offset = 0, shape?: Shape): Playing {
     const ctx = this.ctx
     const source = ctx.createBufferSource()
     source.buffer = buffer
@@ -217,13 +240,36 @@ export class Graph {
     source.playbackRate.value = clamp(rate, .25, 4)
     const level = gain(ctx, amount)
     let spatial: StereoPannerNode | undefined
-    source.connect(level)
+    const filters: BiquadFilterNode[] = []
+    let tail: AudioNode = source
+    if (shape) {
+      for (const kind of ['highpass', 'lowpass'] as const) {
+        const frequency = shape[kind]
+        if (!frequency) continue
+        const filter = ctx.createBiquadFilter()
+        filter.type = kind
+        filter.frequency.value = frequency
+        filter.Q.value = -1.6
+        tail = tail.connect(filter)
+        filters.push(filter)
+      }
+    }
+    tail.connect(level)
     if (Math.abs(pan) > .001) {
       spatial = ctx.createStereoPanner()
       spatial.pan.value = clamp(pan, -1, 1)
       level.connect(spatial).connect(this.buses[bus])
     } else level.connect(this.buses[bus])
     const start = ctx.currentTime + Math.max(0, delay)
+    const attack = shape?.attack ?? 0
+    if (attack > 0) {
+      level.gain.setValueAtTime(0, start)
+      level.gain.linearRampToValueAtTime(amount, start + attack)
+    }
+    if (shape?.bend) {
+      source.detune.setValueAtTime(shape.bend, start)
+      source.detune.setTargetAtTime(0, start, shape.slide ?? .042)
+    }
     const playing: Playing = {
       source, gain: level, start, duration: buffer.duration / source.playbackRate.value,
       stop: (fade = .016) => {
@@ -238,9 +284,16 @@ export class Graph {
       this.active.delete(playing)
       source.disconnect()
       level.disconnect()
+      for (const filter of filters) filter.disconnect()
       spatial?.disconnect()
     }
-    source.start(start, offset)
+    source.start(start, offset + (shape?.offset ?? 0))
+    if (shape?.release) {
+      const hold = start + attack + (shape.hold ?? .02)
+      level.gain.setValueAtTime(amount, hold)
+      level.gain.setTargetAtTime(0, hold, shape.release / 5)
+      source.stop(hold + shape.release)
+    }
     return playing
   }
 

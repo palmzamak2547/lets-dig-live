@@ -3,7 +3,7 @@ import { LINES, type Lang, type LineId, type Speaker, type Text } from '../core/
 import { echoWords, type EchoFacts } from './facts.ts'
 import { Graph, type Playing } from './graph.ts'
 import { Library, type Clip } from './library.ts'
-import { alloyChord, effectNotes, HALF, note, rooms, sequence, strikeRecipe,
+import { alloyChord, effectNotes, fractureNotes, HALF, note, rooms, sequence, strikeRecipe, veinNotes,
   type Bus, type Fx, type Note, type SoundFrame } from './score.ts'
 
 export type { Bus, Fx, SoundFrame, Scene } from './score.ts'
@@ -19,6 +19,7 @@ type Voice = { sound: Playing, doubles: Playing[], who: Speaker, clip: Clip, tex
 type Room = { id: string, playing: Playing }
 type Options = { stage?: boolean, live?: boolean, lang?: Lang }
 const focus: Partial<Record<Fx, number>> = { ping:1.9, break:2.5, vista:2.3, birth:2.2, quench:2, low:.74 }
+const localRate = (who: Speaker, lang: Lang) => who === 'kubit' ? (lang === 'th' ? 1.24 : 1.12) : who === 'spirit' ? .86 : 1
 
 export class Sound {
   private readonly lib = new Library()
@@ -40,6 +41,7 @@ export class Sound {
   private coldHits = 0
   private voice?: Voice
   private phrase?: Phrase
+  private waitingUntil = 0
   private speechId = 0
   private pending = 0
   private quenching = false
@@ -94,7 +96,7 @@ export class Sound {
   mute(muted = true) {
     this.muted = muted
     this.graph?.mute(muted)
-    this.graph?.mix(this.frame, this.stage, !!this.speaking, 1)
+    this.graph?.mix(this.frame, this.stage, !!this.speaking && this.volumes.voice > 0, 1)
   }
 
   volume(bus: Volume, value: number) {
@@ -118,6 +120,14 @@ export class Sound {
     const { start, duration } = this.voice.sound
     return time >= start && time < start + duration ? this.voice.who : null
   }
+  /** Time remaining on the voice channel. Async lines reserve it for at most one second. */
+  get voiceRemaining(): number {
+    if (this.voice && this.graph) {
+      const { start, duration } = this.voice.sound
+      return Math.max(0, start + duration - this.graph.ctx.currentTime)
+    }
+    return Math.max(0, this.waitingUntil - performance.now() / 1000)
+  }
   get voiceProgress() {
     if (!this.graph || !this.voice) return 0
     const { start, duration } = this.voice.sound
@@ -127,20 +137,24 @@ export class Sound {
     if (!this.graph || !this.voice) return 0
     const starts = this.voice.clip.alignment?.character_start_times_seconds
     if (starts?.length) {
-      const at = this.graph.ctx.currentTime - this.voice.sound.start
+      const at = (this.graph.ctx.currentTime - this.voice.sound.start) * this.voice.sound.source.playbackRate.value
       const index = starts.findIndex(t => t > at)
       return index < 0 ? starts.length : index
     }
     return Math.floor(this.voiceProgress * [...this.voice.text].length)
   }
-  duration(id: LineId) { return this.lib.duration(id, this.lang) }
+  duration(id: LineId) {
+    const rate = this.lib.line(id, this.lang)?.origin === 'local' ? localRate(LINES[id].speaker, this.lang) : 1
+    return this.lib.duration(id, this.lang) / rate
+  }
 
   private play(n: Note, delay = 0, gain = 1, pan = 0) {
     if (!this.graph || !this.unlocked || this.destroyed) return
     const clip = this.lib.samples.get(n.id)
     if (!clip) return
     const bus = n.bus ?? this.lib.assets.get(n.id)?.bus ?? 'effects'
-    return this.graph.play(clip.buffer, bus, clamp(n.gain * gain, 0, 1.45), n.rate, n.pan + pan, n.delay + delay)
+    const buffer = n.shape?.steel && this.lib.steel ? this.lib.steel : clip.buffer
+    return this.graph.play(buffer, bus, clamp(n.gain * gain, 0, 1.45), n.rate, n.pan + pan, n.delay + delay, false, 0, n.shape)
   }
 
   private bed(bus: 'ambience' | 'music', id: string, amount: number, reset: boolean) {
@@ -188,7 +202,7 @@ export class Sound {
       g.wake()
     }
     const now = g.ctx.currentTime
-    g.mix(frame, this.stage, !!this.speaking, now < this.focusUntil ? .28 : 1)
+    g.mix(frame, this.stage, !!this.speaking && this.volumes.voice > 0, now < this.focusUntil ? .28 : 1)
     this.level = g.output.level
     this.voiceLevel = this.speaking && frame.air > 0 && !this.muted ? g.voice.level : 0
     if (frame.paused) {
@@ -222,9 +236,14 @@ export class Sound {
       this.quenching = false
       this.graph.wake()
     }
+    if (id === 'break') this.graph.fracture()
     const emphasis = focus[id]
     if (emphasis) this.focusUntil = this.graph.ctx.currentTime + emphasis
-    const notes = effectNotes(id, id === 'anvil' ? this.coldHits++ : this.take++)
+    const bossHit = id === 'resonant' && this.frame.scene === 'boss'
+    if (bossHit && (this.frame.layers ?? 0) >= 6) intensity *= .55
+    const notes = bossHit
+      ? fractureNotes(this.frame.layers ?? 1)
+      : effectNotes(id, id === 'anvil' ? this.coldHits++ : this.take++)
     if (id === 'anvil' && !this.lib.samples.has('anvil')) {
       // A press during the first HTTP round trip is retained, not eaten.
       const pending = this.pending
@@ -242,13 +261,26 @@ export class Sound {
     this.spray = Math.abs(at - this.sprayTime) < .061 ? this.spray + 1 : 0
     this.sprayTime = at
     const distanceGain = (1 - .61 * clamp(distance)) * (1 - index * .058)
-    const gain = .79 * distanceGain / Math.sqrt(1 + .59 * this.spray)
-    this.play(note('ore' + index, gain, 1, clamp(pan, -1, 1) * .95), delaySeconds)
+    const gain = .79 * distanceGain / (1 + .27 * this.spray)
+    const position = clamp(pan, -1, 1) * .95
+    if (this.frame.scene === 'boss') {
+      this.play({ ...note('ore'+index,gain*.24,1,position), shape:{attack:.027,release:.51} }, delaySeconds)
+    } else {
+      const reply = veinNotes(index, gain * .89, position)
+      // Closely spaced veins keep their fundamental and location. Limiting
+      // overlapping ornamentation also keeps a dense pulse clear on mono PAs.
+      const count = this.spray < 2 || index > 1 ? reply.length : 1
+      for (let i = 0; i < count; i++) this.play(reply[i], delaySeconds)
+    }
   }
 
   chord(weights: readonly number[]) {
     if (this.graph) this.focusUntil = this.graph.ctx.currentTime + 1.07
-    for (const item of alloyChord(weights)) this.play(item)
+    for (const item of alloyChord(weights)) {
+      const layers = veinNotes(Number(item.id.slice(-1)), item.gain, item.pan)
+      this.play(item)
+      for (const detail of layers.slice(1)) this.play(detail, 0, .63)
+    }
   }
 
   /** Always playable immediately. Replay is a local cache-only route, even in the Hall. */
@@ -256,8 +288,9 @@ export class Sound {
     if (!this.unlocked || !this.graph || !isDNA(dna)) return
     const clip = this.lib.signature(dna)
     if (!clip && (liveAllowed || this.frame.scene === 'hall')) this.lib.prepare(dna, this.lang, 'replay', false)
-    if (clip) this.graph.play(clip.buffer, 'effects', .77)
-    for (const item of strikeRecipe(dna)) this.play(item, 0, clip ? .45 : 1)
+    const mix = this.frame.scene === 'boss' ? .39 : 1
+    if (clip) this.graph.play(clip.buffer, 'effects', .77 * mix)
+    for (const item of strikeRecipe(dna)) this.play(item, 0, mix * (clip ? .45 : 1))
   }
 
   quench(dna: DNA) {
@@ -276,6 +309,7 @@ export class Sound {
   private speakSpirit(dna: DNA) {
     this.stopVoice()
     this.phrase = { kind:'spirit', dna }
+    this.waitingUntil = performance.now() / 1000 + .525
     const id = this.speechId
     this.lib.prepare(dna, this.lang, 'local', true)
     setTimeout(() => {
@@ -286,20 +320,30 @@ export class Sound {
   }
 
   private speak(clip: Clip | undefined, speaker: Speaker, text: string) {
+    this.waitingUntil = 0
     if (!this.graph || !this.unlocked || !clip || this.destroyed) return
     const g = this.graph
     const amount = clip.origin === 'fallback' ? .59 : this.stage ? 1.13 : 1.02
-    const sound = g.play(clip.buffer, 'voice', amount)
+    const local = clip.origin === 'local'
+    const rate = local ? localRate(speaker, this.lang) : 1
+    const shape = speaker === 'kubit' && local ? { highpass:345, lowpass:5200 }
+      : speaker === 'spirit' && local ? { highpass:72, lowpass:5060 } : undefined
+    const sound = g.play(clip.buffer, 'voice', amount, rate, 0, 0, false, 0, shape)
     const doubles: Playing[] = []
     if (speaker === 'spirit') {
       // Two faint reflections disagree about the pitch of a newborn tool.
-      doubles.push(g.play(clip.buffer, 'voice', amount * .21, .981, -.64, .042))
-      doubles.push(g.play(clip.buffer, 'voice', amount * .16, 1.022, .69, .079))
+      doubles.push(g.play(clip.buffer, 'voice', amount * .31, rate * .975, -.64, .047))
+      doubles.push(g.play(clip.buffer, 'voice', amount * .24, rate * 1.029, .69, .098))
+      doubles.push(g.play(clip.buffer, 'voice', amount * .14, rate, -.21, .186, false, 0, {lowpass:1490}))
     } else if (speaker === 'kubit') {
-      doubles.push(g.play(clip.buffer, 'voice', amount * .17, 1, .17, .018))
+      doubles.push(g.play(clip.buffer, 'voice', amount * .28, rate, .31, .012))
+      for (const [offset, speed] of [[0,1.8],[.055,2.63]]) {
+        const bleep = this.play({ ...note('ui',.19,speed,-.12,offset,'voice'), shape:{release:.13} })
+        if (bleep) doubles.push(bleep)
+      }
     }
     this.voice = { sound, who: speaker, text, clip, doubles }
-    g.targetVoiceDuck(this.stage)
+    if (this.volumes.voice > 0) g.targetVoiceDuck(this.stage)
   }
 
   say(id: LineId) {
@@ -313,7 +357,10 @@ export class Sound {
       this.speak(this.lib.line(id, this.lang), line.speaker, line[this.lang])
     }
     if (this.lib.line(id, this.lang)) speak()
-    else void this.lib.preload().then(speak)
+    else {
+      this.waitingUntil = performance.now() / 1000 + 1
+      void this.lib.preload().then(speak)
+    }
     return this.duration(id)
   }
 
@@ -321,6 +368,7 @@ export class Sound {
     if (!this.unlocked || this.frame.scene === 'hall') return null
     this.stopVoice()
     this.phrase = { kind:'remark', facts, fallback:fallbackLineId }
+    this.waitingUntil = performance.now() / 1000 + 1
     const id = this.speechId
     const words = echoWords(facts)
     const clip = await this.lib.remark(facts, this.lang, this.live && request)
@@ -331,6 +379,7 @@ export class Sound {
 
   stopVoice() {
     this.speechId++
+    this.waitingUntil = 0
     this.phrase = undefined
     this.voice?.sound.stop(.032)
     this.voice?.doubles.forEach(layer => layer.stop(.032))

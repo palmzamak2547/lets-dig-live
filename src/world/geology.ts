@@ -34,13 +34,13 @@ function stone(id:number) {
   g.computeVertexNormals()
   const b=new Batch().add(g,0xffffff)
   b.box(0x101928,0,0,-.722,1.002,1.002,1.15)
-  for (let i=0;i<10;i++){
+  for (let i=0;i<7;i++){
     const x=rand()*.83-.415,y=rand()*.79-.395,w=.026+rand()*.107
     b.add(new T.OctahedronGeometry(1),rand()>.32?0x1c2c3c:0x476075,x,y,.123,0,.14,rand()*.57-.19,w,w*.28,.016)
   }
-  for (let i=0;i<3;i++) {
+  for (let i=0;i<2;i++) {
     const x=rand()*.57-.33,y=rand()*.67-.29
-    b.add(new T.DodecahedronGeometry(.052),h,x,y,.119,rand(),rand(),rand(),1.8,.98,.52)
+    b.add(new T.IcosahedronGeometry(.054),h,x,y,.119,rand(),rand(),rand(),1.8,.98,.52)
   }
   return b.geom()
 }
@@ -84,9 +84,10 @@ export function crystal(kind:number) {
       .add(gem(5,.017,.286,1),pale,-.043,.138,.321,.14,.18,-.216)
   } else if (kind===1) {
     for (const [i,[x,y,s,r]] of [[-.207,-.119,.191,.578],[.159,-.126,.215,-.279],[.008,.102,.364,.501],[.256,.11,.133,.23],[-.231,.183,.125,-.34]].entries()) {
-      b.add(box(s,s,s,.026),i===2 ? 0xffaf27:o.mid,x,y,.066+i*.016,.24,-.305,r)
-      b.add(box(.943*s,.928*s,.065,.016),bright,x+.026,y+.025,.107+i*.016+s*.337,.24,-.295,r)
-      b.add(box(.8*s,.179*s,.047,.013),pale,x-.005,y+.40*s,.119+i*.015+s*.377,.24,-.295,r)
+      // Only the central nugget needs a round bevel at projector size.
+      b.add(box(s,s,s,i===2?.026:0),i===2 ? 0xffaf27:o.mid,x,y,.066+i*.016,.24,-.305,r)
+      b.add(box(.93*s,.91*s,.05,0),bright,x+.026,y+.025,.107+i*.016+s*.337,.24,-.295,r)
+      b.add(box(.8*s,.154*s,.041,0),pale,x-.005,y+.40*s,.119+i*.015+s*.377,.24,-.295,r)
     }
   } else if(kind===2){
     b.ring(o.mid,0,0,.08,.299,.046,.58,.39,.95,16)
@@ -160,7 +161,7 @@ export function geology(parent:T.Group) {
   const color=C(0xffffff),shade=C(0xffffff), white=C(0xffffff), high=C(0xb0fff6), light=C(0x83dafe)
   const tones=ORES.map(o=>C(o.hue))
   function update(game:DigGame,yCam:number,pulse:number,t:number){
-    const lo=Math.max(1,Math.floor(-yCam)-7),hi=Math.min(BOTTOM-1,Math.ceil(-yCam)+6)
+    const lo=Math.max(1,Math.floor(-yCam)-6),hi=Math.min(BOTTOM-1,Math.ceil(-yCam)+6)
     for (const p of all)p.reset()
     const ox=game.time-game.lastPing, air=sat(game.air/game.cap)
     const lit=.9+.36*air
@@ -189,8 +190,9 @@ export function geology(parent:T.Group) {
         const reveal=game.phase==='shop' ? .56: Math.max(visible,hit)
         const power=(.19+.118*pulse+.64*reveal+.24*local+.76*wave)*(1-.37*side)*(1-.009*j)*(.69+.38*air)
         color.setScalar(power)
-        const twist=(salt%147-73)/312
-        ores[value].put(color,x+k*.34,-j+k*.18,.165,.75+.095*pulse+.255*reveal+.074*wave,twist)
+        const twist=(salt%147-73)/(value===0?205:128)
+        const size=.66+(salt>>>12)%71/400+.085*pulse+.255*reveal+.074*wave
+        ores[value].put(color,x+k*.42,-j+k*.23,.165,size,twist,.91+(salt>>>22)%27/141)
         const lightness=.096+.09*pulse+.18*visible+.43*hit+.49*wave
         gleam.put(shade.copy(tones[value]).multiplyScalar(lightness),x,-j,.585,1.14+.64*hit+.21*pulse)
         if(wave>.01 || reveal>.3 || (t*.53+index*.29)%3<.21) {

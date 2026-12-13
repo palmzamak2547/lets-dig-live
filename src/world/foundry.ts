@@ -47,8 +47,10 @@ export function bell(b:Batch,l:Batch,x:number,y:number,z:number,r:number,body=0x
   }
   b.cyl(rim,x,y+1.57*r,z,r*.325,.1*r)
   b.ring(rim,x,y+1.729*r,z,.158*r,.042*r)
-  b.cyl(body,x,y+.35*r,z,r*.073,r*.88,10)
-  b.add(sphere(r*.15,r*.202,r*.15,12),rim,x,y-.117*r,z)
+  if(!detail) {
+    b.cyl(body,x,y+.35*r,z,r*.073,r*.88,10)
+    b.add(sphere(r*.15,r*.202,r*.15,12),rim,x,y-.117*r,z)
+  }
   l.ring(light,x,y+.003*r,z,.905*r,.014*r,PI/2,0,0,detail?72:32)
   l.ring(light,x,y+.258*r,z,.784*r,.005*r,PI/2,0,0,detail?72:28)
   if (!detail) return
@@ -73,7 +75,21 @@ function grandBell(parent:T.Object3D) {
   }
   b.bake(shell,'metal')
   l.bake(shell,'unlit')
-  return shell
+  const clapper=group(shell,0,3.76,0),weight=new Batch(),trim=new Batch()
+  weight.cyl(0x4f3032,0,-1.81,0,.187,4.27,14)
+  weight.add(sphere(.778,.921,.778,22),0x88522d,0,-3.981,0)
+  for(const [y,r,h] of [[-3.04,.368,.178],[-3.163,.479,.106],[-3.832,.797,.1],[-4.072,.804,.12],[-4.622,.547,.152]]){
+    weight.cyl(0xde9247,0,y,0,r,h,20)
+  }
+  trim.cyl(0xffb046,0,-3.946,0,.789,.074,24)
+  for(let i=0;i<8;i++){
+    const a=TAU*i/8
+    weight.box(0x381c20,.751*Math.sin(a),-3.949,.751*Math.cos(a),.283,.283,.097,PI/4,a)
+    trim.box(0xffda87,.817*Math.sin(a),-3.949,.817*Math.cos(a),.121,.121,.056,PI/4,a)
+  }
+  weight.bake(clapper,'metal')
+  trim.bake(clapper,'unlit')
+  return {shell,clapper}
 }
 
 export function anvil(parent:T.Object3D) {
@@ -93,7 +109,7 @@ export function anvil(parent:T.Object3D) {
   steel.add(polygon(ironShape,1.059,.055),0x364456,0,.586,0)
   steel.add(box(2.66,.22,1.37,.071),0x77858e,0,1.727,0)
   steel.add(box(2.63,.077,1.375,.035),0xd4c9a5,0,1.806,0)
-  steel.add(polygon([[-1.15,1.021],[-2.108,1.142],[-2.02,1.036],[-1.49,.747],[-1.15,.726]],.76,.036),0x839198,0,.58,0)
+  steel.add(polygon([[1.15,1.021],[2.108,1.142],[2.02,1.036],[1.49,.747],[1.15,.726]],.76,.036),0x839198,0,.58,0)
   steel.add(box(2.225,.165,1.302,.039),0x333b4b,0,.657,0)
   b.add(box(2.51,.102,1.248,.026),gold,0,1.565,0)
   b.add(box(2.21,.062,1.32,.021),gold,0,.742,0)
@@ -157,6 +173,26 @@ export function foundry() {
   const b=new Batch(),l=new Batch(),floor=new Batch(), trim=new Batch(), silhouettes=new Batch()
   const gears:T.Group[]=[],fires:((t:number)=>void)[]=[]
   const jewel=anvil(root)
+  const blank=new Batch()
+  blank.add(box(1.62,.118,.312,.03),0xe95e0e,0,1.915,.297)
+  blank.add(box(1.413,.077,.255,.025),0xffd267,0,1.986,.293)
+  for(let i=-2;i<=2;i++)blank.box(0xffcb73,.25*i,1.924,.458,.093,.03,.018)
+  const billet=blank.bake(root,'unlit')
+  billet.position.set(-.256,0,.213)
+  const smith=group(root,-2.294,0,.592)
+  const lift=new Batch()
+  lift.cyl(0x372934,0,.313,0,.613,.626,14)
+    .cyl(0xba7138,0,.116,0,.78,.125,14)
+    .cyl(0x59485a,0,.58,0,.778,.139,14)
+    .cyl(0xd59143,0,.688,0,.789,.078,14)
+    .cyl(0x303442,0,.746,0,.75,.078,14)
+  for(let i=0;i<14;i++){
+    const a=TAU*i/14
+    lift.box(0xa0633a,.603*Math.sin(a),.337,.603*Math.cos(a),.162,.384,.146,0,a)
+  }
+  lift.bake(smith,'metal')
+  l.ring(0xff9c4f,-2.294,.48,.592,.631,.024,PI/2)
+  shadow(root,-2.294,.006,.592,2.37,1.85,.92)
   for(const s of [-1,1]){
     for(let i=0;i<6;i++) {
       const x=s*(1.96+i*2.61), z=-20+i*.53
@@ -255,8 +291,12 @@ export function foundry() {
   l.bake(root,'unlit')
   const flash=glow(root,0xffc557,4.2,0,1.917,.902,0,true)
   const glare=glow(root,0xffaf4d,9,0,2.143,0,0)
-  return {root,update(t:number,pulse:number,anvilHit:number,heat:number){
-    bell.rotation.z=-.098+.017*Math.sin(t*.481)
+  return {root,update(t:number,pulse:number,anvilHit:number,heat:number,tuning:boolean,forged:boolean){
+    bell.shell.rotation.z=-.098+.017*Math.sin(t*.481)
+    bell.clapper.rotation.z=(forged?-.883:-.39)+.163*Math.sin(t*1.732)+anvilHit*.041
+    billet.visible=tuning
+    billet.material.color.setRGB(1.318,.37+.574*heat+.42*anvilHit,.194+.34*heat+.42*anvilHit)
+    billet.scale.x=.632+.438*heat
     fires.forEach(f=>f(t))
     gears[0].rotation.z=t*.051
     gears[1].rotation.z=t*-.047

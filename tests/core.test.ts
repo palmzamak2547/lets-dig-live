@@ -128,12 +128,18 @@ test('safe sale, upgrades, reroll cost, quick forge gate and persistence',()=>{
   g.forge()
   g.p.stock[1]++
   const a = g.dna(2)
+  const preview = stats(a).gift
+  assert.equal(preview,stats(g.dna(5)).gift)
+  assert.equal(preview,stats({...a,alloy:[0,0,0,16]}).gift)
   g.rerollTool()
   assert.notEqual(g.dna(2).seed,a.seed)
+  assert.notEqual(stats(g.dna(2)).gift,preview)
+  const rerolled = stats(g.dna(2)).gift
   g.startFire(true)
   assert.equal(g.phase,'fire')
   wait(g,14)
   assert.equal(g.pick.dna.grade,1)
+  assert.equal(stats(g.pick.dna).gift,rerolled)
   assert.ok(g.p.tuned)
   g.p.stock[0]+=4
   g.forge()

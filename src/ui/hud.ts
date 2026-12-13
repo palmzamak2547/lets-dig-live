@@ -3,7 +3,8 @@ import { BOSS_HITS } from '../core/mine.ts'
 import { BEAT, LISTEN_AT, REPLY_AT, beatError, grade, scoreBeats } from '../core/beat.ts'
 import { ORES, clamp, sum } from '../core/dna.ts'
 import { HEROES, type Speaker, type Text } from '../core/lines.ts'
-import type { GameEvent, Phase } from '../core/game.ts'
+import { DigGame, type GameEvent, type Phase } from '../core/game.ts'
+import { fresh } from '../core/profile.ts'
 import type { World } from '../world/index.ts'
 import { cueText, pair, textFor } from './copy.ts'
 import { icon, key, gem, esc } from './symbols.ts'
@@ -16,6 +17,73 @@ const put=(selector:string,text: string|number)=>{
 const digit=(v:number)=>String(v).padStart(2,'0')
 type Message={text:Text;expires:number;kind:string}
 type Caption={text:Text;expires:number;speaker:Speaker}
+
+/** Warm Skia's first-use shadow, gradient, glyph and SVG raster paths.
+ * Chrome on D3D11 otherwise blocks the first mine frame for hundreds of ms.
+ * This single inert layer is composited to black and discarded before input.
+ */
+export async function prepareHud({prefs,net}:PanelState,world:World){
+  const el=node('#hud')
+  el.inert=true
+  el.classList.add('warm')
+  el.dataset.phase='mine'
+  const g=new DigGame(fresh(1),true),data={g,prefs,net}
+  const samples:string[]=[]
+  g.jump(1)
+  samples.push(top(data),panel(data))
+  g.jump(2)
+  samples.push(panel(data))
+  g.climb()
+  g.tick(1.6)
+  samples.push(panel(data))
+  for(const id of [6,7,11]) {
+    g.jump(id)
+    samples.push(panel(data))
+  }
+  g.jump(7)
+  g.startFire()
+  samples.push(panel(data))
+  el.innerHTML='<div id="panel">'+samples.map(s=>'<div class="prime">'+s+'</div>').join('')+'</div>'+
+    '<div id="speech"><div class="speaker">'+icon('echo')+'Echo</div><div class="speech-text"><b>เอคโค</b><span>Kubit</span></div></div>'+
+    '<div class="popup note" style="left:28%;top:30%;--tint:#bef7ff">C4</div><div id="announcement"><b>Echo</b><small>Ping</small></div>'
+  el.querySelectorAll('[hidden]').forEach(n=>n.removeAttribute('hidden'))
+  node('#air-meter').style.setProperty('--air','63%')
+  node('#air-mark').style.left='25%'
+  node('#aim').style.cssText='--power:.6;--expand:1.14;transform:translate3d(43vw,34vh,0) scale(1.23)'
+  node('#aim').classList.add('lit')
+  node('#rhythm').style.setProperty('--gap','3.8rem')
+  node('#air-arc').setAttribute('stroke-dashoffset','37')
+  node('#lesson').innerHTML=key('Q')+' Echo'
+  node('#heat').style.height='73%'
+  node('#hammer-track').style.setProperty('--beat','24%')
+  node('#hits i').classList.add('perfect')
+  put('#air-number','52')
+  put('#air-percent','62%')
+  put('#floor','02')
+  put('#row','02 / 06')
+  put('#cost','7 O₂')
+  put('#link-strength','▮▮▮▮')
+  await document.fonts.ready
+  await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+  // The oxygen dial and crosshair use different raster paths in motion.
+  // Run both a normal frame and an alarm frame at their real sizes.
+  const rehearsal=new Hud(data,world)
+  g.jump(2)
+  g.tick(.71)
+  rehearsal.draw()
+  node('#aim').style.transform='translate3d(50vw,55vh,0) scale(1.1)'
+  await new Promise(requestAnimationFrame)
+  g.air=11
+  g.tick(.49)
+  g.ping()
+  rehearsal.say(pair('สวัสดีครับ','Hello.'),'echo',1)
+  rehearsal.draw()
+  node('#aim').style.transform='translate3d(50vw,55vh,0) scale(1.1)'
+  await new Promise(requestAnimationFrame)
+  el.replaceChildren()
+  el.className=''
+  el.inert=false
+}
 export class Hud {
   private main=node('#hud')
   private scene:HTMLElement
@@ -153,7 +221,11 @@ export class Hud {
     put('#air-number',air)
     put('#air-percent',fraction+'%')
     put('#cost',g.reserve+' O₂')
-    node('#air-meter').style.setProperty('--air',fraction+'%')
+    const arc=node('#air-arc')
+    if (arc.getAttribute('stroke-dashoffset')!==String(100-fraction)) {
+      node('#air-meter').style.setProperty('--air',fraction+'%')
+      arc.setAttribute('stroke-dashoffset',String(100-fraction))
+    }
     node('#air-mark').style.left=(g.reserve/g.cap*100)+'%'
     put('#floor',digit(g.floor))
     put('#row',digit(g.floor)+' / 06')
@@ -171,8 +243,7 @@ export class Hud {
     if(g.phase!=='mine')return
     const r=this.world.projection
     const aim=node('#aim')
-    aim.style.transform='translate3d('+r.x.toFixed(1)+'px,'+r.y.toFixed(1)+'px,0) translate(-50%,-50%)'
-    aim.style.width=Math.max(4,r.cell*.94).toFixed(1)+'px'
+    aim.style.transform='translate3d('+r.x.toFixed(1)+'px,'+r.y.toFixed(1)+'px,0) translate(-50%,-50%) scale('+Math.max(.04,r.cell*.94/96).toFixed(4)+')'
     aim.style.setProperty('--power',pulse.toFixed(2))
     aim.style.setProperty('--expand',(1.5-.68*pulse).toFixed(2))
     aim.classList.toggle('lit',Math.abs(beatError(g.time))<g.tool.window)
@@ -181,7 +252,7 @@ export class Hud {
     aim.title=target>=0?ORES[target][l]:''
     const phase=((g.time/BEAT)%1+1)%1
     const rhythm=node('#rhythm')
-    rhythm.style.setProperty('--gap',(Math.abs(beatError(g.time))/BEAT*98)+'%')
+    rhythm.style.setProperty('--gap',(Math.abs(beatError(g.time))/BEAT*15.45).toFixed(3)+'rem')
     rhythm.classList.toggle('pulse',phase<.117 || phase>.883)
     const cool=Math.ceil(g.cooldown)
     const ping=node('[data-do="ping"]') as HTMLButtonElement
@@ -241,6 +312,7 @@ export class Hud {
       this.main.classList.toggle('motion',prefs.motion)
       this.main.classList.toggle('pause',g.paused)
       this.main.classList.toggle('attract',g.attract)
+      if(!g.inPit)this.main.classList.remove('low','danger','boss')
       document.documentElement.lang=prefs.lang
       const oldBar=this.toolbar.innerHTML
       const html=top(this.data)

@@ -30,7 +30,7 @@
 .last-receipt{position:absolute;top:calc(100% + .696rem);right:0;padding:.45rem 1rem;background:#061324f7;display:flex;align-items:center;gap:1rem;border-radius:.621rem}
 .last-receipt .qr img{width:5.11rem;height:5.11rem}
 .hall:has(.last-receipt){max-height:32.438rem;top:47.6%}
-#hud[data-phase=hall] #speech{display:none}
+#hud[data-phase=hall] #speech,#hud[data-phase=hall] #announcement{bottom:auto;top:.916rem;left:50%}
 .veil{position:absolute;inset:0;background:#030815ba;pointer-events:auto}
 .settings{left:50%;top:50%;width:53.284rem;max-height:48rem;transform:translate(-50%,-50%);padding:1.757rem 2.073rem 1.624rem;overflow:auto;overscroll-behavior:contain;isolation:isolate}
 .settings .btn{min-height:2.87rem}

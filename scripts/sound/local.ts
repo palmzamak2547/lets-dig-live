@@ -19,7 +19,7 @@ const script = fileURLToPath(new URL('./local-voice.ps1', import.meta.url))
 const localHosts = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
 const profiles = {
   echo: { name: 'Microsoft Mark', pitch: 1.17, rate: 1.14 },
-  kubit: { name: 'Microsoft Zira', pitch: 1.31, rate: 1.12 },
+  kubit: { name: 'Microsoft Zira', pitch: 1.35, rate: .96 },
   spirit: { name: 'Microsoft David', pitch: .87, rate: .98 },
 }
 type Voice = { lang: Lang, text: string, speaker: Speaker, variation?: number }
