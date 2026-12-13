@@ -1,4 +1,6 @@
 import { makeSonar } from './sonar.ts'
+import { shoal } from './shades.ts'
+import { SHADES } from '../core/shades.ts'
 import { lower } from './deep.ts'
 import { at, BRASS_END, CHIME_END, EMPTY, SEAL, SIDE } from '../core/mine.ts'
 import type { DigGame } from '../core/game.ts'
@@ -170,8 +172,8 @@ function voidling(root:T.Group) {
   edges.bake(body,'unlit')
   eyes.bake(body,'unlit')
   const jaw=mesh(body,pipe([[-.104,-.078,.334],[-.049,-.111,.338],[0,-.069,.343],[.049,-.111,.338],[.104,-.078,.334]],.013,8,5),flat(0x98408e))
-  const hole=mesh(groupRoot,new T.PlaneGeometry(2.39,2.39),flat(0x010108,{map:gradientTexture('shade'),transparent:true,depthWrite:false}),0,0,-.107)
-  const halo=glow(groupRoot,0xf054a5,.832,0,0,.045,.58)
+  const hole=mesh(groupRoot,new T.PlaneGeometry(2.39,2.39),flat(0x010108,{map:gradientTexture('shade'),transparent:true,depthWrite:false}),0,0,-.669)
+  const halo=glow(groupRoot,0xf054a5,.832,0,0,-.607,.58)
   const motes=new Batch()
   for(let i=0;i<13;i++){
     const a=i*TAU/13
@@ -180,23 +182,30 @@ function voidling(root:T.Group) {
   const cloud=motes.bake(body,'unlit')
   const stun=mesh(groupRoot,ring(.48,.019,27),flat(0x80f9dc),0,.29,.01)
   stun.rotation.x=1.2
-  return (g:DigGame,t:number)=>{
+  const creatures=shoal(groupRoot)
+  return (g:DigGame,t:number,still:boolean)=>{
     const m=g.mob
     groupRoot.visible=!!m
     if (!m)return
     const age=g.time-m.born
     const stunned=g.time<m.stun
-    groupRoot.position.set(m.x,-m.y+.127+.108*Math.sin(t*4.3),.795)
+    groupRoot.position.set(m.x,-m.y+.127+.108*Math.sin(t*4.3),1.416)
     groupRoot.scale.setScalar(.61+.57*smooth(0,.45,age))
-    body.visible=stunned || age>.49
+    const shape=SHADES[m.kind]
+    creatures(m,g.time,t,stunned,still)
+    hole.scale.setScalar(shape.radius/1.12)
+    halo.scale.setScalar((stunned?2.44:2.07)*shape.radius)
+    halo.material.color.set([0xf054a5,0xffb9fd,0xff793b,0xffb583,0x6e89ff,0x9bb4ff][m.kind])
+    stun.scale.setScalar(shape.size)
+    body.visible=m.kind===0 && (stunned || age>.49)
     body.rotation.z=.11*Math.sin(t*4)+Number(stunned)*.22
     body.scale.y=1+.078*Math.sin(t*6)
     cloud.rotation.z=-t*1.1
     hole.material.opacity=stunned?.6:.985
     maw.scale.y=1+.174*Math.cos(t*5)
     stun.visible=stunned
-    stun.position.y=.38+.114*Math.sin(t*8)
-    halo.material.opacity=stunned?.4:.21
+    stun.position.y=(m.kind===0?.38:.578)*shape.size+(still?0:.114*Math.sin(t*8))
+    halo.material.opacity=age<.365&&!stunned?.12:stunned?.91:m.kind>=4?.842:.44
     jaw.scale.y=.76+.36*Math.cos(t*7)
   }
 }
@@ -372,7 +381,7 @@ export function cavern() {
     town.visible=shop || game.y<10
     town.position.x=SHOP_X
     rock.update(game,camY,pulse,t)
-    monster(game,t)
+    monster(game,still?0:t,still)
     boss(game,t,pulse,still)
     sonar(game,heads,energy,still)
     starter.visible=!shop && game.y===0 && game.get(0,1)!==EMPTY && game.grid[at(0,1)]>=0 && game.p.dives===0

@@ -62,7 +62,7 @@ test('Mark follows an actual delayed sonar response, keeps cooldown and excludes
   assert.ok(g.flash[at(hit.x,hit.y)]<hit.at)
   g.tick(hit.at-g.time+.01)
   assert.ok(g.flash[at(hit.x,hit.y)]>=hit.at)
-  g.mob={x:hit.x,y:hit.y,stun:50,hp:1,born:0,touch:0}
+  g.mob={kind:0,x:hit.x,y:hit.y,stun:50,hp:1,born:0,touch:0}
   const hidden=respond(g,'mark','nearest').signal
   assert.ok(!hidden || hidden.x!==hit.x || hidden.y!==hit.y)
   const a=respond(g,'air')

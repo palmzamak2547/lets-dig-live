@@ -1,3 +1,4 @@
+import { shadowed } from '../core/shades.ts'
 import { ORES, nameOf, stats, sum } from '../core/dna.ts'
 import type { DigGame } from '../core/game.ts'
 import { at, BOTTOM, SIDE } from '../core/mine.ts'
@@ -34,7 +35,7 @@ export function parse(input:string): EchoAction|undefined {
 }
 const say=(th:string,en:string):EchoResult=>({message:pair(th,en)})
 const diveFirst=()=>say('ลงเหมืองก่อนครับ แล้วค่อยให้ผมส่งเสียงหาแร่','Meet me underground and I can sound the rock.')
-const silent=(g:DigGame,x:number,y:number)=>g.mob && Math.hypot(g.mob.x-x,g.mob.y-y)<1.12
+const silent=(g:DigGame,x:number,y:number)=>shadowed(g.mob,x,y)
 function mark(g:DigGame,request:string):EchoResult {
   if(g.phase!=='mine')return diveFirst()
   const i=oreID(request), near=/nearest|closest|ใกล้/i.test(request)

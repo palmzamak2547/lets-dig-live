@@ -11,6 +11,7 @@ export type SoundFrame = {
   air: number
   depth?: number
   threat?: number
+  shade?: number
   layers?: number
   bag?: readonly number[]
   paused?: boolean
@@ -473,7 +474,17 @@ export function effectNotes(id: Fx, take = 0, frame?: SoundFrame): Note[] {
       layer('crackle',.34,1.13,.06,.015,{release:.28}),n('shimmer',.27,1.26,0,.046),
     ]
     case 'flawless': return [n('ore2',.56,2), n('ore0',.5,4,.18,.09), n('shimmer',.55,1,.11,.16)]
-    case 'monster': return [n('hurt',.39,.71)]
+    case 'monster': {
+      // A distinct intake of air precedes the silhouette. Short pairs carry in mono.
+      switch(frame?.shade){
+        case 1:return [n('static',.23,1.61),n('static',.21,1.38,0,.123),n('hurt',.27,1.2)]
+        case 2:return [layer('whoosh',.42,1.51,0,0,{bend:-610,slide:.31,release:.52}),n('hurt',.31,.69,0,.161)]
+        case 3:return [n('rock',.39,.64),layer('hammer',.28,.59,0,.13,{lowpass:1100,release:.28})]
+        case 4:return [layer('static',.29,.71,0,0,{bend:760,slide:.39,release:.48}),n('hurt',.41,.78,0,.05)]
+        case 5:return [0,1,2].map(i=>layer('hurt',.28,.67+i*.16,0,.14*i,{lowpass:1350,release:.4}))
+        default:return [n('hurt',.39,.71)]
+      }
+    }
     case 'hurt': return [n('hurt',.89), n('static',.29,.87)]
     case 'kill': return [n('hurt',.54,1.48), n('crackle',.68,.83,.08,.08), n('coin',.74,.84,0,.24)]
     case 'low': return [

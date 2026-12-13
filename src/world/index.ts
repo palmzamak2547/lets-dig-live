@@ -411,7 +411,8 @@ export class World {
         const nearVent=g.y>2 && g.grid[at(0,g.y)]===EMPTY && g.get(-2,g.y)===EMPTY && g.get(2,g.y)===EMPTY
         const boss=g.y>=g.seal-3
         const tx=clamp(x*.52,-2.88,2.88)
-        const centre=-(lowered+.884)+shot*1.086
+        const focusEnemy=g.mob && !climbing?clamp(g.y-g.mob.y,-1.8,2.6)*.42:0
+        const centre=-(lowered+.884)+shot*1.086+focusEnemy
         target.set(tx-shot*1.074,centre+(boss?.029:0),0)
         const distance=(boss?13.692:nearVent?13.748:12.551)+(motion?shot*2.246+1.251*riding:0)
         pos.set(tx+.243*x-.739*shot,centre+1.735,distance-(loss?2.42*smooth(0,1.64,age):0)-kick)
@@ -528,10 +529,11 @@ export class World {
       this.fx.burst(0,1.922,.514,0xcdece3,8,3.215)
       this.sparkClock=t+.032
     }
-    const aim=this.project(g.x+g.dir.x,-g.y-g.dir.y,.4)
+    const enemy=g.targeting
+    const aim=enemy?this.project(enemy.x,-enemy.y+.118,1.41):this.project(g.x+g.dir.x,-g.y-g.dir.y,.4)
     this.projection.x=aim.x
     this.projection.y=aim.y
-    this.projection.cell=Math.abs(this.project(g.x+g.dir.x+1,-g.y-g.dir.y,.4).x-aim.x)
+    this.projection.cell=Math.abs((enemy?this.project(enemy.x+1,-enemy.y+.118,1.41):this.project(g.x+g.dir.x+1,-g.y-g.dir.y,.4)).x-aim.x)
     this.fx.update(t,td,this.focal.y,cave,this.width,a.level,!motion)
     const film=this.film.params
     const highlight=cold?this.project(0,1.8,.3):cave?this.project(g.x,-g.y,.48):this.project(0,birth?2.8:1.82,.4)

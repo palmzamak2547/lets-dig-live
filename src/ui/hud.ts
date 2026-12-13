@@ -1,4 +1,5 @@
 import QRCode from 'qrcode'
+import { SHADES } from '../core/shades.ts'
 import { FLOORS } from '../core/mine.ts'
 import { BEAT, LISTEN_AT, REPLY_AT, beatError, grade, scoreBeats } from '../core/beat.ts'
 import { ORES, clamp, sum } from '../core/dna.ts'
@@ -277,7 +278,7 @@ export class Hud {
     aim.style.setProperty('--power',pulse.toFixed(2))
     aim.style.setProperty('--expand',(1.5-.68*pulse).toFixed(2))
     aim.classList.toggle('lit',Math.abs(beatError(g.time))<g.tool.window)
-    aim.classList.toggle('fight',!!g.mob && g.danger>.57)
+    aim.classList.toggle('fight',!!g.targeting)
     const target=g.get(g.x+g.dir.x,g.y+g.dir.y)
     aim.title=target>=0?ORES[target][l]:''
     const phase=((g.time/BEAT)%1+1)%1
@@ -292,8 +293,13 @@ export class Hud {
     const lesson=node('#lesson')
     let html=''
     if (g.hard) html=key('R')+t(' กลับไปตีใหม่ · ต้องใช้แรงขุด '+g.resistance,' Forge a tool with '+g.resistance+' power')
-    else if (g.mob && g.time<g.mob.stun)html=key('Space')+t(' ฟาดเงา',' Strike the shade')
-    else if (g.mob && g.time-g.mob.born<3.5) html=key('Q')+t(' หยุดเงา',' Stun the shade')
+    else if(g.mob && g.time-g.mob.born>.46){
+      const foe=SHADES[g.mob.kind],hits=Math.ceil(g.mob.hp/3)
+      const progress=foe[l]+' · '+'◆'.repeat(hits)+'◇'.repeat(Math.ceil(foe.hp/3)-hits)
+      if(g.targeting)html=key('Space')+t(' ฟาด ',' Strike ')+progress
+      else if(!cool)html=key('Q')+t(' หยุด ',' Stun ')+progress
+      else html=progress+t(' · ส่งเสียงใน ',' · Ping in ')+cool+'s'
+    }
     else if(!g.pick && sum(g.bag)>=3 && g.y>=4)html=key('R')+t(' เก็บแร่ไปตีอีเต้อ',' Bank this haul to forge')
     else if (g.p.dives===0 && g.y===0)html=g.lastPing<0?key('Q')+t(' ให้เอคโคหาแร่',' Ask Echo to ping'):key('Space')+t(' ขุดลงไป',' Dig down')
     else if (g.atBoss)html=key('Space')+t(' ตีให้ตรงจังหวะ',' Strike on the pulse')

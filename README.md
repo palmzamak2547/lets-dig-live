@@ -27,6 +27,8 @@ Breaking the first seal opens the **Brass Deeps** on the next dive. The second l
 
 Choose a pick for precise cuts, a drill to take two tiles downwards, or a hammer to open three across. Each extra cut costs air. Echo mines only while you're below. His four upgrades extend the reach of the ping and the voice link. Surplus sales reserve flawless ore, the minerals for his bills and up to three of your strongest deep minerals. Click an individual ore if you really want to sell it.
 
+The six shades approach differently. A wisp follows you, a hollow moth weaves, a furnace ray dashes after drawing breath and a bell shell resists ordinary hits. In the Hush, the veilfin and silent choir steal two ore at a time. Diamonds show how many clean beats remain. A perfect strike keeps a stunned creature in reach for the next beat.
+
 | Action | Keys or mouse |
 | --- | --- |
 | Strike, dive, bellows, reply, accept, skip the vista | Space or Enter, or the displayed button |
@@ -69,6 +71,7 @@ The local test chain is created and destroyed inside the test commands. It never
 | `npm run verify` | Offline types, lint, units, real contracts on an isolated local chain, balance simulation, Vite build, Chrome stage lap, rendered pixels, browser console, disconnect and queue recovery |
 | `npm run verify:browser -- --capture` | Save 1920 × 1080 Thai stage frames, mix and event log under `work/verification/`. Add `--en` for English. Receipts here belong to the temporary test chain |
 | `npm run verify:story -- --capture` | No scene keys. Dive, sell, build a pick, clear the first Motherlode, upgrade, reconnect and reload. Add `--en --mute` to check the visual twins |
+| `npm run verify:encounters -- --audio` | Locate all six creatures in earned saves, stun and hit them on the beat, verify the actual drops and save a mix and frames for each |
 | `npm run verify:deep -- --capture` | Simulate a real save then play both lower strata from earned checkpoints, including form previews at 1280 × 720. Supports `--en --mute` |
 | `npm run verify:controls -- --idle --capture` | Settings, accessibility, review UI, license files and a real-time idle tour. Omit `--idle` for the shorter test |
 | `npm run verify:voice` | ElevenLabs browser SDK with a synthetic microphone and an in-memory room, including audio flow in each direction, transcripts, tool calls and shutdown |

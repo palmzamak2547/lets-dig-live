@@ -80,7 +80,7 @@ function updateAudio(){
   else if(g.inPit)scene=g.atBoss?'boss':'mine'
   else if(g.phase==='shop' || g.phase==='hall' || g.phase==='birth')scene=g.phase
   else if(g.forging)scene='forge'
-  audio.update({time:g.time,scene,air:g.inPit?g.air/g.cap:1,depth:g.inPit?g.floor:0,threat:g.danger,layers:g.layers,
+  audio.update({time:g.time,scene,air:g.inPit?g.air/g.cap:1,depth:g.inPit?g.floor:0,shade:g.mob?.kind,threat:g.danger,layers:g.layers,
     bag:g.inPit?g.bag:undefined,paused:g.paused,link:g.inPit?g.hearing:1,stage:g.stage,lang:prefs.lang,live:liveMode&&!g.attract&&scene!=='hall'})
 }
 function speak(id:LineId){

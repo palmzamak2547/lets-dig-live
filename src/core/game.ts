@@ -1,5 +1,6 @@
 import { BEAT, END_AT, LISTEN_AT, REPLY_AT, grade, onBeat, scoreBeats, scoreFor, slots, tapScore, type ForgeScore } from './beat.ts'
 import { FORMS, ORES, clamp, hash, quantize, stats, sum, type DNA } from './dna.ts'
+import { SHADES, shadowed, lockedOn, pursue, species, type Monster } from './shades.ts'
 import type { LineId } from './lines.ts'
 import { CHIME_END, LODE_HITS, SEALS, MAX_LEVEL, stratumAt, requiredPower, coreSample, echoPeriod, voiceFloor, BOTTOM, EDGE, EMPTY, FLOORS, ROCK, ROWS, SEAL, SIDE, WIDTH, at, capacity, climbCost, drainRate, floorAt, grid, hardness, pingReach, tankRate } from './mine.ts'
 import { blank, counts, fresh, type History, type Profile } from './profile.ts'
@@ -24,7 +25,7 @@ export type GameEvent =
   | { type: 'bank'; result: History; record: boolean }
   | { type: 'remark'; kind: 'haul' | 'memory'; coins: number; floor: number; collapsed: boolean }
   | { type: 'chord' | 'save' | 'reroll' | 'mineChanged' | 'quench' | 'birth' | 'cut' }
-export type Monster = { x: number; y: number; hp: number; stun: number; born: number; touch: number }
+export type { Monster } from './shades.ts'
 export type Vec = { x: number; y: number }
 type EchoReply = { at: number; i: number; x: number; y: number; distance: number }
 export const MIN_MIX = 3
@@ -75,7 +76,7 @@ export class DigGame {
   orePage = 0
   form = 0
   mob: Monster | null = null
-  spawned = 0
+  private nextEncounter = 3
   helped = 0
   private nextHelp = 0
   private inAt = 0
@@ -143,6 +144,7 @@ export class DigGame {
   get mixTotal() { return sum(this.mix) }
   get mixFlawless() { return this.mix.some((n, i) => n > 0 && this.p.flawless[i] > 0) }
   get forging() { return this.phase === 'fire' || this.phase === 'forge' || this.phase === 'quench' || this.phase === 'birth' }
+  get targeting(){return this.mob && lockedOn(this.mob,this.x,this.y,this.time)?this.mob:null}
   get danger() {
     if (!this.mob || this.mob.stun > this.time) return 0
     return clamp(1 - Math.hypot(this.mob.x - this.x, this.mob.y - this.y) / 6)
@@ -200,7 +202,8 @@ export class DigGame {
     this.nextHelp = this.time + echoPeriod(this.p.helper)
     this.low = this.hard = this.bossKnown = false
     this.sampled=-1
-    this.strikeCount = this.bossHits = this.spawned = 0
+    this.strikeCount = this.bossHits = 0
+    this.nextEncounter=3
     this.wave = []
     this.mob = null
     this.phaseTo('mine', this.p.met ? .6 : 2.5)
@@ -230,13 +233,13 @@ export class DigGame {
         const i = this.get(x, row)
         const distance = Math.hypot(x - this.x, row - this.y)
         if (i < 0 || distance > this.range) continue
-        const silence = this.mob && Math.hypot(this.mob.x - x, this.mob.y - row) < 1.12
+        const silence = shadowed(this.mob,x,row)
         if (!silence) this.wave.push({at: this.time + this.arrival(x, row), i, x, y:row, distance})
       }
     }
     this.wave.sort((a,b) => a.at - b.at)
     if (this.mob) {
-      this.mob.stun = this.time + 2.7
+      this.mob.stun = this.time + SHADES[this.mob.kind].freeze
       this.cue('stunned')
     } else this.teach('ping', 1.37 + this.carrierTime)
   }
@@ -272,7 +275,10 @@ export class DigGame {
       this.cue('depth')
     }
     this.deepest = Math.max(y, this.deepest)
-    if (y >= 3 + this.spawned * 14 && !this.mob && y < this.seal - 3 && this.time-this.crossing>1.55 && this.time - this.lastDamage > 2) this.spawn()
+    // Passing an old shaft should not trigger attacks from another room.
+    if(this.mob && y-this.mob.y>4.82)this.mob=null
+    if (y>=this.nextEncounter && !this.mob && y<this.seal-3 && this.time-this.crossing>1.55
+      && this.time-this.lastDamage>2 && this.get(x,y+1)!==EMPTY)this.spawn()
     if (this.atBoss && !this.bossKnown) {
       this.mob = null
       this.bossKnown = true
@@ -284,27 +290,31 @@ export class DigGame {
     }
   }
   private spawn() {
-    this.spawned++
+    const kind=species(this.y)
+    this.nextEncounter=this.y+(this.zone===0?14:this.zone===1?13:12)
+    const s=SHADES[kind]
     const x = this.x + (this.x > 2 ? -1 : 1) * 3.25
-    this.mob = {x, y: this.y - .32, hp:3, stun:0, born:this.time, touch:0}
+    this.mob = {kind,x, y: this.y - .32, hp:s.hp, stun:0, born:this.time, touch:0}
     this.fx('monster', .8, clamp((x - this.x) / 4, -1, 1))
-    this.cue('monster')
+    this.cue('monster',kind)
     this.teach('monster',.38)
   }
   private hitMonster(perfect: boolean) {
     const m = this.mob!
     this.lastSwing = {x: Math.sign(m.x - this.x), y: 0}
     this.facing = this.lastSwing.x || this.facing
-    m.hp -= perfect ? 3 : (this.pick ? 2 : 1)
+    m.hp -= perfect ? 3 : this.pick && m.kind!==3?2:1
     this.fx(perfect ? 'resonant' : 'hit')
     this.emit({type:'impact', x:m.x, y:m.y, ore:EDGE, resonance:perfect, broke:m.hp <= 0, amount:0})
     if (m.hp <= 0) {
-      this.shadow++
+      const loot=SHADES[m.kind].loot
+      this.shadow+=loot
       this.mob = null
-      this.cue('kill')
+      this.cue('kill',loot)
       this.fx('kill')
     } else {
-      m.stun = Math.max(m.stun, this.time + .45)
+      // A resonant hit keeps the target in reach for the following beat.
+      m.stun = Math.max(m.stun, this.time + (perfect?.873:.45))
       m.x += this.facing * .15
     }
   }
@@ -342,7 +352,7 @@ export class DigGame {
     const x = this.x + dx, y = this.y + dy, tile = this.get(x,y)
     this.dir = { x:dx, y:dy }
     if (dx) this.facing = dx
-    const fight = this.mob && Math.hypot(this.mob.x - this.x, this.mob.y - this.y) < (this.mob.stun > this.time ? 3.9 : 1.62)
+    const fight = this.targeting
     if (tile === EMPTY && !fight) {
       this.move(x,y)
       this.fx('step', .48)
@@ -430,24 +440,24 @@ export class DigGame {
   private updateMonster(dt: number) {
     const m = this.mob
     if (!m || m.stun > this.time) return
-    const dx = this.x - m.x, dy = this.y - m.y
-    const dist = Math.hypot(dx,dy)
-    const speed = (1.16 + .085 * this.floor) * dt
-    const fall = Math.min(1, speed / (dist || 1))
-    m.x += dx * fall
-    m.y += dy * fall
-    if (dist >= .71 || m.touch > this.time) return
-    m.touch = this.time + 3.2
-    m.stun = this.time + .75
-    m.x = this.x + (dx > 0 ? -1 : 1) * 1.92
-    this.lastDamage = this.time
-    this.spendAir(6.7)
-    const i = this.bag.findLastIndex(n => n > 0)
-    if (i >= 0) {
+    const strain=SHADES[m.kind]
+    const side=m.x<this.x?-1:1
+    const dist=pursue(m,this.x,this.y,this.time,dt,this.floor)
+    if(dist>=.71*strain.size || m.touch>this.time || this.time-m.born<.72)return
+    m.touch=this.time+3.2
+    m.stun=this.time+.75
+    m.x=this.x+side*1.92
+    this.lastDamage=this.time
+    this.spendAir(strain.air)
+    let taken=0
+    for(let k=0;k<(m.kind===4||m.kind===5?2:1);k++){
+      const i=this.bag.findLastIndex(n=>n>0)
+      if(i<0)break
       this.bag[i]--
-      this.gems[i] = Math.min(this.bag[i], this.gems[i])
+      this.gems[i]=Math.min(this.bag[i],this.gems[i])
+      taken++
     }
-    this.cue('hurt')
+    this.cue('hurt',taken)
     this.fx('hurt')
     this.teach('hurt')
   }
@@ -790,7 +800,7 @@ export class DigGame {
         for (let i=1;i<=4;i++) this.cut(0,i)
         this.bag = counts([6,4])
         this.gems = counts([1])
-        if(id===5)this.spawned=1
+        if(id===5)this.nextEncounter=17
         this.move(0,4)
         if (id === 5) { this.mob = null; this.air = 14; this.shadow = 1 }
       }

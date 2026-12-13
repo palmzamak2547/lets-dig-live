@@ -55,7 +55,8 @@
 .aim svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--target);stroke-width:2.15}
 .aim path{stroke-width:2.83;stroke-linecap:round;opacity:.94}
 .aim.lit{--target:#ffea90}
-.aim.fight{--target:#ff9c9a}
+.aim.fight{--target:#ffe1a1}
+.aim.fight circle{visibility:hidden}
 .aim-wave,.aim svg:first-child circle{opacity:calc(.18 + var(--power)*.7)}
 .aim-wave{will-change:transform,opacity;transform:scale(var(--expand))}
 .urgent{display:flex;align-items:center;gap:.675rem;position:absolute;left:50%;top:14%;transform:translateX(-50%);padding:.63rem 1.182rem;border-radius:.6rem;box-shadow:0 .25rem 1.5rem #410000b3;font:700 1.21rem var(--display)}
