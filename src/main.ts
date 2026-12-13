@@ -16,7 +16,7 @@ const query=new URLSearchParams(location.search)
 const qa=query.get('qa')==='1'
 const prefs=preferences()
 const audio=new Sound({lang:prefs.lang,stage:prefs.stage,live:!qa})
-void audio.preload()
+const localBank=audio.preload().then(()=>performance.mark('audio-bank'))
 const canvas=document.querySelector<HTMLCanvasElement>('#scene')!
 const boot=document.getElementById('boot')!
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
@@ -455,12 +455,16 @@ function diagnosticsApi(){
   Object.defineProperty(window,'__dig',{value:api})
 }
 async function bootGame(){
+  performance.mark('world-start')
   world=new World(canvas,prefs)
+  performance.mark('world-built')
   chain.start()
   const fonts=Promise.all(['700 26px Chakra','500 19px Plex','600 20px Plex','700 23px Plex'].map(f=>document.fonts.load(f,'ลงเหมือง Dig')))
   const gpuReady=world.load(g)
   await fonts
-  await prepareHud(data,world,gpuReady)
+  performance.mark('fonts')
+  await Promise.all([prepareHud(data,world,gpuReady),prefs.stage?localBank:null])
+  performance.mark('hud-ready')
   hud=new Hud(data,world)
   applyPrefs()
   if(qa)diagnosticsApi()
@@ -468,6 +472,7 @@ async function bootGame(){
   prepared=true
   lastTime=lastUse=performance.now()
   diagnostics.ready=lastTime
+  performance.mark('dig-ready')
   boot.remove()
   requestAnimationFrame(frame)
 }

@@ -117,10 +117,13 @@ export class World {
   async load(g:DigGame){
     this.bot=await makeKubit(this.scene)
     this.started=true
+    performance.mark('rig-ready')
     const silent={level:0,voiceLevel:0,speaking:null}
     this.camp.root.visible=this.mine.root.visible=this.other.root.visible=this.plinth.visible=this.orbit.visible=true
     this.itemTool()
-    await this.renderer.compileAsync(this.scene,this.camera)
+    // Submit a frame between the heavy uploads so audio decoding and
+    // compositor work get a turn alongside the GPU driver.
+    await new Promise(requestAnimationFrame)
     // ANGLE often defers shader work and first uploads to the draw itself.
     // Exercise every vertex layout behind black before the first prompt.
     // None of the rehearsal game's events go to audio, storage or the relay.
@@ -134,8 +137,10 @@ export class World {
         warm.tick(.99)
       }
       this.draw(warm,silent,0,true)
+      if (id===1 || id===3)await new Promise(requestAnimationFrame)
     }
     this.draw(g,silent,0,true)
+    performance.mark('gpu-submitted')
     const gl=this.renderer.getContext() as WebGL2RenderingContext
     const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     if(fence) {
@@ -146,6 +151,7 @@ export class World {
       }
       gl.deleteSync(fence)
     }
+    performance.mark('gpu-ready')
   }
   resize(){
     this.width=innerWidth

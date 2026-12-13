@@ -3,8 +3,7 @@ import { readFile, stat } from 'node:fs/promises'
 import { createReadStream } from 'node:fs'
 import { extname, resolve, sep } from 'node:path'
 import { localVoices, primeVoices, stopVoices } from '../scripts/sound/local.ts'
-import { audioRoute } from './audio/index.ts'
-import { chainApi } from './chain/index.ts'
+import type { chainApi } from './chain/index.ts'
 
 const mime: Record<string,string> = {
   '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8',
@@ -12,7 +11,7 @@ const mime: Record<string,string> = {
   '.png':'image/png','.webp':'image/webp','.ogg':'audio/ogg', '.flac':'audio/flac','.wav':'audio/wav','.mp3':'audio/mpeg','.ico':'image/x-icon',
 }
 export type ListenOptions = { stage?:boolean; lan?:boolean; port?:number; dev?:boolean; chain?: typeof chainApi }
-export async function startServer({stage=false,lan=false,port=4317,dev=false,chain=chainApi}:ListenOptions={}) {
+export async function startServer({stage=false,lan=false,port=4317,dev=false,chain}:ListenOptions={}) {
   if (dev && lan) throw new Error('Use the production build for LAN play')
   const root = resolve('dist')
   const host = lan?'0.0.0.0':'127.0.0.1'
@@ -30,9 +29,12 @@ export async function startServer({stage=false,lan=false,port=4317,dev=false,cha
     try{path=decodeURIComponent(url.pathname)}catch{return end(400)}
     if (path.startsWith('/api/')) {
       if (req.method==='POST' && req.headers.origin && req.headers.origin!=='http://'+req.headers.host && req.headers.origin!=='https://'+req.headers.host)return end(403)
-      if(path.startsWith('/api/chain/'))return await chain(req,res)
+      if(path.startsWith('/api/chain/')) {
+        const handler=chain??(await import('./chain/index.ts')).chainApi
+        return await handler(req,res)
+      }
       if(path.startsWith('/api/local-voice/'))return await localVoices(req,res)
-      if(await audioRoute(req,res)) return
+      if(await (await import('./audio/index.ts')).audioRoute(req,res)) return
       return end(404)
     }
     if (req.method!=='GET' && req.method!=='HEAD')return end(405)

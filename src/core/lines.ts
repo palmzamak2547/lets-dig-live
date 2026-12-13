@@ -20,7 +20,7 @@ export const LINES = {
   lost: line('ได้ยินผมไหม ของหายไปครึ่งหนึ่ง แต่ที่ผมขุดไว้ยังอยู่นะ', 'Can you hear me? Half your haul is gone. I kept mine safe.'),
   bank: line('ถึงแล้วครับ เก็บของให้เรียบร้อยแล้ว', 'Safe and sound. Your haul is in the vault.'),
   again: line('คราวนี้เผื่ออากาศไว้ขากลับด้วยนะครับ', 'Save a breath for the ride home this time.'),
-  shop: line('รับอะไรดีครับ', 'Welcome back! What’ll it be?'),
+  shop: line('รับอะไรดีครับ', 'Welcome back! What can I get you?'),
   rich: line('โอ้โห วันนี้รวยแล้วเรา!', 'Look at that haul. We’re rich!'),
   poor: line('นิดเดียวก็รับซื้อครับ ค่อย ๆ เก็บไป', 'Just a handful? I’ll take it. Every bit helps.'),
   tank: line('ถังใหม่พร้อมแล้ว หายใจได้เต็มปอดเลย', 'New tank fitted. Take a deep breath.'),
@@ -32,7 +32,7 @@ export const LINES = {
   hard: line('หินแข็งไปแล้ว กลับไปตีอีเต้อที่ทั่งยักษ์กันครับ', 'Too hard. Forge a stronger pick at the Great Anvil.'),
   boss: line('เจอสายแร่ใหญ่แล้ว! ตีให้ตรงจังหวะเท่านั้นนะ', 'The Motherlode! Only strikes on the beat will count.'),
   vista: line('ใต้เสียงระฆังนั่น… มีอีกทั้งเมืองเลย', 'Beneath the bells… a whole city.'),
-  etched: line('เสียงนี้จะอยู่ในหอเสียงสะท้อนตลอดไป', 'That sound lives in the Hall of Echoes now.'),
+  etched: line('เสียงนี้จะอยู่ในหอเสียงสะท้อนตลอดไป', 'The Hall of Echoes remembers that sound.'),
 } as const
 export type LineId = keyof typeof LINES
 for (const [id, patch] of Object.entries(edits)) {

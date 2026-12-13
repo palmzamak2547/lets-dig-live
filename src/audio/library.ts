@@ -88,7 +88,7 @@ export class Library {
       const worker = async () => {
         while (next < rest.length) await this.fetchAsset(rest[next++])
       }
-      await Promise.all(Array.from({ length: 5 }, worker))
+      await Promise.all(Array.from({ length: 18 }, worker))
     } catch { this.issues.push('manifest'); this.hitReady() }
   }
 
