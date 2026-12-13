@@ -105,7 +105,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;vertical-align
 .cold-prompt.again{justify-content:flex-end;padding-bottom:4.385rem;background:linear-gradient(0deg,#000d,transparent 35%)}
 .cold-prompt.again .seal{display:none}
 .notches{display:flex;gap:.68rem}
-.notches i,.stars i,#hits i{display:inline-block;width:.641rem;height:.641rem;background:#35434c;border:.075rem solid #d0bb8c80;transform:rotate(45deg);border-radius:.093rem}
+.notches i,.stars i,#hits i{display:inline-block;width:.641rem;height:.641rem;background:#35434c;border:.075rem solid #d0bb8c80;transform:rotate(45deg)}
 .notches i.on,.stars i.lit,#hits i.perfect{background:var(--gold);box-shadow:0 0 .73rem #ffad3b8c;border-color:#fff3b5}
 @keyframes breath{0%{transform:scale(.86);opacity:.9}100%{transform:scale(1.45);opacity:0}}
 .mast{position:absolute;left:50%;top:5.31%;width:34.64rem;transform:translateX(-50%);text-align:center}

@@ -60,6 +60,7 @@
     "verify:chain": "node --env-file-if-exists=.env --import tsx scripts/chain/live.ts",
     "verify:browser": "node --import tsx scripts/lap.ts",
     "verify:story": "node --import tsx scripts/story.ts",
+    "verify:controls": "node --import tsx scripts/controls.ts",
     "verify:performance": "node --import tsx scripts/performance.ts",
     "verify:live": "node scripts/live.mjs",
     "verify": "npm run typecheck && npm run lint && npm test && npm run test:chain && npm run sim && npm run build && npm run verify:browser"

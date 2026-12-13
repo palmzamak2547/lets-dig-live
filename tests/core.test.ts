@@ -5,7 +5,7 @@ import { chord, firstWords, hash, isDNA, nameOf, quantize, stats, sum, type DNA 
 import { BOTTOM, BOSS_HITS, EMPTY, ROWS, at, capacity, climbCost, drainRate, grid, hardness, tankRate, tile } from '../src/core/mine.ts'
 import { DigGame, ECHO_COST, TANK_COST } from '../src/core/game.ts'
 import { fresh, restore, validProfile } from '../src/core/profile.ts'
-import { packDNA, sigil, unpackDNA } from '../src/chain/codec.ts'
+import { packDNA, sigil, sigilWave, unpackDNA } from '../src/chain/codec.ts'
 import { run } from '../scripts/sim.ts'
 
 const dna: DNA = {version:1, form:0, grade:5, seed:0xfeedbeef, alloy:[6,4,6,0]}
@@ -94,6 +94,25 @@ test('a nonzero reserve buys a real climb, depletion mid-climb loses half and ba
   assert.equal(sum(g.p.stock)+g.p.shadows,7)
   assert.ok(validProfile(g.p))
 })
+test('the sonar clock, claimable return air and token waveform match what is drawn',()=>{
+  const g=mine()
+  g.ping()
+  const reply=g.arrival(0,1)
+  assert.ok(reply>g.carrierTime)
+  wait(g,reply-.001)
+  assert.ok(!g.events.some(e=>e.type==='ore'))
+  wait(g,.002)
+  assert.ok(g.events.some(e=>e.type==='ore' && e.i===0 && e.x===0 && e.y===1))
+  assert.ok(Math.abs(g.flash[at(0,1)]-reply)<.002)
+  g.climb()
+  const free=g.air-g.reserve
+  wait(g,.52)
+  assert.ok(g.ascentLeft>0 && g.ascentLeft<g.reserve)
+  assert.ok(Math.abs(g.air-g.ascentLeft-free)<1e-7)
+  const wave=sigilWave(dna)
+  assert.equal(wave.length,21)
+  assert.ok(sigil(dna).includes(wave.map((h,i)=>'M'+(38+9*i)+' '+(128-h)+'v'+(2*h)).join('')))
+})
 test('real time, cooldown, ping stun, resonant battle and the distinct prize', () => {
   const g = mine()
   g.ping()
@@ -167,6 +186,7 @@ test('a missed Motherlode strike spends air, no rollback, assisted records are w
   wait(g,9)
   assert.ok(g.p.opened)
   assert.equal(g.p.record,0)
+  assert.equal(g.p.best,0)
   assert.ok(g.p.history[0].assisted)
   assert.ok(!g.events.some(e=>e.type==='bank' && e.record))
 })

@@ -11,7 +11,7 @@ import type { History } from '../src/core/profile.ts'
 type View = {
   phase:string;strikes:number;time:number;age:number;lang:string;paused:boolean;stage:boolean;attract:boolean
   y:number;x:number;bag:number[];gems:number[];low:boolean;mob:{hp:number;stun:number}|null
-  help:number;air:number;reserve:number;heat:ForgeScore;firstForge:number;boot:number
+  help:number;air:number;reserve:number;heat:ForgeScore;firstForge:number;boot:number;latency:number
   world:{renderer:string;width:number;height:number;quality:string;internalHeight:number;calls:number;triangles:number}
   audio:{state:string;loaded:number;issues:string[];localVoices:number;loops:{actual:number;expected:number}[]}
   network:ChainState;history:History[];marks:unknown[];job:ChainJob|null;name:{en:string;th:string}|null

@@ -22,7 +22,7 @@ type Caption={text:Text;expires:number;speaker:Speaker}
  * Chrome on D3D11 otherwise blocks the first mine frame for hundreds of ms.
  * This single inert layer is composited to black and discarded before input.
  */
-export async function prepareHud({prefs,net}:PanelState,world:World){
+export async function prepareHud({prefs,net}:PanelState,world:World,gpuReady:Promise<void>){
   const el=node('#hud')
   el.inert=true
   el.classList.add('warm')
@@ -40,6 +40,8 @@ export async function prepareHud({prefs,net}:PanelState,world:World){
     g.jump(id)
     samples.push(panel(data))
   }
+  g.hall()
+  samples.push(panel(data))
   g.jump(7)
   g.startFire()
   samples.push(panel(data))
@@ -57,6 +59,7 @@ export async function prepareHud({prefs,net}:PanelState,world:World){
   node('#heat').style.height='73%'
   node('#hammer-track').style.setProperty('--beat','24%')
   node('#hits i').classList.add('perfect')
+  node('#bossbar i').classList.add('filled')
   put('#air-number','52')
   put('#air-percent','62%')
   put('#floor','02')
@@ -64,22 +67,30 @@ export async function prepareHud({prefs,net}:PanelState,world:World){
   put('#cost','7 O₂')
   put('#link-strength','▮▮▮▮')
   await document.fonts.ready
-  await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+  await Promise.all([gpuReady,new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))])
   // The oxygen dial and crosshair use different raster paths in motion.
   // Run both a normal frame and an alarm frame at their real sizes.
+  el.className=''
   const rehearsal=new Hud(data,world)
   g.jump(2)
-  g.tick(.71)
+  for(let i=0;i<10;i++){
+    if (i===3) rehearsal.say(pair('สวัสดีครับ','Hello.'),'echo',1)
+    if (i===5) {g.jump(5);rehearsal.invalidate()}
+    if (i===8) g.ping()
+    g.tick(.057)
+    rehearsal.draw()
+    node('#aim').style.transform='translate3d(50vw,55vh,0) translate(-50%,-50%) scale('+(1.112+i*.03)+')'
+    await new Promise(requestAnimationFrame)
+  }
+  g.jump(11)
+  rehearsal.invalidate()
   rehearsal.draw()
-  node('#aim').style.transform='translate3d(50vw,55vh,0) scale(1.1)'
-  await new Promise(requestAnimationFrame)
-  g.air=11
-  g.tick(.49)
-  g.ping()
-  rehearsal.say(pair('สวัสดีครับ','Hello.'),'echo',1)
+  await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+  g.jump(9)
+  g.tick(BEAT - g.time%BEAT)
+  g.dig(0,1)
   rehearsal.draw()
-  node('#aim').style.transform='translate3d(50vw,55vh,0) scale(1.1)'
-  await new Promise(requestAnimationFrame)
+  await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
   el.replaceChildren()
   el.className=''
   el.inert=false
@@ -212,21 +223,24 @@ export class Hud {
     const {g,prefs}=this.data, l=prefs.lang, t=textFor(l)
     const amount=clamp(g.air/g.cap), air=Math.ceil(g.air)
     const pulse=1-clamp(Math.abs(beatError(g.time))/.29)
-    const low=amount<=.29 || g.air<=g.reserve+8
-    const danger=g.air<=g.reserve
+    const reserve=g.ascentLeft
+    const low=amount<=.29 || g.air<=reserve+8
+    const danger=g.air<=reserve
     this.main.classList.toggle('low',low)
     this.main.classList.toggle('danger',danger)
     this.main.classList.toggle('boss',g.atBoss)
     const fraction=Math.round(amount*100)
     put('#air-number',air)
     put('#air-percent',fraction+'%')
-    put('#cost',g.reserve+' O₂')
+    put('#cost',Math.ceil(reserve)+' O₂')
     const arc=node('#air-arc')
     if (arc.getAttribute('stroke-dashoffset')!==String(100-fraction)) {
       node('#air-meter').style.setProperty('--air',fraction+'%')
       arc.setAttribute('stroke-dashoffset',String(100-fraction))
     }
-    node('#air-mark').style.left=(g.reserve/g.cap*100)+'%'
+    const mark=(reserve/g.cap*100)+'%'
+    node('#air-mark').style.left=mark
+    node('#air-fill').style.setProperty('--reserve',mark)
     put('#floor',digit(g.floor))
     put('#row',digit(g.floor)+' / 06')
     for(let i=0;i<4;i++)put('#ore'+i,g.bag[i])
@@ -235,6 +249,11 @@ export class Hud {
     const link='▮'.repeat(1+Math.round(g.hearing*3))
     put('#link-strength',link)
     node('#urgent').hidden=!low||g.phase!=='mine'
+    if (low) {
+      const left=Math.ceil(g.air-reserve)
+      put('#urgent b',danger?t('อากาศไม่พอขึ้นแล้ว','Too little air to surface'):
+        t('อากาศใกล้หมด · เหลือเผื่ออีก '+left+' O₂','Low air · '+left+' O₂ to spare'))
+    }
     node('#bossbar').hidden=!g.atBoss || g.phase!=='mine'
     if(g.atBoss){
       node('#bossbar').querySelectorAll('i').forEach((el,i)=>el.classList.toggle('filled',i<g.bossHits))

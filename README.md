@@ -1,0 +1,86 @@
+# Let's Dig
+
+**Listen before you dig.** ฟังให้ดี แล้วขุดให้ลึก
+
+A bilingual 3D mining game made for AI ARCADE ON KUB CHAIN in Bangkok. Take Kubit down a persistent shaft. Ask Echo to sound the rock. Bring back enough singing ore to forge a pick, then decide how much air you can risk to break the Motherlode.
+
+## Play here
+
+Use Node 24, npm and Google Chrome. The review and bake tools use FFmpeg and FFprobe on PATH. The local chain tests install a pinned native Anvil binary through npm. Keep optional dependencies enabled.
+
+```powershell
+npm install
+npm run dev
+```
+
+Open [127.0.0.1:4317](http://127.0.0.1:4317/) in Chrome. A new checkout works without an `.env`. For the event use **`npm run stage`** instead of dev. It rebuilds production and enables the PA mix, both caption languages, assisted scene keys and the idle performance. Press F11 for a projector and wait for the anvil prompt. Press Ctrl+C in the server terminal when finished.
+
+The submitted configuration has **no provider key and no funded deployment**. Every packaged audio asset is marked `fallback`. The local game works through a network outage. It will never invent an etch, a guest's best dive or a rival. Follow [Audio setup](#audio-setup) and [Put a Hall on KUB Testnet](#put-a-hall-on-kub-testnet) for the live version.
+
+## First lap
+
+Tap **Space** four times, about 600 ms apart. Each strike lights the foundry. Dive on the next press. **Q** sounds Echo's discs. Follow the answering notes. **S** mines down. Press as the rings meet for more ore. A hole in the music warns of a shade. Ping to stun it and strike. **R** starts the climb. The gold segment is the air you need to make it back. Leave some above the line. Reaching exactly zero on the lift costs half your bag, rounded up.
+
+Start with a short dive. Sell the surplus at Echo's stall, keep at least three minerals, and listen to the recipe at the anvil. Pump on the four circles, wait through the little melody, then play it back in the same slots. Missed notes still produce a tool. Return with a forged pick, raise the tank capacity, find deep ore for Echo and follow the shaft to the singing vein.
+
+| Action | Keys or mouse |
+| --- | --- |
+| Strike, dive, bellows, reply, accept, skip the vista | Space or Enter, or the displayed button |
+| Dig or move, repeat while held | WASD or arrows, or click in the desired direction from Kubit |
+| Ping, climb | Q or right click, R |
+| Stall | T once you've met Echo. Click an ore or drop to sell one. Space sells the surplus. U upgrades the tank and E upgrades Echo |
+| Forge | F. Click an ore or + to add it, use − to remove it. Click the chord to replay it. Outside Stage Mode, 1–4 add and Shift plus a number removes. Click the gift to reroll for ore. G offers a lower-ceiling quick forge after the first pick |
+| Collection | P, then left or right to equip. N rolls a new name before queuing. E requests the etch for the current pick |
+| Hall | H. Play a waveform to hear its alloy. Follow a confirmed receipt or scan its QR |
+| Thai and English, mute | L and M at any time |
+| Pause, options, back | / opens settings. Esc backs out or pauses. Adjust the master and five buses, input offset, graphics, motion, shake, flashes and captions |
+
+The story and stage keep different local saves. Stage yields and jump keys disqualify dives from the chain. A manual Stage etch can still spend real testnet gas. **0 resets only the Stage game.** The device's guest key, pending chain jobs and receipts survive. The idle tour starts after 75 seconds of inactivity. Press a key to return. Use [story mode](http://127.0.0.1:4317/?stage=0) to record a genuine best dive. Keep the same host, port and Chrome profile. Clearing site data can permanently lose access to the guest identity.
+
+See [the bilingual three-minute script](PITCH.md) for the exact stage route and network contingencies.
+
+## Audio setup
+
+- [The review desk](http://127.0.0.1:4317/review/index.html) plays both languages, shows transcript checks and builds an operator command for edited lines. This machine has Windows voices for Thai and English. Local speech is generated into the private cache and may take a little longer on first use. Other machines without these voices use character sounds and captions.
+- `npm run bake -- --estimate` prints the estimated single-pass reservations offline. To enable licensed generation after the build window, set a server-only `ELEVENLABS_API_KEY` and a considered daily credit ceiling in `ELEVEN_DAILY_CAP`. Default 0. Then run `npm run bake`. An unchanged bake makes zero calls. Keep the private ledger and caches on disk.
+- [Audio operations](docs/AUDIO.md) covers voice slots, loudness, transcript checks, service limits and recovery. [Mix notes](docs/MIX.md) describe the 100 BPM clock, PA routing, air and signal tests. A room check and a Thai speaker's review are still needed.
+
+## Put a Hall on KUB Testnet
+
+The build laptop's generated testnet-only relayer is **`[operator address omitted]`**. Its private key is in the original workspace's ignored `.env` only. The portable source archive has no keys. In a fresh checkout, copy `.env.example` to a new `.env` only if it does not exist and set a testnet-only `KUB_DEPLOYER_PRIVATE_KEY`. Fund **the address controlled by that key** with tKUB. The included address belongs to the original machine.
+
+1. Run `npm run deploy`. The contract suite runs first. The deployer checks network 25925, holds half the opening tKUB in reserve and sends legacy transactions. The probe, Hall address, explorer verification and deployment data are handled together. Repeating the command rechecks the existing deployment. Use `npm run deploy -- --fresh` only to pay for a new empty Hall.
+2. Run `npm run verify:chain` for a hidden test mint or `npm run verify:live` for that mint **and a paid birth when configured**. Check the actual [KUBScan](https://testnet.kubscan.com/) results, restart Stage and rehearse on the deployed address.
+3. Keep the chain state and public deployment file with the server. See [operator guide](docs/CHAIN.md) for addresses, gas, replay safety, the relay trust model and pending jobs.
+
+The local test chain is created and destroyed inside the test commands. It never substitutes for KUB Testnet in the stage server.
+
+## Check the build
+
+| Command | Scope |
+| --- | --- |
+| `npm run verify` | Offline types, lint, units, real contracts on an isolated local chain, balance simulation, Vite build, Chrome stage lap, rendered pixels, browser console, disconnect and queue recovery |
+| `npm run verify:browser -- --capture` | Save 1920 × 1080 Thai stage frames, mix and event log under `work/verification/`. Add `--en` for English. Receipts here belong to the temporary test chain |
+| `npm run verify:story -- --capture` | No scene keys. Dive, sell, build a pick, clear the first Motherlode, upgrade, reconnect and reload. Add `--en --mute` to check the visual twins |
+| `npm run verify:controls -- --idle --capture` | Settings, accessibility, review UI, license files and a real-time idle tour. Omit `--idle` for the shorter test |
+| `npm run verify:performance` | After a build, native fullscreen, visible Chrome on the presentation panel. Logs actual ANGLE renderer, render scale, frame intervals and waits. No software renderer counts. Leave that window in front. Run separately from capture |
+| `npm run sim` | Seeded players across three timing profiles, grade and recipe analysis. Timing estimates come from bots |
+| `npm run mascots` | Regenerate optimized GLBs from the four supplied references |
+
+The game requests a high-performance WebGL 2 adapter. The verified path uses Three.js with a 3D scene, dynamic internal resolution and a full-resolution composite and HUD. In Windows 11 go to **Settings → System → Display → Graphics**, add or select Google Chrome, choose **Options → High performance (NVIDIA GeForce RTX 5050 Laptop GPU) → Save**, and restart Chrome if you want to request the discrete GPU. Confirm the renderer from a new benchmark. No system settings were changed during development.
+
+## Local operation and hosting
+
+`npm run build` writes a static client to `dist/`. `npm start` serves it and the same-origin APIs on loopback. Set `PORT` if 4317 is occupied. A trusted LAN test requires an explicit `npm start -- --lan`. Never expose the development server or share the relayer key. Use the production server and restrict access to the intended audience.
+
+A single Node 24 VM works on Tencent Cloud or any similar host. Install from the lockfile, build once, and run the production service as an unprivileged user behind an HTTPS reverse proxy. Route the entire origin to Node or serve `dist/` and proxy `/api/` to it. Forward the expected host and use private networking for an explicitly enabled LAN listener. Keep `.env`, `.local/`, server state, the working tree and the deployment configuration out of the static root. Keep a persistent writable disk and a single relay process. Serve the HTML without caching, preserve local asset paths and use HTTPS for the guest identity. The static files alone do not run the relayer, local voices or paid audio. No hosting or account changes were performed.
+
+## If all coding must happen at the event
+
+Advance-code eligibility, judging, submission, hosting and wallet rules were not established by the public event listing. Show the dated local history to the organizers. If they require a fresh build, start a new empty repo from the team's brief and permitted source assets, set the shorter wall-clock limit before starting, and record it in the new handoff. Check whether assets, generated audio, templates and any pre-existing work are allowed before reuse.
+
+For a three-hour run use the first 15 minutes for the rubric, keys, fonts, rig check, one sound and the testnet probe. By minute 60 commit one playable shaft with the four knocks, response tones, short climb, one recipe, an awakening and a local test etch. Spend 75 minutes on sound, the mine encounter, Echo, the charged anvil and live Hall. Preserve the final 45 minutes for the projector, audio, disconnect, clean install, rehearsal and submission. Drop variations and extra floors first. Keep the source trail and report every substitute.
+
+## Files
+
+[Pitch](PITCH.md) · [Credits](CREDITS.md) · [Third-party notices](public/THIRD-PARTY-NOTICES.txt) · [Handoff](AGENTS.md) · [Core rules](src/core/) · [World](src/world/) · [Speech and music](src/audio/) · [Client chain boundary](src/chain/) · [Contract](contracts/HallOfEchoes.sol)

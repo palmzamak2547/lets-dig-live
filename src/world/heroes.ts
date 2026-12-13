@@ -305,7 +305,7 @@ function glassDisc(body:T.Group,s:number) {
     return mesh(root,ring(r,.012,32),m,0,0,.134-i*.006)
   })
   const halo=glow(root,0x60ebff,1.81,0,0,.184,.29)
-  return (f:HeroFrame)=>{
+  const update=(f:HeroFrame)=>{
     const strength=Math.max(f.energy*.8,f.voice)
     face.uniforms.t.value=f.t
     face.uniforms.energy.value=strength
@@ -319,6 +319,7 @@ function glassDisc(body:T.Group,s:number) {
       o.material.opacity=.5+strength*.28+.16*Math.sin(f.t*6-i)
     })
   }
+  return {lens,update}
 }
 
 export function makeEcho(parent:T.Object3D) {
@@ -375,11 +376,12 @@ export function makeEcho(parent:T.Object3D) {
     grip.rotation.z=.49+1.23*lift-2.07*drive
     grip.position.y=.033+.21*lift-.11*drive
     axe.visible=working
+    axe.scale.setScalar(.76*smooth(.001,.086,f.swing)*(1-smooth(.84,1,f.swing)))
     inside.scale.y=.07+2.43*f.voice
     inside.visible=f.voice>.035
     mouth.scale.y=1+f.voice*.52
     hat.halo.material.opacity=.5+.27*f.voice
-    discs.forEach(fn=>fn(f))
+    discs.forEach(d=>d.update(f))
   }
-  return {root:pivot,update}
+  return {root:pivot,update,heads:discs.map(d=>d.lens)}
 }

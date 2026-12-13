@@ -1,3 +1,4 @@
+import { makeSonar } from './sonar.ts'
 import { at, BOSS_HITS, BOTTOM, EMPTY, SIDE } from '../core/mine.ts'
 import type { DigGame } from '../core/game.ts'
 import { Batch,C,PI,T,TAU,V,atmosphere,box,cyl,flat,glow,gradientTexture,group,mesh,metal,pipe,polygon,ring,rng,sat,shadow,smooth,sphere } from './kit.ts'
@@ -116,6 +117,23 @@ function chimes(parent:T.Group) {
     atmosphere(parent,0x87ffe3,V(s*5.31,7.7,-6.17),V(s*1.2,-3.7,-4.42),1.35,.114)
     glow(parent,0x42e7e2,10,s*3.1,2.47,-10,.41)
   }
+  // Tuned hanging pipes. A faceted tip and two illuminated collars
+  // silhouette the bank against the blue light behind the little stall.
+  for (const [i,x] of [-7.42,-5.62,-2.11,-.83,.39,1.61,2.94,4.09,5.93,7.48].entries()){
+    const z=-4.674-1.472*(i%2), tip=1.19+.554*Math.cos(i*1.221)+.19*(i%3)
+    const r=.31+.117*(i%3), neck=tip+1.44*r
+    const hue=i%3===0?0x66559b:0x146e86, trim=i%3===0?0xd3a9ff:0x67f6ff
+    cyan.cyl(hue,x,neck+4,z,r,8,7)
+    cyan.add(cyl(r,.007,neck-tip,7),hue,x,(tip+neck)*.5,z)
+    for(const d of [0,.19,2.16]) {
+      b.cyl(0x85583b,x,neck+d,z,r+.046,.114,10)
+      l.cyl(d>0?0xffc880:trim,x,neck+d-.059,z,r+.055,.028,10)
+    }
+    l.cyl(trim,x-.26*r,neck+1.13,z+.938*r,.016,1.59,4)
+    l.beam(trim,[x,tip+.039,z+.011],[x-.26*r,neck,z+.938*r],.022)
+    l.add(new T.OctahedronGeometry(.071),trim,x,tip,z,0,0,0,1,1.73,1)
+    if (i%2===0) glow(parent,trim,1.21,x,tip,z+.09,.37,true)
+  }
   for(let k=0;k<3;k++) {
     const z=-3.532-k*1.79
     b.add(pipe([[-9,6-k,z],[-4,3.7-k*.42,z],[.77,2.668-k*.43,z],[5,3.008-k*.51,z],[9,5.5-k,z]],.031,33,4),0x241d29)
@@ -191,8 +209,8 @@ function motherlode(root:T.Group) {
     const k=.6+rand()*.75
     c.add(crystal(i%4===0?2:3),0xffffff,x,.013+rand()*.351,.295,0,.21,rand()-.46,k,1.48*k,k)
   }
-  b.bake(nest)
-  c.bake(nest,'unlit')
+  const ledge=b.bake(nest)
+  const seam=c.bake(nest,'unlit')
   const heart=group(nest,0,.56,.752)
   const jewel=mesh(heart,new T.OctahedronGeometry(1,0),metal(0xe24478,.21,.18))
   jewel.material.emissive.set(0x761339)
@@ -219,11 +237,43 @@ function motherlode(root:T.Group) {
   const aura=glow(heart,0xff4184,5.96,0,0,1.07,.687)
   const flare=glow(heart,0xffad94,1.83,0,0,1.09,.9,true)
   const light=glow(heart,0xff4275,8.2,0,0,-.24,.514)
-  return (g:DigGame,t:number,p:number)=>{
+  const fragments=new T.InstancedMesh(new T.OctahedronGeometry(1),flat(0xffffff),48)
+  const debris=Array.from({length:fragments.count},(_,i)=>{
+    const angle=(.5+i)*TAU/fragments.count
+    fragments.setColorAt(i,C([0xff8e91,0xfe428a,0xffdf76,0x742249][i%4]))
+    return {x:Math.cos(angle),y:Math.sin(angle),s:.125+rand()*.38,v:rand()*6.41+2.12,z:rand()*2.5}
+  })
+  nest.add(fragments)
+  fragments.frustumCulled=false
+  fragments.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  const transform=new T.Matrix4(),rot=new T.Euler(),scale=V()
+  const well=glow(nest,0xff8b1e,5.01,0,-.3,0,.97)
+  return (g:DigGame,t:number,p:number,still:boolean)=>{
     nest.visible=g.y>BOTTOM-10
     if (!nest.visible)return
+    const breaking=g.phase==='vista'
+    const fall=breaking?smooth(.025,.897,g.age):0
+    const shatter=breaking?1-smooth(.034,.333,g.age):1
     const charge=g.bossHits/BOSS_HITS
     heart.position.x=g.x*.63
+    heart.scale.setScalar(shatter*(1+.108*p*charge))
+    heart.visible=shatter>.001
+    well.visible=fragments.visible=breaking
+    ledge.position.y=seam.position.y=-fall*5.67
+    if(breaking) {
+      well.position.x=g.x*.6
+      well.scale.set(4.88+fall*25,3.61+fall*14,1)
+      well.material.opacity=.21+fall*.79
+      const time=g.age*(still?.23:1)
+      for(let i=0;i<debris.length;i++){
+        const k=debris[i],r=.28+time*k.v
+        transform.makeRotationFromEuler(rot.set(time*k.v,i+time*1.78,i*4.21+time*5.53))
+        transform.scale(scale.set(k.s*.44,k.s,k.s*.57))
+        transform.setPosition(g.x*.63+k.x*r,.57+k.y*r+time*(2.273-7.68*time),.86+k.z*time)
+        fragments.setMatrixAt(i,transform)
+      }
+      fragments.instanceMatrix.needsUpdate=true
+    }
     jewel.rotation.set(.073,t*.368,.036*Math.sin(t))
     inner.rotation.copy(jewel.rotation)
     inner.scale.copy(jewel.scale).multiplyScalar(1.05+.051*p)
@@ -263,31 +313,17 @@ export function cavern() {
   entry.box(0x3a342f,3,.109,-1.415,4.142,.087,.1)
   entry.bake(root)
   trim.bake(root,'unlit')
-  const beacon=group(root)
-  const wave=mesh(beacon,ring(1,.012,80),flat(0x74ffed,{transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
-  const echo=mesh(beacon,ring(1,.008,80),flat(0x8be6ff,{transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
-  const carrier=glow(root,0x7affeb,1.406,0,0,1,.95,true)
+  const sonar=makeSonar(root)
   const well=glow(root,0x50eaea,4.34,0,0,-.68,.34)
   const starter=mesh(root,new T.OctahedronGeometry(.149),flat(0xffcb65))
-  function update(game:DigGame,t:number,camY:number,pulse:number) {
+  function update(game:DigGame,t:number,camY:number,pulse:number,heads:T.Object3D[],energy:number,still:boolean) {
     const shop=game.phase==='shop'
     town.visible=shop || game.y<10
     town.position.x=SHOP_X
     rock.update(game,camY,pulse,t)
     monster(game,t)
-    boss(game,t,pulse)
-    const px=game.pingOrigin.x,py=game.pingOrigin.y
-    const elapsed=game.time-game.lastPing
-    const link=.065+Math.min(.33,py*.014)
-    carrier.visible=elapsed>=0 && elapsed<link
-    carrier.position.lerpVectors(V(SHOP_X+1,.751,.29),V(px,-py,.91),sat(elapsed/link))
-    beacon.visible=elapsed>=link && elapsed<2.52
-    beacon.position.set(px,-py,.875)
-    const radius=(elapsed-link)/.17
-    wave.scale.setScalar(Math.max(.002,radius))
-    echo.scale.setScalar(Math.max(.001,radius-.212))
-    wave.material.opacity=sat(1-radius/10)
-    echo.material.opacity=wave.material.opacity*.487
+    boss(game,t,pulse,still)
+    sonar(game,heads,energy,still)
     starter.visible=!shop && game.y===0 && game.get(0,1)!==EMPTY && game.grid[at(0,1)]>=0 && game.p.dives===0
     starter.position.set(0,-.486+.067*Math.sin(t*4),.611)
     starter.rotation.y=t*1.9

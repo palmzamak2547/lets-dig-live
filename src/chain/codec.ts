@@ -29,18 +29,22 @@ export function unpackDNA(encoded: string | bigint): DNA {
 
 // This exact draw order and integer math are also in HallOfEchoes._sigil.
 // No metadata request, SVG parser, random source or remote image is needed.
-export function sigil(dna: DNA): string {
+export function sigilWave(dna: DNA): number[] {
   let n = BigInt(packDNA(dna))
-  const tint = ORES[dna.alloy.indexOf(Math.max(...dna.alloy))].hue
-  let bars = ''
+  const heights = []
   for (let i = -5; i < 21; i++) {
     n ^= BigInt.asUintN(64, n << 13n)
     n ^= n >> 7n
     n ^= BigInt.asUintN(64, n << 17n)
     if (i < 0) continue
     const h = 5 + Math.floor(Number(n % 46n) * (12 - Math.abs(i - 10)) / 10)
-    bars += 'M' + (38 + 9 * i) + ' ' + (128 - h) + 'v' + (2 * h)
+    heights.push(h)
   }
+  return heights
+}
+export function sigil(dna: DNA): string {
+  const tint = ORES[dna.alloy.indexOf(Math.max(...dna.alloy))].hue
+  const bars = sigilWave(dna).map((h,i) => 'M' + (38 + 9 * i) + ' ' + (128 - h) + 'v' + (2 * h)).join('')
   let grade = ''
   for (let i = 0; i < dna.grade; i++) grade += 'M' + (128 + 12 * i - 6 * (dna.grade - 1)) + ' 207v1'
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">' +

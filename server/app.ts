@@ -8,7 +8,7 @@ import { chainApi } from './chain/index.ts'
 
 const mime: Record<string,string> = {
   '.html':'text/html; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.css':'text/css; charset=utf-8',
-  '.json':'application/json; charset=utf-8', '.glb':'model/gltf-binary', '.woff2':'font/woff2', '.svg':'image/svg+xml',
+  '.txt':'text/plain; charset=utf-8', '.json':'application/json; charset=utf-8', '.glb':'model/gltf-binary', '.woff2':'font/woff2', '.svg':'image/svg+xml',
   '.png':'image/png','.webp':'image/webp','.ogg':'audio/ogg', '.flac':'audio/flac','.wav':'audio/wav','.mp3':'audio/mpeg','.ico':'image/x-icon',
 }
 export type ListenOptions = { stage?:boolean; lan?:boolean; port?:number; dev?:boolean; chain?: typeof chainApi }

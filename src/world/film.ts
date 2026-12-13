@@ -17,13 +17,18 @@ void main(){
 }`
 const shader = `varying vec2 vUv;
 uniform sampler2D image;uniform sampler2D soft;uniform sampler2D halo;
-uniform float dim,flash,cave,alarm,hush,gain,noise,strength,blue;
+uniform float dim,flash,cave,alarm,hush,gain,noise,strength,blue,heat;
 uniform vec2 center;
 void main(){
   vec2 u=vUv;vec2 p=(u-.5)*vec2(1.04,.93);
   float mask=dot(p,p);
   float v=1.-smoothstep(.063,.616,mask)*.87;
   v*=.74+.26*smoothstep(.0,.33,u.y);
+  if(heat>0.){
+    float ember=sin(u.y*143.-heat*4.+3.*sin(u.x*31.+heat));
+    float offset=(ember+.5*sin(u.y*41.-heat*3.));
+    u.x+=.0015*offset*smoothstep(.385,.635,u.y);
+  }
   vec3 c=texture2D(image,u).rgb;
   vec3 bloom=texture2D(soft,u).rgb*.29+texture2D(halo,u).rgb*.51;
   c+=bloom*strength;
@@ -59,7 +64,7 @@ export class Film {
     uniforms:{source:{value:this.target.texture},axis:{value:new T.Vector2()},filterBright:{value:1}}})
   readonly params={
     dim:{value:1},flash:{value:0},cave:{value:0},alarm:{value:0},hush:{value:0},gain:{value:1},
-    noise:{value:.012},strength:{value:1},blue:{value:0},center:{value:new T.Vector2(.5,.5)},
+    heat:{value:0},noise:{value:.012},strength:{value:1},blue:{value:0},center:{value:new T.Vector2(.5,.5)},
     image:{value:this.target.texture},soft:{value:this.blurB.texture},halo:{value:this.haloB.texture},
   }
   private readonly finish=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:shader,uniforms:this.params,depthWrite:false,depthTest:false})

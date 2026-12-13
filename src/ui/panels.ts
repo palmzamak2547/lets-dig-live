@@ -58,7 +58,7 @@ export function camp({g,prefs,net}:PanelState) {
       '<span class="result '+(latest.lost?'red':'')+'">'+t('ชั้น ','Floor ')+latest.floor+' · '+
       (latest.lost?t('เสียของครึ่งหนึ่ง','Half lost'):t('กลับมาอย่างปลอดภัย','Safe return'))+'</span>'+
       '<div class="summary-values"><span>'+icon('bag')+'+'+latest.count+'</span><i></i><span>'+icon('echo')+'+'+latest.bonus+
-      '</span><i></i><span>'+t('สถิติ ','Best ')+String(p.best).padStart(2,'0')+'</span></div></div>':'')+
+      '</span><i></i><span>'+(latest.assisted?t('รอบสาธิต','Assisted'):t('สถิติ ','Best ')+String(p.best).padStart(2,'0'))+'</span></div></div>':'')+
       recordPill+'</div><div class="vault">'+tradeResources(g,l)+'</div>')+
     '<nav class="dock '+(first?'single':'')+'">'+buttons+'</nav>'+
     (first?'<button class="tiny-hall" data-do="hall">'+icon('hall')+labels.hall[l]+' '+key('H')+'</button>':'')
@@ -74,7 +74,9 @@ export function mine({prefs,g}:PanelState) {
     '<div class="cost-line">'+icon('recall')+t('ใช้ขากลับ','Ascent cost')+' <b id="cost"></b></div></div></div>'+
     '<div class="haul bank">'+oreRow+'<span class="core">'+icon('shadow')+'<b id="drop">0</b></span></div>'+
     '<div class="echoLink">'+icon('echo')+'<span>'+HEROES.echo+'</span><b id="helped"></b><em id="link-strength"></em></div>'+
-    '<div class="aim" id="aim"><i></i><i></i><i></i><i></i><div class="aim-wave"></div><span></span></div>'+
+    '<div class="aim" id="aim"><svg viewBox="0 0 96 96" aria-hidden="true">'+
+      '<path d="M2 22V7Q2 2 7 2H22M74 2H89Q94 2 94 7V22M94 74V89Q94 94 89 94H74M22 94H7Q2 94 2 89V74"/>'+
+      '<circle cx="48" cy="48" r="31"/></svg><svg class="aim-wave" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="39"/></svg></div>'+
     '<div id="bossbar" class="bossbar" hidden><b>'+labels.boss[l]+'</b><div>'+Array.from({length:BOSS_HITS},()=>'<i></i>').join('')+'</div><small id="boss-count"></small></div>'+
     '<div class="rhythm" id="rhythm"><div class="rhythm-track"><i></i><i></i><span></span></div><b>100 BPM</b></div>'+
     '<div id="urgent" class="urgent" hidden>'+icon('tank')+'<b>'+t('อากาศใกล้หมด','LOW AIR')+'</b>'+key('R')+'</div>'+

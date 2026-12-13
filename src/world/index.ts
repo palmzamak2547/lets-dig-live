@@ -5,6 +5,7 @@ import { beatError } from '../core/beat.ts'
 import { ORES, clamp, stats, type DNA } from '../core/dna.ts'
 import type { Speaker } from '../core/lines.ts'
 import { brassDeeps, cavern, SHOP_X } from './cavern.ts'
+import { awakening } from './awakening.ts'
 import { Film } from './film.ts'
 import { foundry } from './foundry.ts'
 import { makeEcho, makeKubit } from './heroes.ts'
@@ -19,6 +20,7 @@ const scaleFor = [.575,.72,.883,1]
 const tierNames = ['low','medium','high','ultra']
 const GOLD=0xffb448
 const X=V()
+const pingLight=new T.Color(0x68ffdf)
 
 export class World {
   readonly renderer:T.WebGLRenderer
@@ -43,14 +45,16 @@ export class World {
   private axe?:T.Group
   private seedKey=''
   private firefly=glow(this.plinth,GOLD,3,0,0,-.55,.48)
-  private shard=glow(this.plinth,0xfff4af,1,.33,.24,.4,.7,true)
+  private shard=glow(this.plinth,0xfff4af,.672,.49,.51,.4,.41,true)
   private orbit=group(this.scene)
+  private sigil=awakening(this.orbit)
   private pulseRings:T.Mesh<T.RingGeometry,T.MeshBasicMaterial>[]=[]
   private shake=0
   private lightning=0
   private punch=0
   private freeze=0
   private steam=0
+  private echoImpact=false
   private ding=0
   private burst=0
   private t=0
@@ -124,7 +128,11 @@ export class World {
     for(const id of [1,3,4,6,8,9,10]) {
       warm.jump(id)
       if(id===4)warm.tick(.69)
-      if(id===10)warm.tick(1.27)
+      if(id===10) {
+        warm.tick(.28)
+        this.draw(warm,silent,0,true)
+        warm.tick(.99)
+      }
       this.draw(warm,silent,0,true)
     }
     this.draw(g,silent,0,true)
@@ -190,6 +198,7 @@ export class World {
     this.axe=pickaxe(this.itemGroup,dna)
     this.axe.position.y=-.22
     this.seedKey=key
+    this.sigil.change(dna)
     this.firefly.material.color.set(dna?stats(dna).tint:GOLD)
     for(const m of this.pulseRings)m.material.color.copy(this.firefly.material.color)
   }
@@ -251,6 +260,14 @@ export class World {
       this.fill.position.set(shop?SHOP_X+1:g.atBoss?g.x:SHOP_X,g.atBoss && !shop?-BOTTOM+1.067:.717,1.542)
       this.fill.color.set(g.atBoss && !shop?0xff4488:0xffab51)
       this.fill.intensity=shop?1.97:g.atBoss?12+beat*4:6.34
+      const age=g.time-g.lastPing
+      if (age>=0 && age<g.carrierTime+.48) {
+        const p=sat(age/g.carrierTime)
+        const weight=1-smooth(g.carrierTime,g.carrierTime+.48,age)
+        this.fill.position.lerp(X.set(g.pingOrigin.x,-g.pingOrigin.y,1.28),p*weight)
+        this.fill.color.lerp(pingLight,weight)
+        this.fill.intensity+=7.69*weight
+      }
     } else {
       this.fog.color.set(vista?0x682933:0x231d2b)
       this.fog.density=vista?.059:.054
@@ -304,6 +321,7 @@ export class World {
     this.other.root.visible=vista
     this.echo.root.visible=shop || cave && g.y<10 || camp && g.p.met
     this.bot.root.visible=!birth&&!quench&&!shop&&phase!=='hall'
+    this.bot.root.rotation.z=0
     this.stageLights(g,cave,shop,vista,air,pulse)
     const kick=(motion?this.punch*.174:0)
     const target=this.look,pos=this.desired
@@ -336,14 +354,24 @@ export class World {
         target.set(tx-shot*1.074,centre+(boss?.029:0),0)
         const distance=(boss?13.692:nearVent?13.748:12.551)+(motion?shot*2.246+1.251*riding:0)
         pos.set(tx+.243*x-.739*shot,centre+1.735,distance-(loss?2.42*smooth(0,1.64,age):0)-kick)
-        if(firstVista){ pos.z+=age*4.5; target.y-=age*2.82 }
+        if(firstVista && motion){
+          const fall=smooth(.12,.94,age)
+          const plunge=sat((age-.165)/.74)
+          this.bot.root.position.y-=4.373*plunge*plunge
+          this.bot.root.rotation.z=-.224*plunge
+          pos.z+=fall*2.72
+          pos.y-=fall*1.11
+          target.y-=fall*2.28
+        }
       }
     } else if(vista) {
       const f=motion?1-smooth(.84,5.255,age):.3
       target.set(-.25+.62*f,.288-1.3*f,-2)
       pos.set(.8+2.35*f,1.119+2.913*f,13.8-4.311*f)
-      this.bot.root.position.set(.065,-1.493,-.112)
-      this.bot.root.scale.setScalar(.641)
+      const drop=motion?sat((age-.89)/.171):1
+      const squash=motion?Math.sin(Math.PI*sat((age-1.061)/.226))*.096:0
+      this.bot.root.position.set(.065,-1.493+1.183*(1-drop)-squash,-.112)
+      this.bot.root.scale.set(.641+squash*.36,.641-squash,.641+squash*.36)
     } else {
       this.bot.root.position.set(-2.294,.795,.592)
       this.bot.root.scale.setScalar(.97)
@@ -397,10 +425,14 @@ export class World {
       }
     }
     this.bot.lamp.intensity*=this.bot.root.visible?1:0
-    const echoStrike=(t%2.747)
+    const echoStrike=g.echoSwing
+    const mining=phase==='mine' && g.y<9 && g.p.met && base.ping===0
+    const echoHits=mining && echoStrike>.445 && echoStrike<.81
+    if(echoHits && !this.echoImpact) this.fx.burst(SHOP_X+.68,-.15,.583,0x6ffae5,motion?16:4,1.683+a.level,true)
+    this.echoImpact=echoHits
     if(this.echo.root.visible)this.echo.update({...base,facing:camp?-1:1,voice:singing,
-      swing:!shop&&cave&&echoStrike<.959 && g.p.met ? echoStrike/.959 : 0,walk:0,cheer:shop&&age<1.085,lost:0,hurt:0})
-    if(cave)this.mine.update(g,t,this.focal.y,pulse)
+      swing:mining && echoStrike<.959 ? echoStrike/.959 : 0,walk:0,cheer:shop&&age<1.085,lost:0,hurt:0})
+    if(cave)this.mine.update(g,t,this.focal.y,pulse,this.echo.heads,a.level,!motion)
     else if(vista)this.other.update(t)
     else this.camp.update(t,pulse,this.ding,forge?.28+g.layers*.111:quench?1:0,tuning,quench||birth)
     this.orbit.visible=this.plinth.visible=birth||quench
@@ -413,12 +445,13 @@ export class World {
       this.firefly.scale.setScalar(2.462+1.882*grow+.233*pulse)
       this.firefly.material.opacity=.452+.09*pulse
       this.orbit.position.set(0,2.811,-.155)
+      this.sigil.update(birth,age,a.level,this.prefs.flash,motion)
       for(let i=0;i<3;i++){
         const r=sat((age-.23*i)/1.776)
         this.pulseRings[i].material.opacity=.88*(1-r)
         this.pulseRings[i].scale.setScalar(.15+r*(3.94+i*.32))
       }
-      this.shard.material.opacity=.69+.28*Math.sin(t*4.52)
+      this.shard.material.opacity=(birth?.53:.24)+.14*Math.sin(t*4.52)
     }
     if (this.steam>.07 && t>this.sparkClock) {
       this.fx.burst(0,1.922,.514,0xcdece3,8,3.215)
@@ -434,7 +467,9 @@ export class World {
     film.center.value.set(highlight.x/this.width,1-highlight.y/this.height)
     film.gain.value=cave?shop?1:.96:vista?.88:.94
     film.cave.value=cave?1:0
-    film.alarm.value=cave && !shop?(sat(1-air*2.81)*(.6+pulse*.4)+base.hurt*.437)*.91:0
+    film.heat.value=motion && vista?.01+t:0
+    const shortfall=Math.max(sat(1-air*2.81),sat(1-(g.air-g.ascentLeft)*.1))
+    film.alarm.value=cave && !shop?(shortfall*(this.prefs.flash?.56+pulse*.44:.7)+base.hurt*(this.prefs.flash?.437:.26))*.91:0
     film.blue.value=cave?sat(1-(g.time-g.lastPing)/1.94)*.55:0
     film.hush.value=cold?1-g.strikes*.21:cave?sat((.32-air)*3.18):0
     const coldLight=[0,.022,.149,.364][g.strikes]??1

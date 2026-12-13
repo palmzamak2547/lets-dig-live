@@ -110,7 +110,17 @@ export class DigGame {
   get floor() { return floorAt(this.y) }
   get cap() { return capacity(this.p.tank) }
   get reserve() { return climbCost(this.y, this.p.tank) }
+  get ascentLeft() {
+    return this.phase === 'return' ? this.returnCost * (1-clamp(this.age/CLIMB)) : this.reserve
+  }
+  get echoSwing() {
+    const beat=this.p.helper?2.75:3
+    const offset=(this.nextHelp-this.time)%beat
+    return ((.455-offset+beat)%beat)
+  }
   get range() { return pingReach(this.p.helper) }
+  /** Travel from Echo's discs to the point where Kubit requested the pulse. */
+  get carrierTime() { return .334 + Math.min(.292, this.pingOrigin.y * .013) }
   get cooldown() { return Math.max(0, this.lastPing + PING_DELAY - this.time) }
   get atBoss() { return this.y === BOTTOM - 1 }
   get depth() { return this.y }
@@ -211,11 +221,11 @@ export class DigGame {
     if (this.mob) {
       this.mob.stun = this.time + 2.7
       this.cue('stunned')
-    } else this.teach('ping', 1.37)
+    } else this.teach('ping', 1.37 + this.carrierTime)
   }
   arrival(x: number, row: number) {
     const {x:px,y:py} = this.pingOrigin
-    return .065 + Math.min(.33, py * .014) + Math.hypot(x - px, row - py) * .17
+    return this.carrierTime + Math.hypot(x - px, row - py) * .17
   }
   get(x: number, y: number) {
     if (y < 0 || y > BOTTOM || Math.abs(x) > SIDE) return EDGE
@@ -429,7 +439,7 @@ export class DigGame {
     p.history.unshift(result)
     p.history.length = Math.min(32,p.history.length)
     const record = !lost && !result.assisted && floor > p.record
-    if (!lost) p.best = Math.max(p.best,floor)
+    if (!lost && !result.assisted) p.best = Math.max(p.best,floor)
     if (record) p.record = floor
     this.air = this.cap
     this.phaseTo('camp')

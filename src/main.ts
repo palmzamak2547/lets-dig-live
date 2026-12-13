@@ -458,7 +458,9 @@ async function bootGame(){
   world=new World(canvas,prefs)
   chain.start()
   const fonts=Promise.all(['700 26px Chakra','500 19px Plex','600 20px Plex','700 23px Plex'].map(f=>document.fonts.load(f,'ลงเหมือง Dig')))
-  await Promise.all([world.load(g),fonts.then(()=>prepareHud(data,world))])
+  const gpuReady=world.load(g)
+  await fonts
+  await prepareHud(data,world,gpuReady)
   hud=new Hud(data,world)
   applyPrefs()
   if(qa)diagnosticsApi()

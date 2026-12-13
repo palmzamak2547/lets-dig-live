@@ -172,7 +172,8 @@ export function geology(parent:T.Group) {
         const salt=hash(index^game.p.seed), side=(Math.abs(x)/SIDE)**3
         const near=Math.hypot(x-game.x,j-game.y), local=1-sat((near-.48)*.28)
         const distance=ox-game.arrival(x,j)
-        const wave=ox<2.4 && ox>=0?sat(1-Math.abs(distance)*4.2):0
+        const shadeNear=game.mob && Math.hypot(game.mob.x-x,game.mob.y-j)<1.12
+        const wave=ox<2.9 && ox>=0 && !shadeNear?sat(1-Math.abs(distance)*4.2):0
         const ago=game.time-game.flash[index]
         const hit=sat(1-ago/1.83)
         const exposed=game.get(x,j-1)===EMPTY
