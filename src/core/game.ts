@@ -24,6 +24,7 @@ export type GameEvent =
   | { type: 'impact'; x: number; y: number; ore: number; resonance: boolean; broke: boolean; amount: number }
   | { type:'geode'; action:'found'|'shake'|'note'|'crack'; i:number }
   | { type: 'ore'; i: number; x: number; y: number; distance: number }
+  | { type: 'bearing'; i:number; dx:number; distance:number }
   | { type: 'bank'; result: History; record: boolean; x:number; y:number; rare:number; flawless:number }
   | { type: 'remark'; kind: 'haul' | 'memory'; coins: number; floor: number; collapsed: boolean }
   | { type: 'chord' | 'save' | 'reroll' | 'mineChanged' | 'quench' | 'birth' | 'cut' }
@@ -96,6 +97,9 @@ export class DigGame {
   private lastBossBeat = NO_TIME
   private taught = new Set<string>()
   private wave: EchoReply[] = []
+  private rareReplies: EchoReply[] = []
+  private finalNote = Infinity
+  private source?: EchoReply
   private returnAir = 0
   private returnCost = 0
   private firedReply = false
@@ -139,11 +143,21 @@ export class DigGame {
   get range() { return pingReach(this.p.helper) }
   /** Travel from Echo's discs to the point where Kubit requested the pulse. */
   get carrierTime() { return .334 + Math.min(.292, this.pingOrigin.y * .013) }
+  // Even a fully upgraded sweep and its directional tail finish before
+  // the player can send another. The opening six rows keep their tempo.
+  get waveStep() { return Math.min(.17,(PING_DELAY-.71-this.carrierTime)/this.range) }
+  get bearing(){
+    const r=this.source
+    if(!r || this.time-this.finalNote>2.5 || this.phase!=='mine' || this.atBoss || this.mob || this.low ||
+      this.get(r.x,r.y)!==r.i)return
+    return r
+  }
   /** Give the first return trip to the ore. Late distant answers may
    * continue under the guide. Hazards and the seal still have priority. */
   get listening() {
     return this.phase==='mine' && !this.low && !this.atBoss &&
-      this.time-this.lastPing < this.carrierTime + Math.min(1.33,this.range*.17+.13)
+      (this.time-this.lastPing < this.carrierTime + Math.min(1.33,this.range*this.waveStep+.13) ||
+        this.time>=this.finalNote-.08 && this.time<this.finalNote+.54 && (!!this.source || this.rareReplies.length>0))
   }
   get cooldown() { return Math.max(0, this.lastPing + PING_DELAY - this.time) }
   get zone(){return stratumAt(this.y)}
@@ -183,6 +197,7 @@ export class DigGame {
   }
   phaseTo(phase: Phase, shot = 0) {
     this.phase = phase
+    this.clearWave()
     this.entered = this.time
     this.cinematic = shot
     this.emit({ type: 'phase', phase })
@@ -221,7 +236,6 @@ export class DigGame {
     this.sampled=-1
     this.strikeCount = this.bossHits = 0
     this.nextEncounter=3
-    this.wave = []
     this.mob = null
     this.phaseTo('mine', this.p.met ? .6 : 2.5)
     this.fx('dive')
@@ -236,6 +250,11 @@ export class DigGame {
     }
     this.emit({ type: 'mineChanged' })
   }
+  private clearWave(){
+    this.wave.length=this.rareReplies.length=0
+    this.source=undefined
+    this.finalNote=Infinity
+  }
   ping() {
     if (this.phase !== 'mine') return
     if (this.cooldown > 0) { this.cue('cooldown', Math.ceil(this.cooldown)); return }
@@ -243,7 +262,7 @@ export class DigGame {
     this.lastPing = this.time
     this.pingOrigin = {x: this.x, y: this.y}
     this.fx('ping')
-    this.wave = []
+    this.clearWave()
     // An initial travel from the stall accelerates through previously opened shafts.
     for (let row = Math.max(1, this.y - 3); row <= Math.min(BOTTOM - 1, this.y + this.range); row++) {
       for (let x = -SIDE; x <= SIDE; x++) {
@@ -255,14 +274,17 @@ export class DigGame {
       }
     }
     this.wave.sort((a,b) => a.at - b.at)
+    // The last ring singles out one real vein. Equal prices keep nearest-first order.
+    this.rareReplies=this.wave.filter(r=>r.i%4>=2).sort((a,b)=>ORES[b.i].price-ORES[a.i].price)
+    if(this.rareReplies.length)this.finalNote=this.wave.at(-1)!.at+.23
     if (this.mob) {
       this.mob.stun = this.time + SHADES[this.mob.kind].freeze
       this.cue('stunned')
-    } else this.teach('ping', 1.37 + this.carrierTime)
+    } else if (!this.rareReplies.length) this.teach('ping', 1.37 + this.carrierTime)
   }
   arrival(x: number, row: number) {
     const {x:px,y:py} = this.pingOrigin
-    return this.carrierTime + Math.hypot(x - px, row - py) * .17
+    return this.carrierTime + Math.hypot(x - px, row - py) * this.waveStep
   }
   get(x: number, y: number) {
     if (y < 0 || y > BOTTOM || y>(SEALS[this.p.seals]??BOTTOM) || Math.abs(x) > SIDE) return EDGE
@@ -487,7 +509,6 @@ export class DigGame {
     this.returnAir = this.air
     this.returnCost = this.reserve
     this.mob = null
-    this.wave = []
     this.phaseTo('return')
     this.fx('return')
   }
@@ -496,7 +517,6 @@ export class DigGame {
     this.air = 0
     this.mob = null
     this.bossHits = 0
-    this.wave = []
     this.phaseTo('collapse')
     this.cue('lost')
   }
@@ -805,6 +825,15 @@ export class DigGame {
           if (this.get(r.x,r.y) !== r.i) continue
           this.flash[at(r.x,r.y)] = this.time
           this.emit({type:'ore',i:r.i,x:r.x,y:r.y,distance:r.distance / this.range})
+        }
+        if(this.rareReplies.length && this.time>=this.finalNote){
+          const r=this.rareReplies.find(v=>this.get(v.x,v.y)===v.i && this.flash[at(v.x,v.y)]>=this.lastPing)
+          this.rareReplies.length=0
+          if(r && !this.mob && !this.low && !this.atBoss){
+            this.source=r
+            this.flash[at(r.x,r.y)]=this.time
+            this.emit({type:'bearing',i:r.i,dx:r.x-this.x,distance:r.distance/this.range})
+          }
         }
         if (this.time > this.nextHelp && this.p.met) {
           this.helped++

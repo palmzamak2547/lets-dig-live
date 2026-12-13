@@ -73,7 +73,7 @@ export function makeSonar(root:T.Group) {
     const {x,y}=game.pingOrigin
     const elapsed=game.time-game.lastPing, link=game.carrierTime
     for(let i=0;i<2;i++)flights[i](heads[i],elapsed,link,x,y,energy,still)
-    const radius=(elapsed-link)/.17
+    const radius=(elapsed-link)/game.waveStep
     beacon.visible=elapsed>=link && radius<game.range+1.4
     if(!beacon.visible)return
     beacon.position.set(x,-y,.461)

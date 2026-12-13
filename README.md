@@ -21,6 +21,8 @@ The submitted configuration has **no provider key and no funded deployment**. Ev
 
 Tap **Space** four times, about 600 ms apart. Each strike lights the foundry. Dive on the next press. **Q** sounds Echo's discs. Follow the answering notes. **S** mines down. Press as the rings meet for more ore. A hole in the music warns of a shade. Ping to stun it and strike. **R** starts the climb. The gold segment is the air you need to make it back. Leave some above the line. Reaching exactly zero on the lift costs half your bag, rounded up.
 
+Listen for the **last note of a ping** once Moonpearl or rarer veins come into range. One sustained note means the same column, two taps mean left, three mean right. This works in mono. The icon and arrows give the remaining tiles. The cue points to the most valuable rare vein that answered, preferring the closest of equal value. A monster or low air takes priority.
+
 Start with a short dive. Sell the surplus at Echo's stall, keep at least three minerals, and listen to the recipe at the anvil. Pump on the four circles, wait through the little melody, then play it back in the same slots. Missed notes still produce a tool. Return with a forged pick, raise the tank capacity, find deep ore for Echo and follow the shaft to the singing vein.
 
 Breaking the first seal opens the **Brass Deeps** on the next dive. The second leads into **the Hush**, where almost all colour disappears until you ping. The three Motherlodes on floors 6, 20 and 36 take 6, 8 and 10 resonant hits. A miss costs air. If a seam is too hard, take the loose sample back and forge a stronger tool. A short trip to the regrown first floor always gives you materials to try again.
@@ -98,6 +100,7 @@ The local test chain is created and destroyed inside the test commands. It never
 | `npm run verify:pad` | Emulate a standard gamepad at Chrome’s input boundary and play through the Hall, including hold, disconnect and keyboard recovery |
 | `npm run verify:daily` | Drive across the 07:00 Bangkok boundary, return to Story, check old and new saves and Stage isolation. Use `-- --phone` for portrait. |
 | `npm run verify:photo` | Verify the downloaded PNG, freeze and resume, zoom and every module of the QR for an actual local receipt, then check offline fallback. Add `-- --phone` to test portrait. |
+| `npm run verify:sonar` | Six shuffled Chrome recordings of real surveys from an upgraded helper. Listen for the direction, then check `work/verification/sonar-th/answers.json`. Add `-- --en`, `-- --phone` or both. |
 | `npm run verify:hum` | Send controlled tones through Chrome’s microphone boundary, including denial, late release and a wrong note. Add `-- --phone` for touch. No physical capture. |
 | `npm run verify:touch` | Play a touch-only route with a two-finger ping and actual Anvil receipt. Add `-- --landscape`, `-- --small` or `-- --layout` for landscape, smaller phones or extra Stage scenes without a relay |
 | `npm run verify:controls -- --idle --capture` | Settings, accessibility, review UI, license files and a real-time idle tour. Omit `--idle` for the shorter test |

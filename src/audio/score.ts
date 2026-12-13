@@ -317,6 +317,23 @@ export function fractureNotes(layers: number, depth?: number): Note[] {
   ]
 }
 
+/** One sustained note straight ahead, two taps left, three right.
+ * Keep the ore's pitch intact. The rhythm remains directional on a mono PA. */
+export function bearingNotes(index:number,dx:number,distance:number):Note[]{
+  const n=dx===0?1:dx<0?2:3
+  const pan=Math.sign(dx)*Math.min(.95,.48+.11*Math.abs(dx))
+  const gain=1.08-.25*clamp(distance)
+  const pattern:Note[]=[]
+  for(let i=0;i<n;i++){
+    const delay=i*.18,last=i===n-1
+    const shape={attack:.004,hold:last?.093:.031,release:last?.93:.124}
+    pattern.push(layer('ore'+index,gain,1,pan,delay,shape))
+    pattern.push(layer('ore'+index,gain*.47,2,pan,delay,{...shape,release:last?.49:.115}))
+    pattern.push(layer('tick',.31,1.61,pan,delay,{highpass:1200,release:.085}))
+  }
+  return pattern
+}
+
 /** Every location has a centred, unshifted fundamental plus its own attack. */
 export function veinNotes(index: number, gain: number, pan: number): Note[] {
   const id = 'ore' + index

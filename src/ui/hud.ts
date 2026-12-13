@@ -300,7 +300,7 @@ export class Hud {
     ping.classList.toggle('cool',!!cool)
     ping.disabled=cool>0
     put('[data-do="ping"] span',cool?t('รอ ','Wait ')+cool+'s':t('ส่งเสียง','Ping'))
-    const lesson=node('#lesson')
+    const lesson=node('#lesson'), targetVein=g.bearing
     let html=''
     if (g.hard) html=key('R')+t(' กลับไปตีใหม่ · ต้องใช้แรงขุด '+g.resistance,' Forge a tool with '+g.resistance+' power')
     else if(g.mob && g.time-g.mob.born>.46){
@@ -309,6 +309,11 @@ export class Hud {
       if(g.targeting)html=key('Space')+t(' ฟาด ',' Strike ')+progress
       else if(!cool)html=key('Q')+t(' หยุด ',' Stun ')+progress
       else html=progress+t(' · ส่งเสียงใน ',' · Ping in ')+cool+'s'
+    }
+    else if(targetVein){
+      const dx=targetVein.x-g.x,dy=targetVein.y-g.y,o=ORES[targetVein.i]
+      html=gem(targetVein.i)+o[l]+' · '+o.note+
+        (dx?' '+(dx<0?'←':'→')+Math.abs(dx):'')+(dy?' '+(dy<0?'↑':'↓')+Math.abs(dy):'')
     }
     else if(!g.pick && sum(g.bag)>=3 && g.y>=4)html=key('R')+t(' เก็บแร่ไปตีอีเต้อ',' Bank this haul to forge')
     else if (g.p.dives===0 && g.y===0)html=g.lastPing<0?key('Q')+t(' ให้เอคโคหาแร่',' Ask Echo to ping'):key('Space')+t(' ขุดลงไป',' Dig down')

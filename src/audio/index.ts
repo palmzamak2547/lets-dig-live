@@ -3,7 +3,7 @@ import { LINES, type Lang, type LineId, type Speaker, type Text } from '../core/
 import { echoWords, type EchoFacts } from './facts.ts'
 import { Graph, type Playing } from './graph.ts'
 import { Library, type Clip } from './library.ts'
-import { alloyChord, chamberAt, effectNotes, fractureNotes, HALF, note, rooms, sequence, strikeRecipe, strikesAt, veinNotes,
+import { alloyChord, bearingNotes, chamberAt, effectNotes, fractureNotes, HALF, note, rooms, sequence, strikeRecipe, strikesAt, veinNotes,
   type Bus, type Fx, type Note, type SoundFrame } from './score.ts'
 
 export type { Bus, Fx, SoundFrame, Scene } from './score.ts'
@@ -307,6 +307,12 @@ export class Sound {
       const count = this.spray < 2 || index % 4 === 3 ? reply.length : 1
       for (let i = 0; i < count; i++) this.play(reply[i], delaySeconds)
     }
+  }
+
+  bearing(index:number,dx:number,distance:number) {
+    if(!this.graph || !this.unlocked || this.frame.scene!=='mine')return
+    this.focusUntil=this.graph.ctx.currentTime+.77
+    for(const item of bearingNotes(index,dx,distance))this.play(item)
   }
 
   chord(weights: readonly number[]) {

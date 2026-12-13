@@ -144,6 +144,9 @@ function event(e: GameEvent) {
         audio.ore(e.i,0,0,.221)
       }
       break
+    case 'bearing':
+      audio.bearing(e.i,e.dx,e.distance)
+      break
     case 'ore':
       audio.ore(e.i,clamp((e.x-g.x)/Math.max(1,g.range),-1,1),e.distance)
       break
