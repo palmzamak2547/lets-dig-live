@@ -17,7 +17,7 @@ void main(){
 }`
 const shader = `varying vec2 vUv;
 uniform sampler2D image;uniform sampler2D soft;uniform sampler2D halo;
-uniform float dim,flash,cave,alarm,hush,gain,noise,strength,blue,heat;
+uniform float dim,flash,cave,alarm,hush,gain,noise,strength,blue,heat,black;
 uniform vec2 center;
 void main(){
   vec2 u=vUv;vec2 p=(u-.5)*vec2(1.04,.93);
@@ -35,7 +35,7 @@ void main(){
   float l=dot(c,vec3(.21,.72,.07));
   c=mix(vec3(l),c,1.105-.65*hush);
   c*=mix(vec3(.93,.94,1.01),vec3(.83,1.,1.),cave);
-  c+=mix(vec3(.0012,.0028,.0077),vec3(.0026,.0074,.016),cave)*(1.-smoothstep(.0,.22,l));
+  c+=mix(vec3(.0012,.0028,.0077),vec3(.0026,.0074,.016),cave)*(1.-smoothstep(.0,.22,l))*(1.-black);
   c=max(c,vec3(0.));
   c*=gain*v;
   c+=vec3(.54,.04,.018)*alarm*smoothstep(.15,.46,mask);
@@ -64,7 +64,7 @@ export class Film {
     uniforms:{source:{value:this.target.texture},axis:{value:new T.Vector2()},filterBright:{value:1}}})
   readonly params={
     dim:{value:1},flash:{value:0},cave:{value:0},alarm:{value:0},hush:{value:0},gain:{value:1},
-    heat:{value:0},noise:{value:.012},strength:{value:1},blue:{value:0},center:{value:new T.Vector2(.5,.5)},
+    heat:{value:0},black:{value:0},noise:{value:.012},strength:{value:1},blue:{value:0},center:{value:new T.Vector2(.5,.5)},
     image:{value:this.target.texture},soft:{value:this.blurB.texture},halo:{value:this.haloB.texture},
   }
   private readonly finish=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:shader,uniforms:this.params,depthWrite:false,depthTest:false})

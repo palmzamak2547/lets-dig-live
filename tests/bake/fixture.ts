@@ -56,7 +56,8 @@ export function mock(dir: string, options: Partial<BudgetOptions> = {}) {
   const calls: Call[] = []
   const state = {
     slots: 4, available: 100_000, fail: '', misprice: '', interrupted: '', noCost: false,
-    maxConcurrency: 2, active: 1, transcript: 'Hello!', now: Date.parse('2026-12-15T01:00:00Z')
+    maxConcurrency: 2, active: 1, transcript: 'Hello!', now: Date.parse('2026-12-15T01:00:00Z'),
+    detailedSeconds: undefined as number | undefined
   }
   const send: typeof fetch = async (input, init) => {
     const request = new Request(input, init)
@@ -107,7 +108,7 @@ export function mock(dir: string, options: Partial<BudgetOptions> = {}) {
     if (path === '/v1/music') return file(tone(Number(payload.music_length_ms) / 1000))
     if (path === '/v1/music/detailed') {
       const chunks = (payload.composition_plan as { chunks?: { duration_ms: number }[] } | undefined)?.chunks
-      const seconds = (chunks?.[0]?.duration_ms ?? Number(payload.music_length_ms)) / 1000
+      const seconds = state.detailedSeconds ?? (chunks?.[0]?.duration_ms ?? Number(payload.music_length_ms)) / 1000
       const response = Buffer.concat([
         Buffer.from('--demo\r\nContent-Type: application/json\r\n\r\n{"song_metadata":{"title":"Demo"}}\r\n'),
         Buffer.from('--demo\r\nContent-Type: audio/mpeg\r\nContent-Disposition: attachment; filename="demo.mp3"\r\n\r\n'),

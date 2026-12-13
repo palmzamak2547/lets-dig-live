@@ -32,6 +32,10 @@ export const LINES = {
   hard: line('หินแข็งไปแล้ว กลับไปตีอีเต้อที่ทั่งยักษ์กันครับ', 'Too hard. Forge a stronger pick at the Great Anvil.'),
   boss: line('เจอสายแร่ใหญ่แล้ว! ตีให้ตรงจังหวะเท่านั้นนะ', 'The Motherlode! Only strikes on the beat will count.'),
   vista: line('ใต้เสียงระฆังนั่น… มีอีกทั้งเมืองเลย', 'Beneath the bells… a whole city.'),
+  brass: line('ทองเหลืองยังไหลอยู่เลยครับ ตามเสียงระฆังลงไปนะ', 'The brass still flows. Follow the bells down.'),
+  hush: line('ได้ยินไหมครับ… ต่อจากนี้มีแค่แสงจากหมวกคุณแล้วนะ', 'Still with me? Down here, your lamp is all we have.'),
+  below: line('ระฆังหยุดแล้ว ฟังสิครับ… ไม่มีเสียงอะไรเลย', 'The bells have stopped. Listen… nothing.'),
+  last: line('ได้ยินแล้วครับ! คุณพาเสียงกลับคืนมาแล้ว', 'I can hear it! You brought the sound back.'),
   etched: line('เสียงนี้จะอยู่ในหอเสียงสะท้อนตลอดไป', 'The Hall of Echoes remembers that sound.'),
 } as const
 export type LineId = keyof typeof LINES

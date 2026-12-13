@@ -47,13 +47,30 @@ export function normalizeLive(source: Buffer, target: -16 | -18) {
   })
 }
 
+// Preserve the exact v1 prompt, even its wording for a one-part ingredient.
+// It participates in the address of every early Hall recording.
+const classic = ['clear glass', 'warmed brass', 'a pearl singing bowl', 'smoky opal']
+const texture = [
+  'clear singing glass', 'warm brass buzz', 'a liquid singing bowl', 'a dark bowed hum',
+  'a hollow copper bell', 'resin clicks over a low thick ring', 'a short airy flute', 'crackling sparks',
+  'muffled low steel', 'granular salt crystals', 'a soft frosted chime', 'a silver glint fading to silence'
+]
+const attack = [
+  'One sharp dry immediate pickaxe impact on crystal, intimate and isolated.',
+  'A drill bites into crystal at once. One short dry rotary rasp, then a tight stop.',
+  'One broad heavy hammer hit on stone, an immediate low thump with a spreading metallic crack.'
+]
+const bronze = new Set([1, 3, 4, 5, 7, 8])
+
 export function signaturePrompt(dna: DNA) {
   const { trait, gift, dominant } = stats(dna)
-  const ingredients = ['clear glass', 'warmed brass', 'a pearl singing bowl', 'smoky opal']
-  const parts = dna.alloy.map((n, i) => n ? n + ' parts ' + ingredients[i] : '').filter(Boolean)
+  const parts = dna.alloy.flatMap((n, i) => n === 0 ? [] : [
+    dna.version === 1 ? n + ' parts ' + classic[i] : n + ' ' + ORES[i].en
+  ])
   return [
-    'One sharp dry immediate pickaxe impact on crystal, intimate and isolated.',
-    parts.join(', ') + '.',
+    attack[dna.form],
+    (dna.version === 1 ? '' : 'Alloy by weight, ') + parts.join(', ') + '.',
+    ...(dna.version === 2 ? ['Timbre dominated by ' + texture[dominant] + '.'] : []),
     'Root ' + ORES[dominant].note + ', ' + trait + ' overtones. Grade ' + dna.grade + ' of 5.',
     { edge: 'Keen metallic click.', pulse: 'Soft rhythmic echo.', breeze: 'A puff of air.', vein: 'Shimmering chimes.' }[gift],
     'No voice, music or ambience.'
@@ -94,11 +111,12 @@ export class LiveAudio {
   async birth(input: DNA, lang: Lang, replay = false): Promise<LiveResult> {
     if (!isDNA(input) || !['th', 'en'].includes(lang)) throw new AudioIssue('invalid-birth')
     const { version, form, grade, seed, alloy } = input
-    const dna = { version, form, grade, seed, alloy }
+    const dna = { version, form, grade, seed, alloy: [...alloy] }
     const words = firstWords(dna)
     const { dominant, roll } = stats(dna)
     const spoken = words[lang]
-    const signatureKey = hash(['signature', MODEL.effect, dna, signaturePrompt(dna)])
+    const prompt = signaturePrompt(dna)
+    const signatureKey = hash(['signature', MODEL.effect, dna, prompt])
     const voiceKey = hash(['birth', MODEL.live, dna, lang, spoken])
     const result: LiveResult = {
       words, signature: await this.cached(signatureKey), voice: await this.cached(voiceKey),
@@ -109,7 +127,7 @@ export class LiveAudio {
 
     try {
       const { voices, room } = await library(this.api.book.dir)
-      const spirit = (dominant === 1 || dominant === 3 ? voices.bronze : undefined) ?? voices.spirit
+      const spirit = (bronze.has(dominant) ? voices.bronze : undefined) ?? voices.spirit
       const duration = 1.2
       await this.api.book.estimate({
         signature: result.signature ? 0 : PRICE.effect(duration),
@@ -120,7 +138,7 @@ export class LiveAudio {
         (await this.api.live(spoken, lang, spirit.id, roll, room)).data
       ).then(url => { result.voice = url }))
       if (!result.signature) jobs.push(this.clip(signatureKey, -18, async () =>
-        (await this.api.effect(signaturePrompt(dna), duration, false, 1, true, signatureKey)).data
+        (await this.api.effect(prompt, duration, false, 1, true, signatureKey)).data
       ).then(url => { result.signature = url }))
       for (const settled of await Promise.allSettled(jobs)) {
         if (settled.status === 'rejected') result.reason = reason(settled.reason)

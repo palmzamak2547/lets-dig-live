@@ -12,7 +12,11 @@ try {
     console.error('No designed spirit voice. Complete npm run bake before live verification.')
     process.exitCode = 2
   } else {
-    const result = await audio.birth({ version: 1, form: 0, grade: 4, alloy: [8, 4, 4, 0], seed: 25925 }, 'th')
+    // A single fixed current-version alloy exercises all three strata without
+    // purchasing another signature on a subsequent verification.
+    const result = await audio.birth({
+      version: 2, form: 1, grade: 4, alloy: [1, 0, 0, 0, 2, 0, 0, 0, 9, 0, 4, 0], seed: 25925
+    }, 'th')
     if (result.fallback) {
       console.error('Live birth incomplete (' + result.reason + ').')
       process.exitCode = 1

@@ -124,10 +124,17 @@ function resample(input: Float32Array, length: number) {
   return output
 }
 
-/** Circular constant-power splice. Fixed-bed pulse and percussion come from separate samples. */
-export function loop(input: Float32Array, duration: number) {
+/** The service can return an instrumental slightly longer than its requested grid. */
+export function loopSeconds(input: Float32Array, duration: number) {
   const length = Math.round(RATE * duration)
   if (Math.abs(frames(input) / length - 1) > 0.15) throw new AudioIssue('loop-length')
+  return frames(input) / RATE
+}
+
+/** Circular constant-power splice. Fixed-bed pulse and percussion come from separate samples. */
+export function loop(input: Float32Array, duration: number) {
+  loopSeconds(input, duration)
+  const length = Math.round(RATE * duration)
   const fade = Math.min(Math.floor(length / 8), Math.round(RATE * .10))
   const audio = resample(input, length + fade)
   const out = audio.slice(0, length * 2)
@@ -240,7 +247,8 @@ export function master(input: Buffer | Float32Array, options: MasterSpec) {
   const joint = options.loop ? seam(final) : undefined
   if (truePeak > -.3) throw new AudioIssue('headroom')
   if (tuningCents !== undefined && Math.abs(tuningCents) > 8) throw new AudioIssue('tuning')
-  if (joint && (frames(final) !== frames(output) || (joint.seamStepRmsRatio > 8 && joint.seamJump > .005))) {
+  if (joint && (frames(final) !== frames(output) || joint.seamCorrelation <= .8 ||
+      (joint.seamStepRmsRatio > 8 && joint.seamJump > .005))) {
     throw new AudioIssue('seam')
   }
   const alignment = options.alignment && align(options.alignment, offset, duration)

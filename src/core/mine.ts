@@ -3,31 +3,71 @@ import { hash } from './dna.ts'
 export const WIDTH = 11
 export const SIDE = (WIDTH - 1) / 2
 export const ROWS = 6
-export const FLOORS = 6
+export const CHIME_FLOORS = 6
+export const BRASS_FLOORS = 20
+export const FLOORS = 36
+export const CHIME_END = CHIME_FLOORS * ROWS
+export const BRASS_END = BRASS_FLOORS * ROWS
 export const BOTTOM = FLOORS * ROWS
+export const SEALS = [CHIME_END,BRASS_END,BOTTOM] as const
 export const BOSS_HITS = 6
+export const LODE_HITS = [BOSS_HITS,8,10] as const
+export type Stratum = 0 | 1 | 2
+export const stratumAt = (row:number):Stratum => row < CHIME_END?0:row < BRASS_END?1:2
+export const zoneStart = (zone:Stratum) => zone===0?0:SEALS[zone-1]
+export const MAX_LEVEL = 4
 export const ROCK = -1
 export const EMPTY = -2
 export const SEAL = -3
 export const EDGE = -4
 export const floorAt = (row: number) => Math.min(FLOORS, Math.floor(Math.max(row, 0) / ROWS) + 1)
 export const at = (x: number, y: number) => y * WIDTH + x + SIDE
-export const capacity = (level: number) => level ? 80 : 52
-export const tankRate = (level: number) => level ? .85 : 1
+export const capacity = (level: number) => [52,80,110,144,182][level]
+export const tankRate = (level: number) => [1,.85,.737,.66,.566][level]
 export const climbCost = (row: number, tank: number) => Math.ceil((2 + Math.max(0, row) * .55) * tankRate(tank))
 export const drainRate = (row: number, tank: number) => (.88 + floorAt(row) * .12) * tankRate(tank)
-export const hardness = (row: number) => row <= ROWS ? 1 : row <= 10 ? 1.48 : 1.65 + row * .043
-export const pingReach = (helper: number) => helper ? 10 : 6
+export const hardness = (row: number) => row <= ROWS ? 1 : row <= 10 ? 1.48 :
+  row <= CHIME_END ? 1.65 + row * .043 : row<=BRASS_END?3.55+(row-CHIME_END)*.108:13+(row-BRASS_END)*.119
+// The first few rows of each band contain enough ore to clear its next gate.
+export const requiredPower=(row:number)=>row<=10?1:row<=48?2.15:row<=69?3.7:row<=90?5:
+  row<=108?6:row<=132?6.65:row<=156?7.65:row<=177?8.9:row<=198?9.85:10.8
+/** A small loose core from an impassable seam. The blocked row remains solid.
+ * Even a minimum-grade pure recipe is strong enough. No Last Light source here. */
+export const coreSample=(row:number)=>row<=CHIME_END?0:row<=90?4:row<=132?7:row<=156?8:row<=177?9:10
+export const pingReach = (helper: number) => [6,10,13,16,19][helper]
+export const echoPeriod = (helper: number) => [9,5.5,4.6,3.8,3.15][helper]
+export const voiceFloor = (helper:number) => [2,7,15,24,36][helper]
+function deepTile(seed:number,x:number,y:number) {
+  const zone=stratumAt(y)
+  const row=y-zoneStart(zone),lo=4*zone,end=SEALS[zone]
+  if(y===end-1 || row===1)return EMPTY
+  if(y===end-2 && Math.abs(x)<=3)return lo+3
+  // A side vein is always reachable from the first stop under a newly broken bell.
+  if(row<=5 && Math.abs(x)<=2)return lo+Number((x+row)%3===0)
+  if(requiredPower(y+1)>requiredPower(y) && Math.abs(x)<=3 && x!==0)return coreSample(y+1)
+  const d=end-zoneStart(zone)
+  const r=hash(seed ^ at(x,y)*91997 ^ (zone<<28))
+  if((row%13===6 && Math.abs(x)<5) || (r%13===0 && row>6))return EMPTY
+  const rank=row<d*.22?1:row<d*.47?2:row<d*.73?3:4
+  if(x===0 && row%6===3 || (Math.abs(x)===3 && row%9===5))return lo+rank-1
+  if((r>>>6)%100>49)return ROCK
+  const q=(r>>>15)%100
+  if(rank===4 && q>(zone===2?89:70))return lo+3
+  if(rank>=3 && q>53)return lo+2
+  if(rank>=2 && q>26)return lo+1
+  return lo
+}
 export function tile(seed: number, x: number, y: number, dives: number) {
   if (Math.abs(x) > SIDE || y < 0 || y > BOTTOM) return EDGE
   if (!y) return EMPTY
-  if (y === BOTTOM) return SEAL
-  if (y === BOTTOM - 1) return EMPTY
+  if (y === CHIME_END || y === BRASS_END || y === BOTTOM) return SEAL
+  if (y > CHIME_END) return deepTile(seed,x,y)
+  if (y === CHIME_END - 1) return EMPTY
   const f = floorAt(y)
   // This seam guarantees a first tool, a second sound and an escape from a poor haul.
   if (x === 0 && y < 7) return [EMPTY, 0, 1, ROCK, 0, 1, 0][y]
   if (y <= 3 && Math.abs(x) === 1) return (x + y + 1) % 2
-  if (y === BOTTOM - 2 && Math.abs(x) < 3) return 3
+  if (y === CHIME_END - 2 && Math.abs(x) < 3) return 3
   if (x === 0 && [15, 25, 31].includes(y)) return y === 31 ? 3 : 2
   const r = hash(seed ^ (at(x, y) * 91771) ^ (y < ROWS ? 13 * dives : 0))
   if ((y === 8 || y === 17 || y === 26) && Math.abs(x) < 5) return EMPTY
@@ -37,12 +77,17 @@ export function tile(seed: number, x: number, y: number, dives: number) {
   return f >= 5 && n > 63 ? 3 : f >= 3 && n > 52 ? 2 : n > 33 ? 1 : 0
 }
 
-export type Pit = { seed: number; cleared: number[]; dives: number; opened: boolean }
+export type Pit = { seed: number; cleared: number[]; dives: number; opened: boolean; seals?:number }
 export function grid(pit: Pit) {
   const a = new Int8Array((BOTTOM + 1) * WIDTH)
   for (let y = 0; y <= BOTTOM; y++) for (let x = -SIDE; x <= SIDE; x++) {
     a[at(x, y)] = tile(pit.seed, x, y, pit.dives)
   }
   for (const index of pit.cleared) a[index] = EMPTY
+  for(let k=0;k<SEALS.length;k++){
+    const y=SEALS[k]
+    const opened=k<(pit.seals??Number(pit.opened))
+    for(let x=-SIDE;x<=SIDE;x++)a[at(x,y)]=opened && y!==BOTTOM?EMPTY:SEAL
+  }
   return a
 }

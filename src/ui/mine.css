@@ -87,5 +87,8 @@
 .vista-stage{top:13%;min-width:38rem;animation:reveal 6.94s ease-in-out both}
 .vista-stage h1{font-size:3.768rem;text-shadow:0 .168rem .936rem #110e23;color:#fff4ce}
 .vista-stage p{font-size:1.1rem;font-weight:600}
+.vista-stage.last-chord{top:9%;text-shadow:0 1px .24rem #090c1f,0 .14rem .54rem #090c1f}
+.vista-stage.last-chord::before{content:"";position:absolute;z-index:-1;inset:-5rem -12rem;background:radial-gradient(ellipse,#06091ad9 17%,#07091a8c 44%,transparent 71%)}
+.last-chord h1{text-shadow:0 .06em .24em #060815,0 .029em .039em #150e26}
 @keyframes reveal{0%,19%{opacity:0;transform:translate(-50%,.85rem)}32%,87%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
 #hud[data-phase=vista] .dock{left:auto;right:2.16rem;transform:none}

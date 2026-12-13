@@ -268,6 +268,8 @@ function action(id:string){
   else if (id==='sell')g.sell()
   else if (kind==='sell')g.sell(index)
   else if (id==='tank'||id==='helper')g.upgrade(id)
+  else if(kind==='zone'){g.selectPage(index);hud.invalidate()}
+  else if(kind==='form'){g.selectForm(index);hud.invalidate()}
   else if (kind==='add'||kind==='sub')g.adjust(index,kind==='add'?1:-1)
   else if (id==='audition')audio.chord(g.mix)
   else if (id==='fire'||id==='quick')g.startFire(id==='quick')
@@ -341,7 +343,10 @@ document.addEventListener('keydown',e=>{
     repeatAfter=g.time+.314
   }
   else if(g.phase==='birth' && (code==='ArrowLeft'||code==='ArrowRight'))action(code==='ArrowLeft'?'prev':'next')
-  else if(g.phase==='forge'&&digit>=1&&digit<=4)g.adjust(digit-1,e.shiftKey?-1:1)
+  else if(g.phase==='forge'&&digit>=1&&digit<=4)g.adjust(g.orePage*4+digit-1,e.shiftKey?-1:1)
+  else if(g.phase==='forge' && code==='KeyX')action('form-'+((g.form+1)%3))
+  else if((g.phase==='shop'||g.phase==='forge')&&['BracketLeft','BracketRight'].includes(code))
+    action('zone-'+((g.orePage+(code==='BracketLeft'?g.unlocked:1))%(g.unlocked+1)))
   else if(g.phase==='shop'&&code==='KeyE')action('helper')
   else if(code in actions)action(actions[code])
   else return
@@ -448,7 +453,7 @@ function diagnosticsApi(){
       strikes:g.strikes,x:g.x,y:g.y,air:g.air,cap:g.cap,reserve:g.reserve,low:g.low,bag:g.bag,gems:g.gems,
       mob:g.mob,help:g.helped,grade:g.pick?.dna.grade,stock:g.p.stock,flawless:g.p.flawless,
       coins:g.p.coins,tank:g.p.tank,helper:g.p.helper,mix:g.mix,heat:g.heat,history:g.p.history,
-      marks:g.p.marks,boss:g.bossHits,opened:g.p.opened,firstForge:g.firstForgeAt,dna:g.pick?packDNA(g.pick.dna):'',
+      marks:g.p.marks,boss:g.bossHits,needed:g.needed,zone:g.zone,seals:g.p.seals,form:g.form,orePage:g.orePage,power:g.tool.power,opened:g.p.opened,firstForge:g.firstForgeAt,dna:g.pick?packDNA(g.pick.dna):'',
       name:g.pick?nameOf(g.pick.dna,g.pick.reroll):null,job:g.pick?chain.getEtch(g.pick.dna):null,
       network:chain.state,world:world.info,audio:audio.status,beat:BEAT,latency:g.latency,boot:diagnostics.ready,
     }),

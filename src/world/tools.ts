@@ -1,7 +1,7 @@
 import { ORES, hash, stats, type DNA } from '../core/dna.ts'
 import { Batch,C,PI,T,box,cyl,group,polygon,sphere } from './kit.ts'
 
-/** Origin is the grip. The head is a separate forged profile for each 64-bit imprint. */
+/** Origin is the grip. The head is a separate forged profile for each imprint. */
 export function pickaxe(parent:T.Object3D, dna?:DNA) {
   const mount = group(parent), steel=new Batch(), fire=new Batch(), fittings=new Batch()
   const spec = dna ? stats(dna) : null
@@ -21,7 +21,30 @@ export function pickaxe(parent:T.Object3D, dna?:DNA) {
   for (let i=0;i<8;i++) steel.cyl(i%2 ? 0x4f2e2c:0x321e20,0,-.305+i*.062,0,.058,.055,10,0,.09)
   for (const y of [-.38,-.32,.158,h-.19,h-.11,h+.085]) fittings.cyl(gold,0,y,0,.065,.04,10)
   if (spec) fire.cyl(tint,0,.17+(h-.36)/2,0,.046,h-.36,10)
-  for(const sign of [-1,1]) {
+  if(dna?.form===1){
+    const end=tip+.116
+    mount.userData.edge=[end,h,0]
+    steel.cyl(0x2e3747,-.096,h,0,.19,.49,12,0,PI/2)
+    fittings.cyl(gold,-.302,h,0,.213,.065,12,0,PI/2)
+    for(let n=0;n<5;n++){
+      const step=(end-.087)/5
+      const r=.211*(1-n/5),x=.087+(n+.5)*step
+      steel.add(cyl(r,r*.46,step+.02,9),metalColor,x,h,0,.111+n*.232,0,PI/2)
+      fire.cyl(ORES[colors[n%colors.length]].hue,x-step*.42,h,0,r*.95,.029,9,0,PI/2)
+    }
+    for(let i=0;i<4;i++)fire.box(tint,-.181,h-.102+i*.062,.18,.084,.024,.026)
+    fittings.cyl(gold,.092,h,0,.223,.079,12,0,PI/2)
+  } else if(dna?.form===2){
+    const half=tip*.737
+    mount.userData.edge=[half+.046,h,0]
+    steel.add(box(half*1.95,.396,.325,.033),0x293449,0,h,0)
+    for(const sign of [-1,1]){
+      steel.add(box(.157,.474,.411,.049),metalColor,sign*(half-.02),h,0)
+      fittings.add(box(.051,.421,.362,.017),gold,sign*(half-.136),h,0)
+      fire.box(tint,sign*(half-.02),h,.214,.104,.312,.027)
+      for(let i=0;i<3;i++)fire.box(ORES[colors[i%colors.length]].hue,sign*(.11+i*.048),h,.174,.024,.256-i*.05,.025)
+    }
+  } else for(const sign of [-1,1]) {
     const long = sign===1 || spec?.trait!=='purity'
     const t = long ? tip : tip*.77
     const points = [[.018,.066],[.22*scale,.046+rise*.22],[t*.76,-.045-rise*.23],[t,-lift],[t*.72,-.108-rise*.5],[.2*scale,-.068],[.025,-.075]]

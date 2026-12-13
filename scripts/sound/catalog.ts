@@ -11,9 +11,9 @@ export type SoundSpec = {
 const fx = (id: string, seconds: number, prompt: string, hz?: number): SoundSpec => ({
   id, prompt, seconds, loop: false, bus: 'effects', ...(hz ? { hz } : {}),
 })
-const bed = (id: string, prompt: string): SoundSpec => ({
+const bed = (id: string, prompt: string, key = 'Hold a low C drone and open G fifth. Music box wonder at monumental scale.'): SoundSpec => ({
   id, seconds: 19.2, loop: true, bus: 'music',
-  prompt: 'Eight bars, 4/4 at 100 bpm. Seamless ambient instrumental bed, no percussion or vocals. Hold a low C drone and open G fifth. Music box wonder at monumental scale. ' + prompt,
+  prompt: 'Eight bars, 4/4 at 100 bpm. Seamless ambient instrumental bed, no percussion or vocals. ' + key + ' ' + prompt,
 })
 const room = (id: string, prompt: string): SoundSpec => ({
   id, seconds: 9.6, loop: true, bus: 'ambience', prompt,
@@ -50,4 +50,22 @@ export const catalog: SoundSpec[] = [
   { ...fx('coin', 0.88, 'Two tiny brass coins chime together and settle on wood. Bright, playful, pleasantly muted, isolated.'), bus: 'interface' },
   { ...fx('tick', 0.5, 'A small rounded wood bead knocking on a ceramic switch. One soft tactile click, very short and dry.'), bus: 'interface' },
   { ...fx('ui', 0.52, 'One little glass button chime with a springy mechanical click, soft friendly and concise.'), bus: 'interface' },
+  fx('ore4', 3.1, 'One D4 bell copper strike at 293.665 Hz. Bright rough clapper, low vibrating copper plate and a beating minor third overtone. Clear sustained fundamental, dry and isolated.', 293.664768),
+  fx('ore5', 1.96, 'One A3 kiln amber note at 220 Hz. A hollow ceramic bottle plucked by a warm wooden mallet with a springy rounded twang. Dry close sound, clean pitch.', 220),
+  fx('ore6', 2.54, 'One B3 steam jade note at 246.942 Hz. Pure flute-like pitch through a polished jade pipe, little steam valve sound, airy jet, dry and isolated.', 246.941651),
+  fx('ore7', 2.88, 'One C sharp 4 heartfire note at 277.183 Hz. A glowing brass reed emits a rich electric rasp with two radiant pulses on the sustained pitch, dry close sound.', 277.182631),
+  fx('ore8', 1.78, 'One F3 hushsteel note at 174.614 Hz. A great steel tuning fork jolts, speaks with a hollow dark hum and is stopped by a glove. Powerful stable pitch, utterly dry.', 174.614116),
+  fx('ore9', 2.21, 'One A flat 3 void salt note at 207.652 Hz. A tiny grainy salt shaker sound opens into a dark stopped organ pipe tone, flecks of salt tick against dry stone. Dry, strong pure centre.', 207.652349),
+  fx('ore10', 3.32, 'One B flat 3 sleep quartz note at 233.082 Hz. A quiet singing crystal has a reverse mallet swell and soft undulating resonance, direct, no echo.', 233.081881),
+  fx('ore11', 3.76, 'One E flat 4 last light note at 311.127 Hz. A single glowing pure fundamental, halos of rising flute harmonics and two points of brilliant octave light. Dry and isolated.', 311.126984),
+  room('brassCave', 'Seamless submerged foundry atmosphere. Molten brass pours over a cliff, steam hisses slowly through valves, a distant gear train turns and a copper dome murmurs. No music or voices.'),
+  bed('brassBed', 'Warm stately horns and an old pump organ. Slow swells in pairs, grit of breathing reeds, the light of a golden waterfall.', 'D major, D to B minor to G to suspended A.'),
+  bed('brassBossBed', 'Low antiphonal brass calls. A tense swell of stopped horns leans against a great sustained valve organ, glinting trombone harmonics.', 'B minor, pedal B and F sharp.'),
+  fx('brassBreak', 2.9, 'An enormous foundry bell splits open, both halves clanging down, immense cascade of glowing brass and bright escaping steam, abruptly choked off.'),
+  fx('brassVista', 1.85, 'A lone enormous copper bell dropping in pitch, abruptly damped. The last wisp of steam vanishes into a soundless abyss. Extremely dry, no tail.'),
+  room('hushCave', 'Seamless anechoic atmosphere. Very faint dry carbon dust sliding along black felt, close soft suit fabric moving, near silence with tiny tactile detail. No wind or echoes.'),
+  bed('hushBed', 'Spare, dark and utterly dry. One felted bass string answers a low, lonely vessel flute. Spaces between breaths as if heard inside a helmet.', 'F minor with E flat and A flat.'),
+  bed('hushBossBed', 'A ritual of muted cellos, a narrow unison splits in two then closes again, almost subsonic tension, close and dry.', 'F minor, alternating F and E flat.'),
+  fx('hushBreak', 2.42, 'A great vacuum implodes in one sudden close thump with a startled rasp of black fabric and pinpricks of brittle snapping salt. Dry, anechoic, then nothing.'),
+  fx('hushVista', 5.6, 'Sound comes flooding back from a distant single point. A high clear glass note blossoms into a joyful homecoming chord of open C major ninth, horns, woodwinds and glinting crystal harmonics.'),
 ]

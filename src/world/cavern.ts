@@ -1,5 +1,6 @@
 import { makeSonar } from './sonar.ts'
-import { at, BOSS_HITS, BOTTOM, EMPTY, SIDE } from '../core/mine.ts'
+import { lower } from './deep.ts'
+import { at, BRASS_END, CHIME_END, EMPTY, SEAL, SIDE } from '../core/mine.ts'
 import type { DigGame } from '../core/game.ts'
 import { Batch,C,PI,T,TAU,V,atmosphere,box,cyl,flat,glow,gradientTexture,group,mesh,metal,pipe,polygon,ring,rng,sat,shadow,smooth,sphere } from './kit.ts'
 import { bell,chain,gear,sky } from './foundry.ts'
@@ -201,7 +202,7 @@ function voidling(root:T.Group) {
 }
 
 function motherlode(root:T.Group) {
-  const nest=group(root,0,-BOTTOM-.938,-.523)
+  const nest=group(root,0,-CHIME_END-.938,-.523)
   const rand=rng(8591),b=new Batch(),c=new Batch()
   for(let i=0;i<41;i++) {
     const x=-5.49+i*.272
@@ -227,8 +228,25 @@ function motherlode(root:T.Group) {
     return g
   })
   const inner=mesh(heart,new T.OctahedronGeometry(1,0),flat(0xffbb92,{wireframe:true}),0,0,.021)
-  const shards=Array.from({length:BOSS_HITS},(_,i)=>{
-    const a=(i-(BOSS_HITS-1)*.5)*.603
+  const engine=group(heart),chassis=new Batch()
+  gear(chassis,0,0,-.53,1.579,0xc26329,20)
+  for(let k=0;k<12;k++){
+    const a=TAU*k/12
+    chassis.box(0xffce72,1.163*Math.sin(a),1.163*Math.cos(a),-.35,.064,.363,.44,-a)
+  }
+  chassis.bake(engine,'metal')
+  const negative=group(heart)
+  const eclipse=mesh(negative,new T.IcosahedronGeometry(.955,2),flat(0x000001,{fog:false}),0,0,.15)
+  const cold=new Batch()
+  for(let i=0;i<30;i++){
+    const a=TAU*i/30
+    cold.add(cyl(.012,.173,.921,4),i%5===0?0xc6d8ff:0x514681,
+      1.242*Math.sin(a),1.242*Math.cos(a),.04,.19,.726,-a+PI)
+  }
+  cold.ring(0xa3cdff,0,0,.428,.966,.035,0,0,0,54)
+  cold.bake(negative,'unlit')
+  const shards=Array.from({length:10},(_,i)=>{
+    const a=(i-2.5)*.603
     const s=mesh(heart,new T.OctahedronGeometry(.428),metal(0x8a2458,.16,.21),-2.21*Math.sin(a),1.023*Math.cos(a)-.386,-.181)
     s.scale.set(.766,1.84,1.09)
     s.rotation.z=a
@@ -249,12 +267,34 @@ function motherlode(root:T.Group) {
   const transform=new T.Matrix4(),rot=new T.Euler(),scale=V()
   const well=glow(nest,0xff8b1e,5.01,0,-.3,0,.97)
   return (g:DigGame,t:number,p:number,still:boolean)=>{
-    nest.visible=g.y>BOTTOM-10
+    nest.visible=g.y>g.seal-10 && g.get(g.x,g.seal)===SEAL
     if (!nest.visible)return
     const breaking=g.phase==='vista'
     const fall=breaking?smooth(.025,.897,g.age):0
     const shatter=breaking?1-smooth(.034,.333,g.age):1
-    const charge=g.bossHits/BOSS_HITS
+    nest.position.y=-g.seal-.938
+    const z=g.zone
+    const charge=g.bossHits/g.needed
+    const tint=[0xff578d,0xff822e,0x9584ff][z]
+    jewel.visible=z!==2
+    engine.visible=z===1
+    negative.visible=z===2
+    eclipse.scale.setScalar(.975+.066*p)
+    engine.rotation.z=-t*.41
+    negative.rotation.z=t*.21
+    inner.visible=z!==2
+    jewel.material.color.set(z===1?0xff8131:0xe24478)
+    jewel.material.emissive.set(z===1?0xa63207:0x761339)
+    aura.material.color.set(tint)
+    light.material.color.set(tint)
+    flare.material.color.set(z===2?0xe0faff:0xffad94)
+    well.material.color.set(z===0?0xff8b1e:z===1?0x6156ac:0xffdf86)
+    seam.material.color.set(z===0?0xffffff:z===1?0xff9d35:0x7e9abe)
+    seam.material.color.multiplyScalar(z===2?.69:1)
+    for(let k=0;k<pivots.length;k++){
+      const steel=pivots[k].children[0] as T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>
+      steel.material.color.set(z===0?0xffffff:z===1?0xffc850:0x8ad5ff)
+    }
     heart.position.x=g.x*.63
     heart.scale.setScalar(shatter*(1+.108*p*charge))
     heart.visible=shatter>.001
@@ -283,7 +323,12 @@ function motherlode(root:T.Group) {
     light.material.opacity=.42+.25*p
     pivots.forEach((o,i)=>o.rotation.set(.52*Math.sin(t*.54+i*2),.46*Math.cos(t*.36+i),t*(.19+.04*i)*((i%2)*2-1)))
     shards.forEach((s,i)=>{
-      s.material.emissive.set(i<g.bossHits?0xffad3e:0x961953)
+      s.visible=i<g.needed
+      const a=(i-(g.needed-1)*.5)*(3.62/g.needed)
+      s.position.set(-2.21*Math.sin(a),1.023*Math.cos(a)-.386,-.181)
+      s.rotation.z=a
+      s.material.color.set(z===0?0x8a2458:z===1?0xb2451a:0x232642)
+      s.material.emissive.set(i<g.bossHits?z===2?0xa2faff:0xffad3e:z===0?0x961953:z===1?0x922104:0x212456)
       s.material.emissiveIntensity=(i<g.bossHits?1.66:.82)+.26*p
     })
   }
@@ -291,10 +336,12 @@ function motherlode(root:T.Group) {
 
 export function cavern() {
   const root=new T.Group()
-  sky(root,56,0x185475,0x020917,0x17a7be)
-  chimes(root)
+  const first=group(root)
+  const blue=sky(first,56,0x185475,0x020917,0x17a7be)
+  chimes(first)
+  const deep=lower(root)
   const town=stall(root)
-  outcrops(root)
+  outcrops(first)
   const rock=geology(root)
   const monster=voidling(root)
   const boss=motherlode(root)
@@ -318,6 +365,10 @@ export function cavern() {
   const starter=mesh(root,new T.OctahedronGeometry(.149),flat(0xffcb65))
   function update(game:DigGame,t:number,camY:number,pulse:number,heads:T.Object3D[],energy:number,still:boolean) {
     const shop=game.phase==='shop'
+    first.visible=shop||camY>-CHIME_END-9
+    const openTo=shop?0:game.get(0,CHIME_END)!==EMPTY?0:game.get(0,BRASS_END)!==EMPTY?1:2
+    blue.visible=shop||camY>=-CHIME_END||openTo===0
+    deep(still?0:t,shop?0:camY,game.x,pulse,openTo)
     town.visible=shop || game.y<10
     town.position.x=SHOP_X
     rock.update(game,camY,pulse,t)
@@ -376,11 +427,15 @@ export function brassDeeps() {
     l.box(0xffd072,i,-1.557,.541,.37,.073,.042)
   }
   b.box(0x814323,0,-.946,-1.72,20,.087,.064)
-  streams.push(lava(root,0,-3.26,-2.79,40,41,true))
+  // The river extends towards the camera in the reveal. Keep that sheet
+  // out of the open shaft once the player is travelling behind the gate.
+  const river=group(root)
+  streams.push(lava(river,0,-3.26,-2.79,40,41,true))
   b.bake(root)
   l.bake(root,'unlit')
   glow(root,0xff7124,14,0,.161,-4.317,.55)
-  return {root, update(t:number){
+  return {root, update(t:number,passing=false){
+    river.visible=!passing
     wheels.forEach((o,i)=>o.rotation.z=(i?1:-1)*t*.291)
     streams.forEach(fn=>fn(t))
   }}

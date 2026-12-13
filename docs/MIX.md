@@ -8,13 +8,20 @@ Stage Mode narrows the stereo image, removes rumble below 73 Hz, lifts speech pr
 
 ## What plays
 
-The client decodes the files listed in `public/audio/manifest.json` at 48 kHz. See [the bake guide](AUDIO.md) for the provider, credit guard, review page and regeneration procedure. The initial build had no ElevenLabs credential. Every shipped audio file from that build is marked `fallback`. Treat the local bank as rehearsal material and listen again after a provider bake.
+The client decodes 108 files at 48 kHz from `public/audio/manifest.json`. All are marked `fallback` because the build had no ElevenLabs credential. See [the bake guide](AUDIO.md) for the provider, credit guard, review page, pitch measurements and regeneration procedure. Listen again after a provider bake.
 
-- Four musical beds last 32 beats each. Cave and foundry ambiences last 16 beats each. The game owns the 100 BPM clock and schedules the rhythmic parts from one-shots. The six loop assets use lossless FLAC because Chrome exposed up to 704 extra decoded frames on the first Vorbis masters. All six FLAC files decoded to their exact lengths in Chrome 148.
-- The four opening strikes climb in pitch. The fallback anvil adds inharmonic metallic overtones and a long room reflection. At the Motherlode, six rising fractures accompany the pick's signature. The mix drops briefly before the city opens.
-- The four minerals sound at C4, E4, G4 and F♯4. Each occupied bag slot contributes a note. The furnace plays the actual input proportions. The same pick DNA always yields the same layers, tuning, offsets and stereo positions. Hall playback starts immediately from those layers and may retrieve a previously cached signature. Its replay route never generates a new one.
+The four opening strikes climb in pitch against a long hall reflection. Eight musical beds last 32 beats each, and four ambiences last 16 beats each. The game owns the 100 BPM clock and schedules rhythmic parts from one-shots. The loops use FLAC because Chrome exposed up to 704 extra decoded frames on the first Vorbis masters. Chrome 148 decoded all twelve FLAC files to their exact lengths.
+
+| Floors | Ore pitches in inventory order | Listen for | Motherlode |
+| --- | --- | --- | --- |
+| 1–6 · Chime Caverns | C4, E4, G4, F♯4 | Bowed glass, water drops and a long crystal reflection | Six upward cracks open into the brass city. |
+| 7–20 · Brass Deeps | D4, A3, B3, C♯4 | Horns and pump organ over a turning 3+3+2 gear rhythm, with a shorter metallic reflection | Eight blows split the bell. Its last note cuts off in the Hush. |
+| 21–36 · Hush | F3, A♭3, B♭3, E♭4 | Bowed strings, a vessel flute and close fabric rustle with all room reflections closed | Ten impacts bring back a high voice. A short silence gives way to the opening glass and horns together. |
+
+- Each occupied bag slot contributes a note every bar. A full bag forms three overlapping lines with at most two ore notes starting on the same eighth. The crucible weights every fundamental by its share of the recipe.
+- The pick makes a single metallic contact. The drill spins up through five accelerating bites. The hammer lands low and rebounds at both edges. A wide cut plays the tool once and lets each struck vein answer. The same DNA always yields the same layers, tuning, offsets and stereo positions. Hall playback starts immediately from those layers and may retrieve a previously cached signature. Its replay route never generates a new one.
 - When enabled, a forge requests a signature and a language-specific line during the quench. A late effect can join later strikes. A generated voice never interrupts a line already playing. A runtime remark uses the server's fixed templates and bounded dive or trade facts.
-- The music, ambience, effects, interface and voice buses share a limiter. The surface and cave have distinct convolution responses. Nearby creatures suppress the room and score. Decreasing oxygen reduces stereo width, reverb and high frequencies, breaks the link, and brings up the heartbeat. Zero air closes the whole output. The visor and disc inputs come from live Web Audio analysers.
+- The music, ambience, effects, interface and voice buses share a limiter. Nearby creatures suppress the room and score. Decreasing oxygen reduces stereo width, reverb and high frequencies, breaks the link, and brings up the heartbeat. Zero air closes the whole output. The visor and disc inputs come from live Web Audio analysers.
 - Lip motion uses the actual voice envelope. When provider timing exists, the client also exposes the current character index. The fallback estimates text position from the decoded clip duration. `Sound.voiceRemaining` reports seconds of playback left and reserves up to one second while a line loads.
 
 ## Local speech
@@ -25,16 +32,15 @@ The single Thai voice plays naturally for Echo. Kubit speaks through a higher-pi
 
 ## Rehearsal checks
 
-The December 14 Bangkok run heard the synthetic cue bank and all 26 Windows lines in each language. Request native Thai review, especially the pick name in `forgeReady` and `hard`, and the exclamation in `perfect`. Check English contractions in `shop` and the verb in `etched`. No Scribe comparison was possible without a provider key.
+During the December 14 Bangkok run we listened to the new ore tones, the loops across their joins and the Windows readings of all 30 scripts in each language. Request native Thai review, especially “อีเต้อ” in `forgeReady` and `hard`, and “เป๊ะ” in `perfect`. The English `shop` and `etched` lines were reworded and heard again. No Scribe comparison was possible without a provider key.
 
-An isolated Chrome 148 rehearsal recorded the post-limiter Stage Mode stream using MediaRecorder. Each take used the same sequence from first strike through all six Motherlode hits, the vista and Hall playback. FFmpeg measured silence below −50 dB.
+An isolated Chrome 148 rehearsal recorded the post-limiter Stage Mode stream using MediaRecorder. Both takes included the cold open, all three seals, two births, Hall playback, a dense ping and loss of air. FFmpeg measured silence below −50 dB. The birth column shows the shorter of the two pauses.
 
 | Rehearsal | Duration | Integrated | True peak | Range | Zero air | Birth hush |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Thai before remix | 48.17 s | −15.2 LUFS | −1.7 dBTP | 8.8 LU | 1.16 s | 0.97 s |
-| Thai | 48.19 s | −16.8 LUFS | −1.4 dBTP | 5.2 LU | 1.16 s | 0.97 s |
-| English | 48.17 s | −16.9 LUFS | −1.6 dBTP | 5.4 LU | 1.15 s | 0.97 s |
+| Thai | 95.46 s | −16.6 LUFS | −1.6 dBTP | 5.7 LU | 1.45 s | 0.97 s |
+| English | 95.45 s | −16.7 LUFS | −1.6 dBTP | 6.0 LU | 1.45 s | 0.97 s |
 
-A separate stress test with 31, 52 and 66 ore responses over speech measured −15.9 LUFS and −2.0 dBTP. Different gameplay timing and the provider bake will change these measurements.
+A separate comparison played three recipes with each form, then repeated double and triple impacts. It measured −16.6 LUFS and −2.2 dBTP. Different gameplay timing and the provider bake will change these measurements.
 
-The local audit files live in `work/sound/` on the build machine. The automated offline checks in `tests/sound/` cover score timing, all pockets, changing arrangements, pressure and threat, DNA playback, bounded local speech inputs, input WAV handling, and the read-only replay and late generation paths.
+The local audit files live in `work/sound/` on the build machine. The version 1 comparison preserved the exact score for all 4,845 recipe and grade combinations. The version 2 check covered 15,030 combinations of pure and two-ore recipes, forms and grades. The local speech route returned 48 distinct first lines from the two alternatives per mineral in each language. Offline checks in `tests/sound/` cover timing, all pockets, changing arrangements, pressure and threat, DNA playback, bounded speech inputs, WAV handling, read-only replay and late generation.

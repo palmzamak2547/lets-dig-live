@@ -43,17 +43,17 @@ If a confirmation arrives later, return to **=** and show its actual block. Open
 
 ## What the jury can hear
 
-The fixed manifest contains **82 fallback clips**. Requests sent to ElevenLabs, provider assets generated, new account objects and credits spent all total **zero**. The Windows speech cache is local. Rows below describe implemented routes and their intended roles when funded. They are unverified against a live account.
+The fixed manifest contains **108 fallback clips**. Requests sent to ElevenLabs, provider assets generated, new account objects and credits spent all total **zero**. The Windows speech cache is local. Rows below describe implemented routes and their intended roles when funded. They are unverified against a live account.
 
 | Capability | Where and how | Delivered count and path |
 | --- | --- | --- |
-| Sound effects · `eleven_text_to_sound_v3` | Anvil, ore notes, shade, pressure pulse, steam, UI and rooms. A new strike can replace its layered version after birth | 26 fixed fallback sounds including two room loops and three interface cues. One live signature per DNA when enabled |
-| Music · `music_v2_5` | Four instrumental beds with a game-sequenced 100 BPM layer. Motherlode plan, detailed composition and ZIP stem separation | Four baked substitutes, zero provider compositions or stem sets |
-| Speech · `eleven_v4` | Character speech, timestamp data and effects for distance and space | 52 bilingual cue slots across TTS and dialogue. Two languages for 26 scripts. OS narration where available |
-| Text to dialogue · `eleven_v4` | Kubit meets Echo, split by speaker | One exchange per language, four of the 52 cue slots |
+| Sound effects · `eleven_text_to_sound_v3` | Anvil, ore notes, shade, pressure pulse, steam, UI and rooms. A new strike can replace its layered version after birth | 40 fixed fallback sounds including four room loops and three interface cues. One live signature per DNA when enabled |
+| Music · `music_v2_5` | Eight instrumental beds with a game-sequenced 100 BPM layer. Motherlode plan, detailed composition and ZIP stem separation | Eight baked substitutes, zero provider compositions or stem sets |
+| Speech · `eleven_v4` | Character speech, timestamp data and effects for distance and space | 60 bilingual cue slots across TTS and dialogue. Two languages for 30 scripts. OS narration where available |
+| Text to dialogue · `eleven_v4` | Kubit meets Echo, split by speaker | One exchange per language, four of the 60 cue slots |
 | Voice design · `eleven_ttv_v3` | Echo, Kubit and two possible spirits. Bake only | Up to four designs, zero saved |
 | Live speech · `eleven_v4_turbo` | Seeded first words, last-dive memory and sale price | On demand, cached. Zero paid clips. Local speech and captions used |
-| Speech recognition · `scribe_v3` | Compare each generated spoken cue against its script | Zero of 52 provider transcriptions. Native review pending |
+| Speech recognition · `scribe_v3` | Compare each generated spoken cue against its script | Zero of 60 provider transcriptions. Native review pending |
 | ElevenAgents · `@elevenlabs/client` | C for Echo. Six local bilingual tools, optional hold-to-talk via WebRTC, real game context and last dives | Text works offline. No account, real mic or paid session used. [Setup](docs/AGENT.md) |
 
 No paid endpoint is needed for idle animation, Hall replay or the offline gate. The client can regenerate the strike from the alloy even without the server cache. [Audio guide](docs/AUDIO.md) · [Manifest](public/audio/manifest.json)

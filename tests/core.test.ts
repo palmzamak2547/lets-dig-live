@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { BEAT, beatError, calibrate, grade, onBeat, scoreFor, slots, tapScore } from '../src/core/beat.ts'
 import { chord, firstWords, hash, isDNA, nameOf, quantize, stats, sum, type DNA } from '../src/core/dna.ts'
-import { BOTTOM, BOSS_HITS, EMPTY, ROWS, at, capacity, climbCost, drainRate, grid, hardness, tankRate, tile } from '../src/core/mine.ts'
+import { CHIME_END as BOTTOM, BOSS_HITS, EMPTY, ROWS, at, capacity, climbCost, drainRate, grid, hardness, tankRate, tile } from '../src/core/mine.ts'
 import { DigGame, ECHO_COST, TANK_COST } from '../src/core/game.ts'
-import { fresh, restore, validProfile } from '../src/core/profile.ts'
+import { counts, fresh, restore, validProfile } from '../src/core/profile.ts'
 import { packDNA, sigil, sigilWave, unpackDNA } from '../src/chain/codec.ts'
 import { run } from '../scripts/sim.ts'
 
@@ -72,7 +72,7 @@ test('a nonzero reserve buys a real climb, depletion mid-climb loses half and ba
   assert.ok(climbCost(34,0)>climbCost(5,0))
   wait(g,10)
   assert.equal(g.helped,1)
-  g.bag = [2,1,1,1]
+  g.bag = counts([2,1,1,1])
   g.shadow = 1
   g.air = g.reserve
   g.climb()
@@ -86,7 +86,7 @@ test('a nonzero reserve buys a real climb, depletion mid-climb loses half and ba
   assert.equal(g.p.record,0)
   assert.equal(g.p.best,0)
   g.dive()
-  g.bag = [3,0,0,0]
+  g.bag = counts([3,0,0,0])
   g.air = g.reserve + .01
   g.climb()
   wait(g,1.4)
@@ -134,8 +134,8 @@ test('safe sale, upgrades, reroll cost, quick forge gate and persistence',()=>{
   const g = mine()
   g.climb()
   wait(g,2)
-  g.p.stock = [11,6,2,ECHO_COST]
-  g.p.flawless = [2,1,0,0]
+  g.p.stock = counts([11,6,2,ECHO_COST])
+  g.p.flawless = counts([2,1,0,0])
   g.shop()
   g.sell()
   assert.ok(g.p.coins>=TANK_COST)
@@ -149,7 +149,7 @@ test('safe sale, upgrades, reroll cost, quick forge gate and persistence',()=>{
   const a = g.dna(2)
   const preview = stats(a).gift
   assert.equal(preview,stats(g.dna(5)).gift)
-  assert.equal(preview,stats({...a,alloy:[0,0,0,16]}).gift)
+  assert.equal(preview,stats({...a,alloy:counts([0,0,0,16])}).gift)
   g.rerollTool()
   assert.notEqual(g.dna(2).seed,a.seed)
   assert.notEqual(stats(g.dna(2)).gift,preview)

@@ -8,7 +8,7 @@ On 14 December 2026 in Bangkok the generated relayer [[operator address omitted]
 
 1. Use Node 24 and run `npm install` in the repository root. Keep the local server's `.env` private. On the original laptop that file already holds the generated key. For a new installation, supply a funded **testnet-only** key as `KUB_DEPLOYER_PRIVATE_KEY`. Keep it out of client variables. The same address deploys and relays.
 2. Confirm that the intended address has tKUB and that `LETSDIG_OFFLINE` is unset. Run `npm run deploy`. This first runs the local contract suite. A small probe checks chain ID, Paris bytecode and a legacy transaction before the Hall goes up. The script submits exact compiler input to KUBScan, writes the deployment to `contracts/deployment.json` and prints direct explorer links.
-3. Run `npm run verify:chain` for the on-chain part of `npm run verify:live`. It mints one real, hidden test pick to the relayer and checks its receipt, ownership, two names, DNA and SVG. A fixed test vector per deployment makes repeats idempotent. The combined command also exercises audio.
+3. Run `npm run verify:chain` for the on-chain part of `npm run verify:live`. It mints a hidden test hammer made from all twelve ores to the relayer. The check reads back the receipt, ownership, two names, DNA, decoded fields and SVG. A fixed test vector per deployment makes repeats idempotent. The combined command also exercises audio.
 4. Run `npm run stage` with the same server environment and working directory. Keep the same browser profile, host and port to retain the guest identity. The server reads the public deployment file at runtime. Confirm an ordinary safe return with an unassisted personal best and an etch. Open the receipt in KUBScan and scan the displayed QR. The public Hall starts empty, even after the hidden smoke test.
 
 If KUBScan is still indexing, rerun `npm run deploy` without flags. It rechecks the existing addresses without another mint or deployment. A failed verification exits nonzero. The script saves the standard JSON input under `work/chain/<address>.json` for diagnosis. For a **new**, empty Hall run `npm run deploy -- --fresh`. This spends deployment gas and installs a new address. The previous contract and its tokens stay on-chain. Pending requests already bound to the previous deployment cannot cross to the new one.
@@ -17,7 +17,7 @@ If KUBScan is still indexing, rerun `npm run deploy` without flags. It rechecks 
 
 - The browser stores a locally generated guest identity in origin-scoped storage. A guest signs an EIP-191 message binding version, network, contract, guest and a single operation. No wallet or token balance is required of the player. Clearing site data can permanently disconnect the guest from those NFTs. Treat this as a testnet identity.
 - The Node relay accepts same-origin JSON from the game. It checks the signature and the allowed floor or quantized alloy, then derives name and properties from the shared game code. It rejects arbitrary display text and test flags. Rate limits apply per IP, guest and process. The server is the only minter. It relies on the game for match history and skill, so a modified client could misreport a dive.
-- A score requires an eligible, unassisted dive. Stage jumps and assisted yield runs are ineligible. Personal bests must strictly improve. All guests retain their highest floor on-chain. The leaderboard displays the best 32, with the earliest arrival first on ties.
+- A score requires an eligible, unassisted dive. Stage jumps and assisted yield runs are ineligible. Both relay and contract enforce floors 1–36. Personal bests must strictly improve. All guests retain their highest floor on-chain. The leaderboard displays the best 32, with the earliest arrival first on ties.
 - Each etch is keyed by its packed DNA. A name reroll selects one of 32 generated spellings before submission. The counter stays outside DNA. Neither a reload nor a changed counter can mint that DNA again.
 - The browser persists the queue, the last Hall page and the latest receipts. It retries on reconnect and every 18 seconds. The relay writes a local journal **before** broadcast, checks prior contract state and recovers a missing response from the stored mint or dive block. It can rebroadcast the same signed bytes when delivery is unknown.
 - A public confirmation requires a successful receipt in the canonical block plus one successor. Anvil uses one block because it mines on demand. If a recent block hash changes, the client rechecks the job. If the network fails, the last successful page and receipt are marked cached. No local data can turn a failed request into a new receipt.
@@ -40,19 +40,27 @@ The ledger protects at least half the original balance, rounded up to the next w
 
 ## Data and reproducibility
 
-`contracts/HallOfEchoes.sol` uses OpenZeppelin ERC-721 5.2.0. Solidity 0.8.28 compiles for Paris with 200 optimizer runs. The 64-bit value uses, from high to low, 4 bits for the rules version, 4 for form, 4 for grade, four 5-bit ore weights in ascending ID order and 32 for the seed. The weights sum to 16. The on-chain renderer builds a UTF-8 JSON data URI with an embedded SVG. The browser independently draws identical waveform bytes from the same DNA. `src/core/dna.ts` owns gameplay stats. The contract stays independent of those formulas.
+`contracts/HallOfEchoes.sol` uses OpenZeppelin ERC-721 5.2.0. Solidity 0.8.28 compiles for Paris with 200 optimizer runs. The current ABI takes `uint104` for both DNA versions. An earlier compiled `uint64` contract would need a new deployment. The original guest identity, offline jobs created before first deployment and v1 sigils stay valid in the game.
+
+| Rules | Canonical key after 0x | Tool forms | Ore positions in ascending ID order |
+| --- | --- | --- | --- |
+| v1 | 16 lowercase hex digits | Pick | 0–3 |
+| v2 | 26 lowercase hex digits | Pick, drill, hammer | 0–11 |
+
+From high to low each value contains 4 bits for version, 4 for form, 4 for grade, 5 per ore and 32 for the seed. Ore weights sum to 16. A v1 key retains its original width. The v2 renderer mixes the high 40 bits into the original 64-bit waveform generator, so the first ores, grade and form all affect the 21 bars. The contract returns UTF-8 JSON with an embedded SVG. The browser independently draws identical waveform bytes from the same DNA. `src/core/dna.ts` owns gameplay stats.
 
 `page(offset,size)` reads newest public picks and deepest dives directly by RPC. The client requests eight entries at a time and pins each page sequence to one block. No explorer index, transaction log scan or remote metadata server is required.
 
-`npm run test:chain` exercises a local Paris node from the pinned Anvil package. Tests cover the 4,845 grade/alloy cases, guest signatures, wrong-network refusal, ERC-721 transfers, on-chain UTF-8 metadata and waveform parity, hidden tests, pagination, leaderboard updates, offline persistence, dropped acknowledgements, reorgs, duplicate submissions, gas reserves and fresh deployment. Explorer request construction and confirmation parsing are tested offline. Actual public source verification still needs testnet funds.
+`npm run test:chain` uses isolated Anvil nodes running Paris. It covers every v1 grade/alloy combination (4,845) and every v2 one- or two-ore mixture across grades and forms (15,030). Local transactions check on-chain JSON and waveform parity for every dominant ore, all forms and a twelve-ore recipe. Other tests cover mixed-version offline queues, the 36th floor, signatures, invalid encodings, wrong-network refusal, transfers, hidden tests, pagination, rankings, lost acknowledgements, reorgs, duplicate submissions, gas reserves and fresh deployment. Explorer request construction and confirmation parsing are tested offline. Actual public source verification still needs testnet funds.
 
 | Local Anvil sample | Gas used | Cost if 30 gwei, tKUB |
 | --- | ---: | ---: |
 | Probe | 78,931 | 0.00236793 |
-| Hall deployment | 2,719,240 | 0.08157720 |
-| Hidden smoke etch | 242,506 | 0.00727518 |
-| First public etch after smoke | 272,353 | 0.00817059 |
-| First dive | 89,705 | 0.00269115 |
+| Hall deployment | 2,883,525 | 0.08650575 |
+| Hidden twelve-ore etch | 249,394 | 0.00748182 |
+| First public v2 etch after smoke | 278,325 | 0.00834975 |
+| First dive, floor 36 | 89,741 | 0.00269223 |
+| **Total** | **3,579,916** | **0.10739748** |
 
 Gas varies by calldata, name length, storage and leaderboard position. The right column applies the observed public gas price to local samples. These figures are estimates only.
 

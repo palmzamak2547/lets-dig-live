@@ -1,15 +1,15 @@
 import { BEAT, END_AT, LISTEN_AT, REPLY_AT, grade, onBeat, scoreBeats, scoreFor, slots, tapScore, type ForgeScore } from './beat.ts'
-import { ORES, clamp, hash, quantize, stats, sum, type DNA } from './dna.ts'
+import { FORMS, ORES, clamp, hash, quantize, stats, sum, type DNA } from './dna.ts'
 import type { LineId } from './lines.ts'
-import { BOSS_HITS, BOTTOM, EDGE, EMPTY, FLOORS, ROCK, ROWS, SEAL, SIDE, WIDTH, at, capacity, climbCost, drainRate, floorAt, grid, hardness, pingReach, tankRate } from './mine.ts'
-import { blank, fresh, type History, type Profile } from './profile.ts'
+import { CHIME_END, LODE_HITS, SEALS, MAX_LEVEL, stratumAt, requiredPower, coreSample, echoPeriod, voiceFloor, BOTTOM, EDGE, EMPTY, FLOORS, ROCK, ROWS, SEAL, SIDE, WIDTH, at, capacity, climbCost, drainRate, floorAt, grid, hardness, pingReach, tankRate } from './mine.ts'
+import { blank, counts, fresh, type History, type Profile } from './profile.ts'
 
 export type Phase = 'cold' | 'camp' | 'mine' | 'return' | 'collapse' | 'shop' | 'forge' | 'fire' | 'quench' | 'birth' | 'hall' | 'vista'
 export type Cue =
   | 'depth' | 'miss' | 'full' | 'reserve' | 'short' | 'gained' | 'ready' | 'rerolled' | 'blocked' | 'stunned'
   | 'cooldown' | 'bag' | 'low' | 'monster' | 'hurt' | 'kill' | 'hard' | 'upgrade' | 'boss' | 'fire'
   | 'saved' | 'trade' | 'flawless' | 'listen' | 'reply' | 'perfect' | 'discharge' | 'pulse' | 'pick' | 'noOre'
-  | 'echoOre' | 'tankCost' | 'noShop' | 'tooSoon' | 'paid' | 'return' | 'lost' | 'max' | 'needPick'
+  | 'echoOre' | 'tankCost' | 'noShop' | 'sample' | 'tooSoon' | 'paid' | 'return' | 'lost' | 'max' | 'needPick'
 export type Fx =
   | 'anvil' | 'title' | 'dive' | 'step' | 'ping' | 'hit' | 'rock' | 'resonant' | 'flawless'
   | 'monster' | 'hurt' | 'kill' | 'low' | 'collapse' | 'return' | 'trade' | 'upgrade' | 'bellows' | 'hammer'
@@ -31,7 +31,10 @@ export const MIN_MIX = 3
 export const MAX_MIX = 8
 export const TANK_COST = 42
 export const ECHO_COST = 2
+export const TANK_PRICES = [TANK_COST,458,1690,3170] as const
+export const LINK_COSTS = [[3,ECHO_COST],[6,5],[7,7],[10,8]] as const
 export const SHADE_PRICE = 19
+export const SHADE_ID = ORES.length
 export const PING_DELAY = 3.6
 export const QUENCH = 2.15
 export const CLIMB = 1.3
@@ -68,6 +71,9 @@ export class DigGame {
   flash: Float64Array
   bossHits = 0
   bossKnown = false
+  crossing = NO_TIME
+  orePage = 0
+  form = 0
   mob: Monster | null = null
   spawned = 0
   helped = 0
@@ -95,6 +101,7 @@ export class DigGame {
   forgeNonce = 0
   low = false
   hard = false
+  sampled=-1
   firstForgeAt = -1
   firstClearAt = -1
   constructor(public p: Profile, stage = false) {
@@ -122,7 +129,15 @@ export class DigGame {
   /** Travel from Echo's discs to the point where Kubit requested the pulse. */
   get carrierTime() { return .334 + Math.min(.292, this.pingOrigin.y * .013) }
   get cooldown() { return Math.max(0, this.lastPing + PING_DELAY - this.time) }
-  get atBoss() { return this.y === BOTTOM - 1 }
+  get zone(){return stratumAt(this.y)}
+  get seal(){return SEALS[this.zone]}
+  get needed(){return LODE_HITS[this.zone]}
+  get atBoss() { return this.y === this.seal - 1 && this.get(this.x,this.seal)===SEAL }
+  get unlocked(){return Math.min(2,this.p.seals)}
+  get nextTank(){return TANK_PRICES[this.p.tank]??0}
+  get nextLink():readonly [number,number]|undefined{return LINK_COSTS[this.p.helper]}
+  get latestPage(){return Math.max(0,Math.min(this.unlocked,Math.floor(this.p.stock.findLastIndex(n=>n>0)/4)))}
+  get resistance(){return requiredPower(this.y+1)}
   get depth() { return this.y }
   get inPit() { return this.phase === 'mine' || this.phase === 'collapse' || this.phase === 'return' || this.phase === 'vista' }
   get mixTotal() { return sum(this.mix) }
@@ -136,7 +151,7 @@ export class DigGame {
     if (this.phase === 'fire') return this.heat.results.filter(r => r === 2).length
     return this.inPit ? this.bossHits : 0
   }
-  get hearing() { return clamp(1 - Math.max(0, this.floor - 2 - this.p.helper * 3) * .19) }
+  get hearing() { return clamp(1 - Math.max(0, this.floor - voiceFloor(this.p.helper)) * .19) }
   get sellable() { return sum(this.p.stock) + this.p.shadows }
   private emit(e: GameEvent) { this.events.push(e) }
   private fx(id: Fx, power = 1, pan = 0) { this.emit({ type: 'fx', id, power, pan }) }
@@ -181,8 +196,10 @@ export class DigGame {
     this.inAt = this.time
     this.lastGravity = this.time
     this.lastStep = this.lastDamage = this.lastMove = this.lastStrike = this.lastPerfect = this.lastPing = this.lastBossBeat = NO_TIME
-    this.nextHelp = this.time + 9
+    this.crossing=NO_TIME
+    this.nextHelp = this.time + echoPeriod(this.p.helper)
     this.low = this.hard = this.bossKnown = false
+    this.sampled=-1
     this.strikeCount = this.bossHits = this.spawned = 0
     this.wave = []
     this.mob = null
@@ -228,10 +245,10 @@ export class DigGame {
     return this.carrierTime + Math.hypot(x - px, row - py) * .17
   }
   get(x: number, y: number) {
-    if (y < 0 || y > BOTTOM || Math.abs(x) > SIDE) return EDGE
+    if (y < 0 || y > BOTTOM || y>(SEALS[this.p.seals]??BOTTOM) || Math.abs(x) > SIDE) return EDGE
     return this.grid[at(x,y)]
   }
-  canBreak(y: number) { return this.tool.power + .001 >= Math.min(2.15, hardness(y)) || y <= 10 }
+  canBreak(y: number) { return this.tool.power + .001 >= requiredPower(y) }
   private resonant() { return onBeat(this.time, this.tool.window + (this.stage ? .032 : 0), this.latency) }
   private spendAir(cost: number) { this.air = Math.max(0, this.air - cost * tankRate(this.p.tank)) }
   private cut(x: number, y: number) {
@@ -242,10 +259,20 @@ export class DigGame {
   }
   private move(x: number, y: number) {
     this.lastMove = this.lastGravity = this.lastStep = this.time
+    const previous=this.zone
     this.x = x
     this.y = y
+    if(this.zone>previous && y>this.deepest){
+      this.crossing=this.time
+      this.cinematic=1.92
+      this.mob=null
+      this.bossKnown=false
+      this.fx('vista',.73)
+      this.teach(this.zone===1?'brass':'hush',.48)
+      this.cue('depth')
+    }
     this.deepest = Math.max(y, this.deepest)
-    if (y >= 3 + this.spawned * 14 && !this.mob && y < BOTTOM - 3 && this.time - this.lastDamage > 2) this.spawn()
+    if (y >= 3 + this.spawned * 14 && !this.mob && y < this.seal - 3 && this.time-this.crossing>1.55 && this.time - this.lastDamage > 2) this.spawn()
     if (this.atBoss && !this.bossKnown) {
       this.mob = null
       this.bossKnown = true
@@ -288,22 +315,24 @@ export class DigGame {
       this.bossHits++
       this.fx('resonant', 1 + this.bossHits / 9)
       this.lastPerfect = this.time
-      this.emit({type:'impact',x:this.x,y:BOTTOM,ore:3,resonance:true,broke:this.bossHits === BOSS_HITS,amount:0})
-      if (this.bossHits >= BOSS_HITS && this.air > 0) this.reveal()
+      this.emit({type:'impact',x:this.x,y:this.seal,ore:this.zone*4+3,resonance:true,broke:this.bossHits === this.needed,amount:0})
+      if (this.bossHits >= this.needed && this.air > 0) this.reveal()
     } else if (!perfect) {
-      this.spendAir(1.2)
+      this.spendAir(1.2+this.zone*.6)
       this.fx('miss')
       this.cue('miss')
     }
   }
   private reveal() {
     this.p.opened = true
+    const first=this.p.seals<=this.zone
+    this.p.seals=Math.max(this.zone+1,this.p.seals)
     if (this.firstClearAt < 0) this.firstClearAt = this.time
-    this.bag[3] += 3
-    this.gems[3]++
+    const vein=3+4*this.zone
+    if(first){this.bag[vein] += 3;this.gems[vein]++}
     this.phaseTo('vista', 5.5)
     this.fx('break')
-    this.say('vista', 1.85)
+    this.say(this.zone===0?'vista':this.zone===1?'below':'last', 1.85)
     this.save()
   }
   dig(dx: number = this.dir.x, dy: number = this.dir.y) {
@@ -336,39 +365,67 @@ export class DigGame {
     if (!this.canBreak(y)) {
       this.fx('error')
       this.hard = true
-      this.cue('hard')
+      if(this.pick && this.sampled<0 && y>CHIME_END){
+        this.sampled=coreSample(y)
+        const amount=perfect?2:1
+        this.bag[this.sampled]+=amount
+        this.fx('rock',.74)
+        this.emit({type:'impact',x,y,ore:this.sampled,resonance:perfect,broke:false,amount})
+        this.cue('sample',this.sampled)
+      }else this.cue('hard',requiredPower(y))
       this.teach('hard')
       return
     }
-    const index = at(x,y)
+    this.hard=false
     const tool = this.tool
-    const roll = hash(this.p.seed ^ this.strikeCount ^ this.p.dives * 719 ^ index * 91)
-    const discord = tool.trait === 'discord' && roll % 4 === 0
-    this.damage[index] += tool.power * (perfect ? 1.78 : 1) * (discord ? 1.8 : 1)
-    const broke = this.damage[index] + .001 >= hardness(y)
-    let amount = 0
-    if (perfect) this.lastPerfect = this.time
-    if (broke) {
+    const form=this.pick?.dna.form??0
+    const broke=this.breakTile(x,y,tile,perfect,1)
+    if(!broke || this.phase!=='mine')return
+    this.move(x,y)
+    if (this.y === 1 && !perfect) this.teach('strike', .1)
+    if (this.y >= 5 && !this.pick && sum(this.bag) >= MIN_MIX) this.teach('forgeReady', .25)
+    // Forms never skip sealed floors or trigger an extra boss strike.
+    const extra=(cx:number,cy:number,fraction:number)=>{
+      const id=this.get(cx,cy)
+      if(id<ROCK || !this.canBreak(cy)||this.air<tool.strikeAir*2)return false
+      this.spendAir(tool.strikeAir*(form===1?.82:.71))
+      return this.breakTile(cx,cy,id,perfect,fraction)
+    }
+    if(form===1 && dy===1 && !this.atBoss){
+      if(extra(x,y+1,perfect?.977:.654))this.move(x,y+1)
+    }else if(form===2){
+      extra(x-dy,y+dx,.784)
+      extra(x+dy,y-dx,.784)
+    }
+    if(!this.air)this.collapse()
+  }
+  private breakTile(x:number,y:number,tile:number,perfect:boolean,fraction:number){
+    const index=at(x,y),tool=this.tool
+    const roll=hash(this.p.seed ^ this.strikeCount ^ this.p.dives * 719 ^ index * 91)
+    const main=fraction===1,discord=tool.trait==='discord' && roll%4===0
+    this.damage[index]+=tool.power*(perfect?1.78:1)*(discord?1.8:1)*fraction
+    const broke=this.damage[index]+.001>=hardness(y)
+    let amount=0
+    if(perfect)this.lastPerfect=this.time
+    if(broke){
       this.cut(x,y)
-      if (tile >= 0) {
-        amount = 1 + Number(perfect) + Number((roll >>> 8) % 1000 < tool.bonus * 1000) + Number(this.stage) + Number(discord)
-        this.bag[tile] += amount
-        const flawless = perfect && (roll % 100 < 36 || !this.pick && sum(this.gems) === 0)
-        if (flawless) {
+      if(tile>=0){
+        amount=1+Number(perfect)+Number((roll>>>8)%1000<tool.bonus*1000)+Number(this.stage)+Number(discord)
+        this.bag[tile]+=amount
+        const flawless=perfect && (roll%100<36 || !this.pick && sum(this.gems)===0)
+        if(flawless){
           this.gems[tile]++
-          this.fx('flawless')
+          this.fx('flawless',main?1:.54)
           this.cue('flawless')
-          this.teach('perfect', .12)
+          this.teach('perfect',.12)
         }
       }
-      this.lastBreak = this.time
-      this.move(x,y)
-      if (this.y === 1 && !perfect) this.teach('strike', .1)
-      if (this.y >= 5 && !this.pick && sum(this.bag) >= MIN_MIX) this.teach('forgeReady', .25)
+      this.lastBreak=this.time
     }
-    this.fx(perfect ? 'resonant' : broke ? 'rock' : 'hit', tile === ROCK ? .85 : 1)
-    this.emit({type:'impact', x, y, ore:tile, resonance:perfect, broke, amount})
-    if (discord) { this.spendAir(.55); this.cue('discharge') }
+    if(main)this.fx(perfect?'resonant':broke?'rock':'hit',tile===ROCK?.85:1)
+    this.emit({type:'impact',x,y,ore:tile,resonance:perfect,broke,amount})
+    if(discord){this.spendAir(.55);this.cue('discharge')}
+    return broke
   }
   private updateMonster(dt: number) {
     const m = this.mob
@@ -418,7 +475,7 @@ export class DigGame {
     let drops = this.shadow
     if (lost) {
       let lose = Math.ceil((sum(haul) + drops) / 2)
-      for (let i = 3; i >= 0; i--) {
+      for (let i = haul.length-1; i >= 0; i--) {
         const take = Math.min(lose, haul[i])
         haul[i] -= take
         lose -= take
@@ -429,7 +486,7 @@ export class DigGame {
     }
     p.dives++
     p.shadows += drops
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < ORES.length; i++) {
       p.stock[i] += haul[i]
       p.flawless[i] += Math.min(haul[i],this.gems[i])
     }
@@ -456,6 +513,7 @@ export class DigGame {
   shop() {
     if (this.phase !== 'camp' && this.phase !== 'birth') return
     if (!this.p.met) { this.cue('noShop'); this.fx('error'); return }
+    this.orePage=this.latestPage
     this.phaseTo('shop', .55)
     this.say('shop')
   }
@@ -463,19 +521,30 @@ export class DigGame {
     this.p.stock[i] -= n
     this.p.flawless[i] = finest ? Math.max(0,this.p.flawless[i] - n) : Math.min(this.p.stock[i],this.p.flawless[i])
   }
+  keepOre(i:number){
+    const p=this.p
+    const link=LINK_COSTS.find(([id],n)=>id===i && p.helper<=n)
+    // Keep three of the most useful new deep ore for the next tool.
+    let strong=i>=4?MIN_MIX:0
+    for(let n=i+1;n<p.stock.length && strong>0;n++){
+      const pledge=LINK_COSTS.find(([id],k)=>id===n && p.helper<=k)?.[1]??0
+      strong=Math.max(0,strong-Math.max(0,p.stock[n]-pledge))
+    }
+    return Math.max(p.flawless[i],(link?.[1]??0)+strong)
+  }
   sell(ore = -1) {
     if (this.phase !== 'shop') return
     let price = 0
     const p = this.p
-    if (ore === -1 || ore === 4) {
+    if (ore === -1 || ore === SHADE_ID) {
       price += p.shadows * SHADE_PRICE
       p.shadows = 0
     }
     // The one-button sale always keeps enough for a pick and the rare link upgrade.
     let spare = Math.max(0, sum(p.stock) - (p.picks.length ? 0 : MIN_MIX))
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < ORES.length; i++) {
       const n = ore === i ? Math.min(p.stock[i],1) :
-        ore === -1 ? Math.min(spare,Math.max(0,p.stock[i] - Math.max(p.flawless[i],i === 3 && !p.helper ? ECHO_COST : 0))) : 0
+        ore === -1 ? Math.min(spare,Math.max(0,p.stock[i] - this.keepOre(i))) : 0
       if (n <= 0) continue
       this.take(i,n)
       price += ORES[i].price * n
@@ -491,15 +560,16 @@ export class DigGame {
   upgrade(which: 'tank' | 'helper') {
     const p = this.p
     if (this.phase !== 'shop') return
-    if (p[which]) { this.cue('max'); return }
+    if (p[which]>=MAX_LEVEL) { this.cue('max'); return }
     if (which === 'tank') {
-      if (p.coins < TANK_COST) { this.cue('tankCost',TANK_COST - p.coins); this.fx('error'); return }
-      p.coins -= TANK_COST
+      if (p.coins < this.nextTank) { this.cue('tankCost',this.nextTank - p.coins); this.fx('error'); return }
+      p.coins -= this.nextTank
       p.tank++
       this.air = this.cap
     } else {
-      if (p.stock[3] < ECHO_COST) { this.cue('echoOre', ECHO_COST - p.stock[3]); this.fx('error'); return }
-      this.take(3, ECHO_COST)
+      const [id,cost]=this.nextLink!
+      if(p.stock[id]<cost){this.cue('echoOre',cost-p.stock[id]);this.fx('error');return}
+      this.take(id,cost)
       p.helper++
     }
     this.say(which)
@@ -510,8 +580,11 @@ export class DigGame {
   forge() {
     if (!['camp','shop','birth'].includes(this.phase)) return
     this.mix = blank()
+    this.form=this.pick?.dna.form??0
+    this.orePage=this.latestPage
     for (let n = 0; n < MIN_MIX; n++) {
-      const i = this.p.stock.findIndex((v, i) => v > this.mix[i] && this.mix[i] === 0)
+      const strong=this.p.stock.findLastIndex((v,i)=>i>=4 && v>this.mix[i])
+      const i = strong>=0?strong:this.p.stock.findIndex((v, i) => v > this.mix[i] && this.mix[i] === 0)
       const choice = i < 0 ? this.p.stock.findIndex((v, i) => v > this.mix[i]) : i
       if (choice >= 0) this.mix[choice]++
     }
@@ -520,15 +593,26 @@ export class DigGame {
     this.emit({type:'chord'})
     this.teach('alloy')
   }
+  selectForm(form:number){
+    if(this.phase!=='forge'||!Number.isInteger(form)||form<0||form>=FORMS.length)return
+    this.form=form
+    this.fx('ui')
+  }
+  selectPage(tab:number){
+    if((this.phase==='shop'||this.phase==='forge') && Number.isInteger(tab)&&tab>=0 && tab<=this.unlocked){
+      this.orePage=tab
+      this.fx('ui')
+    }
+  }
   adjust(index: number, delta: 1 | -1) {
-    if (this.phase !== 'forge' || index < 0 || index > 3) return
+    if (this.phase !== 'forge' || !Number.isInteger(index) || index < 0 || index >= ORES.length) return
     if (delta > 0 && this.mixTotal >= MAX_MIX) { this.cue('full'); return }
     if (this.mix[index] + delta < 0 || this.mix[index] + delta > this.p.stock[index]) { this.cue('noOre'); return }
     this.mix[index] += delta
     this.emit({type:'chord'})
   }
   dna(grade: number): DNA {
-    return {version:1,form:0,alloy:quantize(this.mix),grade,seed:hash(this.p.seed + this.forgeNonce * 31991)}
+    return {version:2,form:this.form,alloy:quantize(this.mix),grade,seed:hash(this.p.seed + this.forgeNonce * 31991)}
   }
   rerollTool() {
     if (this.phase !== 'forge') return
@@ -645,9 +729,17 @@ export class DigGame {
         }
         if (this.time > this.nextHelp && this.p.met) {
           this.helped++
-          this.nextHelp += this.p.helper ? 5.5 : 9
+          this.nextHelp += echoPeriod(this.p.helper)
         }
-        if (this.time - this.lastGravity > DROP && this.get(this.x,this.y+1) === EMPTY) this.move(this.x,this.y + 1)
+        // Keep a shaft's travel time stable under variable frame steps,
+        // including bot input clocks. Never accrue falling time on solid ground.
+        for(let steps=0;steps<8;steps++){
+          if(this.get(this.x,this.y+1)!==EMPTY){this.lastGravity=this.time;break}
+          const next=this.lastGravity+(this.y<CHIME_END?DROP:.087)
+          if(this.time+1e-8<next)break
+          this.move(this.x,this.y+1)
+          this.lastGravity=next
+        }
         this.updateMonster(dt)
         this.air = Math.max(0,this.air - dt * drainRate(this.y,this.p.tank))
         if (!this.low && this.air < Math.max(this.cap * .29, this.reserve + 8)) {
@@ -696,8 +788,8 @@ export class DigGame {
       if (id === 3) this.ping()
       if (id >= 4) {
         for (let i=1;i<=4;i++) this.cut(0,i)
-        this.bag = [6,4,0,0]
-        this.gems = [1,0,0,0]
+        this.bag = counts([6,4])
+        this.gems = counts([1])
         if(id===5)this.spawned=1
         this.move(0,4)
         if (id === 5) { this.mob = null; this.air = 14; this.shadow = 1 }
@@ -706,23 +798,24 @@ export class DigGame {
     }
     this.p.met = true
     if(id <= 8 || !this.pick) {
-      this.p.stock = [8,6,3,2].map((floor,i)=>Math.max(floor,this.p.stock[i]))
-      this.p.flawless = [2,1,0,0].map((floor,i)=>Math.max(floor,this.p.flawless[i]))
+      this.p.stock = counts([8,6,3,2]).map((floor,i)=>Math.max(floor,this.p.stock[i]))
+      this.p.flawless = counts([2,1]).map((floor,i)=>Math.max(floor,this.p.flawless[i]))
       this.p.shadows = Math.max(1,this.p.shadows)
       if (id === 6) { this.shop(); return }
       this.forge()
       if (id === 7) return
-      this.mix = [3,2,2,0]
+      this.mix = counts([3,2,2,0])
       this.finishFire(5)
       if (id === 8) return
     }
     this.events = []
     this.phaseTo('birth')
     if (id === 11) { this.emit({type:'reroll'}); return }
-    this.p.tank = 1
+    this.p.tank = Math.max(1,this.p.tank)
     this.dive()
-    for (let i=1; i<BOTTOM-1; i++) if(this.get(0,i)!==EMPTY)this.cut(0,i)
-    this.move(0,BOTTOM-1)
+    for(let x=-SIDE;x<=SIDE;x++)this.grid[at(x,CHIME_END)]=SEAL
+    for (let i=1; i<CHIME_END-1; i++) if(this.get(0,i)!==EMPTY)this.cut(0,i)
+    this.move(0,CHIME_END-1)
     this.lastMove = NO_TIME
     this.air = 44
     if (id === 10) this.reveal()

@@ -8,6 +8,8 @@ const marks = {
   pause:'<path d="M8 5v14m8-14v14" stroke-width="4"/>',
   play:'<path d="M6 4v16l14-8z" fill="currentColor"/>',
   pick:'<path d="m4 19 12-12 2 2L6 21H3zm0-15c7.2-1.1 16.8 7.2 16.9 15.8l-6-8.1-2.7-2.6z" fill="currentColor"/>',
+  drill:'<path d="M5 4h10l3 3v4h-6L5 21H2l6-10H4l-2-5z" fill="currentColor"/><path d="M18 7l4 2-4 2M8 4V2h4v2"/>',
+  hammer:'<path d="m4 18 9-10 3 3-10 10H3zM9 6l5-5 9 9-5 5z" fill="currentColor"/>',
   strike:'<path d="m4 20 10-10m-6-6 4-2 9 9-2 4-5-3-4-4zm7 16h6m-4-3 4-1M4 6v4M2 8h4"/>',
   anvil:'<path d="M2 6h20v4h-3l-3 3v3l3 2v2H7v-2l3-2v-3L5 11z" fill="currentColor"/><path d="M10 6V4h9v2M2 20h20"/>',
   dive:'<path d="M12 2v14M6 10l6 6 6-6M3 16l9 6 9-6"/>',
@@ -42,6 +44,14 @@ const ores=[
   '<path fill="#e88b20" d="m2 20 8-7 6 12-8 5-6-3zM7 7l12-5 8 4 3 13-11 6-9-5z"/><path fill="#ffd370" d="m7 7 9 4 3 14-9-5zM2 20l7-4 4 6-6 3z"/><path fill="#fff3c2" d="m7 7 12-5 8 4-11 5z"/><path fill="#ffb928" d="m16 11 11-5 3 13-11 6z"/>',
   '<circle cx="16" cy="16" r="11.2" fill="#9d91fb"/><circle cx="13" cy="13" r="7.4" fill="#c0bfff"/><ellipse cx="16" cy="16" rx="15.3" ry="5.5" transform="rotate(-32 16 16)" stroke="#f8e9ff" stroke-width="1.65"/><circle cx="12" cy="10" r="3" fill="white"/>',
   '<path d="m16 1 5 9 10 2-8 8 2 10-9-5-10 5 2-11-7-7 10-2z" fill="#ea386e"/><path d="m16 1 3 13 12-2-11 6 5 12-9-9-10 9 6-12-11-6 12 2z" fill="#ff90b9"/><path d="m16 9 5 7-5 6-5-6z" fill="#ffe4f1"/>',
+  '<g stroke-width="4" fill="none"><path stroke="#c6502c" d="m3 13 8-9 11 1 7 9-2 9-10 6-11-3Z"/><path stroke="#ff9166" d="m3 11 8-9 11 1 7 9-2 9-10 6-11-3Z"/><path stroke-width="2.4" stroke="#ffe4d7" d="m7 12 6-6 7 1"/></g>',
+  '<path fill="#eda20d" d="M16 1 27 19 23 28 14 31 5 25 4 18Z"/><path d="M16 1 20 21 14 29 5 18Z" fill="#fff568"/><path fill="#fffddb" d="m16 5-5 14 2 4-6-4z"/><circle cx="19" cy="21" r="4.6" fill="#fffbd9"/>',
+  '<path fill="#07aa80" d="M15 29 1 17l7 1L3 6l11 7L16 2l3 10L30 6l-6 12 7-2-12 13z"/><path fill="#83ffb1" d="m15 23-12-17 9 6zm4 0 11-17-9 6z"/><path fill="#deffed" d="m16 2 4 14-4 14-4-14z"/>',
+  '<path fill="#ee2943" d="M16 30 2 16 1 10l4-6 6-1 5 5 6-5 6 1 3 7-1 5Z"/><path d="M16 26 3 12l4-7 5 1 4 6 6-6 5 1 2 6z" fill="#ff6058"/><path d="M8 6l4 1-6 7-2-3z" fill="#ffe0bd"/>',
+  '<path stroke="#4556a2" stroke-width="5" d="M4 29 12 6 M11 29 19 6 M18 29 26 6"/><path stroke="#97bbff" stroke-width="4" d="M4 26 12 3 M11 26 19 3 M18 26 26 3"/><path stroke="white" stroke-width="4" d="M11 6 12 3 M18 6 19 3 M25 6 26 3"/>',
+  '<path fill="none" stroke="#ae62ec" stroke-width="3" d="M16 2 27 12 16 23 5 12z"/><path fill="none" stroke="#e3aaff" stroke-width="2" d="M16 8 28 20 16 30 4 20z"/><path fill="#ffffff" d="m16 10 4 6-4 6-4-6z"/>',
+  '<path fill="#22bbef" d="M23 2 9 6 2 16l5 10 12 4 9-5-12-4-3-9z"/><path fill="#a7f8ff" d="M23 2 9 6l-7 10 6 6 5-10Z"/><path fill="white" d="m22 8 4 6-4 6-4-6z"/>',
+  '<circle cx="16" cy="16" r="10" fill="none" stroke="#ffd470"/><path fill="#ffe587" d="m16 0 3 11 8-6-5 9 10 2-10 2 5 9-8-6-3 11-3-11-8 6 5-9-10-2 10-2-5-9 8 6z"/><path fill="#fffbe8" d="m16 2 2 12 12 2-12 2-2 12-2-12-12-2 12-2z"/>',
 ]
 export function gem(i:number){
   return '<svg viewBox="0 0 32 32" class="gem" aria-hidden="true" style="--tint:'+ORES[i].hue+'">'+ores[i]+'</svg>'

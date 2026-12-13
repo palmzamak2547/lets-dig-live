@@ -1,9 +1,9 @@
-import { clamp, firstWords, isDNA, type DNA } from '../core/dna.ts'
+import { clamp, firstWords, isDNA, ORES, type DNA } from '../core/dna.ts'
 import { LINES, type Lang, type LineId, type Speaker, type Text } from '../core/lines.ts'
 import { echoWords, type EchoFacts } from './facts.ts'
 import { Graph, type Playing } from './graph.ts'
 import { Library, type Clip } from './library.ts'
-import { alloyChord, effectNotes, fractureNotes, HALF, note, rooms, sequence, strikeRecipe, veinNotes,
+import { alloyChord, chamberAt, effectNotes, fractureNotes, HALF, note, rooms, sequence, strikeRecipe, strikesAt, veinNotes,
   type Bus, type Fx, type Note, type SoundFrame } from './score.ts'
 
 export type { Bus, Fx, SoundFrame, Scene } from './score.ts'
@@ -48,6 +48,7 @@ export class Sound {
   private focusUntil = 0
   private sprayTime = -1
   private spray = 0
+  private struck?: DNA
   private destroyed = false
   level = 0
   voiceLevel = 0
@@ -188,6 +189,7 @@ export class Sound {
     const previous = this.frame
     const lang = this.lang
     this.frame = frame
+    this.struck = undefined
     this.live = frame.live ?? this.live
     this.stage = frame.stage ?? this.stage
     this.lang = frame.lang ?? this.lang
@@ -222,7 +224,7 @@ export class Sound {
     }
     const room = rooms(frame)
     this.bed('music', room.music, room.amount, moved)
-    this.bed('ambience', room.ambience, room.ambience === 'cave' ? .225 : .205, moved)
+    this.bed('ambience', room.ambience, room.airLevel, moved)
     while (this.next * HALF <= frame.time + .11) {
       const delay = Math.max(0, this.origin + this.next * HALF - now)
       for (const item of sequence(frame, this.next)) this.play(item, delay)
@@ -241,14 +243,18 @@ export class Sound {
       this.quenching = false
       this.graph.wake()
     }
-    if (id === 'break') this.graph.fracture()
+    if (id === 'break') this.graph.fracture(this.frame.depth)
+    if (id === 'vista' && this.frame.scene === 'vista' && chamberAt(this.frame.depth) === 1) this.graph.dampRinging()
     const emphasis = focus[id]
     if (emphasis) this.focusUntil = this.graph.ctx.currentTime + emphasis
-    const bossHit = id === 'resonant' && this.frame.scene === 'boss'
-    if (bossHit && (this.frame.layers ?? 0) >= 6) intensity *= .55
+    const bossHit = id === 'resonant' && this.frame.scene === 'boss' && (this.frame.layers ?? 0) > 0
+    if (bossHit) {
+      const final = strikesAt(this.frame.depth)
+      intensity = Math.min(1.65, intensity) * ((this.frame.layers ?? 0) >= final ? .55 : 1)
+    }
     const notes = bossHit
-      ? fractureNotes(this.frame.layers ?? 1)
-      : effectNotes(id, id === 'anvil' ? this.coldHits++ : this.take++)
+      ? fractureNotes(this.frame.layers ?? 1, this.frame.depth)
+      : effectNotes(id, id === 'anvil' ? this.coldHits++ : this.take++, this.frame)
     if (id === 'anvil' && !this.lib.samples.has('anvil')) {
       // A press during the first HTTP round trip is retained, not eaten.
       const pending = this.pending
@@ -261,11 +267,11 @@ export class Sound {
   }
 
   ore(index: number, pan = 0, distance = 0, delaySeconds = 0) {
-    if (!this.graph || !Number.isInteger(index) || index < 0 || index > 3) return
+    if (!this.graph || !Number.isInteger(index) || index < 0 || index >= ORES.length) return
     const at = this.graph.ctx.currentTime + delaySeconds
     this.spray = Math.abs(at - this.sprayTime) < .061 ? this.spray + 1 : 0
     this.sprayTime = at
-    const distanceGain = (1 - .61 * clamp(distance)) * (1 - index * .058)
+    const distanceGain = (1 - .61 * clamp(distance)) * (1 - index % 4 * .058 - Math.floor(index / 4) * .04)
     const gain = .79 * distanceGain / (1 + .27 * this.spray)
     const position = clamp(pan, -1, 1) * .95
     if (this.frame.scene === 'boss') {
@@ -274,7 +280,7 @@ export class Sound {
       const reply = veinNotes(index, gain * .89, position)
       // Closely spaced veins keep their fundamental and location. Limiting
       // overlapping ornamentation also keeps a dense pulse clear on mono PAs.
-      const count = this.spray < 2 || index > 1 ? reply.length : 1
+      const count = this.spray < 2 || index % 4 === 3 ? reply.length : 1
       for (let i = 0; i < count; i++) this.play(reply[i], delaySeconds)
     }
   }
@@ -282,7 +288,7 @@ export class Sound {
   chord(weights: readonly number[]) {
     if (this.graph) this.focusUntil = this.graph.ctx.currentTime + 1.07
     for (const item of alloyChord(weights)) {
-      const layers = veinNotes(Number(item.id.slice(-1)), item.gain, item.pan)
+      const layers = veinNotes(Number(item.id.slice(3)), item.gain, item.pan)
       this.play(item)
       for (const detail of layers.slice(1)) this.play(detail, 0, .63)
     }
@@ -291,6 +297,12 @@ export class Sound {
   /** Always playable immediately. Replay is a local cache-only route, even in the Hall. */
   signature(dna: DNA, liveAllowed = false) {
     if (!this.unlocked || !this.graph || !isDNA(dna)) return
+    // One drill or hammer action can hit several tiles. Every vein answers,
+    // while the implement itself only sounds once on that frame.
+    if (this.frame.scene === 'mine' || this.frame.scene === 'boss') {
+      if (dna === this.struck) return
+      this.struck = dna
+    }
     const clip = this.lib.signature(dna)
     if (!clip && (liveAllowed || this.frame.scene === 'hall')) this.lib.prepare(dna, this.lang, 'replay', false)
     const mix = this.frame.scene === 'boss' ? .39 : 1
@@ -402,6 +414,7 @@ export class Sound {
     this.next = -1
     this.quenching = false
     this.coldHits = 0
+    this.struck = undefined
     this.focusUntil = 0
   }
 

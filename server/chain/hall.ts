@@ -12,11 +12,11 @@ import { ChainFault, Kub } from './kub.ts'
 
 export const abi = parseAbi([
   'function minter() view returns (address)',
-  'function etch(address guest, uint64 dna, string en, string th, bool test) returns (uint256 id)',
+  'function etch(address guest, uint104 dna, string en, string th, bool test) returns (uint256 id)',
   'function record(address guest, uint32 floor)',
-  'function birthOf(uint64) view returns (address guest, uint48 tokenId, uint48 atBlock)',
+  'function birthOf(uint104) view returns (address guest, uint48 tokenId, uint48 atBlock)',
   'function bestDive(address) view returns (address guest, uint32 floor, uint64 atBlock)',
-  'function page(uint256 offset, uint256 size) view returns (uint256 totalPicks, uint256 totalDives, (uint256 tokenId, address holder, uint64 dna, uint48 atBlock, string en, string th)[] picks, (address guest, uint32 floor, uint64 atBlock)[] dives)',
+  'function page(uint256 offset, uint256 size) view returns (uint256 totalPicks, uint256 totalDives, (uint256 tokenId, address holder, uint104 dna, uint48 atBlock, string en, string th)[] picks, (address guest, uint32 floor, uint64 atBlock)[] dives)',
   'function tokenURI(uint256 tokenId) view returns (string)',
   'function ownerOf(uint256 tokenId) view returns (address)',
 ])

@@ -65,6 +65,26 @@ test('cache-only replay cannot mint audio and late birth clips upgrade a determi
   assert.equal(calls.filter(s => s === '/api/audio/birth').length,1)
   assert.equal(calls.filter(s => s === '/api/audio/echo').length,0)
   assert.ok(calls.every(url => url.startsWith('/api/')))
+
+  // A stored v1 signature must never be reused for a v2 tool or language.
+  const deep: DNA = { ...dna, version:2, alloy:[0,0,0,0,0,0,0,0,0,0,12,4] }
+  const before = calls.length
+  const spirit = new Set<unknown>()
+  for (let form = 0; form < 3; form++) {
+    const item = { ...deep, form }
+    for (const lang of ['en','th'] as const) {
+      assert.equal(lib.spirit(item,lang), undefined)
+      lib.prepare(item,lang,'local',true)
+      lib.prepare({ ...item },lang,'local',true)
+      await setImmediate()
+      const clip = lib.spirit(item,lang)
+      assert.equal(clip?.origin, 'local')
+      spirit.add(clip)
+      assert.equal(lib.signature(item), undefined)
+    }
+  }
+  assert.equal(spirit.size, 6)
+  assert.deepEqual(calls.slice(before), Array(6).fill('/api/local-voice/play'))
 })
 
 test('the local PCM path trims conservatively, keeps RIFF sizes valid and rejects malformed PCM', () => {

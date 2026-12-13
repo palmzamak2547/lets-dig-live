@@ -1,26 +1,28 @@
-import { isDNA, type DNA } from './dna.ts'
-import { BOTTOM, SIDE, WIDTH } from './mine.ts'
+import { isDNA, ORES, type DNA } from './dna.ts'
+import { BOTTOM, MAX_LEVEL, SIDE, WIDTH } from './mine.ts'
 
 export type Pick = { dna: DNA; reroll: number }
 export type Marker = { x: number; y: number; dive: number }
 export type History = { floor: number; lost: boolean; count: number; bonus: number; seconds: number; assisted: boolean }
 export type Profile = {
-  version: 1; seed: number; dives: number; opened: boolean; best: number; record: number
+  version: 1; seed: number; dives: number; opened: boolean; seals:number; best: number; record: number
   cleared: number[]; marks: Marker[]; history: History[]; coins: number; shadows: number
   stock: number[]; flawless: number[]; tank: number; helper: number; met: boolean
   picks: Pick[]; equipped: number; nonce: number; tuned: boolean
 }
-export const blank = () => [0, 0, 0, 0]
+export const blank = () => ORES.map(()=>0 as number)
+export const counts=(first:number[])=>ORES.map((_,i)=>first[i]??0)
 export function fresh(seed: number): Profile {
-  return { version: 1, seed: seed >>> 0, dives: 0, opened: false, best: 0, record: 0, cleared: [], marks: [],
+  return { version: 1, seed: seed >>> 0, dives: 0, opened: false, seals:0, best: 0, record: 0, cleared: [], marks: [],
     history: [], coins: 0, shadows: 0, stock: blank(), flawless: blank(), tank: 0, helper: 0, met: false,
     picks: [], equipped: -1, nonce: 0, tuned: false }
 }
 const uint = (n: number) => Number.isSafeInteger(n) && n >= 0
-export const validCounts = (a: number[]) => Array.isArray(a) && a.length === 4 && a.every(uint)
+export const validCounts = (a: number[]) => Array.isArray(a) && a.length === ORES.length && a.every(uint)
 export function validProfile(p: Profile) {
   return p && p.version === 1 && [p.seed, p.dives, p.best, p.record, p.coins, p.shadows, p.nonce].every(uint)
-    && [p.tank, p.helper].every(v => v === 0 || v === 1)
+    && [p.tank, p.helper].every(v => uint(v) && v<=MAX_LEVEL)
+    && uint(p.seals) && p.seals<=3 && p.opened===(p.seals>0)
     && [p.opened, p.met, p.tuned].every(v => typeof v === 'boolean')
     && validCounts(p.stock) && validCounts(p.flawless) && p.flawless.every((n, i) => n <= p.stock[i])
     && Array.isArray(p.picks) && p.picks.every(q => q && isDNA(q.dna) && uint(q.reroll))
@@ -34,6 +36,12 @@ export function validProfile(p: Profile) {
 export function restore(json: string | null, seed: number) {
   if (json) try {
     const p = JSON.parse(json)
+    // Keep original local guest, shaft and v1 picks when extending the mine.
+    if(p?.version===1 && p.seals===undefined && Array.isArray(p.stock) && p.stock.length===4
+        && Array.isArray(p.flawless) && p.flawless.length===4){
+      p.seals=Number(p.opened)
+      p.stock=counts(p.stock);p.flawless=counts(p.flawless)
+    }
     if (validProfile(p)) return p as Profile
   } catch { /* A partial write never stops boot. */ }
   return fresh(seed)

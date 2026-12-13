@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync, mkdtempSync } from 'node:fs'
 import { test } from 'node:test'
 import { parseAbi, parseEther, encodeFunctionData, type Address, type Hex } from 'viem'
-import { ChainClient, packDNA, sigil } from '../../src/chain/index.ts'
+import { ChainClient, packDNA } from '../../src/chain/index.ts'
 import { guestFor } from '../../src/chain/guest.ts'
 import { PAGE_SIZE } from '../../src/chain/protocol.ts'
 import { nameOf, type DNA } from '../../src/core/dna.ts'
@@ -10,7 +10,7 @@ import { publish } from '../../scripts/chain/publish.ts'
 import { Kub } from '../../server/chain/kub.ts'
 import { abi, Hall } from '../../server/chain/hall.ts'
 import { localChain } from './anvil.ts'
-import { gateway, memoryStore } from './support.ts'
+import { checkMetadata, gateway, memoryStore } from './support.ts'
 
 const pick: DNA = { version: 1, form: 0, grade: 4, seed: 0xabcdf012, alloy: [9, 1, 4, 2] }
 const action = (dna: DNA, reroll = 0) => ({ kind: 'etch' as const, dna: packDNA(dna), reroll })
@@ -42,22 +42,7 @@ test('Paris EVM • contract, guest relay, Hall and cache', async t => {
   })
   const address = deployed.hall.address
   const hall = new Hall(kub, address)
-  const metadata = async (id: number, dna: DNA, reroll = 0) => {
-    const uri = await rpc.readContract({ abi, address, functionName: 'tokenURI', args: [BigInt(id)] })
-    assert.match(uri, /^data:application\/json;base64,/)
-    const info = JSON.parse(Buffer.from(uri.split(',')[1], 'base64').toString('utf8'))
-    assert.equal(info.dna, packDNA(dna))
-    assert.deepEqual(info.alloy, dna.alloy)
-    assert.equal(info.version, dna.version)
-    assert.equal(info.grade, dna.grade)
-    assert.equal(info.form, dna.form)
-    assert.equal(info.seed, dna.seed)
-    assert.equal(info.name, nameOf(dna, reroll).en)
-    assert.equal(info.name_th, nameOf(dna, reroll).th)
-    assert.match(info.image, /^data:image\/svg\+xml;base64,/)
-    assert.equal(Buffer.from(info.image.split(',')[1], 'base64').toString('utf8'), sigil(dna))
-    return info
-  }
+  const metadata = checkMetadata.bind(null, hall)
 
   await t.test('the low-cost probe precedes the Hall, both are legacy, and the initial leaderboard is empty', async () => {
     assert.deepEqual(sequence, ['Probe', 'save', 'HallOfEchoes', 'save'])

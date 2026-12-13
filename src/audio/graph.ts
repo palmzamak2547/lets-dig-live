@@ -1,7 +1,8 @@
 import { clamp } from '../core/dna.ts'
-import { acoustics, type Bus, type Shape, type SoundFrame } from './score.ts'
+import { acoustics, chamberAt, type Bus, type Shape, type SoundFrame } from './score.ts'
 
 export type Playing = {
+  bus: Bus
   source: AudioBufferSourceNode
   gain: GainNode
   start: number
@@ -71,6 +72,7 @@ export class Graph {
   private readonly crackle: GainNode
   private readonly hall: GainNode
   private readonly cave: GainNode
+  private readonly brass: GainNode
   private readonly lowPass: BiquadFilterNode
   private readonly rumble: BiquadFilterNode
   private readonly presence: BiquadFilterNode
@@ -155,16 +157,18 @@ export class Graph {
       interface: gain(ctx, 1, mix),
     }
 
-    // The two rooms share a predelay-independent return. Ducking and the
-    // monster's hole in the mix apply to the reflected score as well.
+    // Ducking and the monster's hole in the mix apply to the reflected score.
+    // Hush closes all three returns, leaving only the dry sources.
     const send = gain(ctx)
     this.world.connect(gain(ctx, .6, send))
     this.voice.node.connect(gain(ctx, .54, send))
     this.speechSpace.connect(send)
     this.hall = gain(ctx, .22, mix)
     this.cave = gain(ctx, 0, mix)
+    this.brass = gain(ctx, 0, mix)
     send.connect(chamber(ctx, 2.38, .039, .48)).connect(this.hall)
     send.connect(chamber(ctx, 1.32, .061, .34)).connect(this.cave)
+    send.connect(chamber(ctx, .68, .018, .82)).connect(this.brass)
   }
 
   target(param: AudioParam, value: number, seconds = .06) {
@@ -187,9 +191,11 @@ export class Graph {
     this.target(this.effectDuck.gain, talking ? .74 : 1, talking ? .013 : .13)
     this.target(this.speechSpace.gain, talking ? -3.4 : 0, talking ? .016 : .15)
     this.target(this.world.gain, ac.world, .071)
-    const room = frame.scene === 'cold' ? .69 : frame.scene === 'vista' ? .41 : ac.wet
-    this.target(this.hall.gain, ac.inMine ? 0 : room, .14)
-    this.target(this.cave.gain, ac.inMine ? ac.wet : 0, .14)
+    const hall = frame.scene === 'cold' ? .69 : frame.scene === 'vista' ? .41 : ac.wet
+    const fade = ac.room === 'dry' ? .045 : .14
+    this.target(this.hall.gain, ac.room === 'hall' ? hall : 0, fade)
+    this.target(this.cave.gain, ac.room === 'cave' ? ac.wet : 0, fade)
+    this.target(this.brass.gain, ac.room === 'brass' ? ac.wet : 0, fade)
     this.target(this.width.gain, ac.width)
     this.target(this.mono.gain, 1 - ac.width)
     this.target(this.lowPass.frequency, Math.max(talking && frame.air > .07 ? 2000 : 230, ac.cutoff), .043)
@@ -213,15 +219,17 @@ export class Graph {
     p.exponentialRampToValueAtTime(.002, now + 1.46)
   }
 
-  /** Fragments fly past, then pressure falls just before the city opens. */
-  fracture() {
+  /** Fragments fly past, then pressure falls just before the reveal. */
+  fracture(depth?: number) {
     const now = this.ctx.currentTime
+    const zone = chamberAt(depth)
+    const drop = [.14,.053,.002][zone]
     const p = this.hush.gain
     p.cancelScheduledValues(now)
     p.setValueAtTime(1, now)
-    p.setValueAtTime(1, now + .31)
-    p.exponentialRampToValueAtTime(.14, now + .61)
-    p.setValueAtTime(.14, now + .77)
+    p.setValueAtTime(1, now + [.31,.24,.154][zone])
+    p.exponentialRampToValueAtTime(drop, now + [.61,.56,.4][zone])
+    p.setValueAtTime(drop, now + .77)
     p.exponentialRampToValueAtTime(1, now + .96)
   }
 
@@ -271,7 +279,7 @@ export class Graph {
       source.detune.setTargetAtTime(0, start, shape.slide ?? .042)
     }
     const playing: Playing = {
-      source, gain: level, start, duration: buffer.duration / source.playbackRate.value,
+      bus, source, gain: level, start, duration: buffer.duration / source.playbackRate.value,
       stop: (fade = .016) => {
         const now = ctx.currentTime
         level.gain.cancelScheduledValues(now)
@@ -295,6 +303,13 @@ export class Graph {
       source.stop(hold + shape.release)
     }
     return playing
+  }
+
+  /** The bell at the mouth of the Hush damps every preceding resonant tail. */
+  dampRinging() {
+    for (const sound of this.active) {
+      if (!sound.source.loop && sound.bus !== 'voice') sound.stop(.047)
+    }
   }
 
   stopAll() {

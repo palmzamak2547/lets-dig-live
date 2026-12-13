@@ -23,6 +23,10 @@ Tap **Space** four times, about 600 ms apart. Each strike lights the foundry. Di
 
 Start with a short dive. Sell the surplus at Echo's stall, keep at least three minerals, and listen to the recipe at the anvil. Pump on the four circles, wait through the little melody, then play it back in the same slots. Missed notes still produce a tool. Return with a forged pick, raise the tank capacity, find deep ore for Echo and follow the shaft to the singing vein.
 
+Breaking the first seal opens the **Brass Deeps** on the next dive. The second leads into **the Hush**, where almost all colour disappears until you ping. The three Motherlodes on floors 6, 20 and 36 take 6, 8 and 10 resonant hits. A miss costs air. If a seam is too hard, take the loose sample back and forge a stronger tool. A short trip to the regrown first floor always gives you materials to try again.
+
+Choose a pick for precise cuts, a drill to take two tiles downwards, or a hammer to open three across. Each extra cut costs air. Echo mines only while you're below. His four upgrades extend the reach of the ping and the voice link. Surplus sales reserve flawless ore, the minerals for his bills and up to three of your strongest deep minerals. Click an individual ore if you really want to sell it.
+
 | Action | Keys or mouse |
 | --- | --- |
 | Strike, dive, bellows, reply, accept, skip the vista | Space or Enter, or the displayed button |
@@ -31,6 +35,7 @@ Start with a short dive. Sell the surplus at Echo's stall, keep at least three m
 | Echo | C opens the radio. Choose a request or type in Thai or English. After a live connection, hold V to talk. Esc ends the call. |
 | Stall | T once you've met Echo. Click an ore or drop to sell one. Space sells the surplus. U upgrades the tank and E upgrades Echo |
 | Forge | F. Click an ore or + to add it, use − to remove it. Click the chord to replay it. Outside Stage Mode, 1–4 add and Shift plus a number removes. Click the gift to reroll for ore. G offers a lower-ceiling quick forge after the first pick |
+| Ore and form | [ and ] or the location tabs switch ores at the stall and anvil. X cycles the three tool forms at the anvil |
 | Collection | P, then left or right to equip. N rolls a new name before queuing. E requests the etch for the current pick |
 | Hall | H. Play a waveform to hear its alloy. Follow a confirmed receipt or scan its QR |
 | Thai and English, mute | L and M at any time |
@@ -64,10 +69,12 @@ The local test chain is created and destroyed inside the test commands. It never
 | `npm run verify` | Offline types, lint, units, real contracts on an isolated local chain, balance simulation, Vite build, Chrome stage lap, rendered pixels, browser console, disconnect and queue recovery |
 | `npm run verify:browser -- --capture` | Save 1920 × 1080 Thai stage frames, mix and event log under `work/verification/`. Add `--en` for English. Receipts here belong to the temporary test chain |
 | `npm run verify:story -- --capture` | No scene keys. Dive, sell, build a pick, clear the first Motherlode, upgrade, reconnect and reload. Add `--en --mute` to check the visual twins |
+| `npm run verify:deep -- --capture` | Simulate a real save then play both lower strata from earned checkpoints, including form previews at 1280 × 720. Supports `--en --mute` |
 | `npm run verify:controls -- --idle --capture` | Settings, accessibility, review UI, license files and a real-time idle tour. Omit `--idle` for the shorter test |
 | `npm run verify:voice` | ElevenLabs browser SDK with a synthetic microphone and an in-memory room, including audio flow in each direction, transcripts, tool calls and shutdown |
 | `npm run verify:performance` | After a build, native fullscreen, visible Chrome on the presentation panel. Logs actual ANGLE renderer, render scale, frame intervals and waits. No software renderer counts. Leave that window in front. Run separately from capture |
 | `npm run sim` | Seeded players across three timing profiles, grade and recipe analysis. Timing estimates come from bots |
+| `npm run sim:descent` | Full expeditions to floor 36 for 1,800 seeds and three tool preferences. See `scripts/descent.ts` for timing and decision assumptions |
 | `npm run mascots` | Regenerate optimized GLBs from the four supplied references |
 
 The game requests a high-performance WebGL 2 adapter. The verified path uses Three.js with a 3D scene, dynamic internal resolution and a full-resolution composite and HUD. In Windows 11 go to **Settings → System → Display → Graphics**, add or select Google Chrome, choose **Options → High performance (NVIDIA GeForce RTX 5050 Laptop GPU) → Save**, and restart Chrome if you want to request the discrete GPU. Confirm the renderer from a new benchmark. No system settings were changed during development.

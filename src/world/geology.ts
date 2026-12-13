@@ -1,7 +1,7 @@
 import { ORES, hash } from '../core/dna.ts'
-import { at, BOTTOM, EDGE, EMPTY, ROWS, SIDE, WIDTH } from '../core/mine.ts'
+import { at, BOTTOM, CHIME_END, EDGE, EMPTY, SEAL, ROWS, SIDE, WIDTH, stratumAt } from '../core/mine.ts'
 import type { DigGame } from '../core/game.ts'
-import { Batch, C, PI, T, TAU, V, box, gradientTexture, rng, sat, sphere } from './kit.ts'
+import { Batch, C, PI, T, TAU, V, box, cyl, gradientTexture, polygon, rng, sat, sphere } from './kit.ts'
 
 function stone(id:number) {
   const rand=rng(525+id)
@@ -95,13 +95,64 @@ export function crystal(kind:number) {
       .add(sphere(.078,.112,.031,10),pale,-.099,.104,.383,-.308,-.41,-.303)
       .ring(0xe9e1ff,0,0,.176,.328,.016,.804,.61,-.42,32)
       .add(new T.IcosahedronGeometry(.066,0),pale,.292,-.188,.195)
-  } else {
+  } else if(kind===3){
     for(let i=0;i<5;i++){
       const a=TAU*i/5
       b.add(gem(4,.116,.544,83+i),bright,-Math.sin(a)*.122,Math.cos(a)*.122,.115,.13,.37,a)
     }
     b.add(new T.OctahedronGeometry(.2),0xffb5d3,0,0,.24,0,.19,.05)
       .add(new T.OctahedronGeometry(.126),pale,0,0,.335,0,.37)
+  } else if(kind===4){
+    // Burnished torc. A real hole survives desaturation.
+    b.ring(o.mid,0,0,.058,.251,.103,.2,-.32,.05,8)
+      .ring(bright,0,0,.148,.249,.079,.2,-.32,.05,8)
+      .ring(pale,0,0,.216,.219,.021,.2,-.32,.05,8)
+      .add(new T.OctahedronGeometry(.074),pale,-.179,.167,.18)
+  } else if(kind===5){
+    b.add(cyl(.042,.259,.356,7),bright,0,.092,.105,.12,.22,-.11)
+      .add(cyl(.267,.129,.207,7),o.mid,-.029,-.176,.126,.12,.22,-.11)
+      .add(new T.IcosahedronGeometry(.132),pale,-.047,-.087,.288)
+      .beam(pale,[-.151,-.034,.318],[.02,.339,.213],.035,.005)
+  } else if(kind===6){
+    for(const x of [-1,1]){
+      b.add(gem(4,.127,.563,6),bright,.178*x,.062,.101,.158,.42,-x*.69)
+      b.add(gem(4,.088,.442,6),o.mid,.179*x,-.155,.113,.17,.69,-x*.97)
+    }
+    b.add(gem(5,.105,.73,43),pale,0,.018,.23)
+  } else if(kind===7){
+    const heart=[[-.348,.095],[-.27,.239],[-.12,.264],[0,.145],[.12,.264],[.27,.239],[.348,.095],[.313,-.044],[0,-.35],[-.313,-.044]]
+    b.add(polygon(heart,.141,.015),o.mid,0,.019,.094)
+    for(const x of [-1,1]){
+      b.add(new T.IcosahedronGeometry(.18),bright,x*.147,.089,.193,.07,.46,-x*.51,1,1.13,.771)
+    }
+    b.add(new T.OctahedronGeometry(.2),bright,0,-.074,.22,.12,.24,0,1.14,1.34,.66)
+    b.add(new T.OctahedronGeometry(.068),pale,-.15,.135,.317)
+  } else if(kind===8){
+    for(let i=0;i<3;i++){
+      const x=(i-1)*.179
+      b.box(o.mid,x,-.018,.089,.125,.543,.145,-.34)
+      b.box(bright,x,.02,.171,.114,.523,.037,-.34)
+      b.box(pale,x+.088,.247,.197,.099,.041,.04,-.34)
+    }
+  } else if(kind===9){
+    for(const s of [1,-1]){
+      b.ring(s===1?o.mid:bright,0,.095*s,.146-s*.063,.264,.042,.1,.321*s,0,4)
+    }
+    b.add(new T.OctahedronGeometry(.124),pale,0,0,.261,0,.46,0,.79,1.53,1)
+  } else if(kind===10){
+    for(let i=0;i<10;i++){
+      const r=i/9,a=(.55+1.07*r)*PI
+      b.add(new T.IcosahedronGeometry(.069+.052*Math.sin(r*PI)),i<6?bright:o.mid,
+        .097+.276*Math.cos(a),.261*Math.sin(a),.151,.15,.41,a)
+    }
+    b.add(new T.OctahedronGeometry(.141),pale,.165,.059,.236,.11,.37,0,.65,1.29,.9)
+  } else {
+    for(let i=0;i<8;i++){
+      const a=i*PI/4
+      b.add(gem(4,.064,i%2?.299:.58,64),i%2?o.mid:bright,-Math.sin(a)*.142,Math.cos(a)*.142,.122,0,.361,a)
+    }
+    b.ring(o.hue,0,0,.172,.273,.016,0,0,0,16)
+    b.add(new T.IcosahedronGeometry(.141),pale,0,0,.285)
   }
   for (let i=0;i<4;i++) b.add(new T.OctahedronGeometry(.053),i%2?o.mid:o.hue,Math.cos(1.6*i+1)*.351,Math.sin(1.6*i+1)*.32,.09,i*.15,i*7,i*.87)
   return b.geom()
@@ -167,36 +218,41 @@ export function geology(parent:T.Group) {
     const lit=.9+.36*air
     for(let j=lo; j<=hi; j++){
       for(let x=-SIDE;x<=SIDE;x++){
-        const index=at(x,j), value=game.grid[index]
-        if (value===EMPTY || value===EDGE) continue
+        const index=at(x,j), value=game.get(x,j)
+        if (value===EMPTY || value===EDGE || value===SEAL) continue
+        const zone=stratumAt(j)
         const salt=hash(index^game.p.seed), side=(Math.abs(x)/SIDE)**3
         const near=Math.hypot(x-game.x,j-game.y), local=1-sat((near-.48)*.28)
         const distance=ox-game.arrival(x,j)
         const shadeNear=game.mob && Math.hypot(game.mob.x-x,game.mob.y-j)<1.12
-        const wave=ox<2.9 && ox>=0 && !shadeNear?sat(1-Math.abs(distance)*4.2):0
+        const wave=ox<4.27 && ox>=0 && !shadeNear?sat(1-Math.abs(distance)*4.2):0
         const ago=game.time-game.flash[index]
         const hit=sat(1-ago/1.83)
         const exposed=game.get(x,j-1)===EMPTY
         const rim=exposed || game.get(x-1,j)===EMPTY || game.get(x+1,j)===EMPTY
-        const ambient=(1-.32*side)*(.87-j*.008)*lit
-        color.setRGB(.73,.87,1).multiplyScalar(ambient*(rim?1.22:.67)+local*.76)
+        const ambient=(1-.32*side)*(zone===0?.87-j*.008:zone===1?.69:.076)*lit
+        if(zone===0)color.setRGB(.73,.87,1)
+        else if(zone===1)color.setRGB(2.55,.916,.501)
+        else color.setRGB(.754,.738,.86)
+        color.multiplyScalar(ambient*(rim?1.22:.67)+local*.76)
         if (wave>0) color.lerp(high, .65*wave).multiplyScalar(1+wave*2.4)
         if (hit>0 && value>=0) color.lerp(tones[value],hit*.45).multiplyScalar(1+hit*.82)
-        if (value>=0)color.lerp(tones[value],.082)
+        if (value>=0)color.lerp(tones[value],zone===2?.019:.082)
         rocks[salt%rocks.length].put(color,x,-j,0)
         if (game.damage[index]>0) dents.put(white,x,-j,.342,1,(salt%6)*PI/6)
         if (wave>.02) washes.put(shade.copy(light).multiplyScalar(wave),x,-j,.278,1.87)
         if (value<0)continue
         const k=((salt>>6)%49)/220, visible=sat((2.07-near)*.865)
         const reveal=game.phase==='shop' ? .56: Math.max(visible,hit)
-        const power=(.19+.118*pulse+.64*reveal+.24*local+.76*wave)*(1-.37*side)*(1-.009*j)*(.69+.38*air)
+        const dim=zone===0?1-.009*j:zone===1?.776:Math.max(.016,Math.min(1,.071+local*.71+hit+wave))
+        const power=(.19+.118*pulse+.64*reveal+.24*local+.76*wave)*(1-.37*side)*dim*(.69+.38*air)
         color.setScalar(power)
-        const twist=(salt%147-73)/(value===0?205:128)
+        const twist=(salt%147-73)/(value===0?205:value>=4?364:128)
         const size=.66+(salt>>>12)%71/400+.085*pulse+.255*reveal+.074*wave
         ores[value].put(color,x+k*.42,-j+k*.23,.165,size,twist,.91+(salt>>>22)%27/141)
-        const lightness=.096+.09*pulse+.18*visible+.43*hit+.49*wave
+        const lightness=((.096+.09*pulse)*(zone===2?dim:1)+.18*visible+.43*hit+.49*wave)
         gleam.put(shade.copy(tones[value]).multiplyScalar(lightness),x,-j,.585,1.14+.64*hit+.21*pulse)
-        if(wave>.01 || reveal>.3 || (t*.53+index*.29)%3<.21) {
+        if(wave>.01 || reveal>.3 || (t*.53+index*.29)%3<.21 && zone!==2) {
           const scale=.121+.211*pulse+.41*wave+.079*Math.cos(t*4.16+index)
           points.put(shade.copy(tones[value]).lerp(white,.53).multiplyScalar(.397+reveal),x-.095,-j+.148,.647,scale,.111)
         }
@@ -213,7 +269,7 @@ export function outcrops(parent:T.Group) {
   const shard=gem(5,.205,1.122,16)
   const rock=new T.DodecahedronGeometry(.57,0)
   const beam=box(1.17,.094,.94,.017)
-  for(let j=0;j<BOTTOM;j++)for(const sign of [-1,1]){
+  for(let j=0;j<CHIME_END;j++)for(const sign of [-1,1]){
     const x=sign*(SIDE+.69)
     b.add(rock,random()>.5?0x142333:0x243147,x,-j-.59,-.58,random(),random(),random(),.79+random()*.47,1.31,1.35)
     if (j%ROWS===0) {

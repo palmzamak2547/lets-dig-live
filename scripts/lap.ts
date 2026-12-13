@@ -14,8 +14,8 @@ type View = {
   help:number;air:number;reserve:number;heat:ForgeScore;firstForge:number;boot:number;latency:number
   world:{renderer:string;width:number;height:number;quality:string;internalHeight:number;calls:number;triangles:number}
   audio:{state:string;loaded:number;issues:string[];localVoices:number;loops:{actual:number;expected:number}[]}
-  network:ChainState;history:History[];marks:unknown[];job:ChainJob|null;name:{en:string;th:string}|null
-  tank:number;helper:number;mix:number[];coins:number;stock:number[];grade:number;dna:string;boss:number;opened:boolean
+  network:ChainState;history:History[];marks:unknown[];zone:number;needed:number;orePage:number;form:number;seals:number;power:number;job:ChainJob|null;name:{en:string;th:string}|null
+  tank:number;cap:number;helper:number;mix:number[];coins:number;stock:number[];grade:number;dna:string;boss:number;opened:boolean
 }
 declare global {
   interface Window {
@@ -56,7 +56,7 @@ async function lap(){
   const enter=async(stage:boolean)=>{
     await p.goto(app.origin+'/?qa=1&stage='+Number(stage)+'&lang='+lang)
     await p.locator('.cold-prompt').waitFor()
-    await p.waitForFunction(()=>window.__dig.view().network.status!=='checking' && window.__dig.view().audio.loaded>=82)
+    await p.waitForFunction(()=>window.__dig.view().network.status!=='checking' && window.__dig.view().audio.loaded>=108)
   }
   const capture=async(label:string,wait=0)=>{
     if(wait)await delay(wait)
@@ -96,7 +96,7 @@ async function lap(){
     assert.equal(initial.network.hall?.totalPicks,0)
     assert.equal(initial.network.hall?.totalDives,0)
     assert.deepEqual(initial.audio.issues,[])
-    assert.equal(initial.audio.loops.length,6)
+    assert.equal(initial.audio.loops.length,12)
     for(const l of initial.audio.loops)assert.equal(l.actual,l.expected)
     if(record)await p.evaluate(()=>window.__dig.capture())
     await capture('00-cold')

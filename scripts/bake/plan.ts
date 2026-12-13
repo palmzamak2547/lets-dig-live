@@ -21,10 +21,13 @@ export type Cue = SoundSpec | Voice
 
 const tags: Partial<Record<LineId, string>> = {
   open: '[whispering]', low: '[breathless]', rich: '[excited]',
-  awaken: '[whispering]', vista: '[awed]', monster: '[urgent]'
+  awaken: '[whispering]', vista: '[awed]', monster: '[urgent]',
+  brass: '[awed]', hush: '[whispering]', below: '[whispering]', last: '[excited]'
 }
 export const exchange = ['who', 'meet'] as const
 const lead: LineId[] = ['open', 'who', 'meet', 'ping', 'low', 'awaken', 'boss', 'vista', 'shop']
+const motherlodes = new Set(['bossBed', 'brassBossBed', 'hushBossBed'])
+export const detailedMusic = (cue: Cue) => cue.bus === 'music' && motherlodes.has(cue.id)
 
 export function cues(): Cue[] {
   const voices = (ids: LineId[]) => ids.flatMap(line => (['th', 'en'] as const).map(lang => {
@@ -43,6 +46,7 @@ export function cues(): Cue[] {
 }
 
 export function budgetPlan(items: Cue[]) {
+  const dialogue = new Set<Lang>()
   const plan = {
     scenes: 0, music: 0, stems: 0, voices: 0, transcription: 0,
     designs: items.some(item => item.bus === 'voice')
@@ -50,11 +54,15 @@ export function budgetPlan(items: Cue[]) {
   }
   for (const cue of items) {
     if (cue.bus === 'voice') {
-      plan.voices += PRICE.voice(cue.prompt) + (cue.line === 'who' ? 1 : 0)
+      if (cue.line === 'who' || cue.line === 'meet') {
+        // One shared purchase even if only a single side of a recording needs repair.
+        if (!dialogue.has(cue.lang)) plan.voices += PRICE.voice(exchange.map(id => LINES[id][cue.lang]).join('\n'))
+        dialogue.add(cue.lang)
+      } else plan.voices += PRICE.voice(cue.prompt)
       plan.transcription += PRICE.transcript(cue.seconds)
     } else if (cue.bus === 'music') {
       plan.music += PRICE.music(cue.seconds)
-      if (cue.id === 'bossBed') plan.stems += PRICE.stems(cue.seconds)
+      if (detailedMusic(cue)) plan.stems += PRICE.stems(cue.seconds)
     } else plan.scenes += PRICE.effect(cue.seconds)
   }
   return plan
@@ -76,7 +84,9 @@ export async function fingerprints() {
       designs: DESIGNS.map(d => d.description),
       transcript: MODEL.transcript,
       dialogue: cue.line === 'who' || cue.line === 'meet' ? exchange.map(id => LINES[id][cue.lang]) : undefined
-    } : cue.bus === 'music' ? { forceInstrumental: true, detailed: cue.id === 'bossBed' } : { promptInfluence: .65 },
+    } : cue.bus === 'music' ? {
+      forceInstrumental: true, detailed: detailedMusic(cue), stems: detailedMusic(cue) ? MODEL.separation : undefined
+    } : { promptInfluence: .65 },
     fallbackRevision: fallback ? fallbackRevision : undefined
   })
 }

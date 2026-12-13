@@ -18,7 +18,7 @@ export const REPLY_AT = 11
 export const END_AT = 15
 export type ForgeScore = { start: number; pattern: number[]; pitches: number[]; results: number[]; played: number }
 export function scoreFor(mix: number[], time: number): ForgeScore {
-  const key = hash(mix.reduce((a, b) => a * 17 + b, 0))
+  const key = hash(mix.reduce((a, b) => Math.imul(a,17) + b, 0))
   const pitches = mix.flatMap((n, i) => n > 0 ? [i] : [])
   return {
     start: Math.ceil((time + 1.1) / BEAT) * BEAT,

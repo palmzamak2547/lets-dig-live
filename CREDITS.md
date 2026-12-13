@@ -17,7 +17,7 @@ The team supplied four references in [assets/mascots](assets/mascots/). The mode
 
 ## Sound and speech
 
-The [initial 82-clip bank](public/audio/manifest.json) comes from [original synthesis](scripts/sound/synth.ts). It contains four musical beds, two ambiences, 21 effects, three interface sounds and 52 wordless cues for [26 lines in Thai and English](src/core/lines.ts). The [Web Audio mixer](src/audio/) arranges them during play. FFmpeg handles local mastering. The initial bake used **0 ElevenLabs credits** and includes no provider audio.
+The [108-clip bank](public/audio/manifest.json) comes from [original synthesis](scripts/sound/synth.ts). It contains eight musical beds, four ambiences, 33 effects, three interface sounds and 60 wordless cues for [30 lines in Thai and English](src/core/lines.ts). The [Web Audio mixer](src/audio/) arranges them during play. FFmpeg handles local mastering. The initial bake used **0 ElevenLabs credits** and includes no provider audio.
 
 On Windows the [local speech helper](scripts/sound/local.ts) can read the script using installed voices. Rehearsals used Microsoft Pattara, Mark, Zira and David. Voice data and cached Windows speech stay on the host. For a later provider bake, check the [audio guide](docs/AUDIO.md) and each clip's source in the manifest.
 

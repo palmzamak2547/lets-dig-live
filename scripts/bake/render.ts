@@ -5,8 +5,8 @@ import { AudioIssue, hash, reason } from '../../server/audio/files.ts'
 import { MODEL, type Provider, type Speech } from '../../server/audio/provider.ts'
 import type { Library } from '../../server/audio/voices.ts'
 import { synth } from '../sound/synth.ts'
-import { decode, master, RATE, readStems } from './master.ts'
-import { exchange, intendedModel, type Cue, type Voice } from './plan.ts'
+import { decode, loopSeconds, master, RATE, readStems } from './master.ts'
+import { detailedMusic, exchange, intendedModel, type Cue, type Voice } from './plan.ts'
 
 type Track = ReturnType<typeof master>
 type Bill = { id: string; debit: number; reported: boolean }
@@ -105,21 +105,30 @@ export class Renderer {
         this.warnings.push(cue.id + '/stt/' + reason(error))
       }
     } else if (cue.bus === 'music') {
-      const detailed = cue.id === 'bossBed'
+      const detailed = detailedMusic(cue)
       const music = await api.music(cue.prompt, cue.seconds, detailed, attempt)
       charge(music)
-      let source: Buffer | Float32Array = music.data
+      let separatedTrack: Track | undefined
+      let original: Buffer | Float32Array = music.data
       if (detailed) {
+        original = decode(music.data)
+        // Check duration before uploading a generated file for paid separation.
+        // Allow no smaller hold than the plan, even if the composer undershoots.
+        const seconds = Math.max(cue.seconds, loopSeconds(original, cue.seconds))
         try {
-          const separated = await api.stems(music.data, cue.seconds)
+          const separated = await api.stems(music.data, seconds)
           charge(separated)
           const { filenames, chosen, mixed } = readStems(separated.data)
           notes.stemFiles = filenames
-          notes.retained = chosen
-          if (mixed) source = mixed
+          // A truncated or silent ZIP stem must not force another music purchase
+          // if the original instrumental still passes the loop and level checks.
+          if (mixed) {
+            separatedTrack = master(mixed, options)
+            notes.retained = chosen
+          }
         } catch (error) { this.warnings.push(cue.id + '/stems/' + reason(error)) }
       }
-      result = master(source, options)
+      result = separatedTrack ?? master(original, options)
     } else {
       const clip = await api.effect(cue.prompt, cue.seconds, cue.loop, attempt)
       charge(clip)

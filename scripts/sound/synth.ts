@@ -127,6 +127,22 @@ class Studio {
     }
   }
 
+  /** A low horn whose upper harmonics open as the player leans into the note. */
+  horn(at: number, midi: number, length: number, level: number, pan: number, stopped = false) {
+    const hz = note(midi)
+    const attack = stopped ? .135 : .32
+    const voice = stopped ? [1,.48,.67,.51,.39,.21,.08] : [1,.67,.46,.22,.16,.07,.045]
+    const slide = this.dice() * .02 + .016
+    for (const [i, amp] of voice.entries()) {
+      const f = hz * (i + 1)
+      this.tone(at, f, length, level * amp, {
+        attack: attack * (1 + i * .44), bend:-slide*f, bendTime:.097, decay:length * 1.3,
+        pan, phase:i * .19, tail:length * (.33 + i * .032), vibrato:.043 * (i + 1),
+      })
+    }
+    this.noise(at, hz * 3, 3.4, length, level * .088, attack * .5, length * .8, pan)
+  }
+
   glitter(at: number, length: number, count: number, level: number) {
     for (let i = 0; i < count; i++) {
       const t = length * (i + .45 * this.dice()) / count
@@ -166,12 +182,22 @@ class Studio {
 }
 
 function ore(s: Studio, i: number, hz: number, length: number) {
-  const attack = [.0017, .0028, .011, .018][i]
+  const attack = [.0017, .0028, .011, .018, .002, .004, .037, .016, .005, .019, .119, .033][i]
+  // Each mode specifies a frequency ratio, amplitude and relative lifetime.
+  // No pitch bend on the fundamental. The tuner sees the same note we play.
   const partials = [
     [[1,1,1],[2.011,.29,.58],[3.97,.18,.74],[6.54,.22,.25],[9.12,.1,.19],[12.81,.045,.14]],
     [[1,1,1],[2,.48,.66],[3.005,.31,.48],[4.03,.24,.45],[5.44,.19,.24],[8.9,.14,.17],[11.23,.06,.22]],
     [[1,1,1],[1.996,.23,.85],[3,.11,.55],[4.01,.09,.8],[7.08,.067,.44]],
     [[1,1,1],[1.009,.22,.62],[2.003,.16,.81],[3.017,.14,.76],[4.17,.19,.5],[6.303,.21,.3],[8.999,.08,.72]],
+    [[1,1,1],[2.006,.37,.83],[2.385,.34,.68],[3.016,.36,.55],[4.21,.25,.47],[5.61,.35,.28],[8.83,.25,.17]],
+    [[1,1,1],[1.998,.14,.36],[2.994,.49,.66],[5.04,.27,.48],[7.1,.21,.23]],
+    [[1,1,1],[2.002,.38,.79],[3,.105,.63],[6,.042,.45]],
+    [[1,1,1],[2,.54,.86],[3,.34,.81],[4,.34,.68],[5,.31,.7],[6,.17,.51],[7,.1,.45],[9,.09,.49]],
+    [[1,1,1],[2.73,.17,.33],[4.08,.32,.55],[7.657,.13,.21],[11.8,.16,.19]],
+    [[1,1,1],[2,.15,.68],[3.014,.42,.55],[5.03,.11,.37],[8.5,.07,.2]],
+    [[1,1,1],[1.995,.19,.84],[2.009,.19,.84],[4,.076,.8],[6.012,.085,.75]],
+    [[1,1,1],[2.001,.24,.92],[3,.21,.88],[4.006,.07,.71],[7,.073,.67],[10.005,.055,.55]],
   ][i]
   for (const [ratio, level, sustain] of partials) {
     const partial = ratio > 1
@@ -182,7 +208,8 @@ function ore(s: Studio, i: number, hz: number, length: number) {
       bend: partial ? hz * .027 : 0, phase: partial ? s.dice() * tau : 0,
     })
   }
-  s.noise(0, [4200, 1800, 1150, 840][i], 2.1, .12, .078, .001, .017)
+  s.noise(0, [4200,1800,1150,840,2400,740,1310,955,403,3290,630,2200][i], 2.1, .12,
+    i < 8 ? .078 : .022, .001, .017)
   if (i === 2) {
     s.noise(.008, hz * 2, 8, 1.68, .035, .052, .29)
     s.tone(.055, hz * 4, .47, .073, { attack:.045, bend: -hz * 1.9, bendTime: .032 })
@@ -190,6 +217,53 @@ function ore(s: Studio, i: number, hz: number, length: number) {
   if (i === 3) {
     s.noise(.028, hz * 3, 11, 2.08, .037, .09, .42)
     s.glitter(.1, 1.48, 13, .039)
+  }
+  if (i === 4) {
+    s.strike(.008, hz * 3.92, .32, .21, .58)
+    s.tone(.069, hz * 2.019, 2.87, .29, { attack:.061, decay:.81, pan:-.31 })
+    s.noise(0, 3640, .81, .112, .19, .0006, .008)
+  }
+  if (i === 5) {
+    s.drum(0, hz * .55, .31, .137)
+    s.tone(.004, hz * 2, .46, .55, { bend:hz * .86, bendTime:.034, decay:.091 })
+    s.strike(.12, hz * 3, .18, -.22, .41)
+  }
+  if (i === 6) {
+    s.noise(0, hz * 4, 2.6, .55, .15, .015, .12)
+    s.noise(.062, hz * 2, 13, 1.67, .082, .17, .6)
+    s.tone(.05, hz * 2, 1.72, .41, { attack:.046, bend:-hz*.91, bendTime:.061, vibrato:.21 })
+  }
+  if (i === 7) {
+    for (const t of [.061,.32]) {
+      s.noise(t, 1760, 3.8, .38, .1, .022, .09)
+      for (let k = 2; k <= 9; k++) s.tone(t, hz * k, .52, .56 / k,
+        { bend:hz * -.086 * k, bendTime:.046, attack:.043, decay:.145, phase:k * .57 })
+    }
+  }
+  if (i === 8) {
+    s.drum(0, hz / 2, .45, .23)
+    s.tone(0, hz * 2, .6, .29, { bend:248, bendTime:.022, attack:.002 })
+    s.noise(.255, 326, 2.8, .17, .056, .008, .05)
+  }
+  if (i === 9) {
+    for (let n = 0; n < 45; n++) {
+      const t = s.dice() ** 2 * .38
+      s.noise(t, 1400 + s.dice() * 3450, 7, .034, .09 / (1 + t * 7), .001, .009, s.dice() - .5)
+    }
+    s.tone(.121, hz * 2, .84, .31, { attack:.23, decay:.62, tail:.55, bend:-101, bendTime:.12 })
+  }
+  if (i === 10) {
+    s.tone(0, hz * 3, .78, .39, { attack:.49, decay:1.8, tail:.24, bend:-113, bendTime:.23 })
+    s.strike(.506, hz * 4, .15, .11, 1.72)
+    s.noise(.062, hz * 4, 6.4, .52, .047, .41, .95)
+  }
+  if (i === 11) {
+    for (const [k, ratio] of [2,3,4,6,8].entries()) {
+      const amp = .39 / (1 + k * .37)
+      s.tone(.094 * k, hz * ratio, 2 - k * .17, amp,
+        { attack:.035, bend:hz * -.17, bendTime:.021, vibrato:.044, pan:(k%2 ? .25 : -.25) })
+      s.tone(.58 + k * .072, hz * ratio, 1.98, amp * .27, { attack:.09, decay:.69, pan:.22 })
+    }
   }
 }
 
@@ -257,14 +331,181 @@ function atmosphere(s: Studio, cave: boolean) {
   }
 }
 
+/** Brass Deeps. A pump organ keeps blowing through the turning of the gears.
+ * The horns on opposite banks answer in 3+3+2, then in octaves at the seal.
+ */
+function brassScore(s: Studio, boss: boolean) {
+  const voices = boss
+    ? [[35,42,54,59,61],[35,43,52,55,59],[35,40,52,54,55],[35,42,54,58,61]]
+    : [[38,45,54,57,64],[35,42,50,54,61],[31,38,47,57,62],[33,40,50,57,59]]
+  for (const [bar, [bass, fifth, middle, call, answer]] of voices.entries()) {
+    const t = 4.8 * bar
+    const side = bar % 2 ? -.54 : .54
+    for (const [v, midi] of [bass, fifth, middle].entries()) {
+      const hz = note(midi)
+      const power = [.44,.26,.21][v]
+      for (const odd of [1,3,5]) {
+        s.tone(t + v * .066, hz * odd, 5.79, power / odd, {
+          attack:.68, decay:6.47, tail:1.62, pan:(v - 1) * .29, phase:bar * .48, vibrato:.17,
+        })
+      }
+      s.noise(t, hz * 2, 11, 5.62, power * .067, .57, 5.1, side)
+    }
+    if (boss) {
+      s.horn(t, bass + 12, 3.72, .4, side, true)
+      s.horn(t + .36, fifth + 12, 2.83, .28, -side, true)
+      s.horn(t + 1.8, call, 2.84, .17, side)
+      s.horn(t + 2.4, answer, 2.81, .22, -side)
+      s.horn(t + 3.6, bass, 2.73, .55, .02, true)
+    } else {
+      s.horn(t + .06, call - 12, 2.65, .32, -side)
+      s.horn(t + 1.8, call, 1.96, .19, side)
+      s.horn(t + 3.6, answer, 1.87, .18, -side)
+    }
+  }
+}
+
+/** Hush. Dry bow hair, slow-beating strings and one breath inside the helmet.
+ * The two strings diverge in the boss variation and reunite before the wrap.
+ */
+function hushScore(s: Studio, boss: boolean) {
+  const roots = boss ? [41,39,41,39] : [41,44,46,39]
+  const air = boss ? [48,47,48,55] : [60,63,58,53]
+  for (const [i, midi] of roots.entries()) {
+    const at = i * 4.8
+    const hz = note(midi)
+    const side = i % 2 ? -.21 : .21
+    const length = boss ? 5.04 : 3.92
+    const tension = boss ? [1,3,5,.42][i] : .36
+    for (const part of [1,2,3,5]) {
+      const amp = (part === 1 ? 1 : (boss ? .8 : .51) / part)
+      const f = hz * part
+      s.tone(at, f, length, amp * .63, {
+        attack:.39, decay:3.7, tail:1.76, phase:part * .4, pan:-side,
+      })
+      s.tone(at + .17, f + tension * part, length, amp * .39, {
+        attack:.61, decay:2.42, tail:1.56, pan:side, bend:-tension*part, bendTime:.4,
+      })
+      s.noise(at, f, 8, 3.91, amp * .049, .27, 2.1, side)
+    }
+    const vessel = note(air[i])
+    const start = at + (i % 2 ? 2.1 : 2.7)
+    s.noise(start, vessel * 2, 5.6, 1.51, .058, .44, 1.14, -side)
+    s.tone(start, vessel, 2.26, .26, { attack:.51, decay:1.1, tail:1.09, pan:-side, vibrato:.13 })
+    if (boss) {
+      s.tone(at, hz * .5, 4.98, .41, { attack:.22, decay:3.9, tail:1.4 })
+      s.tone(at + .6, vessel * 2, 3.69, .13,
+        { attack:1.97, decay:5.2, tail:1.41, bend:-hz*.57, bendTime:.78, pan:side })
+    }
+  }
+}
+
+function brassCave(s: Studio) {
+  for (let i = 0; i < 4; i++) {
+    const t = 2.4 * i
+    const side = i % 2 ? -.72 : .72
+    // The slow flow of the waterfall and the irregular hiss of the valves.
+    s.noise(t, 106, .95, 6.77, .43, 2.12, 7.3, side)
+    s.noise(t, 338, .64, 5.6, .26, 1.39, 4.85, -side)
+    s.noise(t, note(38 + (i % 2) * 7), 26, 7.1, .26, 2.1, 6.84, -side)
+    s.noise(t + s.dice() * 2.16, 1640, .84, 1.6, .116, .089, .5, side)
+    s.noise(t + .74, 817, 3.2, 2.37, .061, .61, 1.5, -side)
+    for (let j = 0; j < 7; j++) {
+      const tooth = t + .61 + j * .088
+      const level = .17 / (1 + .39 * j)
+      s.tone(tooth, 127 + s.dice() * 10, .23, level, { attack:.002, bend:121, bendTime:.014, pan:side })
+      s.noise(tooth, 1800, 1.8, .082, level * .59, .001, .015, side)
+    }
+  }
+}
+
+function hushCave(s: Studio) {
+  for (let i = 0; i < 4; i++) {
+    const t = 2.4 * i
+    const side = i % 2 ? -.32 : .32
+    s.noise(t, 101, 2.7, 6.42, .31, 1.92, 5.13, side)
+    s.noise(t, 278, 3.4, 5.26, .114, 1.8, 4.82, -side)
+    const rustle = t + .36 + .89 * s.dice()
+    s.noise(rustle, 698, 1.8, .88, .13, .14, .41, side)
+    for (let n = 0; n < 16; n++) {
+      const time = s.dice() * .5
+      s.noise(rustle + time, 460 + s.dice() * 1920, 2.1, .065, .063, .004, .019, side)
+    }
+  }
+}
+
+function brassBreak(s: Studio) {
+  s.drum(0, 73, 1.42, 1.42)
+  s.noise(.002, 701, .84, .72, .48, .002, .11)
+  for (const side of [1,-1]) {
+    // A fractured bell drifts into two pitches, each half falling away.
+    const at = side > 0 ? 0 : .071
+    for (const [i, ratio] of [1,2.03,2.39,3.01,4.11,5.78,7.2,10.41].entries()) {
+      const hz = note(50) * ratio * (1 + side * .042)
+      s.tone(at, hz, 2.6, .64 / (1 + i * .33),
+        { decay:.64, bend:hz * .18, bendTime:.12, pan:side * .43, phase:s.dice() * tau })
+    }
+    s.noise(.091, 1690, .77, 2.31, .23, .13, .62, side * .71)
+    for (let i = 0; i < 28; i++) {
+      const t = s.dice() ** 2 * 1.79
+      s.strike(t, 520 + s.dice() * 2320, .14 / (1 + t), side * s.dice(), .32)
+    }
+  }
+}
+
+function hushBreak(s: Studio) {
+  s.drum(.002, 83, 1.15, .47)
+  s.noise(0, 235, .68, .41, .57, .019, .079)
+  s.noise(.024, 3150, .88, .151, .26, .002, .024)
+  for (const hz of [67,131,262,322,531,744]) {
+    s.tone(0, hz, .69, .62, { bend:hz * 4, bendTime:.058, decay:.11, phase:s.dice() * tau })
+  }
+  for (let i = 0; i < 40; i++) {
+    const t = .11 + s.dice() ** 2 * .54
+    s.noise(t, 510 + s.dice() * 3940, 4.3, .043, .12 / (1 + t), .001, .006, s.dice() * 2 - 1)
+  }
+  s.tone(.154, note(41), 2.13, .29, { attack:.034, decay:.36, bend:83, bendTime:.099 })
+}
+
+function hushVista(s: Studio) {
+  // The first stratum's glass fifth, a brass answer, then the high light.
+  s.tone(0, note(79), 4.37, .42, { attack:.16, decay:1.27, vibrato:.042 })
+  for (const [i, midi] of [36,43,52,55,60,64,67,74].entries()) {
+    const t = .24 + i * .095
+    const side = i % 2 ? -.54 : .54
+    const amp = .49 / (1 + i * .32)
+    s.mist(t, note(midi), 5.53 - t, amp, side)
+    if (i < 4) s.horn(t, midi, 5.47 - t, amp * .82, -side)
+  }
+  for (const [i, midi] of [72,76,79,84,91].entries()) {
+    s.strike(.87 + i * .162, note(midi), .29 - .03 * i, .26 * (-1) ** i, 3.27)
+  }
+  s.glitter(1.48, 2.9, 42, .108)
+}
+
 function effect(s: Studio, item: SoundSpec) {
   const { id, seconds } = item
-  if (item.hz) return ore(s, Number(id.at(-1)), item.hz, seconds)
+  if (item.hz) return ore(s, Number(id.slice(3)), item.hz, seconds)
   if (item.loop) {
+    if (id === 'brassBed' || id === 'brassBossBed') return brassScore(s, id === 'brassBossBed')
+    if (id === 'hushBed' || id === 'hushBossBed') return hushScore(s, id === 'hushBossBed')
+    if (id === 'brassCave') return brassCave(s)
+    if (id === 'hushCave') return hushCave(s)
     if (item.bus === 'music') return score(s, id)
     return atmosphere(s, id === 'cave')
   }
   switch (id) {
+    case 'brassBreak': return brassBreak(s)
+    case 'hushBreak': return hushBreak(s)
+    case 'brassVista':
+      for (const [i, ratio] of [1,2.04,2.37,3.04,4.13,5.76].entries()) {
+        const f = note(38) * ratio
+        s.tone(0, f, .78, .74 / (1 + i * .33),
+          { bend:f * .29, bendTime:.14, attack:.014, decay:.53, tail:.13 })
+      }
+      s.noise(.04, 707, 1.24, 1.41, .16, .47, .38)
+      break
+    case 'hushVista': return hushVista(s)
     case 'anvil': {
       s.drum(0, 65.4, 1.15, 1.4)
       s.noise(0, 1650, .74, .195, .42, .0011, .024)

@@ -1,5 +1,5 @@
 import QRCode from 'qrcode'
-import { BOSS_HITS } from '../core/mine.ts'
+import { FLOORS } from '../core/mine.ts'
 import { BEAT, LISTEN_AT, REPLY_AT, beatError, grade, scoreBeats } from '../core/beat.ts'
 import { ORES, clamp, sum } from '../core/dna.ts'
 import { HEROES, type Speaker, type Text } from '../core/lines.ts'
@@ -116,6 +116,7 @@ export class Hud {
   private qrs=new Map<string,string>()
   private captionKey=''
   private entry=-1
+  private zone=-1
   constructor(private data:PanelState,private world:World) {
     this.main.innerHTML='<div id="panel"></div><div id="bar"></div><div id="events"></div><div id="announcement" role="status"></div><div id="speech" aria-live="polite"></div><div id="flags"></div><div id="options"></div>'
     this.scene=node('#panel')
@@ -161,6 +162,15 @@ export class Hud {
       this.invalidate()
     }
     if(e.type==='cue'){
+      if(e.id==='sample'){
+        this.announce(pair('ตัวอย่าง'+ORES[e.n].th+' · ขุดด้านข้างเพิ่มได้',ORES[e.n].en+' sample · Try the side veins'),2.23,'good')
+        return
+      }
+      if(e.id==='echoOre' && g.nextLink){
+        const ore=ORES[g.nextLink[0]]
+        this.announce(pair('ขาด'+ore.th+' อีก '+e.n+' ชิ้น','Need '+e.n+' more '+ore.en),2.3,'bad')
+        return
+      }
       const emergency=['low','lost','hurt','hard','monster'].includes(e.id)
       const importance=['perfect','trade','upgrade','kill','flawless','stunned','saved'].includes(e.id)
       if(e.id!=='low' && e.id!=='lost' && e.id!=='saved')this.announce(cueText(e.n)[e.id],emergency?2.35:importance?1.46:1.14,emergency?'bad':importance?'good':'')
@@ -242,8 +252,9 @@ export class Hud {
     node('#air-mark').style.left=mark
     node('#air-fill').style.setProperty('--reserve',mark)
     put('#floor',digit(g.floor))
-    put('#row',digit(g.floor)+' / 06')
-    for(let i=0;i<4;i++)put('#ore'+i,g.bag[i])
+    put('#row',digit(g.floor)+' / '+FLOORS)
+    for(let i=g.zone*4;i<(g.zone+1)*4;i++)put('#ore'+i,g.bag[i])
+    if(g.zone)put('#earlier',sum(g.bag)-sum(g.bag.slice(4*g.zone,4*g.zone+4)))
     put('#drop',g.shadow)
     put('#helped','+'+g.helped)
     const link='▮'.repeat(1+Math.round(g.hearing*3))
@@ -257,7 +268,7 @@ export class Hud {
     node('#bossbar').hidden=!g.atBoss || g.phase!=='mine'
     if(g.atBoss){
       node('#bossbar').querySelectorAll('i').forEach((el,i)=>el.classList.toggle('filled',i<g.bossHits))
-      put('#boss-count',g.bossHits+' / '+BOSS_HITS)
+      put('#boss-count',g.bossHits+' / '+g.needed)
     }
     if(g.phase!=='mine')return
     const r=this.world.projection
@@ -280,7 +291,7 @@ export class Hud {
     put('[data-do="ping"] span',cool?t('รอ ','Wait ')+cool+'s':t('ส่งเสียง','Ping'))
     const lesson=node('#lesson')
     let html=''
-    if (g.hard) html=key('R')+t(' กลับไปตีอีเต้อ',' Ascend to forge')
+    if (g.hard) html=key('R')+t(' กลับไปตีใหม่ · ต้องใช้แรงขุด '+g.resistance,' Forge a tool with '+g.resistance+' power')
     else if (g.mob && g.time<g.mob.stun)html=key('Space')+t(' ฟาดเงา',' Strike the shade')
     else if (g.mob && g.time-g.mob.born<3.5) html=key('Q')+t(' หยุดเงา',' Stun the shade')
     else if(!g.pick && sum(g.bag)>=3 && g.y>=4)html=key('R')+t(' เก็บแร่ไปตีอีเต้อ',' Bank this haul to forge')
@@ -324,9 +335,11 @@ export class Hud {
   }
   draw() {
     const {g,prefs}=this.data
-    const change=this.prev!==g.phase
+    const change=this.prev!==g.phase || g.zone!==this.zone
+    this.zone=g.zone
     if (this.redraw || change) {
       this.main.dataset.phase=g.phase
+      this.main.dataset.zone=String(g.zone)
       this.main.classList.toggle('stage',prefs.stage)
       this.main.classList.toggle('motion',prefs.motion)
       this.main.classList.toggle('pause',g.paused)

@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { bake } from '../../scripts/bake/bake.ts'
 import { align, master, readStems } from '../../scripts/bake/master.ts'
-import { cues, parseEdits, type Voice } from '../../scripts/bake/plan.ts'
-import { plainScript, segment } from '../../scripts/bake/render.ts'
-import { Provider } from '../../server/audio/provider.ts'
+import { budgetPlan, cues, fingerprints, parseEdits, type Voice } from '../../scripts/bake/plan.ts'
+import { plainScript, Renderer, segment } from '../../scripts/bake/render.ts'
+import { PRICE, Provider } from '../../server/audio/provider.ts'
 import { writeJson } from '../../server/audio/files.ts'
 import { DESIGNS } from '../../server/audio/voices.ts'
 import { mock, scratch, tone } from './fixture.ts'
@@ -129,4 +129,74 @@ test('review edits permit script fields only and preserve Thai combining marks',
   ]) assert.throws(() => parseEdits(encoded(invalid)))
   assert.equal(plainScript('มา แล้ว!'), plainScript('มาแล้ว'))
   assert.notEqual(plainScript('มา'), plainScript('ม้า'))
+})
+
+test('each Motherlode plans separation and a partial dialogue repair budgets the shared take', () => {
+  const list = cues()
+  const estimate = budgetPlan(list)
+  assert.equal(estimate.music, 8 * PRICE.music(19.2))
+  assert.equal(estimate.stems, 3 * PRICE.stems(19.2))
+  for (const lang of ['en', 'th']) {
+    const who = list.find(x => x.id === 'voice.who.' + lang) as Voice
+    const meet = list.find(x => x.id === 'voice.meet.' + lang) as Voice
+    const hold = PRICE.voice(who.text + '\n' + meet.text)
+    assert.equal(budgetPlan([who, meet]).voices, hold)
+    assert.equal(budgetPlan([meet]).voices, hold)
+    assert.equal(budgetPlan([meet]).transcription, PRICE.transcript(meet.seconds))
+  }
+})
+
+test('new Thai and English lines keep expressive tags out of Scribe comparisons', async t => {
+  const dir = await scratch(t)
+  const { state, book, calls } = mock(dir)
+  const renderer = new Renderer(new Provider(book), {
+    voices: { echo: { id: 'echoVoice', name: 'letsdig-echo', credits: 0 } }
+  }, [], dir)
+  const key = await fingerprints()
+  for (const id of ['voice.hush.th', 'voice.last.en']) {
+    const cue = cues().find(x => x.id === id) as Voice
+    assert.notEqual(cue.prompt, cue.text)
+    state.transcript = cue.text
+    const { asset } = await renderer.render(cue, '', key, [], dir)
+    assert.equal(asset.fallback, false)
+    assert.equal(asset.check, 'match')
+    assert.equal(asset.transcription, cue.text)
+    assert.equal(asset.model, 'eleven_v4')
+    assert.equal(asset.role, 'speech')
+    assert.equal(calls.find(c => c.path.endsWith('/with-timestamps') && c.payload.language_code === cue.lang)?.payload.text, cue.prompt)
+    assert.equal(calls.filter(c => c.path === '/v1/speech-to-text' && c.payload.language_code === cue.lang).length, 1)
+  }
+  assert.equal(renderer.warnings.length, 0)
+})
+
+test('a truncated separated track reuses the original 32-beat composition without buying a second take', async t => {
+  const dir = await scratch(t)
+  const { book, calls } = mock(dir)
+  const renderer = new Renderer(new Provider(book), { voices: {} }, [], dir)
+  const cue = cues().find(x => x.id === 'hushBossBed')!
+  // The SDK double returns a full 19.2 s detailed master, then a 3.2 s stem.
+  const { asset } = await renderer.render(cue, '', await fingerprints(), [], dir)
+  assert.equal(asset.fallback, false, asset.fallbackReason)
+  assert.equal(asset.model, 'music_v2_5')
+  assert.equal(asset.loopFrames, 921600)
+  assert.equal(asset.retained, undefined)
+  assert.deepEqual(renderer.warnings, ['hushBossBed/stems/loop-length'])
+  assert.deepEqual(calls.filter(c => c.path.startsWith('/v1/music')).map(c => c.path),
+    ['/v1/music/plan', '/v1/music/detailed', '/v1/music/stem-separation'])
+})
+
+test('a longer Motherlode render must fit the actual stem hold before any upload', async t => {
+  const dir = await scratch(t)
+  // The mock reports three credits for composing. The remainder can cover only a nominal bed.
+  const { state, book, calls } = mock(dir, { dailyCap: 3 + PRICE.stems(19.2) })
+  state.detailedSeconds = 20.2
+  const renderer = new Renderer(new Provider(book), { voices: {} }, [], dir)
+  const cue = cues().find(x => x.id === 'brassBossBed')!
+  const { asset } = await renderer.render(cue, '', await fingerprints(), [], dir)
+  assert.equal(asset.fallback, false, asset.fallbackReason)
+  assert.equal(asset.loopFrames, 921600)
+  assert.equal(asset.credits, 3)
+  assert.deepEqual(renderer.warnings, ['brassBossBed/stems/insufficient-credits'])
+  assert.deepEqual(calls.filter(c => c.path.startsWith('/v1/music')).map(c => c.path),
+    ['/v1/music/plan', '/v1/music/detailed'])
 })

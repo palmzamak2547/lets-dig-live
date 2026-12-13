@@ -10,6 +10,10 @@ export const labels={
   stall:pair('ร้านของเอคโค','Echo’s Stall'),
   boss:pair('สายแร่ยักษ์','The Motherlode'),
   deeps:pair('นครทองเหลือง','The Brass Deeps'),
+  hush:pair('ห้วงไร้เสียง','The Hush'),
+  song:pair('เสียงที่หวนคืน','The Returning Song'),
+  foundryLode:pair('หัวใจเตาหลอม','Furnace Heart'),
+  lastLode:pair('ดวงตาแห่งความเงียบ','Eye of Silence'),
   hall:pair('หอเสียงสะท้อน','Hall of Echoes'),
   purity:pair('บริสุทธิ์','Purity'),
   discord:pair('เสียงขัด','Discord'),
@@ -19,6 +23,9 @@ export const labels={
   breeze:pair('ลมหายใจ','Second wind'),
   pulse:pair('จับจังหวะ','Long pulse'),
 }
+export const region=[labels.chime,labels.deeps,labels.hush]
+export const lodes=[labels.boss,labels.foundryLode,labels.lastLode]
+export const cuts=[pair('แม่นทีละช่อง','One precise cut'),pair('เจาะลงได้อีกหนึ่งช่อง','Cuts a second tile down'),pair('ฟาดกว้างสามช่อง','Cuts three across')]
 export const traits={
   purity:pair('แร่ชนิดเดียว มีโอกาสได้แร่เพิ่ม','A single ore yields extra fragments.'),
   harmony:pair('เสียงเข้ากัน ตีตรงจังหวะง่ายขึ้น','A consonant chord widens the beat.'),
@@ -44,7 +51,8 @@ export const cueText = (n:number):Record<Cue,Text>=>({
   monster:pair('เสียงหายไป… เงากำลังมา','A hole in the sound… a shade!'),
   hurt:pair('โดนแย่งอากาศและแร่','Air and ore stolen'),
   kill:pair('ได้แก่นเงา +1','Shade core +1'),
-  hard:pair('อีเต้อไม่แรงพอ กลับไปตีใหม่','Rock too hard. Forge a pick.'),
+  sample:pair('ได้ตัวอย่างแร่ ลองขุดข้าง ๆ แล้วนำไปตีใหม่','Core sample found. Mine sideways or forge it.'),
+  hard:pair('ต้องใช้แรงขุด '+n+' ตีอีเต้อที่แรงกว่านี้ครับ','Needs '+n+' power. Forge a stronger tool.'),
   upgrade:pair('อัปเกรดแล้ว','Upgraded'),
   boss:pair('ตีตอนวงแสงซ้อนกัน','Strike when the rings meet'),
   fire:pair('สูบลม','Bellows'),saved:pair('ฝากของแล้ว '+n+' ชิ้น','Banked '+n+' items'),

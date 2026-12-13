@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
 import { isDNA, type DNA } from '../../src/core/dna.ts'
+import { FLOORS } from '../../src/core/mine.ts'
 import type { EchoFacts } from '../../src/audio/facts.ts'
 import type { Lang } from '../../src/core/lines.ts'
 import { LiveAudio } from './live.ts'
@@ -25,7 +26,7 @@ export function validBirth(input: unknown): input is Birth {
 export function validFacts(input: unknown): input is Echo {
   return exact(input, ['lang', 'kind', 'floor', 'coins', 'collapsed']) &&
     language(input.lang) && (input.kind === 'memory' || input.kind === 'haul') &&
-    integer(input.floor, 0, 1000) && integer(input.coins, 0, 1_000_000) && typeof input.collapsed === 'boolean'
+    integer(input.floor, 0, FLOORS) && integer(input.coins, 0, 1_000_000) && typeof input.collapsed === 'boolean'
 }
 
 async function body(req: IncomingMessage): Promise<unknown> {

@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { BEAT, slots } from '../src/core/beat.ts'
 import { ECHO_COST, MIN_MIX, TANK_COST } from '../src/core/game.ts'
-import { BOTTOM, FLOORS } from '../src/core/mine.ts'
+import { CHIME_END as BOTTOM, CHIME_FLOORS as FLOORS } from '../src/core/mine.ts'
 import { sum } from '../src/core/dna.ts'
 import { packDNA } from '../src/chain/codec.ts'
 
@@ -48,7 +48,7 @@ try{
   const enter=async()=>{
     await page.goto(app.origin+'/?qa=1'+(lang==='en'?'&lang=en':''))
     await page.locator('.cold-prompt').waitFor()
-    await page.waitForFunction(()=>window.__dig.view().network.status==='online'&&window.__dig.view().audio.loaded>=82)
+    await page.waitForFunction(()=>window.__dig.view().network.status==='online'&&window.__dig.view().audio.loaded>=108)
     const v=await view()
     assert.equal(v.lang,lang)
     assert.equal(v.stage,false)

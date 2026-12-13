@@ -1,26 +1,30 @@
 import { isDNA, ORES, type DNA } from '../core/dna.ts'
 
 /**
- * Version 1 is one uint64, with the high bits first.
- * version:4 | form:4 | grade:4 | ore[0..3]:5 each | seed:32
- * The four ore positions are fixed by ID and sum to exactly sixteen steps.
+ * High to low: version:4 | form:4 | grade:4 | ore[0..n-1]:5 each | seed:32.
+ * Four slots for v1 (uint64), twelve for v2 (uint104). Both sum to 16.
+ * Never left-pad a v1 string to v2 width. Each wire value has a single spelling.
  */
 export function packDNA(dna: DNA): `0x${string}` {
   if (!isDNA(dna)) throw new RangeError('Invalid DNA')
   let n = BigInt(dna.version * 256 + dna.form * 16 + dna.grade)
   for (const weight of dna.alloy) n = (n << 5n) | BigInt(weight)
   n = (n << 32n) | BigInt(dna.seed)
-  return `0x${n.toString(16).padStart(16, '0')}`
+  return `0x${n.toString(16)}`
 }
 
 export function unpackDNA(encoded: string | bigint): DNA {
-  if (typeof encoded === 'string' && !/^0x[0-9a-f]{16}$/.test(encoded)) throw new RangeError('Invalid DNA')
+  if (typeof encoded !== 'bigint' && (typeof encoded !== 'string' ||
+    !/^0x(?:1[0-9a-f]{15}|2[0-9a-f]{25})$/.test(encoded))) throw new RangeError('Invalid DNA')
   const n = BigInt(encoded)
+  if (n < 0n || n >= (1n << 104n)) throw new RangeError('Invalid DNA')
+  const count = n < (1n << 64n) ? 4 : 12
+  const header = n >> BigInt(32 + 5 * count)
   const dna = {
-    version: Number(n >> 60n),
-    form: Number(n >> 56n & 15n),
-    grade: Number(n >> 52n & 15n),
-    alloy: [47n, 42n, 37n, 32n].map(shift => Number(n >> shift & 31n)),
+    version: Number(header >> 8n),
+    form: Number(header >> 4n & 15n),
+    grade: Number(header & 15n),
+    alloy: Array.from({ length: count }, (_, id) => Number(n >> BigInt(32 + 5 * (count - id - 1)) & 31n)),
     seed: Number(n & 0xffffffffn),
   }
   if (!isDNA(dna)) throw new RangeError('Invalid DNA')
@@ -30,7 +34,9 @@ export function unpackDNA(encoded: string | bigint): DNA {
 // This exact draw order and integer math are also in HallOfEchoes._sigil.
 // No metadata request, SVG parser, random source or remote image is needed.
 export function sigilWave(dna: DNA): number[] {
-  let n = BigInt(packDNA(dna))
+  const bits = BigInt(packDNA(dna))
+  // Fold the high forty bits into the original xorshift64 stream. They are zero for v1.
+  let n = BigInt.asUintN(64, bits ^ ((bits >> 64n) * 0x9e3779b97f4a7c15n))
   const heights = []
   for (let i = -5; i < 21; i++) {
     n ^= BigInt.asUintN(64, n << 13n)

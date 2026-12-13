@@ -1,13 +1,13 @@
 import { available } from '../echo/tools.ts'
 import type { ChainClient, Confirmation } from '../chain/index.ts'
 import { sigil } from '../chain/index.ts'
-import { BOSS_HITS, capacity } from '../core/mine.ts'
-import { firstWords, nameOf, ORES, stats, sum } from '../core/dna.ts'
-import { ECHO_COST, MAX_MIX, MIN_MIX, SHADE_PRICE, TANK_COST, type DigGame } from '../core/game.ts'
+import { MAX_LEVEL, capacity, echoPeriod, pingReach, tankRate, voiceFloor } from '../core/mine.ts'
+import { FORMS, firstWords, nameOf, ORES, stats, sum } from '../core/dna.ts'
+import { MAX_MIX, MIN_MIX, SHADE_ID, SHADE_PRICE, type DigGame } from '../core/game.ts'
 import { HEROES } from '../core/lines.ts'
 import type { Settings } from './settings.ts'
 import { buses } from './settings.ts'
-import { gifts, labels, stageKeys, textFor, traits, type Translate } from './copy.ts'
+import { cuts, gifts, labels, lodes, region, stageKeys, textFor, traits, type Translate } from './copy.ts'
 import { esc,gem,icon,key,logo,type Mark } from './symbols.ts'
 
 export type PanelState={ g:DigGame; prefs:Settings; net:ChainClient }
@@ -19,9 +19,16 @@ const coin=(n:number)=>'<b class="coin">'+icon('coin')+n+'</b>'
 const chapter=(text:string)=>'<div class="chapter"><i></i>'+text+'<i></i></div>'
 const address=(v?:string)=>v?v.slice(0,6)+'…'+v.slice(-4):'—'
 const tradeResources=(g:DigGame,l:Settings['lang'])=>'<div class="bank">'+coin(g.p.coins)+
-  ORES.map((o,i)=>'<span title="'+o[l]+'">'+gem(i)+'<b>'+g.p.stock[i]+'</b></span>').join('')+
+  ORES.map((o,i)=>i<4||g.p.stock[i]?'<span title="'+o[l]+'">'+gem(i)+'<b>'+g.p.stock[i]+'</b></span>':'').join('')+
   '<span class="core">'+icon('shadow')+g.p.shadows+'</span></div>'
 
+const toolIcon:Mark[]=['pick','drill','hammer']
+const zoneTabs=(g:DigGame,l:Settings['lang'])=>g.unlocked?'<div class="ore-tabs">'+region.map((z,i)=>{
+  if(i>g.unlocked)return ''
+  const n=sum((g.phase==='forge'?g.mix:g.p.stock).slice(i*4,i*4+4))
+  return '<button data-do="zone-'+i+'" aria-pressed="'+(g.orePage===i)+'">'+z[l]+(n?' <b>'+n+'</b>':'')+'</button>'
+}).join('')+'</div>':''
+const oreGroup=(page:number,fn:(o:typeof ORES[number],i:number)=>string)=>ORES.map((o,i)=>Math.floor(i/4)===page?fn(o,i):'')
 export function top({prefs,g,net}:PanelState){
   const l=prefs.lang,t=textFor(l)
   if(g.phase==='cold')return ''
@@ -68,23 +75,23 @@ export function camp({g,prefs,net}:PanelState) {
 
 export function mine({prefs,g}:PanelState) {
   const l=prefs.lang,t=textFor(l)
-  const oreRow=ORES.map((o,i)=>'<span style="--tint:'+o.hue+'" title="'+o[l]+' · '+o.note+'">'+gem(i)+'<b id="ore'+i+'">0</b></span>').join('')
-  return '<section class="depth-badge"><div class="depth-bolt">'+icon('floor')+'<b id="floor"></b></div><div class="place"><small>'+t('ชั้น','Floor')+' <span id="row"></span></small>'+labels.chime[l]+'</div></section>'+
+  const oreRow=oreGroup(g.zone,(o,i)=>'<span style="--tint:'+o.hue+'" title="'+o[l]+' · '+o.note+'">'+gem(i)+'<b id="ore'+i+'">0</b></span>').join('')
+  return '<section class="depth-badge"><div class="depth-bolt">'+icon('floor')+'<b id="floor"></b></div><div class="place"><small>'+t('ชั้น','Floor')+' <span id="row"></span></small>'+region[g.zone][l]+'</div></section>'+
     '<div class="air-meter" id="air-meter"><div class="dial"><svg aria-hidden="true" viewBox="0 0 100 100"><circle id="air-arc" cx="50" cy="50" r="47" stroke-width="5.5" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 50 50)"/></svg><div><b>O<span>2</span></b><strong id="air-number"></strong></div></div>'+
     '<div class="air-box"><div><b>'+t('อากาศ','AIR')+'</b><strong id="air-percent"></strong></div>'+
     '<div class="air-track"><i id="air-fill"></i><s id="air-mark"></s></div>'+
     '<div class="cost-line">'+icon('recall')+t('ใช้ขากลับ','Ascent cost')+' <b id="cost"></b></div></div></div>'+
-    '<div class="haul bank">'+oreRow+'<span class="core">'+icon('shadow')+'<b id="drop">0</b></span></div>'+
+    '<div class="haul bank">'+(g.zone?'<span class="prior" title="'+t('แร่ชั้นบน','Earlier ore')+'">'+icon('bag')+'<b id="earlier">0</b></span>':'')+oreRow+'<span class="core">'+icon('shadow')+'<b id="drop">0</b></span></div>'+
     '<div class="echoLink">'+icon('echo')+'<span>'+HEROES.echo+'</span><b id="helped"></b><em id="link-strength"></em></div>'+
     '<div class="aim" id="aim"><svg viewBox="0 0 96 96" aria-hidden="true">'+
       '<path d="M2 22V7Q2 2 7 2H22M74 2H89Q94 2 94 7V22M94 74V89Q94 94 89 94H74M22 94H7Q2 94 2 89V74"/>'+
       '<circle cx="48" cy="48" r="31"/></svg><svg class="aim-wave" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="39"/></svg></div>'+
-    '<div id="bossbar" class="bossbar" hidden><b>'+labels.boss[l]+'</b><div>'+Array.from({length:BOSS_HITS},()=>'<i></i>').join('')+'</div><small id="boss-count"></small></div>'+
+    '<div id="bossbar" class="bossbar" hidden><b>'+lodes[g.zone][l]+'</b><div>'+Array.from({length:g.needed},()=>'<i></i>').join('')+'</div><small id="boss-count"></small></div>'+
     '<div class="rhythm" id="rhythm"><div class="rhythm-track"><i></i><i></i><span></span></div><b>100 BPM</b></div>'+
     '<div id="urgent" class="urgent" hidden>'+icon('tank')+'<b>'+t('อากาศใกล้หมด','LOW AIR')+'</b>'+key('R')+'</div>'+
     '<div class="mine-keys">'+btn('ping',t('ส่งเสียง','Ping'),'Q','ping','cyan')+
     '<div class="dig-controls"><div class="walk-keys">'+key('W')+key('A')+key('S')+key('D')+'</div><span>'+t('ขุดตามทิศ','Dig / Move')+'</span>'+
-    btn('strike',t('ฟาด','Strike'),'Space','pick','dig-hit')+'</div>'+
+    btn('strike',t('ฟาด','Strike'),'Space',toolIcon[g.pick?.dna.form??0],'dig-hit')+'</div>'+
     btn('climb',t('ขึ้นไป','Ascend'),'R','recall','recall')+'</div>'+
     '<div id="lesson" class="lesson"></div>'+
     (g.phase==='return'?'<div class="cutline">'+chapter(t('กำลังขึ้นสู่ผิวดิน','Ascending'))+'</div>':
@@ -92,31 +99,40 @@ export function mine({prefs,g}:PanelState) {
 }
 export function shop({g,prefs}:PanelState) {
   const l=prefs.lang,t=textFor(l),p=g.p
-  const rows=ORES.map((o,i)=>'<button class="sale" data-do="sell-'+i+'" title="'+o[l]+' · '+t('ขาย 1 ชิ้น','Sell one')+'" '+(p.stock[i]?'':'disabled')+'>'+
+  const rows=oreGroup(g.orePage,(o,i)=>'<button class="sale" data-do="sell-'+i+'" title="'+o[l]+' · '+t('ขาย 1 ชิ้น','Sell one')+'" '+(p.stock[i]?'':'disabled')+'>'+
     gem(i)+'<strong>'+p.stock[i]+'</strong><small>'+o[l]+'</small>'+coin(o.price)+'</button>').join('')
-  const tier=(on:number)=>on?t('อัปเกรดแล้ว','Upgraded'):t('อัปเกรด','Upgrade')
-  const cost=(kind:string)=>kind==='tank'?coin(TANK_COST):'<span class="resource">'+gem(3)+' × '+ECHO_COST+'</span>'
+  const cost=(kind:string)=>kind==='tank'?coin(g.nextTank):g.nextLink?
+    '<span class="resource">'+gem(g.nextLink[0])+' × '+g.nextLink[1]+'</span>':''
   return '<article class="panel shop-panel"><div class="panel-head"><div><span class="eyebrow">'+t('ถ้ำผลึกกังวาน · ชั้น 01','Chime Caverns · F01')+'</span><h1>'+labels.stall[l]+'</h1></div>'+coin(p.coins)+'</div>'+
-    '<div class="subhead">'+t('แตะเพื่อขายทีละชิ้น','Tap to sell one')+'</div><div class="sale-grid">'+rows+
-    '<button data-do="sell-4" class="sale" '+(p.shadows?'':'disabled')+'>'+icon('shadow')+'<strong>'+p.shadows+'</strong><small>'+t('แก่นเงา','Shade core')+'</small>'+coin(SHADE_PRICE)+'</button></div>'+
+    (g.unlocked?zoneTabs(g,l):'<div class="subhead">'+t('แตะเพื่อขายทีละชิ้น','Tap to sell one')+'</div>')+'<div class="sale-grid">'+rows+
+    '<button data-do="sell-'+SHADE_ID+'" class="sale" '+(p.shadows?'':'disabled')+'>'+icon('shadow')+'<strong>'+p.shadows+'</strong><small>'+t('แก่นเงา','Shade core')+'</small>'+coin(SHADE_PRICE)+'</button></div>'+
     btn('sell',t('ขายของส่วนเกิน','Sell surplus'),'Space','coin','gold full')+
-    '<p class="hint">'+t('เก็บแร่ไว้สำหรับอีเต้อเล่มแรกและอัปเกรดเอคโค','Keeps ore for your first pick and Echo’s upgrade.')+'</p>'+
+    '<p class="hint">'+t('เก็บแร่ไร้ตำหนิและแร่สำรองไว้ตีอีเต้อกับอัปเกรดเอคโค','Reserves flawless ore, crafting stock and Echo’s upgrades.')+'</p>'+
     ['tank','helper'].map((kind,i)=>{
-      const value=i?p.helper:p.tank
-      return '<div class="upgrade">'+icon(i?'echo':'tank')+'<div><b>'+(i?t('ประสาทหูของเอคโค','Echo’s hearing'):t('ถังอากาศ','Oxygen tank'))+
-        ' · '+(value+1)+'/2</b><small>'+(i?t('ขุดไวขึ้น · ส่งเสียงไกลขึ้น','More ore · longer ping & voice'):capacity(0)+' → '+capacity(1)+' O₂ · '+t('ประหยัด 15%','15% less drain'))+
-        '</small></div>'+btn(kind,value?tier(value):cost(kind),value?'':i?'E':'U',value?'check':undefined,'upgrade-price',!!value,tier(value))+'</div>'
+      const value=i?p.helper:p.tank,max=value===MAX_LEVEL,next=max?value:value+1
+      const title=i?t('ประสาทหูของเอคโค','Echo’s hearing'):t('ถังอากาศ','Oxygen tank')
+      const detail=i?
+        t('ชั้น '+voiceFloor(next)+' · ปิง '+pingReach(next)+' ช่อง · ขุดทุก '+echoPeriod(next)+' วิ',
+          'F'+voiceFloor(next)+' · Ping '+pingReach(next)+' · Ore every '+echoPeriod(next)+'s'):
+        (max?'':capacity(value)+' → ')+capacity(next)+' O₂ · '+t('ประหยัด ','Drain −')+Math.round(100*(1-tankRate(next)))+'%'
+      const price=i&&g.nextLink?ORES[g.nextLink[0]][l]+' × '+g.nextLink[1]:String(g.nextTank)
+      return '<div class="upgrade">'+icon(i?'echo':'tank')+'<div><b>'+title+
+        ' · '+value+'/'+MAX_LEVEL+'</b><small>'+detail+'</small></div>'+
+        btn(kind,max?t('เต็มแล้ว','Max'):cost(kind),max?'':i?'E':'U',max?'check':undefined,'upgrade-price',max,title+' · '+(max?'MAX':price))+'</div>'
     }).join('')+
     '<div class="panel-foot">'+btn('back',t('กลับ','Back'),'Esc','back','subtle')+btn('forge',t('ไปทั่งยักษ์','To the anvil'),'F','anvil','cyan')+'</div></article>'
 }
 export function forge({g,prefs}:PanelState) {
   const l=prefs.lang,t=textFor(l),n=g.mixTotal,p=g.p
   const sample=n?g.dna(1):null, data=sample?stats(sample):null
-  const rows=ORES.map((o,i)=>'<div class="ore-line '+(g.mix[i]?'selected':'')+'" style="--tint:'+o.hue+'">'+
+  const rows=oreGroup(g.orePage,(o,i)=>'<div class="ore-line '+(g.mix[i]?'selected':'')+'" style="--tint:'+o.hue+'">'+
     '<button class="ore-name" data-do="add-'+i+'">'+gem(i)+'<span><b>'+o[l]+'</b><small>'+o.note+' · '+t('มี ','Stock ')+p.stock[i]+(p.flawless[i]?' · ✦ '+p.flawless[i]:'')+'</small></span></button>'+
     '<div class="quantity">'+small('sub-'+i,'minus',t('ลด','Remove')+' '+o[l])+'<b>'+g.mix[i]+'</b>'+small('add-'+i,'plus',t('เพิ่ม','Add')+' '+o[l])+'</div></div>').join('')
-  return '<article class="panel forge-panel"><div class="panel-head"><div><span class="eyebrow">'+labels.camp[l]+'</span><h1>'+t('ผสมแร่','Build a chord')+'</h1></div><div class="mix-amount">'+n+' <small>/ '+MAX_MIX+'</small></div></div>'+
-    '<p class="hint">'+t('เลือกแร่ 3–8 ชิ้น ฟังเสียงประสานก่อนหลอม','Choose 3–8 ore. Hear the alloy before you forge.')+'</p>'+
+  const power=data?data.power.toFixed(2)+'–'+stats(g.dna(g.mixFlawless?5:4)).power.toFixed(2):'—'
+  const forms='<div class="forms">'+FORMS.map((f,i)=>'<button data-do="form-'+i+'" aria-pressed="'+(i===g.form)+'">'+icon(toolIcon[i])+f[l]+'</button>').join('')+'</div>'
+  return '<article class="panel forge-panel'+(g.unlocked?' extended':'')+'"><div class="panel-head"><div><span class="eyebrow">'+labels.camp[l]+'</span><h1>'+t('ผสมแร่','Build a chord')+'</h1></div><div class="mix-amount">'+n+' <small>/ '+MAX_MIX+'</small></div></div>'+
+    forms+'<div class="form-hint"><span>'+cuts[g.form][l]+'</span><b>'+t('แรงขุด ','Power ')+power+'</b></div>'+
+    (zoneTabs(g,l)||'<p class="hint">'+t('เลือกแร่ 3–8 ชิ้น ฟังเสียงประสานก่อนหลอม','Choose 3–8 ore. Hear the alloy before you forge.')+'</p>')+
     '<div class="ore-set">'+rows+'</div><div class="mix-strip">'+g.mix.map((v,i)=>'<i style="background:'+ORES[i].hue+';flex:'+v+'"></i>').join('')+'</div>'+
     '<div class="preview">'+(data?
       '<button data-do="audition" class="listen-chord">'+icon('wave')+'<div><b>'+labels[data.trait][l]+' · '+ORES.filter((_,i)=>g.mix[i]).map(o=>o.note).join(' ')+'</b><small>'+traits[data.trait][l]+'</small></div></button>'+
@@ -157,9 +173,9 @@ export function birth({g,prefs,net}:PanelState) {
       (job.status==='rejected'?t('ตรวจสอบการเชื่อมต่อ','Check the chain connection'):t('ยังไม่ได้รับใบยืนยัน','No receipt yet'))+'</small></div></div>':
     btn('etch',t('จารึกบน KUB','Etch on KUB'),'E','record','gold full')
   const parts=dna.alloy.map((n,i)=>n?'<span class="resource">'+gem(i)+Math.round(n*6.25)+'%</span>':'').join('')
-  return '<div class="birth-title">'+chapter(t('อีเต้อเกิดใหม่','A pick awakens'))+
+  return '<div class="birth-title">'+chapter(t('เสียงแรกของ'+FORMS[dna.form][l],'A '+FORMS[dna.form].en.toLowerCase()+' awakens'))+
     '<h1>'+esc(name[l])+'</h1>'+stars(dna.grade)+'</div>'+
-    '<div class="etch-side panel mini"><div class="side-title">'+icon('pick')+' '+t('อีเต้อ','Pick')+' · '+(g.p.equipped+1)+'/'+p.length+'</div>'+
+    '<div class="etch-side panel mini"><div class="side-title">'+icon(toolIcon[dna.form])+' '+FORMS[dna.form][l]+' · '+(g.p.equipped+1)+'/'+p.length+'</div>'+
       '<h2>'+labels[d.trait][l]+'</h2><div class="recipe">'+parts+'</div>'+
       '<div class="stat"><span>'+t('แรงขุด','Power')+'</span><b>'+d.power.toFixed(2)+'</b></div>'+
       '<div class="stat"><span>'+t('อากาศต่อครั้ง','Air per strike')+'</span><b>'+d.strikeAir.toFixed(2)+'</b></div>'+
@@ -222,6 +238,6 @@ export function panel(data:PanelState){
     case 'quench':return '<div class="quenching">'+chapter(t('ชุบคม','Quenching'))+'</div>'
     case 'birth':return birth(data)
     case 'hall':return hall(data)
-    case 'vista':return '<div class="vista-stage">'+chapter(t('ใต้ถ้ำผลึกกังวาน','Beyond Chime Caverns'))+'<h1>'+labels.deeps[prefs.lang]+'</h1><p>'+t('ประตูเปิดแล้ว · พบกันในการเดินทางครั้งต่อไป','Passage open · The next descent awaits')+'</p></div><nav class="dock">'+btn('climb',t('กลับขึ้นไป','Ascend'),'Space','recall')+'</nav>'
+    case 'vista':return '<div class="vista-stage'+(g.zone===2?' last-chord':'')+'">'+chapter(t('ใต้'+region[g.zone].th,'Beyond '+region[g.zone].en))+'<h1>'+(region[g.zone+1]??labels.song)[prefs.lang]+'</h1><p>'+(g.zone===2?t('เสียงกลับมาแล้ว · ถึงชั้นลึกสุด 36','Floor 36 · All three Motherlodes are singing'):t('เปิดทางแล้ว · ลงมาอีกครั้งเพื่อไปต่อ','Passage open · Go deeper on your next dive'))+'</p></div><nav class="dock">'+btn('climb',t('กลับขึ้นไป','Ascend'),'Space','recall')+'</nav>'
   }
 }

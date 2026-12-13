@@ -117,3 +117,33 @@
 .receipt small{margin-top:.203rem;color:var(--gold)}
 .receipt .ic{width:1em;height:1em}
 .qr img{display:block;width:6.78rem;height:6.78rem;border-radius:.247rem}
+
+.forms,.ore-tabs,.form-hint{display:flex;align-items:center;justify-content:space-between;gap:.432rem}
+.forms,.ore-tabs{margin:.78rem 0 .492rem}
+.ore-tabs{margin-bottom:.714rem}
+.forms button,.ore-tabs button{display:flex;gap:.483rem;flex:1;justify-content:center;align-items:center;min-height:2.577rem;background:#03142491;border:1px solid var(--line);border-radius:.531rem;font-weight:600;font-size:1.06rem;color:var(--muted)}
+.ore-tabs button{min-height:2.177rem;font-size:.936rem;white-space:nowrap}
+.forms button[aria-pressed=true],.ore-tabs button[aria-pressed=true]{background:#184544;color:var(--aqua);border-color:#7affe1a1}
+.forms button:hover,.ore-tabs button:hover{border-color:var(--paper)}
+.ore-tabs b{font-size:.898rem;color:var(--gold)}
+.form-hint{font-size:.938rem;color:var(--muted)}
+.form-hint b{color:var(--gold)}
+.forge-panel{top:54%;padding:1.12rem 1.565rem 1.24rem}
+.forge-panel .form-hint+.hint{margin:.23rem 0 0}
+.forge-panel .ore-line{margin:.16rem 0;padding:.17rem .619rem}
+.forge-panel .ore-name{min-height:2.619rem}
+.forge-panel .ore-set{padding-block:.12rem;margin-top:.503rem}
+.forge-panel .mix-strip{margin:.536rem 0 .52rem}
+.forge-panel .panel-foot{margin-top:.546rem;padding-top:.701rem}
+.forge-panel .cap-note{margin-top:.269rem}
+.forge-panel .preview button b{font-size:1rem}
+.forge-panel .preview small{line-height:1.24}
+.forge-panel .preview .listen-chord{min-height:3.5rem}
+.vault .bank{max-width:46rem;flex-wrap:wrap}
+.bank .prior{border-right:1px solid var(--border);padding-right:.67rem;color:var(--muted)}
+#hud[data-zone="1"] .bossbar{color:#ffd379;background:#331d13ec;border-color:#ffc35e82}
+#hud[data-zone="2"] .bossbar{color:#e5e8ff;background:#100e23f6;border-color:#c4d7f594}
+#hud:not([data-zone="0"]) .bossbar i{width:1.013rem}
+#hud:not([data-zone="0"]) .haul.bank{gap:.486rem;font-size:.922rem}
+#hud:not([data-zone="0"]) .bossbar{gap:.635rem;font-size:.935rem}
+.air-meter .dial strong{font-variant-numeric:tabular-nums}

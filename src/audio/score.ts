@@ -1,6 +1,7 @@
 import { BEAT } from '../core/beat.ts'
-import { clamp, hash, imprint, isDNA, sum, type DNA } from '../core/dna.ts'
+import { clamp, hash, imprint, isDNA, ORES, sum, type DNA } from '../core/dna.ts'
 import type { Lang } from '../core/lines.ts'
+import { BRASS_FLOORS, CHIME_FLOORS, FLOORS, LODE_HITS, type Stratum } from '../core/mine.ts'
 
 export type Bus = 'music' | 'effects' | 'voice' | 'interface' | 'ambience'
 export type Scene = 'cold' | 'surface' | 'mine' | 'shop' | 'forge' | 'birth' | 'boss' | 'vista' | 'hall'
@@ -30,6 +31,9 @@ export type Fx = 'anvil' | 'title' | 'dive' | 'step' | 'ping' | 'hit' | 'rock' |
   'miss' | 'quench' | 'birth' | 'boss' | 'break' | 'vista' | 'etch' | 'ui' | 'error'
 
 export const HALF = BEAT / 2
+/** SoundFrame receives one-based floors. The sealing row belongs to the room above. */
+export const chamberAt = (floor = 0): Stratum => floor <= CHIME_FLOORS ? 0 : floor <= BRASS_FLOORS ? 1 : 2
+export const strikesAt = (floor?: number) => LODE_HITS[chamberAt(floor)]
 export const pitch = (semitones: number) => 2 ** (semitones / 12)
 export const note = (id: string, gain: number, rate = 1, pan = 0, delay = 0, bus?: Bus): Note =>
   ({ id, gain, rate, pan, delay, bus })
@@ -40,14 +44,48 @@ function layer(id: string, gain: number, rate: number, pan: number, delay: numbe
 
 /** Chord voicing preserves every ore’s fundamental, even at small proportions. */
 export function alloyChord(weights: readonly number[]): Note[] {
-  const valid = weights.slice(0, 4).map(n => Math.max(0, n))
+  const valid = weights.slice(0, ORES.length).map(n => Math.max(0, n))
   const total = sum(valid)
   if (!total) return []
   const notes: Note[] = []
   valid.forEach((n, i) => {
-    if (n) notes.push(note('ore' + i, .76 * Math.sqrt(n / total), 1, (i - 1.5) * .18))
+    const pan = (i % 4 - 1.5) * .18 + [0,-.19,.19][Math.floor(i / 4)]
+    if (n) notes.push(note('ore' + i, .76 * Math.sqrt(n / total), 1, pan))
   })
   return notes
+}
+
+/** The material sets pitch. The implement sets how that material is excited. */
+function toolAttack(dna: DNA, seed: number, dominant: number) {
+  const weight = .31 + dna.grade * .027
+  const colour = pitch(seed % 9 - 4)
+  const root = pitch(ORES[dominant].pitch - 3)
+  if (dna.form === 1) {
+    // A spinning clutch accelerates into the singing metal. Each successive
+    // tooth is closer to its neighbour than the last.
+    const rotor = [
+      layer('ore'+dominant, .4, 2, 0, 0, {attack:.026,bend:-1740,slide:.097,hold:.178,release:.57}),
+      layer('anvil', .39, colour*1.35, 0, 0, {steel:true,attack:.03,bend:-1700,slide:.114,hold:.145,release:.37}),
+      layer('static', .34, 1.34, 0, 0, {highpass:1040,hold:.177,release:.33}),
+    ]
+    for (const [i, delay] of [0,.089,.154,.202,.234].entries()) {
+      rotor.push(layer('hammer', weight * (1.2 - i*.11), colour * (.72 + i*.22), (i-2)*.09, delay,
+        {highpass:540,hold:.006,release:.088}))
+      rotor.push(layer('beat', .33, root * (1.12 + i*.32), 0, delay, {hold:.006,release:.12}))
+    }
+    return rotor
+  }
+  if (dna.form === 2) {
+    // A broad hammer lands flat, followed by the two edges bouncing back.
+    return [
+      layer('anvil', weight * 1.13, colour * .74, 0, 0, {steel:true,lowpass:2950,release:1.7}),
+      layer('beat', .57, .75, 0, .004, {bend:319,slide:.013,release:.65}),
+      layer('ore'+dominant, .33, .5, 0, .013, {attack:.012,bend:184,slide:.039,release:1.38}),
+      layer('rock', .4, root * .79, -.67, .034, {lowpass:1770,release:.39}),
+      layer('rock', .26, root * .93, .69, .092, {lowpass:2360,release:.29}),
+    ]
+  }
+  return [note('hammer', weight, colour), note('beat', .27, root)]
 }
 
 /** Every Hall entry is audible from its on-chain bits alone, on any machine. */
@@ -56,14 +94,11 @@ export function strikeRecipe(dna: DNA): Note[] {
   const seed = imprint(dna)
   const { grade, alloy } = dna
   const dominant = alloy.indexOf(Math.max(...alloy))
-  const strikes = [
-    note('hammer', .31 + grade * .027, pitch((seed % 9) - 4)),
-    note('beat', .27, pitch([0, 4, 7, 6][dominant] - 3)),
-  ]
+  const strikes = toolAttack(dna, seed, dominant)
   for (const partial of alloyChord(alloy)) {
-    const index = Number(partial.id.slice(-1))
+    const index = Number(partial.id.slice(3))
     const bits = hash(seed ^ (index + 1))
-    const onset = .004 + .003 * (bits % 13)
+    const onset = .004 + .003 * (bits % 13) + (dna.form === 1 ? .134 : 0)
     strikes.push({ ...partial, delay: onset, gain: partial.gain * .82 })
     const octave = (bits & 32) ? 2 : .5
     strikes.push(note(partial.id, partial.gain * (.12 + .037 * grade), octave,
@@ -79,14 +114,22 @@ export function acoustics(frame: SoundFrame, stage: boolean) {
   const space = clamp(air / .63)
   const scarce = clamp((.37 - air) / .37)
   const proximity = clamp(frame.threat ?? 0)
-  const depth = clamp(((frame.depth ?? 0) - 1) / 8)
   const inMine = frame.scene === 'mine' || frame.scene === 'boss'
+  const zone = chamberAt(frame.depth)
+  const depth = inMine ? clamp(((frame.depth ?? 1) - 1) / (FLOORS - 1)) : 0
+  // The first seal opens into the bell foundry, the second into an anechoic
+  // chamber, and the final seal releases sound all the way to the surface.
+  const room = frame.scene === 'vista' ? (['brass','dry','hall'] as const)[zone]
+    : !inMine ? 'hall' : (['cave','brass','dry'] as const)[zone]
+  const reflection = room === 'dry' ? 0 : room === 'brass' ? .48 - .52 * depth
+    : room === 'cave' ? 1 - 3.32 * depth : 1
   const link = clamp(frame.link ?? 1)
   const full = 1 - .64 * proximity
   return {
-    width: (.085 + .915 * space) * (stage ? .46 : 1) * (1 - .44 * proximity),
-    cutoff: (475 + 18_500 * space ** 1.85) * (1 - .74 * proximity) ** 1.42,
-    wet: (.026 + .22 * space ** 1.65) * (1 - depth * .76) * full * (stage ? .69 : 1),
+    room,
+    width: (.085 + .915 * space) * (stage ? .46 : 1) * (1 - .44 * proximity) * (1 - .28 * depth),
+    cutoff: (475 + 18_500 * space ** 1.85 * (1 - .69 * depth)) * (1 - .74 * proximity) ** 1.42,
+    wet: (.026 + .22 * space ** 1.65) * reflection * full * (stage ? .69 : 1),
     world: (1 - .88 * proximity) * (1 - .38 * scarce),
     voiceCutoff: Math.max(820, 13_000 * (1 - .75 * scarce) * (inMine ? .18 + .82 * link : 1)),
     weakness: inMine ? clamp(scarce + (1 - link) * .74) : 0,
@@ -96,17 +139,40 @@ export function acoustics(frame: SoundFrame, stage: boolean) {
   }
 }
 
-export function rooms(frame: SoundFrame): { music: string, amount: number, ambience: string } {
-  const layers = clamp((frame.layers ?? 0) / 6)
+const strata = [
+  { music:'mineBed', amount:.83, ambience:'cave', airLevel:.225, boss:'bossBed' },
+  { music:'brassBed', amount:.73, ambience:'brassCave', airLevel:.28, boss:'brassBossBed' },
+  { music:'hushBed', amount:.39, ambience:'hushCave', airLevel:.107, boss:'hushBossBed' },
+] as const
+
+export function rooms(frame: SoundFrame) {
+  const zone = chamberAt(frame.depth)
+  const section = strata[zone]
+  const home = { ambience:'foundry', airLevel:.205 }
+  const silent = { music:'', amount:0, ambience:'', airLevel:0 }
   switch (frame.scene) {
-    case 'cold': case 'birth': return { music: '', amount: 0, ambience: '' }
-    case 'mine': return { music:'mineBed', amount:.83, ambience:'cave' }
-    case 'boss': return { music:'bossBed', amount:.37 + .59 * layers, ambience:'cave' }
-    case 'forge': return { music:'forgeBed', amount:.06 + .71 * layers, ambience:'foundry' }
-    case 'vista': return { music:'surfaceBed', amount:.31, ambience:'foundry' }
-    default: return { music:'surfaceBed', amount:frame.scene === 'shop' ? .43 : .58, ambience:'foundry' }
+    case 'cold': case 'birth': return silent
+    case 'mine': return section
+    case 'boss': {
+      const progress = clamp((frame.layers ?? 0) / LODE_HITS[zone])
+      return { ...section, music:section.boss, amount:(.37 + .59 * progress) * [1,.94,.67][zone] }
+    }
+    case 'forge': return { ...home, music:'forgeBed', amount:.06 + .71 * clamp((frame.layers ?? 0) / 6) }
+    case 'vista':
+      if (zone === 0) return { ...strata[1], amount:.24 }
+      if (zone === 1) return silent
+      return { ...home, music:'surfaceBed', amount:.31 }
+    default: return { ...home, music:'surfaceBed', amount:frame.scene === 'shop' ? .43 : .58 }
   }
 }
+
+// Three interlocking lines. The extra four notes in a full twelve-pocket
+// bar land as a fifth and three thirds, never more than two tones together.
+const pockets = [
+  [0,-1,2,-1,-1,1,-1,3],
+  [-1,5,-1,4,7,-1,6,-1],
+  [8,-1,-1,10,-1,-1,9,11],
+]
 
 /**
  * Called ahead of the clock on the Web Audio timeline. Beds never dictate
@@ -118,7 +184,10 @@ export function sequence(frame: SoundFrame, step: number): Note[] {
   if (frame.paused || frame.air <= 0 || ['birth','cold','vista'].includes(scene)) return notes
   const beat = Math.floor(step / 2)
   const on = step % 2 === 0
-  const layers = clamp(frame.layers ?? 0, 0, 8)
+  const zone = chamberAt(frame.depth)
+  const layers = clamp(frame.layers ?? 0, 0, LODE_HITS[2])
+  const slot = step % 8
+  const phrase = Math.floor(step / 16) % 4
   const red = clamp((.35 - frame.air) / .31)
   const inCave = scene === 'mine' || scene === 'boss'
   const isForge = scene === 'forge'
@@ -129,8 +198,9 @@ export function sequence(frame: SoundFrame, step: number): Note[] {
   if (on && (inCave || isForge)) {
     // A weakening tank replaces the drum with the heart on the same clock.
     const energy = (isForge ? .58 : isBoss ? .56 : .31) * (1 - .82 * red)
-    add('beat', energy * (beat % 4 === 0 ? 1.13 : .88), beat % 4 === 0 ? -1 : 1)
-    add('tick', isForge ? .48 : .25, beat % 4 === 0 ? 3 : 0)
+    const drum = (beat % 4 === 0 ? -1 : 1) + [0,-2,-5][zone]
+    add('beat', energy * (beat % 4 === 0 ? 1.13 : .88) * [1,1,.83][zone], drum)
+    add('tick', isForge ? .48 : [ .25,.28,.16 ][zone], (beat % 4 === 0 ? 3 : 0) - 3 * zone)
   }
   if (inCave && red > 0 && on) {
     const pulse = Math.sqrt(red)
@@ -141,24 +211,55 @@ export function sequence(frame: SoundFrame, step: number): Note[] {
     if (beat % 3 === 2) add('static', red * .18, 2, -.11, .073, 'effects')
   }
   if (inCave) {
-    // Each occupied pocket contributes a distinct, spatially separated note
-    // in every bar. A lighter octave echo signals rarer finds.
-    const index = [0, -1, 2, -1, -1, 1, -1, 3][step % 8]
-    if (index >= 0 && bag[index] > 0) {
-      const gain = .103 + .041 * clamp(bag[index] / 4)
-      add('ore' + index, gain, 0, (index - 1.5) * .26)
-      if (index >= 2 && step % 16 > 7) add('ore' + index, gain * .61, 12, -.46, HALF / 2)
+    const fullness = Math.sqrt(Math.max(1, bag.filter(n => n > 0).length / 5))
+    for (const line of pockets) {
+      const index = line[slot]
+      if (!(bag[index] > 0)) continue
+      const gain = (.103 + .041 * clamp(bag[index] / 4)) / fullness
+      const pan = (index % 4 - 1.5) * .26 + [0,-.28,.28][Math.floor(index / 4)]
+      add('ore' + index, gain, 0, pan)
+      if (index % 4 >= 2 && step % 16 > 7) add('ore' + index, gain * .61, 12, -pan, HALF / 2)
     }
-    if (!isBoss && (frame.depth ?? 0) >= 2 && step % 8 === 0) {
-      // Two bars per root in the C–A–F–G cave phrase.
-      add('bass', .31, [0, -3, -7, -5][Math.floor(step / 16) % 4])
+    if (!isBoss && (frame.depth ?? 0) >= 2 && slot === 0) {
+      const roots = [[0,-3,-7,-5],[2,-1,-5,-3],[5,8,10,3]]
+      add('bass', [.31,.38,.21][zone], roots[zone][phrase])
+    }
+    if (zone === 1) {
+      // Against the four steady beats, a second flywheel turns in 3+3+2.
+      if (slot === 0 || slot === 3 || slot === 6) {
+        add('tick', .21, slot === 3 ? -7 : 4, slot === 3 ? -.46 : .46)
+        add('tick', .094, 9, -.16, .084)
+      }
+      if (step % 16 === 9) add('ore4', .12, -12, -.54)
+    } else if (zone === 2 && !isBoss && step % 16 === 11) {
+      add('ore10', .083, -12, .23)
     }
   }
-  if (isForge || isBoss) {
+  if (isBoss && zone === 1) {
+    if (layers >= 1 && step % 4 === 0) add('bass', .4, -1)
+    if (layers >= 2 && slot === 3) add('ore4', .19, 0, -.52)
+    if (layers >= 3 && slot === 1) add('hammer', .14, -5, .51)
+    if (layers >= 4 && slot === 6) add('ore6', .21, 12, .33)
+    if (layers >= 5 && slot === 2) add('ore7', .21, 0, -.44)
+    if (layers >= 6 && slot === 5) add('ore5', .2, 12, .17)
+    if (layers >= 7 && slot === 0) add('anvil', .19, -1, -.28)
+    if (layers >= 8 && slot === 7) add('ore4', .23, 12, .54)
+  } else if (isBoss && zone === 2) {
+    if (layers >= 1 && slot === 0) add('bass', .36, phrase % 2 ? 3 : 5)
+    if (layers >= 2 && slot === 4) add('ore8', .23, 0, -.23)
+    if (layers >= 3 && slot === 7) add('crackle', .14, -9, .64)
+    if (layers >= 4 && slot === 1) add('ore9', .17, 0, -.48)
+    if (layers >= 5 && slot === 2) add('ore10', .2, 0, .21)
+    if (layers >= 6 && slot === 6) add('ore11', .2, 12, -.31)
+    if (layers >= 7 && slot === 3) add('ore8', .18, 12, .28)
+    if (layers >= 8 && slot === 5) add('ore10', .19, 12, -.12)
+    if (layers >= 9 && on) add('tick', .15, 3, .52, .15)
+    if (layers >= 10 && slot === 0) add('ore11', .27, 0, -.56)
+  } else if (isForge || isBoss) {
     // Lasting changes in orchestration, not just a gain ramp. Each perfect
     // response adds a new contrapuntal voice, all on the same transport.
     if (layers >= 1 && step % 4 === 0) {
-      const root = isBoss ? [0, 0, -7, -5][Math.floor(step / 16) % 4] : 0
+      const root = isBoss ? [0, 0, -7, -5][phrase] : 0
       add('bass', .4, root + (step % 16 === 12 ? 7 : 0))
     }
     if (layers >= 2 && step % 4 === 2) add('ore0', .17, 12, -.48)
@@ -171,10 +272,36 @@ export function sequence(frame: SoundFrame, step: number): Note[] {
   return notes
 }
 
-/** The Motherlode fractures from below. Its cracks rise through six registers. */
-export function fractureNotes(layers: number): Note[] {
-  const i = clamp(Math.floor(layers) - 1, 0, 5)
+/** Each seal climbs through its own registers. The attack still lands immediately. */
+export function fractureNotes(layers: number, depth?: number): Note[] {
+  const zone = chamberAt(depth)
+  const i = clamp(Math.floor(layers) - 1, 0, LODE_HITS[zone] - 1)
   const side = i % 2 ? .58 : -.58
+  if (zone === 1) {
+    // The copper shell buckles outwards, steam escaping between strikes.
+    const ring = pitch([-12,-8,-5,-3,0,4,7,12][i])
+    return [
+      layer('anvil',.59,.54 + .084*i,0,0,{steel:true,highpass:810,release:.76}),
+      layer('brassBreak',.62,.64 + .047*i,.08,0,{lowpass:1740,release:.52}),
+      layer('beat',.46,.77,0,.014,{release:.46}),
+      layer('ore4',.46,ring,side,.019,{bend:153,slide:.044,hold:.07,release:.93}),
+      layer('ore7',.28,ring * pitch(1),-side,.086,{attack:.033,release:.65}),
+      layer('quench',.37,.8 + .048*i,-side,.096,{offset:.17,attack:.02,highpass:890,release:.42}),
+      layer('hammer',.26,1.16 + .087*i,side,.143,{highpass:1350,release:.25}),
+    ]
+  }
+  if (zone === 2) {
+    // Each close, almost dry contact releases a little more of the high voice.
+    const ring = pitch([-12,-9,-7,-5,-2,0,3,5,7,12][i])
+    return [
+      layer('hushBreak',.54,.74 + .033*i,0,0,{lowpass:1980,release:.39}),
+      layer('crackle',.46,.58 + .059*i,side,0,{highpass:1700,release:.19}),
+      layer('ore8',.51,ring,.04,.008,{bend:340,slide:.021,release:.59}),
+      layer('ore10',.32,ring,-side*.61,.033,{attack:.06,hold:.17,release:.56}),
+      layer('ore11',.1 + i*.023,ring * pitch(2),side,.108,{attack:.036,release:.94}),
+      layer('static',.17,1.34,-side,.12,{offset:.147,release:.14}),
+    ]
+  }
   const rate = [.54,.66,.78,1.04,1.28,1.51][i]
   return [
     layer('crackle',.81,rate*.83,side * .36,0,{hold:.028,release:.32,bend:570,slide:.017}),
@@ -188,7 +315,7 @@ export function fractureNotes(layers: number): Note[] {
   ]
 }
 
-/** Clear centres of pitch with individual attacks for glass, brass, pearl and opal. */
+/** Every location has a centred, unshifted fundamental plus its own attack. */
 export function veinNotes(index: number, gain: number, pan: number): Note[] {
   const id = 'ore' + index
   const centre = note(id, gain, 1, pan)
@@ -209,18 +336,98 @@ export function veinNotes(index: number, gain: number, pan: number): Note[] {
       layer(id,gain*.42,2,pan,.031,{attack:.012,bend:-620,slide:.048,release:.77}),
       layer('breath',gain*.13,1.62,pan,.018,{highpass:1230,release:.59}),
     ]
-    default: return [
+    case 3: return [
       { ...centre, shape:{attack:.039,release:2.58} },
       layer(id,gain*.43,.5,pan,.006,{attack:.026,release:1.58}),
       layer(id,gain*.23,2.009,pan,.114,{attack:.018,release:1.61}),
       layer('shimmer',gain*.21,.76,pan,.02,{release:.69}),
     ]
+    case 4: return [
+      { ...centre, shape:{attack:.006,hold:.14,release:1.94} },
+      layer('brassBreak',gain*.29,1.49,pan,.004,{highpass:1540,release:.4}),
+      layer(id,gain*.31,1.995,pan,.077,{attack:.014,release:.81}),
+    ]
+    case 5: return [
+      { ...centre, shape:{attack:.003,hold:.064,release:.96} },
+      layer('tick',gain*.34,.69,pan,0,{release:.21}),
+      layer(id,gain*.4,2,pan,.113,{bend:392,slide:.029,release:.43}),
+    ]
+    case 6: return [
+      { ...centre, shape:{attack:.02,hold:.184,release:1.63} },
+      layer('quench',gain*.24,1.38,pan,0,{offset:.27,highpass:1230,release:.43}),
+      layer(id,gain*.42,2,pan,.064,{attack:.068,bend:-821,slide:.049,release:1.03}),
+    ]
+    case 7: return [
+      { ...centre, shape:{attack:.012,hold:.22,release:1.96} },
+      layer(id,gain*.46,.5,pan,0,{attack:.01,release:.88}),
+      layer(id,gain*.34,2,pan,.151,{attack:.04,bend:-317,slide:.037,release:.89}),
+      layer('crackle',gain*.17,1.31,pan,.051,{highpass:1660,release:.28}),
+    ]
+    case 8: return [
+      { ...centre, shape:{attack:.004,hold:.11,release:.71} },
+      layer('hushBreak',gain*.24,1.72,pan,0,{lowpass:1300,release:.24}),
+      layer(id,gain*.28,2,pan,.027,{release:.51}),
+    ]
+    case 9: return [
+      { ...centre, shape:{attack:.007,hold:.1,release:1.14} },
+      layer('static',gain*.27,1.67,pan,0,{highpass:1600,release:.41}),
+      layer(id,gain*.23,.5,pan,.07,{bend:631,slide:.044,release:.74}),
+    ]
+    case 10: return [
+      { ...centre, shape:{attack:.058,hold:.38,release:1.78} },
+      layer(id,gain*.37,2.01,pan,.006,{attack:.19,release:.78}),
+      layer(id,gain*.26,.5,pan,.16,{attack:.11,release:1.24}),
+    ]
+    case 11: return [
+      { ...centre, shape:{attack:.02,hold:.31,release:2.64} },
+      layer(id,gain*.36,2,pan,.029,{attack:.08,hold:.19,release:1.38}),
+      layer(id,gain*.24,3.99,pan,.21,{attack:.047,release:.92}),
+      layer(id,gain*.29,.5,pan,.076,{attack:.091,release:2}),
+    ]
+    default: return []
   }
 }
 
-export function effectNotes(id: Fx, take = 0): Note[] {
+export function effectNotes(id: Fx, take = 0, frame?: SoundFrame): Note[] {
   const n = note
   const colour = pitch([0, 2, -2, 1, -1, 3][Math.abs(take) % 6])
+  const zone = chamberAt(frame?.depth)
+  // On a later dive the entrance shot arrives from the floor below the seal.
+  const opening = frame?.scene === 'mine' ? Math.max(0, zone - 1) : zone
+  if (id === 'boss' && zone === 1) return [
+    layer('brassBreak',.42,.56,0,0,{lowpass:760,release:1.46}),
+    layer('ore4',.57,.5,-.29,.031,{bend:-289,slide:.14,hold:.21,release:2.74}),
+    layer('ore6',.41,.5,.31,.146,{attack:.12,release:2.05}),
+    layer('quench',.34,.73,.51,.21,{offset:.32,highpass:750,release:.97}),
+  ]
+  if (id === 'boss' && zone === 2) return [
+    layer('hushBreak',.48,.6,0,0,{lowpass:1170,release:.87}),
+    layer('ore8',.64,.5,0,.029,{bend:431,slide:.11,release:1.56}),
+    layer('ore10',.48,.5,.12,.23,{attack:.17,release:2.36}),
+    layer('ore11',.27,2,-.22,.44,{attack:.088,release:1.06}),
+  ]
+  if (id === 'break' && zone === 1) return [
+    n('brassBreak',1.01),
+    layer('anvil',.53,.43,0,.011,{lowpass:780,release:1.48}),
+    layer('quench',.64,.76,-.57,.086,{offset:.12,release:1.54}),
+    layer('brassBreak',.43,1.43,.67,.22,{highpass:1190,release:.73}),
+  ]
+  if (id === 'break' && zone === 2) return [
+    n('hushBreak',1.09),
+    layer('hurt',.67,.86,0,.002,{lowpass:1060,release:.71}),
+    layer('ore8',.49,.5,0,.022,{bend:1170,slide:.068,release:.79}),
+    layer('crackle',.38,1.38,-.57,.083,{release:.29}),
+  ]
+  if (id === 'vista' && opening === 1) return [
+    n('brassVista',.91),
+    layer('ore4',.29,.5,0,0,{attack:.051,release:.31}),
+  ]
+  if (id === 'vista' && opening === 2) return [
+    n('hushVista',1.02),
+    layer('ore11',.4,1,-.41,0,{attack:.021,hold:.21,release:2.16}),
+    layer('ore4',.29,2,.41,.3,{attack:.064,release:1.99}),
+    layer('ore0',.32,2,0,.6,{attack:.04,release:2.57}),
+  ]
   switch (id) {
     case 'anvil': {
       // A close iron face, a heavy base, a receding answer from both walls.

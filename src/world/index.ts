@@ -1,10 +1,11 @@
-import { at, BOTTOM, EMPTY } from '../core/mine.ts'
+import { at, BRASS_END, CHIME_END, EMPTY, SEALS, stratumAt } from '../core/mine.ts'
 import { DigGame, type GameEvent, type Phase } from '../core/game.ts'
 import { fresh } from '../core/profile.ts'
 import { beatError } from '../core/beat.ts'
 import { ORES, clamp, stats, type DNA } from '../core/dna.ts'
 import type { Speaker } from '../core/lines.ts'
 import { brassDeeps, cavern, SHOP_X } from './cavern.ts'
+import { stillBell } from './deep.ts'
 import { awakening } from './awakening.ts'
 import { Film } from './film.ts'
 import { foundry } from './foundry.ts'
@@ -37,6 +38,7 @@ export class World {
   private camp=foundry()
   private mine=cavern()
   private other=brassDeeps()
+  private silent=stillBell()
   private echo=makeEcho(this.scene)
   private bot!:Awaited<ReturnType<typeof makeKubit>>
   private fx:Motes
@@ -99,8 +101,8 @@ export class World {
     this.scene.fog=this.fog
     this.sun.position.set(5,9,6)
     this.rim.position.set(-5,4,-5)
-    this.scene.add(this.halo,this.rim,this.sun,this.key,this.fill,this.impact,this.camp.root,this.mine.root,this.other.root)
-    this.camp.root.visible=this.mine.root.visible=this.other.root.visible=false
+    this.scene.add(this.halo,this.rim,this.sun,this.key,this.fill,this.impact,this.camp.root,this.mine.root,this.other.root,this.silent.root)
+    this.camp.root.visible=this.mine.root.visible=this.other.root.visible=this.silent.root.visible=false
     this.fx=new Motes(this.scene)
     for(let i=0;i<3;i++){
       const m=new T.Mesh(new T.RingGeometry(1-.021/(i+1),1,72),new T.MeshBasicMaterial({color:0xffd462,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
@@ -138,6 +140,18 @@ export class World {
       }
       this.draw(warm,silent,0,true)
       if (id===1 || id===3)await new Promise(requestAnimationFrame)
+    }
+    for(const zone of [1,2]){
+      warm.p.seals=zone
+      warm.grid[at(0,SEALS[zone-1])]=EMPTY
+      warm.phaseTo('mine')
+      warm.y=SEALS[zone]-1
+      this.draw(warm,silent,0,true)
+      if(zone===2){
+        warm.phaseTo('vista')
+        warm.tick(4.63)
+        this.draw(warm,silent,0,true)
+      }
     }
     this.draw(g,silent,0,true)
     performance.mark('gpu-submitted')
@@ -229,8 +243,8 @@ export class World {
         this.fx.burst(.098,1.887,.371,0xffcb6a,this.prefs.motion?18:4,2.62+level)
       } else if (e.id==='hurt')this.hit(g.x,-g.y,.9,0xff492e,1.12)
       else if (e.id==='break') {
-        this.hit(g.x,-BOTTOM,1,0xff719f,2.25)
-        this.fx.burst(g.x,-BOTTOM,.906,0xff6baa,237,8.3,true)
+        this.hit(g.x,-g.seal,1,ORES[g.zone*4+3].hue,2.25)
+        this.fx.burst(g.x,-g.seal,.906,ORES[g.zone*4+3].hue,237,8.3,true)
         this.burst=1.3
       } else if(e.id==='vista') {
         this.fx.burst(0,-1.4,1,0xffbe4a,112,6.1)
@@ -251,21 +265,39 @@ export class World {
       this.burst=1
     }
   }
-  private stageLights(g:DigGame,cave:boolean,shop:boolean,vista:boolean,air:number,beat:number) {
+  private stageLights(g:DigGame,cave:boolean,shop:boolean,vista:boolean,air:number,beat:number,depth:number) {
     const low=cave?sat(1-air*2):0
     if (cave) {
-      this.fog.color.set(0x092539)
-      this.fog.density=.052+g.y*.00064
+      const z=shop?0:stratumAt(depth)
+      this.fog.color.set(z===2?0x01020b:z===1?0x4a1f22:0x092539)
+      this.fog.density=z===0?.052+Math.min(depth,CHIME_END)*.00064:z===1?.046:.042
       this.halo.color.set(0xbbeaff);this.halo.groundColor.set(0x676aa7)
       this.halo.intensity=shop?1.48:.764*(1-.71*low)
       this.sun.color.set(0xbad8ff);this.sun.intensity=shop?1.75:1.31*(1-.7*low)
       this.rim.color.set(0x8aecff);this.rim.intensity=1.95*(1-.6*low)
       this.key.color.set(shop?0xffad43:0x6ef4ff)
-      this.key.position.set(shop?SHOP_X:g.x-.81,shop?1.1:-g.y+1.5,shop?2.21:2.113)
+      this.key.position.set(shop?SHOP_X:g.x-.81,shop?1.1:-depth+1.5,shop?2.21:2.113)
       this.key.intensity=shop?9.11:4.57+beat*.39
-      this.fill.position.set(shop?SHOP_X+1:g.atBoss?g.x:SHOP_X,g.atBoss && !shop?-BOTTOM+1.067:.717,1.542)
+      this.fill.position.set(shop?SHOP_X+1:g.atBoss?g.x:SHOP_X,g.atBoss && !shop?-g.seal+1.067:.717,1.542)
       this.fill.color.set(g.atBoss && !shop?0xff4488:0xffab51)
       this.fill.intensity=shop?1.97:g.atBoss?12+beat*4:6.34
+      if(z===1){
+        this.halo.color.set(0xffddac);this.halo.groundColor.set(0xff5425)
+        this.halo.intensity*=1.137
+        this.sun.color.set(0xffdbb7);this.sun.intensity*=1.32
+        this.rim.color.set(0xff7036);this.rim.intensity=3.16
+        this.key.color.set(0xffdec1)
+        this.fill.position.set(g.x-.87,-depth-2.3,2.62)
+        this.fill.color.set(0xff762b)
+        this.fill.intensity=g.atBoss?14.31:7.23
+      }else if(z===2){
+        this.halo.intensity=.146;this.sun.intensity=.158;this.rim.intensity=.388
+        this.key.color.set(0xd6f6ff)
+        this.key.intensity=6.314*sat(.34+air)
+        this.fill.position.set(g.x,-depth-1.32,1.122)
+        this.fill.color.set(0x8495ff)
+        this.fill.intensity=g.atBoss?8.231:1.513
+      }
       const age=g.time-g.lastPing
       if (age>=0 && age<g.carrierTime+.48) {
         const p=sat(age/g.carrierTime)
@@ -286,6 +318,17 @@ export class World {
       this.fill.position.set(-3.283,4.317,1.446)
       this.fill.color.set(0x63c8ff)
       this.fill.intensity=vista?5:13.842
+      if(vista&&g.zone!==0){
+        const f=g.zone===2?smooth(1,5.42,g.age):0
+        this.fog.color.set(0x020314)
+        this.fog.density=.017
+        this.halo.intensity=.36+f
+        this.rim.color.set(0x819eff)
+        this.sun.intensity=.72+f
+        this.key.color.set(0xc1d4fa);this.key.position.set(.59,1.613,.495)
+        this.key.intensity=6.144
+        this.fill.intensity=2.346
+      }
     }
     this.impact.intensity=this.lightning*(cave?6.2:24)*(this.prefs.flash?1:.22)
   }
@@ -324,11 +367,25 @@ export class World {
     this.shake=damp(this.shake,0,12.83,td)
     this.camp.root.visible=!cave&&!vista
     this.mine.root.visible=cave
-    this.other.root.visible=vista
+    const riding=phase==='return'?smooth(.08,1.42,age):0
+    const lowered=g.y*(1-riding)
+    const layer=shop?0:stratumAt(lowered)
+    const brassGate=cave&&!shop&&g.get(0,CHIME_END)===EMPTY && lowered>=CHIME_END-4 && lowered<CHIME_END+13
+    const hushGate=cave&&!shop&&g.get(0,BRASS_END)===EMPTY && lowered>=BRASS_END-4 && lowered<BRASS_END+13
+    this.other.root.visible=brassGate||vista&&g.zone===0
+    this.silent.root.visible=hushGate||vista&&g.zone>0
+    if(this.other.root.visible){
+      this.other.root.position.set(0,brassGate?-CHIME_END-2.11:0,brassGate?-5.707:0)
+      this.other.update(motion?t:0,brassGate)
+    }
+    if(this.silent.root.visible){
+      this.silent.root.position.set(0,hushGate?-BRASS_END-1.272:0,hushGate?-4.32:0)
+      this.silent.update(t,pulse,vista&&g.zone===2,age,!motion)
+    }
     this.echo.root.visible=shop || cave && g.y<10 || camp && g.p.met
     this.bot.root.visible=!birth&&!quench&&!shop&&phase!=='hall'
     this.bot.root.rotation.z=0
-    this.stageLights(g,cave,shop,vista,air,pulse)
+    this.stageLights(g,cave,shop,vista,air,pulse,lowered)
     const kick=(motion?this.punch*.174:0)
     const target=this.look,pos=this.desired
     const shot=motion?sat(g.cinematic/2):0
@@ -342,8 +399,6 @@ export class World {
         const descending=phase==='mine'
         const climbing=phase==='return'
         const loss=phase==='collapse'
-        const riding=climbing?smooth(.08,1.42,age):0
-        const lowered=g.y*(1-riding)
         const x=g.x*(1-riding)
         const threshold=Math.abs(this.hero.y+lowered) > 5.39 || cut && descending
         const heroStep=motion?1-Math.exp(-dt*(climbing?24.423:19.17)):1
@@ -354,7 +409,7 @@ export class World {
         this.echo.root.scale.setScalar(.722)
         this.echo.root.position.set(SHOP_X,-.325,.059)
         const nearVent=g.y>2 && g.grid[at(0,g.y)]===EMPTY && g.get(-2,g.y)===EMPTY && g.get(2,g.y)===EMPTY
-        const boss=g.y>=BOTTOM-3
+        const boss=g.y>=g.seal-3
         const tx=clamp(x*.52,-2.88,2.88)
         const centre=-(lowered+.884)+shot*1.086
         target.set(tx-shot*1.074,centre+(boss?.029:0),0)
@@ -439,9 +494,19 @@ export class World {
     if(this.echo.root.visible)this.echo.update({...base,facing:camp?-1:1,voice:singing,
       swing:mining && echoStrike<.959 ? echoStrike/.959 : 0,walk:0,cheer:shop&&age<1.085,lost:0,hurt:0})
     if(cave)this.mine.update(g,t,this.focal.y,pulse,this.echo.heads,a.level,!motion)
-    else if(vista)this.other.update(t)
-    else this.camp.update(t,pulse,this.ding,forge?.28+g.layers*.111:quench?1:0,tuning,quench||birth)
-    this.orbit.visible=this.plinth.visible=birth||quench
+    else if(!vista)this.camp.update(t,pulse,this.ding,forge?.28+g.layers*.111:quench?1:0,tuning,quench||birth)
+    this.orbit.visible=birth||quench
+    const preview=phase==='forge' && g.mixTotal>0
+    this.plinth.visible=birth||quench||preview
+    if(preview){
+      this.itemTool(g.dna(3))
+      this.plinth.position.set(-.44,2.628+.076*Math.sin(t*2.21),.233)
+      this.itemGroup.rotation.set(.132,.217*Math.sin(t*.735),-.647)
+      this.itemGroup.scale.setScalar(1.26)
+      this.firefly.scale.setScalar(2.17)
+      this.firefly.material.opacity=.331+.107*pulse
+      this.shard.material.opacity=.25
+    }
     if (birth||quench) {
       this.itemTool(g.pick?.dna)
       const grow=birth?smooth(0,.65,age):0
@@ -473,11 +538,13 @@ export class World {
     film.center.value.set(highlight.x/this.width,1-highlight.y/this.height)
     film.gain.value=cave?shop?1:.96:vista?.88:.94
     film.cave.value=cave?1:0
-    film.heat.value=motion && vista?.01+t:0
+    film.heat.value=motion && (vista&&g.zone===0||cave&&!shop&&layer===1)?.01+t:0
     const shortfall=Math.max(sat(1-air*2.81),sat(1-(g.air-g.ascentLeft)*.1))
     film.alarm.value=cave && !shop?(shortfall*(this.prefs.flash?.56+pulse*.44:.7)+base.hurt*(this.prefs.flash?.437:.26))*.91:0
     film.blue.value=cave?sat(1-(g.time-g.lastPing)/1.94)*.55:0
-    film.hush.value=cold?1-g.strikes*.21:cave?sat((.32-air)*3.18):0
+    const eclipse=cave && !shop && layer===2 || vista && g.zone===1
+    film.hush.value=cold?1-g.strikes*.21:cave?Math.max(eclipse?.83-.64*film.blue.value:0,sat((.32-air)*3.18)):eclipse?.51:0
+    film.black.value=eclipse||vista&&g.zone===2?1:0
     const coldLight=[0,.022,.149,.364][g.strikes]??1
     film.dim.value=warm?0:cold?coldLight+this.ding*(.5+.103*g.strikes):phase==='collapse'?Math.max(.016,1-smooth(.13,1.17,age)):
       quench?.215+this.steam*.657:phase==='hall'?.185:birth?.79:1
