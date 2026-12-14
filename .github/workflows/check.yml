@@ -115,7 +115,7 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           node node_modules/playwright-core/cli.js install --with-deps "$ENGINE"
-          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils libgl1-mesa-dri mesa-utils
+          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils libgl1-mesa-dri libegl-mesa0 mesa-vulkan-drivers mesa-utils
       - name: Play on the public origin
         if: steps.select.outputs.on == 'true'
         run: |
@@ -137,7 +137,7 @@ jobs:
             inapp) flags=(--in-app);;
             *) flags=(--regular --size "$SIZE");;
           esac
-          xvfb-run -a -s "-screen 0 1440x900x24" node --import tsx scripts/prod/lap.ts --headed --engine "$ENGINE" "${flags[@]}"
+          xvfb-run -a -s "-screen 0 1440x900x24 +extension GLX +render -noreset" node --import tsx scripts/prod/lap.ts --headed --engine "$ENGINE" "${flags[@]}"
       - name: Record numeric evidence
         if: always() && steps.select.outputs.on == 'true'
         run: node proof.mjs results

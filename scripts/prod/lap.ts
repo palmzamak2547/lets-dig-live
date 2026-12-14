@@ -93,12 +93,46 @@ async function run(engine:Engine,onlySlow=false){
   const executablePath=process.env['LETSDIG_TEST_'+engine.toUpperCase()]||driver.executablePath()
   const mesa=process.platform==='linux'&&engine==='chromium'&&values.headed&&process.env.LETSDIG_CHROMIUM_GL==='mesa'
   const args=engine==='chromium'?['--mute-audio','--no-first-run','--disable-background-networking','--enable-precise-memory-info']:[]
-  if(mesa)args.push('--use-gl=angle','--use-angle=gl')
-  const server=await driver.launchServer({executablePath,headless:!values.headed,host:'127.0.0.1',env:cleanEnv,timeout:25000,
-    args})
-  const pid=server.process().pid!
-  pids.push(pid)
-  console.log('Started',engine,pid)
+  // Xvfb has no hardware GPU. Confirm a working Mesa context in about:blank
+  // before visiting the site. Never change the game, graphics prefs or a lap's budget.
+  const start=async(backend:string)=>{
+    const flags=[...args]
+    if(mesa){
+      flags.push('--use-gl=angle','--use-angle='+backend,'--ignore-gpu-blocklist')
+      if(backend==='vulkan')flags.push('--enable-features=Vulkan','--use-vulkan=native','--disable-vulkan-surface')
+    }
+    const server=await driver.launchServer({executablePath,headless:!values.headed,host:'127.0.0.1',env:cleanEnv,timeout:25000,args:flags})
+    const pid=server.process().pid!
+    pids.push(pid)
+    console.log('Started',engine,pid,backend)
+    if(mesa){
+      try{
+        const browser=await driver.connect(server.wsEndpoint(),{timeout:18000})
+        try{
+          const probe=await browser.newPage()
+          const renderer=await probe.evaluate(()=>{
+            const canvas=document.createElement('canvas')
+            const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,desynchronized:true,powerPreference:'high-performance',stencil:false})
+            if(!gl)return ''
+            const ext=gl.getExtension('WEBGL_debug_renderer_info')
+            gl.clear(gl.COLOR_BUFFER_BIT)
+            gl.finish()
+            return gl.isContextLost()?'':String(gl.getParameter(ext?ext.UNMASKED_RENDERER_WEBGL:gl.RENDERER))
+          })
+          await probe.close()
+          console.log('Xvfb WebGL 2',backend,renderer||'unavailable')
+          if(renderer&&!/swiftshader/i.test(renderer))return {server,pid,backend}
+        }finally{await browser.close()}
+      }catch(e){console.log('Display initialization',backend,safeError(e))}
+      await server.close().catch(()=>server.kill())
+      console.log('Stopped',engine,pid)
+      return null
+    }
+    return {server,pid,backend}
+  }
+  const display=mesa?await start('gl')??await start('gles')??await start('vulkan'):await start('default')
+  assert.ok(display,'Xvfb needs a WebGL 2 driver')
+  const {server,pid,backend}=display
   try{
     const browser=await driver.connect(server.wsEndpoint(),{timeout:18000})
     for(const spec of cases){
@@ -107,7 +141,7 @@ async function run(engine:Engine,onlySlow=false){
       const [width,height]=slow?[360,640]:phone?[390,844]:[1366,768]
       const locale=lang==='th'?'th-TH':'en-US'
       const proof:Proof={name,version:browser.version(),width,height,touch:phone,locale,errors:[],warnings:[],
-        headed:!!values.headed,userAgentEmulation:!!spec.userAgent,glBackend:mesa?'mesa':'default',
+        headed:!!values.headed,userAgentEmulation:!!spec.userAgent,glBackend:mesa?'mesa-'+backend:'default',
         steps:[],requests:0,apiRequests:0,reloadRequests:0}
       results.push(proof)
       const seat=focus?seats[focus]:undefined

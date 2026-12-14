@@ -368,6 +368,8 @@ export async function play(page:Page,spec:Case,url:string,proof:Proof,finish:()=
   await act('archive')
   await page.locator('.hall.archive').waitFor()
   await snap('archive',321)
+  assert.equal(await page.locator('#announcement:visible').filter({hasText:/Listening to |กำลังฟัง /}).count(),0,
+    'The old listening announcement covers the archive heading')
   await act('picks')
   await act('back','Escape')
   await phase('birth')

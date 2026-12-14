@@ -22,7 +22,7 @@ function requireState(ok:unknown,error:string):asserts ok{if(!ok)throw Error(err
 // The operator's local invocation also scans every response against both private references.
 export async function audit({files,release,check,mode,meter}:Options){
   const start=Date.now(), version=release.id
-  let requests=0,bytes=0,compressed=0,immutable=0,verified=0
+  let requests=0,bytes=0,compressed=0,immutable=0,verified=0,metered=0,invalid=0
   const ranges:string[]=[]
   const security=(headers:Headers,path:string)=>{
     const csp=headers.get(header)??''
@@ -38,6 +38,7 @@ export async function audit({files,release,check,mode,meter}:Options){
   async function read(path:string,status:number,extra:Record<string,string>={},body?:object){
     requireState(/^\/(?!\/)[\w?=.,&/-]*$/.test(path)&&!path.includes('..'),'Non-release target')
     requests++
+    if(body&&['/api/audio/birth','/api/audio/echo','/api/chain/relay'].includes(path))metered++
     const res=await fetch(base+path,{method:body?'POST':'GET',headers:{
       origin:base,'accept-encoding':'br, gzip',...extra,...(body?{'content-type':'application/json'}:{})
     },body:body?JSON.stringify(body):undefined,redirect:'error',signal:AbortSignal.timeout(32000)})
@@ -73,12 +74,27 @@ export async function audit({files,release,check,mode,meter}:Options){
     await read('/api/agent/status',200)
     await read('/api/audio/echo',200,{}, {kind:'haul',lang:'en'})
     await read('/api/audio/replay',200,{},recipe)
+    // Small, inert schema fixtures on the paused profile. No keys, signatures,
+    // addresses or transactions. Paid calls have already been ruled out above.
+    const refused=async(path:string,status:number,body:object)=>{
+      await read(path,status,{},body)
+      invalid++
+    }
+    await refused('/api/session',413,{kind:'x'.repeat(65)})
+    await refused('/api/audio/birth',400,{...recipe,dna:{...recipe.dna,grade:-1}})
+    await refused('/api/audio/echo',400,{kind:'haul',lang:'en',text:'unused'})
+    await refused('/api/audio/echo',400,{kind:'haul',lang:'en',depth:1})
+    const unapproved={kind:'etch',recipient:null,contract:null,dna:recipe.dna}
+    await refused(relay,400,unapproved)
+    await refused(relay,400,unapproved)
+    const again=await read('/api/audio/birth',200,{},recipe)
+    requireState(again.json().fallback===true&&again.json().reason==='paused','Repeated sample left recorded mode')
     for(const missing of ['/api/debug','/ops','/stage','/index.html.map'])await read(missing,404)
   }
   let deviceLimit=false,networkLimit=false
   if(meter){
     // Fixed no-op availability checks only. Never sign or create a generation.
-    // The first three metered checks above already share this network window.
+    // Include all validated and refused paid-route fixtures in the same network window.
     const first=await read(relay,200,{},availability)
     const header=first.headers.get('set-cookie')??''
     requireState(header.includes('HttpOnly')&&header.includes('SameSite=Strict')&&header.includes('Secure')&&
@@ -88,8 +104,7 @@ export async function audit({files,release,check,mode,meter}:Options){
     const blocked=await read(relay,429,{cookie},availability)
     deviceLimit=blocked.headers.get('retry-after')==='60'&&blocked.json().fallback===true
     requireState(deviceLimit,'Device allowance')
-    const initial=mode?2:3
-    for(let index=initial+6;index<24;index++)await read(relay,200,{},availability)
+    for(let index=metered;index<24;index++)await read(relay,200,{},availability)
     const last=await read(relay,429,{},availability)
     networkLimit=last.json().reason==='rate'&&last.headers.get('retry-after')==='60'
     requireState(networkLimit,'Network allowance')
@@ -131,7 +146,7 @@ export async function audit({files,release,check,mode,meter}:Options){
     }
   }
   const after=await health()
-  return {version,verified,bytes,immutable,compressed,ranges,deviceLimit,networkLimit,requests,
+  return {version,verified,bytes,immutable,compressed,ranges,deviceLimit,networkLimit,requests,invalid,
     audio:playback.reason,etching:pending.status,before,after,elapsedMs:Date.now()-start}
 }
 
