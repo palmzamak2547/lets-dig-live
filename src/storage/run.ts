@@ -72,7 +72,7 @@ export function capture(g: DigGame) {
   return {
     values: select(g, values), flags: select(g, flags), counters: select(r, counters), combo:g.combo,
     phase: g.phase, from: g.from, dir: vector(g.dir), lastSwing: vector(g.lastSwing), pingOrigin: vector(g.pingOrigin),
-    bag: [...g.bag], gems: [...g.gems], mix: [...g.mix], heat: heat(g.heat), firedReply: r.firedReply,
+    bag: [...g.bag], gems: [...g.gems], mix: [...g.mix], heat: heat(g.heat), firedReply: r.firedReply, forgePreview:g.forgePreview,
     stones: [...g.stones], prize: g.prize && { cell: g.prize.cell, bonus: g.prize.bonus },
     mob: g.mob && monster(g.mob), taught: [...r.taught],
     wave: r.wave.map(reply), rare: r.rareReplies.map(reply), source: r.source ? reply(r.source) : null,
@@ -180,6 +180,9 @@ export function resume(g: DigGame, frame: Frame) {
   ensure(g.mixTotal <= MAX_MIX && (g.phase !== 'forge' || g.mix.every((n, i) => n <= g.p.stock[i])))
   ensure(!['birth', 'quench'].includes(g.phase) && g.from !== 'birth' || g.pick)
   g.heat = restoreHeat(g, frame.heat)
+  ensure(frame.forgePreview===undefined||typeof frame.forgePreview==='boolean')
+  g.forgePreview=frame.forgePreview===true
+  if(g.forgePreview)ensure(g.phase==='fire'&&!g.p.tuned&&!g.heat.played&&!r.firedReply&&g.heat.results.every(n=>n===-1))
   restorePit(g, frame)
 
   ensure(Array.isArray(frame.taught) && frame.taught.length <= 256 &&

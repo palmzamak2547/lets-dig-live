@@ -1,3 +1,4 @@
+import { confirmForge } from './forge-preview.ts'
 import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import { player } from './player.ts'
@@ -83,6 +84,8 @@ const move=async(i:number)=>{
 const fire=async()=>{
   await click('fire')
   await phase('fire')
+  if(await page.locator('#hud[data-score="3"]').isVisible())await shot('09-preview',580)
+  await confirmForge(page,()=>click('strike'))
   const {heat}=await state()
   const r=await button('strike').boundingBox()
   assert.ok(r)

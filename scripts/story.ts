@@ -1,3 +1,4 @@
+import { confirmForge } from './forge-preview.ts'
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
@@ -125,6 +126,7 @@ try{
       await shot('05-recipe',2289)
       await press('Space')
       await phase('fire')
+      await confirmForge(page)
       const {heat}=await view()
       for(const n of slots(heat))await beat('Space',heat.start+n*BEAT)
       await phase('birth')

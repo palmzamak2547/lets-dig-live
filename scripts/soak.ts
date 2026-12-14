@@ -1,3 +1,4 @@
+import { confirmForge } from './forge-preview.ts'
 import assert from 'node:assert/strict'
 import { mkdir,writeFile,statfs } from 'node:fs/promises'
 import { freemem } from 'node:os'
@@ -166,6 +167,7 @@ try {
     await phase('forge')
     await key('Space')
     await phase('fire')
+    await confirmForge(p)
     const {heat}=await view()
     for(let bar=0;bar<4;bar++)await beat(heat.start+bar*BEAT)
     await check()

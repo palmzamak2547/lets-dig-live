@@ -1,3 +1,4 @@
+import { confirmForge } from './forge-preview.ts'
 import assert from 'node:assert/strict'
 import { mkdir,writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
@@ -126,6 +127,7 @@ try {
     assert.ok(sum((await state()).mix)>=3)
     await act('fire','Space')
     await phase('fire')
+    await confirmForge(page,()=>act('strike','Space'))
     // Trigger only when a visible stud is lit. No timing data from the simulation.
     let strokes=0
     const tip=page.locator('#hammer-track:not(.listening) [data-i].now')

@@ -40,6 +40,8 @@ const button=(id:string,label:string,symbol?:Mark,theme='',pressed?:boolean,disa
   '<button type="button" data-do="'+id+'" class="btn '+theme+'"'+(pressed===undefined?'':' aria-pressed="'+pressed+'"')+(disabled?' disabled':'')+'>'+
   (symbol?icon(symbol):'')+'<span>'+label+'</span></button>'
 const describe=(label:string,why:string)=>'<span class="engraving"><b>'+label+'</b>'+(why?'<small>'+why+'</small>':'')+'</span>'
+const refreshLabel=(hz:number,t:Translate)=>hz?t('จอราว ','Estimated ')+hz+' Hz':t('กำลังวัดจอ…','Checking display…')
+const playLabel=(limit:number,t:Translate)=>t('ขณะเล่นสูงสุด ','Game cap ')+limit+' fps'
 export const flipMotion=(p:PanelState['prefs'],k:Switch)=>k==='motion'?!p[k]:p[k]
 export function settings({prefs:p,desk:m,notice,noOutput}:PanelState) {
   if(!m)return ''
@@ -91,18 +93,19 @@ export function settings({prefs:p,desk:m,notice,noOutput}:PanelState) {
     const natural=d.lowPower?t('แบตเหลือน้อย','Low battery'):d.narrow?t('จอเล็ก','Compact display'):t('ตามความเร็วของเครื่อง','Measured frame pace')
     const caps=d.cores?t(d.cores+' คอร์',d.cores+' cores'):''
     const current=String(Math.round(q.scale*100))+'%'
-    const display=(d.refresh||60)+' Hz'
+    const display=refreshLabel(d.refresh,t)
     return section(t('เลือกภาพที่ชอบ','Picture presets'),
       '<div class="presets">'+Object.entries(names).map(([id,[ic,caption]])=>
         button('preset-'+id,caption,ic,'',p.preset===id)).join('')+'</div>'+
       '<div class="device-read"><b>'+esc(d.renderer.replace(/^ANGLE \(.+?, /,'').split(' Direct3D')[0].slice(0,54))+'</b>'+
-      '<small class="readings">'+[caps,d.ram?d.ram+' GB':'',display,d.lowData?t('ประหยัดดาต้า','Data saver'):''].filter(Boolean).map(v=>'<span>'+v+'</span>').join(' ')+'</small>'+
+      '<small class="readings">'+[caps,d.ram?d.ram+' GB':'',d.lowData?t('ประหยัดดาต้า','Data saver'):''].filter(Boolean).map(v=>'<span>'+v+'</span>').join(' ')+
+      ' <span data-read="refresh">'+display+'</span> <span data-read="limit">'+playLabel(q.limit,t)+'</span></small>'+
       '<strong data-read="cost"></strong></div>'+
       button('more-picture',t('ปรับทีละค่า','Fine controls'),m!.details?'minus':'settings','wide-btn',m!.details)+
       (m!.details?
         select('quality',t('ระดับภาพ','Graphics'),natural,format('quality',tierNames[q.tier],t))+
         select('resolution',t('ความละเอียด','Resolution'),fit+t(' ที่ ',' at ')+current,current)+
-        select('fps',t('เฟรมต่อวินาที','Frame rate'),t('จอ ','Panel ')+display,String(q.limit)+' fps')+
+        select('fps',t('เฟรมต่อวินาที','Frame rate'),q.touchEdge?t('พักเกมลดเหลือ 30 fps','Paused at 30 fps'):display,String(q.autoLimit)+' fps')+
         select('detail',t('ประกายและควัน','Sparks & smoke'),natural,format('detail',q.effects?'full':'light',t))+
         select('shade',t('เงา','Shadows'),natural,format('shade',q.shadow?'soft':'contact',t)):'')+
         small('ถ้าเล่นได้ต่ำกว่า 30 เฟรมต่อวินาทีนาน 10 วินาที จะคืนค่าภาพเดิมให้','If the game stays below 30 fps for ten seconds, the previous picture settings return.'))
@@ -186,9 +189,11 @@ export function meters(el:HTMLElement,p:PanelState){
   }
   const rate=q.fps>0?Math.round(q.fps)+' fps':t('กำลังวัด…','Measuring…')
   replace('fps',rate)
+  replace('refresh',refreshLabel(q.device.refresh,t))
+  replace('limit',playLabel(q.limit,t))
   const wait=q.seconds
   replace('auto',wait?t(`กำลังทดสอบอีก ${wait} วินาที`,`Testing for ${wait} ${wait===1?'second':'seconds'}`):
     format('quality',tierNames[q.tier],t)+t(' ที่ ',' at ')+Math.round(q.scale*100)+'%')
   const previous=q.baseline?Math.round(q.baseline)+' → '+rate+' ('+(q.delta>0?'+':'')+q.delta+')':t('ตอนนี้ ','Now ')+rate
-  replace('cost',previous)
+  replace('cost',q.resting?t('ขณะพัก ','Paused ')+rate:previous)
 }

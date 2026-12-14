@@ -1,3 +1,4 @@
+import { confirmForge } from './forge-preview.ts'
 import { assertCopy } from './writing.ts'
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -191,6 +192,9 @@ async function lap(){
     assert.equal((await view(p)).mix[0],before[0]+1)
     await press('Space')
     await phase('fire')
+    assert.ok(await p.locator('#hud[data-score="3"] #fire-cue').isVisible())
+    await capture('13-preview',640)
+    await confirmForge(p)
     const heat=(await view(p)).heat
     await capture('14-fire',record?141:75)
     for(let i=0;i<4;i++)await beat(heat.start+i*BEAT)

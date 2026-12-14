@@ -1,3 +1,4 @@
+import { confirmForge } from '../forge-preview.ts'
 import assert from 'node:assert/strict'
 import { camera } from './camera.ts'
 import { player } from '../player.ts'
@@ -93,6 +94,7 @@ export async function take(id:'run'|'entry'|'brass'|'hush'){
       await mark('fire')
       await key('Space')
       await phase('fire')
+      await confirmForge(page)
       const g=await state()
       for(const n of slots(g.heat)){
         await beat('Space',g.heat.start+BEAT*n+g.latency)

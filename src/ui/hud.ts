@@ -398,9 +398,10 @@ export class Hud {
         (reward?t(' ใช้ลมครึ่งเดียว',' Half air'):streak===COMBO_STEP-1?t(' ครั้งหน้าลดลมครึ่งหนึ่ง',' Next hit costs half air'):'')
       : recent&&!g.hard&&Math.abs(error)>g.hitWindow
         ? error<0?t('เร็วไป รออีกนิด','Early. Wait a little.'):t('ช้าไป กดเร็วขึ้นนิด','Late. Tap a little sooner.')
-        : !g.p.dives&&g.y<5&&!g.mob?t('กดขุดเมื่อขีดแตะเพชร','Tap Dig as the bars meet'):g.atBoss?t('ตีให้ตรงจังหวะ','Strike on the beat'):''
+        : !g.p.dives&&g.y<5&&!g.mob?t('กดขุดเมื่อขีดแตะเพชร','Tap Dig as the bars meet'):''
+    const sealHint=g.zone>0&&g.bossHits<2?t('ตีตรงจังหวะติดกัน 2 ครั้ง','Hit two beats in a row'):t('ตีทีละครั้งตามจังหวะ','One hit per beat')
     rhythm.classList.toggle('earned',reward)
-    put('#beat-help',timing)
+    put('#beat-help',g.atBoss&&!low?sealHint:timing)
     const cool=Math.ceil(g.cooldown)
     const ping=node('[data-do="ping"]') as HTMLButtonElement
     ping.classList.toggle('cool',!!cool)
@@ -443,22 +444,27 @@ export class Hud {
   }
   private fire(){
     const {g,prefs}=this.data,t=textFor(prefs.lang),s=g.heat
-    const b=scoreBeats(s,g.time)
-    const listening=b>=3.67 && b<REPLY_AT-.61
-    const pumping=b<3.67, before=b<-.44
-    const index=pumping?0:listening?1:2
-    if(index!==this.beatIndex || this.lastSecond!==Number(before)) {
-      this.lastSecond=Number(before)
-      this.beatIndex=index
-      put('#movement',pumping?t('สูบลมเร่งไฟ','Tune the fire'):listening?t('ฟังเสียงโลหะ','Listen to the metal'):t('ตีตอบกลับ','Answer the metal'))
-      put('#fire-cue',pumping?t('กดตอนเข็มแตะหมุด','Tap when the pointer meets a stud'):listening?t('ฟังก่อน ยังไม่ต้องตี','Listen for three notes'):t('ตีสามจังหวะที่เพิ่งได้ยิน','Tap those three beats'))
-      this.main.dataset.score=String(index)
-      put('.dock [data-do="strike"] span',pumping?t('สูบลม','Pump'):listening?t('ฟัง','Listen'):t('ตีตอบ','Strike back'))
+    const preview=g.forgePreview
+    const b=preview?(g.age/BEAT)%4-.5:scoreBeats(s,g.time)
+    const listening=b>=3.67 && b<REPLY_AT-1.56
+    const pumping=b<3.67
+    const index=preview?3:pumping?0:listening?1:2
+    if(preview){
+      const ready=node('.dock [data-do="strike"]') as HTMLButtonElement
+      if(ready.disabled!==(g.age<.35))ready.disabled=g.age<.35
     }
-    const help=node('#fire-cue')
-    const noAnswer=pumping?b>.21&&s.results[0]<=0&&s.results[1]<=0&&s.results[2]<=0&&s.results[3]<=0:
-      !listening&&b>REPLY_AT+s.pattern[0]+.21&&s.results[4]<=0&&s.results[5]<=0&&s.results[6]<=0
-    if(help.hasAttribute('data-needed')!==noAnswer)help.toggleAttribute('data-needed',noAnswer)
+    const count=preview||listening?0:Math.max(0,Math.ceil((pumping?0:REPLY_AT)-b-.23))
+    if(index!==this.beatIndex || this.lastSecond!==count) {
+      this.lastSecond=count
+      this.beatIndex=index
+      put('#movement',preview?t('ดูก่อน ยังไม่นับคะแนน','Watch the rhythm'):
+        count?(pumping?t('เตรียมสูบลม ','Get ready '):t('เตรียมตีตอบ ','Get ready '))+count:
+        pumping?t('สูบลมเร่งไฟ','Tune the fire'):listening?t('ฟังเสียงโลหะ','Listen to the metal'):t('ตีตอบกลับ','Answer the metal'))
+      put('#fire-cue',preview?t('สูบลมตอนเลขสว่าง 4 ครั้ง แล้วฟังและตีตอบ 3 ครั้ง','Pump on all 4 lights. Listen, then copy 3 notes.'):
+        pumping?t('กดสูบลมตอนตัวเลขสว่าง','Tap Pump as each number lights up'):listening?t('ฟัง 3 เสียง ดูแสง ยังไม่ต้องตี','Watch the 3 lights. No taps yet.'):t('กดตีตอนโน้ตสว่าง เว้นช่องว่าง','Tap lit notes. Skip the gap.'))
+      this.main.dataset.score=String(index)
+      put('.dock [data-do="strike"] span',preview?t('พร้อม เริ่มตี','Ready to start'):pumping?t('สูบลม','Pump'):listening?t('ฟัง','Listen'):t('ตีตอบ','Strike back'))
+    }
     const beat=pumping?b:b-(listening?LISTEN_AT:REPLY_AT)
     const track=node('#hammer-track')
     const progress=clamp(.125+beat*.25,0,1)

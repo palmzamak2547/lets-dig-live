@@ -12,7 +12,21 @@ Work started at 13:18 UTC from 0d17cf2. The owner approved updating the same pub
 * `src/ui/forecast.ts` compares an added ingredient using the actual normalized recipe with the same grade I, shape and gift. The forge and finished pick have an additional reachable camp button on touch layouts. `src/core/dialogue.ts` protects ordinary captions for at least 2.7 seconds, suppresses repeated chatter and keeps urgent interruptions. No new audio or credits.
 * See `tests/exploration.test.ts`, `tests/core.test.ts`, `tests/resume.test.ts`, `tests/return.test.ts`, `tests/dialogue.test.ts`, `tests/plates.test.ts` and the [guide](docs/PLAY.md). All 1,800 simulated descents reached the final seal. Physical play, comprehension and long-term engagement require player observation.
 
-Current checks and release receipts are in progress. The phone rendering record below describes the previous version.
+The full gate finished at 13:51:37 UTC in 185.627 seconds, with 302 unit and 39 contract checks, 3,000 first picks within a minute and 38 screens per language. Clock checked at 13:51:41 for local commit 860bce7 and 13:52:09 for delivery. The [release branch](https://github.com/palmzamak2547/lets-dig-live/commit/eb1d12abb53604520baf9bb1b8f3ac1e1a690a67) matched all 409 items. Server promoted at 13:52:30, client at 13:52:56. Both languages serve `4c1bbea7b58fc9a8046c`. Eight files used 684,744 bytes. No service changes or new accounts.
+
+Both muted touch runs reached combo four and returned with the full bag. Cut off stale hazard audio and captions on boarding. Matched 50 bilingual scene pairs at five sizes. Corrected a compact bilingual caption overlap and a desktop target overlap. All 30 mining views cleared the rhythm gauge. Touch layout checks passed for 24 portrait and 25 landscape views. See [paired images](outputs/Feedback/index.html).
+
+[Off-site checks](https://github.com/palmzamak2547/lets-dig-live/actions/runs/49302118066) passed 18 browser runs and 624 screens. The 20 simulated players made 2,368 requests in the load test with no failures and 600 seconds of concurrent play. Windows passed 13 public runs and 474 steps plus six recovery cases. Verified all 369 current and 25 retained assets. The anonymous daily error count was three before and after testing. There is no diagnostic payload to identify those earlier faults.
+
+## Follow-up on first notes and deep play
+
+The second set of player observations belongs to the same feedback iteration. Keep the same URL, public-only source branch and zero spend. Never treat a tester suggestion as a new competition rule. The formal jam prompt was not supplied.
+
+* The first note was scored automatically while the explanation in `src/ui/diving.css` was invisible until a miss. A first manual forge now loops a free demonstration until confirmation. The recipe stays editable, then a fresh count-in starts. Keep captions visible before the first score, including the answer. A previously tuned pick and intentional microphone pumping keep direct entry. `src/core/game.ts`, `src/main.ts`, `src/ui/hud.ts`, `src/storage/run.ts` and `tests/resume.test.ts` cover this. Updated browser routes confirm through normal input. The opening in `src/ui/panels.ts` connects the silent mine to the first task and to restoring its song.
+* `src/ui/device.ts` enforces frame deadlines even when the detected refresh rate is stale. Use Auto up to 60 fps on touch screens and 30 on pause except during the graphics trial. Explicit game limits stay available. Keep input processing responsive and protect adaptive quality from paused samples. Heat and battery life need physical measurements.
+* `tests/deep-return.test.ts` covers floor 36, maximum air upgrade, boarding with 0.001 left, pause, reload and save transfer. Stop held movement before explicit ascent and at the seals. Deeper seals require two accurate strikes without a miss to start. Resting between strikes is fine. A miss never removes a lit pip. Across 120 earned final dives, direction repeats cleared 120 before and zero after, rapid taps 105 before and zero after, precisely timed play 120 both times. All 1,800 simulated profiles still cleared. See [guide](docs/PLAY.md).
+
+Follow-up verification in progress.
 
 ## Phone and tablet rendering on 14 December 2026
 

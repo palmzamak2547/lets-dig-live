@@ -31,11 +31,62 @@ test('attaching a trackpad keeps the tablet rendering budget without forcing tou
   const q=new FramePolicy(d,english(),()=>{})
   q.set('quality','low')
   assert.equal(q.touchEdge,1600)
+  assert.equal(q.limit,60)
   assert.equal(q.smoothEdges,true)
   assert.equal(d.touch,false)
   q.set('preset','saver')
   assert.equal(q.smoothEdges,false)
   assert.equal(q.limit,30)
+})
+
+test('high refresh phones respect the gameplay budget even before the display scan or with a stale reading',()=>{
+  for(const refresh of [0,60,90,120,144,165]){
+    const d={...laptop(),touch:true,narrow:true,dpr:3,refresh}
+    const q=new FramePolicy(d,english(),()=>{})
+    const panel=Math.max(120,refresh)
+    assert.equal(q.limit,60)
+    let draws=0
+    for(let i=1;i<=panel*10;i++)if(q.tick(i*1000/panel))draws++
+    assert.ok(Math.abs(draws-600)<=1,refresh+' Hz estimate, '+draws+' draws')
+    assert.equal(q.scale,.75)
+    d.lowPower=true
+    q.configure()
+    assert.equal(q.limit,30)
+  }
+})
+
+test('a paused phone rests at 30 without reducing quality, biasing samples or erasing a manual override',()=>{
+  const d={...laptop(),touch:true,narrow:true,dpr:3,refresh:120}
+  const p=english(),q=new FramePolicy(d,p,()=>assert.fail('rollback'))
+  let frame=0
+  function run(seconds:number,paused:boolean){
+    let count=0
+    for(let i=0;i<seconds*120;i++){
+      const at=++frame*1000/120
+      if(q.tick(at,false,paused)){q.sample(at,true);count++}
+    }
+    return count
+  }
+  assert.equal(run(4,false),240)
+  const initial=q.scale
+  assert.equal(run(40,true),1200)
+  assert.equal(q.fps,30)
+  assert.equal(q.samples[0],60)
+  assert.equal(q.scale,initial)
+  assert.equal(q.changes,0)
+  q.set('fps','120')
+  assert.equal(q.baseline,60)
+  assert.equal(q.limit,120)
+  assert.equal(q.autoLimit,60)
+  assert.equal(run(2,true),240,'preview at the selected rate')
+  run(10,true)
+  assert.equal(q.seconds,0)
+  assert.equal(run(2,true),60)
+  assert.ok(q.tick((frame+.1)*1000/120,true,true),'respond immediately to a tap')
+  assert.equal(run(2,false),240)
+  assert.equal(p.fps,'120')
+  q.set('preset','saver')
+  assert.equal(run(2,false),60)
 })
 
 test('adaptive touch scaling can still retreat on sustained overload, then recover without changing a pinned setting',()=>{
@@ -63,6 +114,27 @@ test('adaptive touch scaling can still retreat on sustained overload, then recov
   feed(240,44)
   assert.equal(q.scale,.85)
   assert.equal(q.tier,1)
+})
+
+test('a struggling phone rechecks its gameplay budget after a sustained recovery',()=>{
+  for(const refresh of [60,120]){
+    const d={...laptop(),touch:true,narrow:true,dpr:3,refresh}
+    const q=new FramePolicy(d,english(),()=>{})
+    let now=1
+    const run=(hz:number,seconds:number)=>{
+      for(let i=0;i<hz*seconds;i++){
+        now+=1000/hz
+        if(q.tick(now))q.sample(now,true)
+      }
+    }
+    run(19,48)
+    assert.equal(q.limit,30)
+    run(refresh,5)
+    assert.equal(q.limit,30,'avoid repeated bursts as soon as the load falls')
+    run(refresh,90)
+    assert.equal(q.limit,60)
+    assert.ok(q.scale>=.75)
+  }
 })
 
 test('the desktop projector still uses the measured render heights',()=>{

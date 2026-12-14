@@ -1,3 +1,4 @@
+import { confirmForge } from './forge-preview.ts'
 import assert from 'node:assert/strict'
 import {writeFile} from 'node:fs/promises'
 import {player} from './player.ts'
@@ -74,6 +75,7 @@ try{
   await at(80);await click('add-0')
   await shot(81.31,'12-alloy')
   await act(88.25,'Space');await phase('fire')
+  await confirmForge(page)
   const s=await state()
   for(const n of slots(s.heat)){
     await beat('Space',s.heat.start+n*BEAT+s.latency)

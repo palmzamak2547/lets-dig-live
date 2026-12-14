@@ -146,6 +146,42 @@ test('cold strikes, stalls and non-default forge selections resume exactly', () 
   assert.equal(again.p.stock[1], 5)
 })
 
+test('a first forge waits through idle, restore and recipe edits until the player starts', () => {
+  let {g}=setup()
+  g.p.stock[0]=6
+  g.forge()
+  g.startFire(false,true)
+  g.readyFire()
+  assert.ok(g.forgePreview)
+  g.tick(12)
+  g.hammer()
+  g=roundTrip(g)
+  g.tick(45)
+  assert.ok(g.forgePreview)
+  assert.equal(g.p.stock[0],6)
+  assert.equal(g.heat.played,0)
+  assert.ok(g.heat.results.every(n=>n===-1))
+  g.back()
+  assert.equal(g.phase,'forge')
+  g.startFire(false,true)
+  g.tick(3)
+  g.readyFire()
+  assert.ok(!g.forgePreview&&g.heat.start-g.time>=1.09)
+  g=roundTrip(g)
+  for(const beat of slots(g.heat)){
+    g.tick(g.heat.start+beat*BEAT-g.time)
+    g.hammer()
+  }
+  assert.deepEqual(g.heat.results,Array(7).fill(2))
+  g.tick(.72)
+  g.tick(3)
+  assert.ok(g.p.tuned)
+  g.forge()
+  g.startFire(false,true)
+  assert.equal(g.phase,'fire')
+  assert.equal(g.forgePreview,false)
+})
+
 test('fire, timed reply, quench and birth keep the same tool, costs and grade across every beat', () => {
   let { g } = setup()
   g.p.stock[0] = 3

@@ -1,3 +1,4 @@
+import { confirmForge } from './forge-preview.ts'
 import assert from 'node:assert/strict'
 import { player } from './player.ts'
 import { slots, BEAT } from '../src/core/beat.ts'
@@ -108,6 +109,7 @@ try{
   await shot('05-mix')
   await press(0)
   await phase('fire')
+  await confirmForge(page,()=>press(0))
   const {heat}=await state()
   for(const beat of slots(heat)){
     await page.waitForFunction(t=>window.__dig.view().time>=t-.026,heat.start+beat*BEAT)

@@ -64,8 +64,6 @@
 }
 #hud .rhythm-track{background:var(--joint)}
 #hud .rhythm b{color:var(--paper)}
-#hud #fire-cue{transition:opacity .095s ease-out}
-#hud #fire-cue:not([data-needed]){opacity:0}
 #hud:not(.low) [data-guide]{outline:2px solid var(--paper);outline-offset:3px}
 #hud.motion:not(.low) [data-guide]{animation:cue-key 2s infinite}
 @keyframes cue-key{0%,52%,100%{translate:0 0}62%{translate:0 2px}73%{translate:0 -3px}82%{translate:0 1px}90%{translate:0 -.5px}}

@@ -216,7 +216,7 @@ function updateAudio(){
   const score=scores[scoreSlot^=1]
   score.time=g.time
   score.scene=scene
-  score.working=g.phase==='fire'
+  score.working=g.phase==='fire'&&!g.forgePreview
   score.listening=g.listening
   score.air=g.inPit?g.air/g.cap:1
   score.depth=g.inPit?g.floor:0
@@ -498,9 +498,9 @@ function action(id:string){
   }
   if(id==='wallet'){stopMoving();dialogue.clear();audio.stopVoice();hud.silence();wallet.show();return}
   if(id==='radio'){stopMoving();hum.close();radio.toggle();return}
-  if(id==='hum'&&!radio.open){void hum.toggle(g);return}
+  if(id==='hum'&&!radio.open&&!g.forgePreview){void hum.toggle(g);return}
   if(id==='back') {
-    if (['camp','mine','fire'].includes(g.phase))pause(true)
+    if (['camp','mine','fire'].includes(g.phase)&&!g.forgePreview)pause(true)
     else g.back()
     return
   }
@@ -518,7 +518,8 @@ function action(id:string){
       else g.crack()
     }
     else if(g.phase==='shop'){if(g.sellable)g.sell();else{g.back();g.dive()}}
-    else if(g.phase==='forge')g.startFire()
+    else if(g.phase==='forge')g.startFire(false,!hum.active)
+    else if(g.forgePreview){g.readyFire();hud.invalidate()}
     else if(g.phase==='fire')g.hammer()
     else if(g.phase==='vista')g.climb()
     return
@@ -561,7 +562,7 @@ function action(id:string){
   else if(kind==='form'){g.selectForm(index);hud.invalidate()}
   else if (kind==='add'||kind==='sub')g.adjust(index,kind==='add'?1:-1)
   else if (id==='audition')audio.chord(g.mix)
-  else if (id==='fire'||id==='quick')g.startFire(id==='quick')
+  else if (id==='fire'||id==='quick')g.startFire(id==='quick',!hum.active)
   else if (id==='gift')g.rerollTool()
   else if (id==='prev'||id==='next')g.showPick(id==='prev'?-1:1)
   else if (id==='sound-pick' && g.pick){
@@ -600,13 +601,15 @@ function move(code:string) {
   const [x,y]=arrows[code]
   g.dig(x,y)
 }
-function beforeInput(){
+function beforeInput(ascending=false){
   forceDraw=true
   if(!prepared||wallet.open||photo.busy||modal||document.hidden)return false
   if(!g.attract)count?.('start')
   if(document.documentElement.dataset.unlock)delete document.documentElement.dataset.unlock
   audio.unlock()
   if(inactive())return false
+  // Do not queue one more automatic swing on the same frame as a lift request.
+  if(ascending&&g.phase==='mine')stopMoving()
   advance(performance.now())
   return true
 }
@@ -661,7 +664,7 @@ function handlePad(c:Control,repeating=false){
   if(navigator.userActivation?.hasBeenActive===false){
     document.documentElement.dataset.unlock='true'
     if(inactive())return
-  }else if(!beforeInput())return
+  }else if(!beforeInput(c==='ascend'))return
   menu.paint(padScene())
   if(radio.open&&c!=='language'&&c!=='mute'&&c!=='pause'){
     if(c==='back'||c==='radio')radio.close()
@@ -773,7 +776,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.target instanceof HTMLButtonElement&&e.target.matches(':focus-visible')&&['Space','Enter'].includes(code))return
   if(e.repeat){e.preventDefault();return}
-  if(!beforeInput()){e.preventDefault();return}
+  if(!beforeInput(actions[code]==='climb')){e.preventDefault();return}
   const digit=code.startsWith('Digit')?Number(code.at(-1)):stageDigits[code]
   if(code==='KeyL' || code==='KeyM')action(actions[code])
   else if(g.paused){if(code==='Escape'||code==='Slash')action('resume')}
@@ -902,7 +905,7 @@ document.addEventListener('pointerdown',e=>{
   if (!prepared || e.button!==0 && e.button!==2)return
   pressAt(e.clientX,e.clientY)
   setInputMode(e.pointerType==='touch'?'touch':'keys')
-  if (!beforeInput()) {e.preventDefault();return}
+  if (!beforeInput(!!(e.target as HTMLElement).closest('[data-do="climb"]'))) {e.preventDefault();return}
   const pad=(e.target as HTMLElement).closest<HTMLElement>('.thumbpad')
   if(pad&&g.phase==='mine'&&!g.paused){
     e.preventDefault()
@@ -936,7 +939,7 @@ document.addEventListener('pointerdown',e=>{
     if(!dx&&!dy)g.dig()
     else if(Math.abs(dx)>Math.abs(dy))g.dig(Math.sign(dx),0)
     else g.dig(0,Math.sign(dy))
-  } else if(g.phase==='cold'||g.phase==='fire'||g.phase==='vista')action('strike')
+  } else if(g.phase==='cold'||g.phase==='fire'&&!g.forgePreview||g.phase==='vista')action('strike')
   afterInput()
 })
 document.addEventListener('contextmenu',e=>{
@@ -948,7 +951,7 @@ document.addEventListener('click',e=>{
 },true)
 document.addEventListener('click',e=>{
   const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-do]')
-  if(!b||b.disabled||inputMode==='touch'&&e.detail>0&&b.matches(immediateTouch)||!beforeInput())return
+  if(!b||b.disabled||inputMode==='touch'&&e.detail>0&&b.matches(immediateTouch)||!beforeInput(b.dataset.do==='climb'))return
   if(e.detail)b.blur()
   action(b.dataset.do!)
   afterInput()
@@ -989,7 +992,8 @@ function advance(now:number) {
     g.tick(dt)
     if(held&&g.phase!=='mine')stopMoving()
     if(held && prefs.repeat!=='single' && g.phase==='mine' && g.time>repeatAfter){
-      move(held)
+      if(g.atBoss&&arrows[held][1]===1)stopMoving()
+      else move(held)
       repeatAfter=g.time+.322
     }
   }
@@ -1010,7 +1014,7 @@ function frame(stamp:number){
     return
   }
   if(scan.fps&&scan.fps!==device.refresh)device.refresh=scan.fps
-  if(!policy.tick(stamp,forceDraw||photo.pending)){requestAnimationFrame(frame);return}
+  if(!policy.tick(stamp,forceDraw||photo.pending,g.paused)){requestAnimationFrame(frame);return}
   forceDraw=false
   policy.sample(now,!modal&&(g.paused||g.phase!=='cold'||g.strikes>0))
   const dt=advance(now)

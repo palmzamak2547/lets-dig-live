@@ -103,6 +103,7 @@ export class DigGame {
   private source?: EchoReply
   combo = 0
   private firedReply = false
+  forgePreview = false
   lastPing = NO_TIME
   lastStrike = NO_TIME
   lastDamage = NO_TIME
@@ -214,6 +215,7 @@ export class DigGame {
   }
   phaseTo(phase: Phase, shot = 0) {
     this.phase = phase
+    this.forgePreview = false
     this.clearWave()
     this.entered = this.time
     this.cinematic = shot
@@ -375,10 +377,21 @@ export class DigGame {
       m.x += this.facing * .15
     }
   }
-  private hitBoss(perfect: boolean) {
+  private hitBoss(perfect: boolean, rushed: boolean) {
     const b = Math.round((this.time - this.latency) / BEAT)
+    // A miss cancels the lead-in, never a light already earned. A player
+    // may rest between the two correct strikes, including across a save.
+    const starting = this.zone > 0 && this.bossHits === 1
+    if (starting && (!perfect || rushed)) this.lastBossBeat = NO_TIME
+    if (rushed && perfect) { this.fx('hit'); return }
     if (perfect && b !== this.lastBossBeat) {
+      const needsPair = starting && this.lastBossBeat === NO_TIME
       this.lastBossBeat = b
+      if (needsPair) {
+        this.fx('resonant')
+        this.lastPerfect = this.time
+        return
+      }
       this.bossHits++
       this.fx('resonant', 1 + this.bossHits / 9)
       this.lastPerfect = this.time
@@ -424,7 +437,10 @@ export class DigGame {
     // on the same pulse cannot earn another discount.
     const canCut = tile===RUBBLE || this.canBreak(y)
     const playable = fight || tile===SEAL || canCut
-    if(!perfect || !playable || gap===0)this.combo=0
+    // Held directions repeat faster than a beat. They may reach a deep
+    // seal but cannot play it, even with a pick that widens the window.
+    const rushed = tile===SEAL && !fight && this.zone>0 && this.bossHits>0 && this.time-this.lastStrike<BEAT*.7
+    if(!perfect || !playable || gap===0 || rushed)this.combo=0
     else this.combo=gap===1?this.combo+1:1
     const discount=this.combo>0 && this.combo%COMBO_STEP===0
     this.lastStrike = this.time
@@ -434,7 +450,7 @@ export class DigGame {
     if (!this.air) { this.collapse(); return }
     if (fight) { this.hitMonster(perfect); return }
     if (tile === SEAL) {
-      this.hitBoss(perfect)
+      this.hitBoss(perfect,rushed)
       if (this.air <= 0) this.collapse()
       return
     }
@@ -764,17 +780,25 @@ export class DigGame {
     this.cue('rerolled')
     this.save()
   }
-  startFire(quick = false) {
+  startFire(quick = false, showPreview = false) {
     if (this.phase !== 'forge') return
     if (this.mixTotal < MIN_MIX || this.mix.some((n,i) => n > this.p.stock[i])) { this.cue('short',MIN_MIX - this.mixTotal); this.fx('error'); return }
     if (quick && this.p.tuned) { this.finishFire(QUICK_MAX); return }
     this.heat = scoreFor(this.mix,this.time)
     this.firedReply = false
     this.phaseTo('fire')
+    this.forgePreview = showPreview && !this.p.tuned
     this.say('fire')
   }
+  readyFire(){
+    if(this.phase!=='fire'||!this.forgePreview||this.paused||this.age<.35)return
+    this.forgePreview=false
+    // Count in from the player's confirmation, including after a restored preview.
+    this.entered=this.time
+    this.heat=scoreFor(this.mix,this.time)
+  }
   hammer() {
-    if (this.phase !== 'fire') return
+    if (this.phase !== 'fire' || this.forgePreview) return
     const i = tapScore(this.heat,this.time,this.latency)
     if (i < 0) {
       const b = scoreBeats(this.heat,this.time)
@@ -791,6 +815,7 @@ export class DigGame {
     if (perfect) this.lastPerfect = this.time
   }
   private updateFire() {
+    if(this.forgePreview)return
     const s = this.heat, b = scoreBeats(s,this.time)
     slots(s).forEach((v, i) => {
       if (s.results[i] < 0 && b > v + .64) s.results[i] = 0
@@ -848,7 +873,8 @@ export class DigGame {
     this.fx('ui')
   }
   back() {
-    if (this.phase === 'hall') this.phaseTo(this.from)
+    if(this.phase==='fire'&&this.forgePreview)this.phaseTo('forge')
+    else if (this.phase === 'hall') this.phaseTo(this.from)
     else if (['shop','forge','birth','geode'].includes(this.phase)) this.phaseTo('camp')
     else if (this.phase === 'vista') this.climb()
     else return

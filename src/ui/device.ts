@@ -93,6 +93,8 @@ export class FramePolicy {
   limit=0
   changes=0
   fps=0
+  resting=false
+  private playingFps=0
   baseline=0
   samples=new Float64Array(4)
   private lastAt=0
@@ -136,22 +138,35 @@ export class FramePolicy {
     this.scale=this.resolution||Math.round(scales[this.tier]*this.adaptive*1000)/1000
     this.shadow=s.shade==='soft'||s.shade==='auto'&&this.tier>=2&&this.autoShade
     this.effects=s.detail==='light'?0:s.detail==='full'?1:Number(this.tier>=1&&this.autoDetail)
-    const display=d.refresh||60
-    this.limit=s.fps==='auto'?(d.lowPower?30:this.automaticHz||display):Math.min(d.refresh||165,Number(s.fps))
+    this.limit=s.fps==='auto'?this.autoLimit:Math.min(d.refresh||165,Number(s.fps))
     this.initialized=true
   }
+  get autoLimit(){
+    const display=this.device.refresh||60
+    if(this.device.lowPower)return 30
+    return Math.min(this.automaticHz||display,this.touchEdge?60:display)
+  }
   get smoothEdges(){return this.touchEdge>saverEdge && this.scale>=.7}
-  tick(now:number,force=false){
+  tick(now:number,force=false,paused=false){
     const native=this.device.refresh||0
     if(!this.initialized||native!==this.previousRefresh){
       this.automaticHz=this.behind=this.probeAfter=0
       this.previousRefresh=native
       this.configure()
     }
-    // Keep listening on every display frame even on battery saver.
-    if(!native||this.limit>=native-1)return true
+    // Preview graphics changes at the chosen pace, then let the paused
+    // scene rest. Keep menu samples separate from the cost of playing.
+    const resting=paused&&this.touchEdge>0&&!this.trial
+    if(this.resting!==resting){
+      this.resting=resting
+      this.lastAt=this.deadline=this.used=this.elapsed=0
+      this.fps=resting?0:this.playingFps
+    }
+    // Mobile browsers can deliver 120 callbacks after a 60 Hz startup
+    // estimate. Enforce deadlines on touch panels even before that scan.
+    if(!this.touchEdge&&(!native||this.limit>=native-1))return true
     if(!force&&now+1.6<this.deadline)return false
-    const duration=1000/this.limit
+    const duration=1000/(resting?Math.min(30,this.limit):this.limit)
     this.deadline=this.deadline<=0||now>this.deadline+duration?now+duration:this.deadline+duration
     if(force)this.deadline=Math.min(now+duration,this.deadline)
     return true
@@ -183,7 +198,7 @@ export class FramePolicy {
     return (k==='quality'&&tierNames.indexOf(v as typeof tierNames[number])>this.ceiling||
       k==='preset'&&v==='beautiful'&&this.ceiling<3||
       k==='quality'&&this.samples[tierNames.indexOf(v as typeof tierNames[number])]<29.5&&this.samples[tierNames.indexOf(v as typeof tierNames[number])]>0||
-      (k==='shade'&&v==='soft'||k==='resolution'&&v==='100'||k==='detail'&&v==='full')&&(this.ceiling<=1||this.fps>0&&this.fps<42))
+      (k==='shade'&&v==='soft'||k==='resolution'&&v==='100'||k==='detail'&&v==='full')&&(this.ceiling<=1||this.playingFps>0&&this.playingFps<42))
   }
   set(k:Visual|'preset',v:string){
     const s=this.controls
@@ -191,7 +206,7 @@ export class FramePolicy {
     if(k==='preset')Object.assign(s,pictures[v as keyof typeof pictures])
     else Object.assign(s,{[k]:v,preset:'auto'})
     this.since=this.slow=this.bad=this.good=0
-    this.baseline=this.fps
+    this.baseline=this.playingFps
     this.previous=this.limit
     this.used=this.elapsed=0
     this.adaptive=1
@@ -221,6 +236,8 @@ export class FramePolicy {
     if(this.elapsed<990)return
     const measured=1000*this.used/this.elapsed
     this.fps=Math.round(measured*10)/10
+    if(this.resting){this.used=this.elapsed=0;return}
+    this.playingFps=this.fps
     this.samples[this.tier]=this.fps
     const display=this.device.refresh||60
     if(this.trial){
@@ -240,7 +257,8 @@ export class FramePolicy {
     // A fast display can accept submissions much faster than it can paint
     // a 3D frame and its controls. A sustainable divisor keeps the command
     // queue short. Never change a manual frame limit or a manual resolution.
-    if(this.controls.fps==='auto'&&display>=90&&!this.device.lowPower){
+    const autoPace=this.controls.fps==='auto'&&!this.device.lowPower
+    if(autoPace&&!this.touchEdge&&display>=90){
       this.behind=measured>=57&&measured<this.limit*.915?this.behind+1:0
       if(this.behind>=2){
         const rate=nextTarget(display,measured*.954)
@@ -258,11 +276,11 @@ export class FramePolicy {
         }
         this.behind=0
       }
-      if(this.automaticHz&&now>=this.probeAfter&&measured>=this.limit*.976){
-        this.probeAfter=now+32_000
-        this.automaticHz=0
-        this.configure()
-      }
+    }
+    if(autoPace&&this.automaticHz&&now>=this.probeAfter&&measured>=this.limit*.976){
+      this.probeAfter=now+32_000
+      this.automaticHz=0
+      this.configure()
     }
     if(now>=this.lock&&this.controls.quality==='auto'){
       const bad=measured<Math.min(58,this.limit*.875)
@@ -271,7 +289,10 @@ export class FramePolicy {
       this.good=better?this.good+1:0
       if(this.bad>=2){
         const reduced=this.adjust(false)
-        if(!reduced&&this.controls.fps==='auto'&&display>=60)this.automaticHz=nextTarget(display,measured)
+        if(!reduced&&autoPace&&display>=60){
+          this.automaticHz=nextTarget(display,measured)
+          this.probeAfter=now+32_000
+        }
         this.lock=now+1267;this.bad=0
         this.configure()
       }else if(this.good>=6&&!this.device.lowPower){

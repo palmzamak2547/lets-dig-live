@@ -1,3 +1,4 @@
+import { confirmForge } from './forge-preview.ts'
 import assert from 'node:assert/strict'
 import { mkdir,writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
@@ -198,6 +199,7 @@ try{
           await phase('forge')
           await action('fire',140)
           await phase('fire')
+          await confirmForge(p,()=>action('strike'))
           await p.waitForFunction(()=>document.querySelector('#hud')?.getAttribute('data-phase')==='birth',undefined,{timeout:17600})
           assert.ok(await p.locator('.birth-title').isVisible())
         }

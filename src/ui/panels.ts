@@ -83,7 +83,8 @@ export function camp({g,prefs,net}:PanelState) {
     : p.seals<SEALS.length
       ? t('เปิดผนึกชั้น ','Break the seal on floor ')+SEALS[p.seals]/ROWS
       : t('ตามหาแสงสุดท้าย','Find Last Light')
-  const dive=btn('dive',t('ลงเหมือง','Dive'),'Space','dive',first||g.pick?'gold':'')
+  const goalHint=first?'<small class="first-goal">'+t('ขุดแร่ 3 ชิ้น กลับมาตีอีเต้อ','Mine 3 ore to forge a pick')+'</small>':''
+  const dive=btn('dive',t('ลงเหมือง','Dive')+goalHint,'Space','dive',first||g.pick?'gold':'')
   const buttons=first? dive :
     btn('shop',t('ร้านค้า','Trade'),'T','shop')+
     btn('forge',t('ตีอีเต้อ','Forge'),'F','anvil',ready&&!g.pick?'gold':'')+dive+
@@ -91,7 +92,9 @@ export function camp({g,prefs,net}:PanelState) {
   const record=net.state.lastDive
   const recordPill = record?'<a class="last-dive" rel="noreferrer" href="'+record.url+'">'+icon('record')+
     (record.cached?t('สำเนา ','Cached '):'')+'#'+record.block+' '+icon('link')+'</a>':''
-  return (first?'<div class="mast">'+logo()+'<div class="tagline">'+(!prefs.stage&&prefs.day?t('เหมืองประจำวันที่ ','Daily mine for ')+prefs.day+' UTC':t('ขุดแร่ 3 ชิ้น กลับมาตีอีเต้อ','Mine 3 ore to forge a pick'))+'</div></div>':
+  const story=t('เสียงใต้เหมืองหายไป','The deep mine fell silent')+
+    '<small>'+t('ขุดตามจังหวะแร่เพื่อปลุกมันอีกครั้ง','Dig to the beat to wake it')+'</small>'
+  return (first?'<div class="mast">'+logo()+'<div class="tagline">'+(!prefs.stage&&prefs.day?t('เหมืองประจำวันที่ ','Daily mine for ')+prefs.day+' UTC':story)+'</div></div>':
     '<div class="camp-label">'+chapter(!prefs.stage&&prefs.day?prefs.day+' UTC':goal)+(latest?'<div class="safe-summary">'+
       '<span class="result '+(latest.lost?'red':'')+'">'+fields(t('ชั้น ','Floor ')+latest.floor,
       (latest.lost?t('เสียของครึ่งหนึ่ง','Half lost'):t('กลับมาอย่างปลอดภัย','Safe return')))+'</span>'+
@@ -202,14 +205,15 @@ export function forge({g,prefs}:PanelState) {
     '<div class="panel-foot">'+campReturn(t)+(p.tuned?btn('quick',t('ตีด่วนขั้น 2','Quick grade II'),'G','strike','',n<MIN_MIX):'')+
     (need&&sum(p.stock)<MIN_MIX?btn('mineagain',t('ขุดเพิ่ม','Mine more'),'','dive','cyan grow'):tuner(t,data?ORES[data.dominant].note:''))+btn('fire',t('เริ่มตี','Start forging'),'Space','flame','gold grow',n<MIN_MIX)+'</div></article>'
 }
-export function fire({prefs}:PanelState){
+export function fire({prefs,g}:PanelState){
   const t=textFor(prefs.lang)
-  return '<div class="fire-head">'+chapter(fields(labels.camp[prefs.lang],'100 BPM'))+'<h1 id="movement"></h1><p id="fire-cue"></p>'+tuner(t,'',true)+'</div>'+
+  const preview=g.forgePreview
+  return '<div class="fire-head">'+chapter(preview?t('ตัวอย่างก่อนตีจริง','Unscored preview'):fields(labels.camp[prefs.lang],'100 BPM'))+'<h1 id="movement"></h1><p id="fire-cue"></p>'+tuner(t,'',true)+'</div>'+
   '<div class="bellows-gauge"><i id="heat"></i><span id="heat-mark"></span></div>'+
   '<div class="hammer-track" id="hammer-track"><div class="strike-line"></div><div class="needle"><b></b></div>'+
     [0,1,2,3].map(i=>'<i data-i="'+i+'"></i>').join('')+'</div>'+
   '<div class="fire-stats"><div id="hits">'+Array(7).fill('<i></i>').join('')+'</div><div id="grade"></div></div>'+
-  '<nav class="dock">'+btn('strike',t('ตี','Strike'),'Space','strike','gold')+'</nav>'
+  '<nav class="dock">'+(preview?btn('back',t('แก้สูตร','Recipe'),'Esc','back'):'')+btn('strike',t('ตี','Strike'),'Space','strike','gold')+'</nav>'
 }
 const stars=(n:number,l:Settings['lang'])=>'<div class="stars" aria-label="'+(l==='th'?'ขั้น ':'Grade ')+n+'">'+Array.from({length:5},(_,i)=>'<i class="'+(i<n?'lit':'')+'"></i>').join('')+'</div>'
 function receiptHtml(receipt:Confirmation,t:Translate) {
