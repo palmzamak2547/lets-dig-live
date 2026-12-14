@@ -1,5 +1,5 @@
 import QRCode from 'qrcode'
-import { liftPlate,rollValues,setPlate } from './press.ts'
+import { liftPlate,refreshMetal,rollValues,setPlate } from './press.ts'
 import { instrument } from './exhibit.ts'
 import { SHADES } from '../core/shades.ts'
 import { FLOORS } from '../core/mine.ts'
@@ -27,6 +27,7 @@ const put=(selector:string,text: string|number)=>{
   const n=node(selector)
   if(n && n.textContent!==String(text))n.textContent=String(text)
 }
+const oreLabels=ORES.map((_,i)=>'#ore'+i)
 const digit=(v:number)=>String(v).padStart(2,'0')
 type Message={text:Text;expires:number;kind:string}
 type Caption={text:Text;expires:number;speaker:Speaker}
@@ -100,6 +101,15 @@ export async function prepareHud({prefs,net,wide}:PanelState,world:World,gpuRead
   rehearsal.silence()
   rehearsal.draw()
   await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+  // Clear the first raster of the counter, its receipt and the crucible.
+  // The static icon sheet above cannot warm their live compositor layers.
+  for(const id of [6,0,7]){
+    if(id)g.jump(id)
+    else {g.sell();rehearsal.announce(pair('ขายแล้ว','Sold'),1,'good')}
+    rehearsal.invalidate()
+    rehearsal.draw()
+    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+  }
   g.jump(11)
   rehearsal.invalidate()
   rehearsal.draw()
@@ -136,13 +146,15 @@ export class Hud {
   private lastSecond=-1
   private memo=''
   private beatIndex=-1
-  private hits=''
+  private hits=-1
+  private bossCount=-1
+  private studs?:NodeListOf<HTMLElement>
   private qrs=new Map<string,string>()
   private lastNote=new Float64Array(ORES.length).fill(-100)
   private menuOpen=false
   private readAt=0
   private lastLang=''
-  private captionKey=''
+  private captionKey:Caption|null|undefined=null
   private entry=-1
   private zone=-1
   constructor(private data:PanelState,private world:World) {
@@ -255,7 +267,7 @@ export class Hud {
     if (this.msg && this.msg.expires<=g.time)this.msg=undefined
     const c=this.voice,m=this.msg
     const show=!!c&&(prefs.stage||prefs.captions)&&g.phase!=='cold'
-    const ck=String(show)+(c?.text[l]??'')+prefs.stage
+    const ck=show?c:undefined
     if(ck!==this.captionKey){
       this.captionKey=ck
       this.caption.hidden=!show
@@ -271,9 +283,10 @@ export class Hud {
       if(slip){
         const text=m?m.text[l]:''
         if(slip.textContent!==text)slip.textContent=text
-        slip.hidden=!text
-        slip.className=m?.kind??''
-        this.alert.hidden=true
+        if(slip.hidden===!!text)slip.hidden=!text
+        const kind=m?.kind??''
+        if(slip.className!==kind)slip.className=kind
+        if(!this.alert.hidden)this.alert.hidden=true
         this.memo=''
         return
       }
@@ -289,7 +302,8 @@ export class Hud {
   private mine(){
     const {g,prefs}=this.data, l=prefs.lang, t=textFor(l)
     const amount=clamp(g.air/g.cap), air=Math.ceil(g.air)
-    const pulse=1-clamp(Math.abs(beatError(g.time))/.29)
+    const beat=Math.abs(beatError(g.time))
+    const pulse=1-clamp(beat/.29)
     const reserve=g.ascentLeft
     const low=amount<=.29 || g.air<=reserve+8
     const danger=g.air<=reserve
@@ -316,7 +330,7 @@ export class Hud {
     }
     put('#floor',digit(g.floor))
     put('#row',digit(g.floor)+' / '+FLOORS)
-    for(let i=g.zone*4;i<(g.zone+1)*4;i++)put('#ore'+i,g.bag[i])
+    for(let i=g.zone*4;i<(g.zone+1)*4;i++)put(oreLabels[i],g.bag[i])
     if(g.zone){
       let earlier=0
       for(let i=0;i<4*g.zone;i++)earlier+=g.bag[i]
@@ -324,7 +338,8 @@ export class Hud {
     }
     put('#drop',g.shadow)
     put('#geode-count',g.stones.length)
-    node('#geode-bag').hidden=!g.stones.length
+    const bag=node('#geode-bag')
+    if(bag.hidden===!!g.stones.length)bag.hidden=!g.stones.length
     put('#helped','+'+g.helped)
     const link=1+Math.round(g.hearing*3)
     const barsEl=node('#link-strength')
@@ -332,15 +347,18 @@ export class Hud {
       barsEl.innerHTML=bars[link]
       barsEl.dataset.n=String(link)
     }
-    node('#urgent').hidden=!low||g.phase!=='mine'
+    const urgent=node('#urgent')
+    if(urgent.hidden===(low&&g.phase==='mine'))urgent.hidden=!low||g.phase!=='mine'
     if (low) {
       const left=Math.ceil(g.air-reserve)
       put('#urgent b',danger?t('ลมไม่พอขึ้นแล้ว','Not enough air to climb'):
-        t('กลับค่ายตอนนี้ · เหลือเผื่อ '+left+' O₂','Climb now · '+left+' O₂ to spare'))
+        t(`กลับค่ายตอนนี้ · เหลือลมเผื่ออีก ${left} หน่วย`,`Climb now · ${left} ${left===1?'unit':'units'} to spare`))
     }
-    node('#bossbar').hidden=!g.atBoss || g.phase!=='mine'
-    if(g.atBoss){
-      node('#bossbar').querySelectorAll('i').forEach((el,i)=>el.classList.toggle('filled',i<g.bossHits))
+    const boss=node('#bossbar')
+    if(boss.hidden===(g.atBoss&&g.phase==='mine'))boss.hidden=!g.atBoss||g.phase!=='mine'
+    if(g.atBoss&&g.bossHits!==this.bossCount){
+      this.bossCount=g.bossHits
+      boss.querySelectorAll('i').forEach((el,i)=>el.classList.toggle('filled',i<g.bossHits))
       put('#boss-count',g.bossHits+' / '+g.needed)
     }
     if(g.phase!=='mine')return
@@ -349,18 +367,18 @@ export class Hud {
     aim.style.transform='translate3d('+r.x.toFixed(1)+'px,'+r.y.toFixed(1)+'px,0) translate(-50%,-50%) scale('+Math.max(.04,r.cell*.94/96).toFixed(4)+')'
     aim.style.setProperty('--power',pulse.toFixed(2))
     aim.style.setProperty('--expand',(1.5-.68*pulse).toFixed(2))
-    aim.classList.toggle('lit',Math.abs(beatError(g.time))<g.tool.window)
+    aim.classList.toggle('lit',beat<g.tool.window)
     aim.classList.toggle('fight',!!g.targeting)
     const target=g.get(g.x+g.dir.x,g.y+g.dir.y)
-    aim.title=target>=0?ORES[target][l]:''
-    const phase=((g.time/BEAT)%1+1)%1
+    const title=target>=0?ORES[target][l]:''
+    if(aim.title!==title)aim.title=title
     const rhythm=node('#rhythm')
-    rhythm.style.setProperty('--gap',(Math.abs(beatError(g.time))/BEAT*15.45).toFixed(3)+'rem')
-    rhythm.classList.toggle('pulse',phase<.117 || phase>.883)
+    rhythm.style.setProperty('--gap',(beat/BEAT*15.45).toFixed(3)+'rem')
+    rhythm.classList.toggle('pulse',beat<.117*BEAT)
     const cool=Math.ceil(g.cooldown)
     const ping=node('[data-do="ping"]') as HTMLButtonElement
     ping.classList.toggle('cool',!!cool)
-    ping.disabled=cool>0
+    if(ping.disabled!==!!cool)ping.disabled=!!cool
     put('[data-do="ping"] span',cool?t('รอ ','Wait ')+cool+'s':t('ส่งเสียง','Ping'))
     const lesson=node('#lesson'), targetVein=g.bearing
     let html=''
@@ -410,25 +428,28 @@ export class Hud {
     node('.hammer-track .needle').style.transform='translate3d('+(progress*100-50)+'%,0,0)'
     node('.hammer-track .strike-line').style.transform='scaleX('+progress+')'
     track.classList.toggle('listening',listening)
-    track.querySelectorAll<HTMLElement>('[data-i]').forEach((el,i)=>{
+    const studs=this.studs??=track.querySelectorAll<HTMLElement>('[data-i]')
+    for(let i=0;i<studs.length;i++){
+      const el=studs[i]
       const n=(pumping?i:s.pattern.indexOf(i))
       const hit=pumping?s.results[n]:listening?-1:s.results[n+4]
       const slot=n<0?'gap':hit===2?'perfect':hit===1?'ok':hit===0?'miss':Math.abs(beat-i)<.25?'now':''
       if(el.className!==slot)el.className=slot
       const name=n<0?'':pumping?String(n+1):ORES[s.pitches[n]].note
       if(el.textContent!==name)el.textContent=name
-    })
-    const results=s.results.join()
+    }
+    let results=0
+    for(let i=0;i<s.results.length;i++)results=results*4+s.results[i]+1
     if(this.hits!==results) {
       this.hits=results
       node('#hits').querySelectorAll('i').forEach((el,i)=>el.className=s.results[i]===2?'perfect':s.results[i]===1?'ok':s.results[i]===0?'miss':'')
       put('#grade',t('ขั้น ','Grade ')+['I','II','III','IV','V'][grade(s,g.mixFlawless)-1])
+      let fuel=0
+      for(let i=0;i<4;i++)fuel+=Math.max(0,s.results[i])
+      const heat=clamp(fuel/8)
+      node('#heat').style.transform='scaleY('+(.14+.8*heat)+')'
+      node('#heat-mark').style.bottom=(13+80*heat)+'%'
     }
-    let fuel=0
-    for(let i=0;i<4;i++)fuel+=Math.max(0,s.results[i])
-    const heat=clamp(fuel/8)
-    node('#heat').style.transform='scaleY('+(.14+.8*heat)+')'
-    node('#heat-mark').style.bottom=(13+80*heat)+'%'
     node('#heat-mark').style.translate=prefs.motion?'0 '+(.15*Math.cos(b*6.283))+'rem':'none'
   }
   private settingsPage(animate:boolean){
@@ -486,7 +507,8 @@ export class Hud {
           !!this.scene.querySelector('.hall.archive')===g.archive ?
           Array.from(this.scene.querySelectorAll('.hall-grid>section'),el=>el.scrollTop):[]
         if(change)liftPlate(this.scene,animate)
-        this.scene.innerHTML=view
+        if(!change&&(g.phase==='shop'||g.phase==='forge'))refreshMetal(this.scene,view)
+        else this.scene.innerHTML=view
         setPlate(this.scene,animate,change)
         if(!warm)rollValues(this.scene,animate)
         this.sounding=-1
@@ -495,7 +517,8 @@ export class Hud {
         this.stamps.delete('lesson')
         this.stamps.delete('guide')
         this.beatIndex=-1
-        this.hits=''
+        this.hits=this.bossCount=-1
+        this.studs=undefined
         if (view.includes('data-qr='))void this.qr()
       }
       if(this.menuOpen&&!g.paused)liftPlate(this.overlay,animate)
@@ -514,7 +537,7 @@ export class Hud {
       this.flags.innerHTML=g.attract?'<b>'+textFor(prefs.lang)('กดปุ่มใดก็ได้เพื่อเริ่ม','Press any key to play')+'</b>':''
       this.prev=g.phase
       this.redraw=false
-      this.captionKey=''
+      this.captionKey=null
     }
     if(this.menuOpen&&performance.now()>=this.readAt){
       meters(this.overlay,this.data)

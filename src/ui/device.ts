@@ -94,6 +94,8 @@ export class FramePolicy {
   private previousRefresh=0
   private adaptive=1
   private automaticHz=0
+  private behind=0
+  private probeAfter=0
   private initialized=false
   private autoShade=true
   private autoDetail=true
@@ -119,7 +121,11 @@ export class FramePolicy {
   }
   tick(now:number,force=false){
     const native=this.device.refresh||0
-    if(!this.initialized||native!==this.previousRefresh){this.previousRefresh=native;this.configure()}
+    if(!this.initialized||native!==this.previousRefresh){
+      this.automaticHz=this.behind=this.probeAfter=0
+      this.previousRefresh=native
+      this.configure()
+    }
     // Keep listening on every display frame even on battery saver.
     if(!native||this.limit>=native-1)return true
     if(!force&&now+1.6<this.deadline)return false
@@ -129,7 +135,7 @@ export class FramePolicy {
     return true
   }
   clear(){
-    this.lastAt=this.deadline=this.used=this.elapsed=this.bad=this.good=0
+    this.lastAt=this.deadline=this.used=this.elapsed=this.bad=this.good=this.behind=0
   }
   private adjust(up:boolean){
     const s=this.controls
@@ -165,7 +171,7 @@ export class FramePolicy {
     this.used=this.elapsed=0
     this.adaptive=1
     this.autoDetail=this.autoShade=true
-    this.automaticHz=0
+    this.automaticHz=this.behind=this.probeAfter=0
     this.deadline=0
     this.configure()
   }
@@ -206,6 +212,33 @@ export class FramePolicy {
         this.baseline=this.previous&&this.previous===this.limit?this.baseline:0
       }
     }
+    // A fast display can accept submissions much faster than it can paint
+    // a 3D frame and its controls. A sustainable divisor keeps the command
+    // queue short. Never change a manual frame limit or a manual resolution.
+    if(this.controls.fps==='auto'&&display>=90&&!this.device.lowPower){
+      this.behind=measured>=57&&measured<this.limit*.915?this.behind+1:0
+      if(this.behind>=2){
+        const rate=nextTarget(display,measured*.954)
+        // For 165 Hz an alternating pair of two and three refreshes
+        // produces 66 Hz when a full half-rate is just out of reach.
+        const halfStep=display/2.5
+        const limit=Math.max(60,rate,measured>=halfStep*.87?Math.round(halfStep):0)
+        if(limit<this.limit){
+          this.automaticHz=limit
+          this.probeAfter=now+32_000
+          this.deadline=0
+          this.good=0
+          this.changes++
+          this.configure()
+        }
+        this.behind=0
+      }
+      if(this.automaticHz&&now>=this.probeAfter&&measured>=this.limit*.976){
+        this.probeAfter=now+32_000
+        this.automaticHz=0
+        this.configure()
+      }
+    }
     if(now>=this.lock&&this.controls.quality==='auto'){
       const bad=measured<Math.min(58,this.limit*.875)
       const better=measured>Math.min(115,this.limit*.961)
@@ -217,8 +250,7 @@ export class FramePolicy {
         this.lock=now+1267;this.bad=0
         this.configure()
       }else if(this.good>=6&&!this.device.lowPower){
-        if(this.automaticHz&&this.automaticHz<display){this.automaticHz=0;this.configure()}
-        else this.adjust(true)
+        if(!this.automaticHz||this.automaticHz>=display||this.adaptive<.99||!this.autoShade||!this.autoDetail)this.adjust(true)
         this.good=0;this.lock=now+3520
       }
     }

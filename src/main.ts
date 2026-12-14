@@ -7,7 +7,7 @@ import './ui/day.css'
 import { Hum } from './input/hum.ts'
 import { direction,PadMenu,pollPads,type Control } from './input/pad.ts'
 import { recordedRemark } from './audio/facts.ts'
-import { occlusion, type Scene } from './audio/index.ts'
+import { occlusion, type Scene, type SoundFrame } from './audio/index.ts'
 import { qa,prefs,canvas,audio,localBank,boot,takeOver,rescue,progress } from './first.ts'
 import { discover,reconcile,remember } from './records.ts'
 import { ChainClient, packDNA } from './chain/index.ts'
@@ -177,6 +177,9 @@ function applyPrefs(persist=true){
   if(persist)keep(settingsKey,prefs)
   hud.invalidate()
 }
+// The score compares adjacent snapshots for scene and clock changes.
+const scores:SoundFrame[]=[{time:0,scene:'cold',air:1},{time:0,scene:'cold',air:1}]
+let scoreSlot=0
 function updateAudio(){
   let scene:Scene='surface'
   if(g.phase==='cold')scene='cold'
@@ -184,8 +187,23 @@ function updateAudio(){
   else if(g.inPit)scene=g.atBoss?'boss':'mine'
   else if(g.phase==='shop' || g.phase==='hall' || g.phase==='birth')scene=g.phase
   else if(g.forging)scene='forge'
-  audio.update({time:g.time,scene,working:g.phase==='fire',listening:g.listening,air:g.inPit?g.air/g.cap:1,depth:g.inPit?g.floor:0,shade:g.mob?.kind,threat:g.danger,layers:g.layers,
-    bag:g.inPit?g.bag:undefined,paused:g.paused,link:g.inPit?g.hearing:1,stage:g.stage,lang:prefs.lang,live:liveMode&&!g.attract&&scene!=='hall'})
+  const score=scores[scoreSlot^=1]
+  score.time=g.time
+  score.scene=scene
+  score.working=g.phase==='fire'
+  score.listening=g.listening
+  score.air=g.inPit?g.air/g.cap:1
+  score.depth=g.inPit?g.floor:0
+  score.shade=g.mob?.kind
+  score.threat=g.danger
+  score.layers=g.layers
+  score.bag=g.inPit?g.bag:undefined
+  score.paused=g.paused
+  score.link=g.inPit?g.hearing:1
+  score.stage=g.stage
+  score.lang=prefs.lang
+  score.live=liveMode&&!g.attract&&scene!=='hall'
+  audio.update(score)
 }
 function speak(id:LineId){
   if(g.air<=0)return
@@ -949,9 +967,10 @@ function advance(now:number) {
   return dt
 }
 let lastDraw=0
-const diagnostics={frames:[] as number[],phase:[] as string[],firstFrame:0,ready:0,quality:[] as string[]}
+const detailed=!publicBuild&&qa&&new URLSearchParams(location.search).has('timing')
+const diagnostics={frames:[] as number[],phase:[] as string[],times:[] as number[],firstFrame:0,ready:0,quality:[] as string[]}
 let pixel:((value:number[])=>void)|undefined
-function frame(){
+function frame(stamp:number){
   if(!prepared)return
   const now=performance.now()
   readPad(now)
@@ -962,18 +981,24 @@ function frame(){
     return
   }
   if(scan.fps&&scan.fps!==device.refresh)device.refresh=scan.fps
-  if(!policy.tick(now,forceDraw||photo.pending)){requestAnimationFrame(frame);return}
+  if(!policy.tick(stamp,forceDraw||photo.pending)){requestAnimationFrame(frame);return}
   forceDraw=false
   policy.sample(now,!modal&&(g.paused||g.phase!=='cold'||g.strikes>0))
   const dt=advance(now)
+  const inspect=detailed&&lastDraw!==0
   if(qa && lastDraw && !document.hidden){
+    if(diagnostics.frames.length>=8192){
+      diagnostics.frames.length=diagnostics.phase.length=diagnostics.times.length=0
+    }
     diagnostics.frames.push(now-lastDraw)
     diagnostics.phase.push(g.phase)
   }
   lastDraw=now
   flush()
   if(now>=checkpointAt){track();checkpointAt=now+257}
+  const beforeDraw=inspect?performance.now():0
   world.draw(g,audio,photo.pending||modal?0:dt)
+  const beforeHUD=inspect?performance.now():0
   if(photo.pending){
     photo.expose(canvas)
     if(photo.open)audio.hold()
@@ -983,6 +1008,9 @@ function frame(){
   if(hum.active)hum.draw()
   if(inputMode==='pad')menu.paint(padScene())
   radio.draw()
+  // This optional, bounded trace is stripped from the public build. All
+  // clocks share performance.timeOrigin with the input and browser probes.
+  if(inspect)diagnostics.times.push(now,stamp,beforeDraw-now,beforeHUD-beforeDraw,performance.now()-beforeHUD)
   if (!publicBuild&&pixel) {
     const gl=world.renderer.getContext(), n=32, buffer=new Uint8Array(n*n*4)
     gl.readPixels(Math.floor(gl.drawingBufferWidth/2-n/2),Math.floor(gl.drawingBufferHeight*.47-n/2),n,n,gl.RGBA,gl.UNSIGNED_BYTE,buffer)
@@ -1013,7 +1041,7 @@ function diagnosticsApi(){
       network:chain.state,world:world.info,audio:audio.status,beat:BEAT,latency:g.latency,boot:diagnostics.ready,
     }),
     clock:()=>audio.inputContext.currentTime,
-    readFrames:()=>({frames:diagnostics.frames.splice(0),scenes:diagnostics.phase.splice(0)}),
+    readFrames:()=>({frames:diagnostics.frames.splice(0),scenes:diagnostics.phase.splice(0),times:diagnostics.times.splice(0)}),
     pixels:()=>new Promise<number[]>(ok=>pixel=ok),
     capture:()=>{
       packets=[]

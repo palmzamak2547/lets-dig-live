@@ -79,8 +79,10 @@ export class Graph {
   private readonly hush: GainNode
   private readonly sceneGate: GainNode
   private readonly gate: GainNode
+  private readonly acoustics = acoustics({ scene:'cold',time:0,air:1 }, false)
   private readonly goals = new WeakMap<AudioParam, number>()
   private readonly active = new Set<Playing>()
+  get playing(){return this.active.size}
   private recording?: MediaStreamAudioDestinationNode
   private unmute = true
 
@@ -189,7 +191,7 @@ export class Graph {
   }
 
   mix(frame: SoundFrame, stage: boolean, talking: boolean, focus: number) {
-    const ac = acoustics(frame, stage)
+    const ac = acoustics(frame, stage, this.acoustics)
     const voice = talking ? stage ? .29 : .39 : 1
     this.target(this.duck.gain, voice * focus * (1 - .46 * ac.weight), talking || focus < 1 ? .022 : .22)
     // Preserve the low ore fundamentals without opening a hole in the radio

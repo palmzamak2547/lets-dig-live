@@ -18,7 +18,11 @@ export const ORES = [
 export const FORMS = [
   {en:'Pick', th:'อีเต้อ'}, {en:'Drill', th:'สว่าน'}, {en:'Hammer', th:'ค้อน'},
 ] as const
-export const sum = (arr: number[]) => arr.reduce((a, b) => a + b, 0)
+export function sum(arr:number[]){
+  let n=0
+  for(let i=0;i<arr.length;i++)n+=arr[i]
+  return n
+}
 export const clamp = (n: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, n))
 export function hash(n: number): number {
   n = Math.imul(n ^ n >>> 16, 0x7feb352d)

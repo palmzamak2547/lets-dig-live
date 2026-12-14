@@ -65,7 +65,7 @@ export function settings({prefs:p,desk:m,notice}:PanelState) {
   const fit=d.narrow?t('จอเล็ก','Smaller screen'):t('ตามขนาดหน้าต่าง','Window size')
   const chosen=d.reduced?t('ตามค่าลดการเคลื่อนไหวของเครื่อง','System prefers less motion'):t('ตามค่าของเครื่อง','System preference')
   const mode=publicBuild?'':'<div class="setting-row stage-switch">'+describe(t('โหมดเวที','Stage Mode'),t('เซฟแยก ไม่นับสถิติ','Separate practice save'))+
-    '<button type="button" data-do="toggle-stage" role="switch" class="lever" aria-label="Stage Mode" aria-checked="'+p.stage+'"><i></i></button></div>'
+    '<button type="button" data-do="toggle-stage" role="switch" class="lever" aria-label="'+t('โหมดเวที','Stage Mode')+'" aria-checked="'+p.stage+'"><i></i></button></div>'
   function access(){
     return section(t('อ่านง่าย เล่นถนัด','Accessibility'),
       pin('captions',t('คำบรรยาย','Captions'),p.stage?t('โหมดเวทีแสดงสองภาษา','Bilingual on stage'):t('เห็นสัญญาณแม้ปิดเสียง','Keep cues when muted'))+
@@ -183,7 +183,8 @@ export function meters(el:HTMLElement,p:PanelState){
   }
   const rate=q.fps>0?Math.round(q.fps)+' fps':t('กำลังวัด…','Measuring…')
   replace('fps',rate)
-  replace('auto',q.seconds?t('กำลังลอง · '+q.seconds+' วิ','Testing · '+q.seconds+' s'):
+  const wait=q.seconds
+  replace('auto',wait?t(`กำลังลอง · ${wait} วินาที`,`Testing · ${wait} ${wait===1?'second':'seconds'}`):
     format('quality',tierNames[q.tier],t)+' · '+Math.round(q.scale*100)+'%')
   const previous=q.baseline?Math.round(q.baseline)+' → '+rate+' ('+(q.delta>0?'+':'')+q.delta+')':t('ตอนนี้ ','Now ')+rate
   replace('cost',previous)

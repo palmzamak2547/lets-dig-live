@@ -11,8 +11,7 @@
 .panel-foot{border-top:1px solid var(--line);margin-top:1.016rem;padding-top:1.05rem}
 .panel-foot .btn{min-height:3.041rem}
 .shop-panel,.forge-panel{top:52.468%;right:3.19rem;width:38.632rem;transform:translateY(-50%)}
-.motion .scene-in .shop-panel,.motion .scene-in .forge-panel{animation:slide .293s cubic-bezier(.24,.7,.22,.99) both}
-@keyframes slide{0%{transform:translate(1.53rem,-50%);opacity:0}100%{transform:translate(0,-50%);opacity:1}}
+
 .shop-panel h1,.forge-panel h1{margin-top:.131rem}
 .subhead{font-size:1.021rem;font-weight:600;color:var(--muted);margin:.95rem 0 .598rem}
 .sale-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:.435rem;margin-bottom:.82rem}
@@ -87,8 +86,7 @@
 .birth-title{top:4.31%}
 .birth-title h1{font-size:3.531rem;line-height:1.17;max-width:45rem}
 :lang(th) .birth-title h1{font-size:3rem}
-.motion .scene-in .birth-title{animation:ignite .43s .051s both}
-@keyframes ignite{0%{opacity:0;filter:blur(.716rem);transform:translateX(-50%) scale(.8)}100%{opacity:1;filter:none;transform:translateX(-50%) scale(1)}}
+
 .stars{display:flex;justify-content:center;align-items:center;gap:.52rem;padding:.34rem}
 .stars i{width:.795rem;height:.795rem}
 .mini{padding:1.392rem 1.372rem;top:48%;transform:translateY(-50%);border-radius:.831rem;background:linear-gradient(160deg,#132534fa,#07121ef7)}

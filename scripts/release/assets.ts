@@ -92,10 +92,10 @@ export async function writeAssets(root: string, html: string, files: Set<string>
   }
   await unlink(temp)
   for (const name of ['models/kubit.glb', 'models/echo-motion.glb', 'lap.mp4']) table['/' + name] = await original(name)
-  for (const name of ['mark.svg', 'THIRD-PARTY-NOTICES.txt']) {
-    requireBuild(html.includes('href="/' + name + '"'), 'Public icon or notice link missing')
-    html = html.replace('href="/' + name + '"', 'href="' + await original(name) + '"')
-  }
+  requireBuild(html.includes('href="data:image/svg+xml;base64,'), 'Inline pick icon missing')
+  const notice='THIRD-PARTY-NOTICES.txt'
+  requireBuild(html.includes('href="/'+notice+'"'), 'Public notice link missing')
+  html=html.replace('href="/'+notice+'"','href="'+await original(notice)+'"')
   const fonts = ['fonts/CHAKRA-LICENSE.txt', 'fonts/IBM-PLEX-LICENSE.txt']
   for (const name of fonts) html = html.replace('</head>', '<link rel="license" href="' + await original(name) + '">\n  </head>')
   const shell = html.replace(/\sdata-stage=["']0["']/, '').replace('<html ', "<html data-assets='" + JSON.stringify(table) + "' ")

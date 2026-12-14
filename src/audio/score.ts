@@ -123,8 +123,17 @@ export function hallReplies(dna:DNA):Note[] {
   }))
 }
 
+const landingRooms=['brass','dry','hall'] as const
+const mineRooms=['cave','brass','dry'] as const
+type Space={
+  room:'cave'|'brass'|'hall'|'dry'; width:number; cutoff:number; wet:number; world:number
+  voiceCutoff:number; weakness:number; pressure:number; weight:number; inMine:boolean
+}
+
 /** Air and proximity shape the entire stereo field, not just the music bed. */
-export function acoustics(frame: SoundFrame, stage: boolean) {
+export function acoustics(frame: SoundFrame, stage: boolean, output:Space={
+  room:'hall',width:0,cutoff:0,wet:0,world:0,voiceCutoff:0,weakness:0,pressure:0,weight:0,inMine:false,
+}) {
   const air = clamp(frame.air)
   const space = clamp(air / .63)
   const scarce = clamp((.37 - air) / .37)
@@ -134,24 +143,23 @@ export function acoustics(frame: SoundFrame, stage: boolean) {
   const depth = inMine ? clamp(((frame.depth ?? 1) - 1) / (FLOORS - 1)) : 0
   // The first seal opens into the bell foundry, the second into an anechoic
   // chamber, and the final seal releases sound all the way to the surface.
-  const room = frame.scene === 'vista' ? (['brass','dry','hall'] as const)[zone]
-    : !inMine ? 'hall' : (['cave','brass','dry'] as const)[zone]
+  const room = frame.scene === 'vista' ? landingRooms[zone]
+    : !inMine ? 'hall' : mineRooms[zone]
   const reflection = room === 'dry' ? 0 : room === 'brass' ? .48 - .52 * depth
     : room === 'cave' ? 1 - 3.32 * depth : 1
   const link = clamp(frame.link ?? 1)
   const full = 1 - .64 * proximity
-  return {
-    room,
-    width: (.085 + .915 * space) * (stage ? .46 : 1) * (1 - .44 * proximity) * (1 - .28 * depth),
-    cutoff: (475 + 18_500 * space ** 1.85 * (1 - .69 * depth)) * (1 - .74 * proximity) ** 1.42,
-    wet: (.026 + .22 * space ** 1.65) * reflection * full * (stage ? .69 : 1),
-    world: (1 - .88 * proximity) * (1 - .38 * scarce),
-    voiceCutoff: Math.max(820, 13_000 * (1 - .75 * scarce) * (inMine ? .18 + .82 * link : 1)),
-    weakness: inMine ? clamp(scarce + (1 - link) * .74) : 0,
-    pressure: air === 0 ? 0 : .22 + .78 * clamp(air / .15),
-    weight: clamp((.35 - air) / .31),
-    inMine,
-  }
+  output.room=room
+  output.width=(.085 + .915 * space) * (stage ? .46 : 1) * (1 - .44 * proximity) * (1 - .28 * depth)
+  output.cutoff=(475 + 18_500 * space ** 1.85 * (1 - .69 * depth)) * (1 - .74 * proximity) ** 1.42
+  output.wet=(.026 + .22 * space ** 1.65) * reflection * full * (stage ? .69 : 1)
+  output.world=(1 - .88 * proximity) * (1 - .38 * scarce)
+  output.voiceCutoff=Math.max(820, 13_000 * (1 - .75 * scarce) * (inMine ? .18 + .82 * link : 1))
+  output.weakness=inMine ? clamp(scarce + (1 - link) * .74) : 0
+  output.pressure=air === 0 ? 0 : .22 + .78 * clamp(air / .15)
+  output.weight=clamp((.35 - air) / .31)
+  output.inMine=inMine
+  return output
 }
 
 const strata = [

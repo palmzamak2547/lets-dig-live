@@ -16,6 +16,7 @@ import { tierNames,type FramePolicy } from '../ui/device.ts'
 import { crucible } from './crucible.ts'
 import { foundry } from './foundry.ts'
 import { geodeModel } from './geode.ts'
+import type { HeroFrame } from './motion/perform.ts'
 import { makeEcho, makeKubit } from './heroes.ts'
 import { T, TAU,V, damp, disposeObject, glow, group, sat, smooth } from './kit.ts'
 import { Motes } from './motes.ts'
@@ -29,6 +30,12 @@ const GOLD=0xffb448
 const ANVIL_CONTACT=.056
 const X=V()
 const pingLight=new T.Color(0x68ffdf)
+const strikesLens=[8.491,6.836,9.624,11.494]
+const openingLight=[0,.117,.218,.409]
+const heroFrame=():HeroFrame=>({
+  t:0,air:1,voice:0,energy:0,ping:0,walk:0,swing:0,hurt:0,facing:1,cheer:false,lost:0,
+  twoHands:false,forge:false,billet:false,aimDown:false,
+})
 
 export class World {
   readonly renderer:T.WebGLRenderer
@@ -59,7 +66,9 @@ export class World {
   private plinth=group(this.scene)
   private itemGroup=group(this.plinth)
   private axe?:T.Group
-  private seedKey=''
+  private shown?:DNA
+  private performer=heroFrame()
+  private helper=heroFrame()
   private firefly=glow(this.plinth,GOLD,3,0,0,-.55,.48)
   private shard=glow(this.plinth,0xfff4af,.672,.49,.51,.4,.41,true)
   private orbit=group(this.scene)
@@ -75,7 +84,6 @@ export class World {
   private burst=0
   private t=0
   private hero=V(0,0,0)
-  private old=V()
   private was:Phase|'init'='init'
   private focal=V(0,2,0)
   private eye=V(0,3.5,12.8)
@@ -99,6 +107,7 @@ export class World {
   private plane=new T.Plane(V(0,0,1),-.207)
   private mouse=new T.Vector2()
   private ref=V()
+  private pointOnScreen={x:0,y:0}
   private glHeight=0
   private get mobile(){return this.policy.device.narrow&&this.policy.device.touch}
   private portrait=false
@@ -108,6 +117,7 @@ export class World {
   get info(){
     return {renderer:this.rendererName,light:this.mobile,quality:tierNames[this.policy.tier],adjustments:this.policy.changes,
       width:this.renderer.domElement.width,height:this.renderer.domElement.height,internalHeight:this.glHeight,
+      textures:this.renderer.info.memory.textures,geometries:this.renderer.info.memory.geometries,programs:this.renderer.info.programs?.length??0,
       shadows:this.policy.shadow,detail:this.qualityFx,calls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,ready:this.started}
   }
   constructor(canvas:HTMLCanvasElement,private prefs:Look,private policy:FramePolicy) {
@@ -235,9 +245,14 @@ export class World {
     if(this.qualityScale!==q.scale||this.qualityTier!==q.tier||this.qualityFx!==q.effects)this.resize()
     this.fx.budget=q.effects===0?.46:1
   }
-  project(x:number,y:number,z:number){
+  private projectInto(x:number,y:number,z:number,out=this.pointOnScreen){
     const v=this.ref.set(x,y,z).project(this.camera)
-    return {x:(v.x+1)*.5*this.width,y:(1-v.y)*.5*this.height}
+    out.x=(v.x+1)*.5*this.width
+    out.y=(1-v.y)*.5*this.height
+    return out
+  }
+  project(x:number,y:number,z:number){
+    return this.projectInto(x,y,z,{x:0,y:0})
   }
   point(x:number,y:number){
     this.mouse.set(2*x/this.width-1,1-2*y/this.height)
@@ -247,12 +262,11 @@ export class World {
     return {x:Math.round(at.x),y:Math.round(-at.y)}
   }
   private itemTool(dna?:DNA) {
-    const key=JSON.stringify(dna)??'starter'
-    if (this.seedKey===key) return
+    if (this.axe&&this.shown===dna) return
     if (this.axe) disposeObject(this.axe)
     this.axe=pickaxe(this.itemGroup,dna)
     this.axe.position.y=-.22
-    this.seedKey=key
+    this.shown=dna
     this.sigil.change(dna)
     this.firefly.material.color.set(dna?stats(dna).tint:GOLD)
     for(const m of this.pulseRings)m.material.color.copy(this.firefly.material.color)
@@ -481,7 +495,6 @@ export class World {
         const threshold=Math.abs(this.hero.y+lowered) > 5.39 || cut && descending
         const plant=descending&&(g.time-g.lastStrike<DRIVE||this.freeze>0)
         const heroStep=motion?plant?.001:1-Math.exp(-td*(climbing?24.423:19.17)):1
-        this.old.copy(this.hero)
         this.hero.lerp(X.set(x,-lowered-.446,.368),threshold?1:heroStep)
         this.bot.root.position.copy(this.hero)
         this.bot.root.scale.setScalar(.538)
@@ -520,7 +533,7 @@ export class World {
       this.echo.root.scale.setScalar(.961)
       this.echo.root.position.set(2.494,.018,.161)
       if (cold) {
-        const d=ph?10.91+g.strikes*.374:([8.491,6.836,9.624,11.494][g.strikes]??12.282)
+        const d=ph?10.91+g.strikes*.374:(strikesLens[g.strikes]??12.282)
         // In portrait the first composition must already include Kubit.
         // Keep the horn on the other side and recenter for the title.
         const centre=ph?-.74+g.strikes*.083:0
@@ -576,10 +589,28 @@ export class World {
     const walking=g.phase==='mine'?sat(1-(g.time-g.lastStep)*3.797):0
     const singing=a.speaking==='echo'?a.voiceLevel:0
     const gaze=g.mob?clamp(g.mob.x-g.x,-1,1):g.bearing?clamp(g.bearing.x-g.x,-1,1):camp?1:g.facing*.38
-    const base={t,air,phase,age,motion,dt:td,carrying:cave?sat((sum(g.bag)+g.stones.length+g.shadow)/22):0,look:gaze,
-      voice:a.speaking==='kubit'?a.voiceLevel:0,energy:a.level,ping:sat(1-(g.time-g.lastPing)/.97),walk:walking,
-      swing:anim,hurt:sat(1-(g.time-g.lastDamage)/.751),facing:cave && !shop?g.facing:1,cheer:camp&&g.p.opened&&age<2,
-      lost:phase==='collapse'?smooth(.16,1.06,age):0,twoHands:forge||cold||cave && g.lastSwing.y===1,forge:forge||cold||camp,billet:forge,aimDown:cave&&g.lastSwing.y>0}
+    const base=this.performer
+    base.t=t
+    base.air=air
+    base.phase=phase
+    base.age=age
+    base.motion=motion
+    base.dt=td
+    base.carrying=cave?sat((sum(g.bag)+g.stones.length+g.shadow)/22):0
+    base.look=gaze
+    base.voice=a.speaking==='kubit'?a.voiceLevel:0
+    base.energy=a.level
+    base.ping=sat(1-(g.time-g.lastPing)/.97)
+    base.walk=walking
+    base.swing=anim
+    base.hurt=sat(1-(g.time-g.lastDamage)/.751)
+    base.facing=cave&&!shop?g.facing:1
+    base.cheer=camp&&g.p.opened&&age<2
+    base.lost=phase==='collapse'?smooth(.16,1.06,age):0
+    base.twoHands=forge||cold||cave&&g.lastSwing.y===1
+    base.forge=forge||cold||camp
+    base.billet=forge
+    base.aimDown=cave&&g.lastSwing.y>0
     if(this.bot.root.visible)this.bot.update(base,g.pick)
     if(this.crumbs.length){
       const tip=this.bot.tip()
@@ -608,9 +639,27 @@ export class World {
     const echoStrike=g.echoSwing
     const mining=phase==='mine' && g.y<9 && g.p.met && base.ping===0
     const echoHits=mining && echoStrike>.445 && echoStrike<.81
-    if(this.echo.root.visible)this.echo.update({...base,facing:camp?-1:1,voice:singing,
-      look:camp||shop?-.89:clamp((g.x-SHOP_X)*.5,-1,1),carrying:0,
-      swing:mining && echoStrike<.959 ? echoStrike/.959 : 0,walk:0,cheer:shop&&age<1.085,lost:0,hurt:0})
+    if(this.echo.root.visible){
+      const buddy=this.helper
+      buddy.t=t
+      buddy.air=air
+      buddy.phase=phase
+      buddy.age=age
+      buddy.motion=motion
+      buddy.dt=td
+      buddy.energy=a.level
+      buddy.ping=base.ping
+      buddy.twoHands=base.twoHands
+      buddy.forge=base.forge
+      buddy.billet=forge
+      buddy.aimDown=base.aimDown
+      buddy.facing=camp?-1:1
+      buddy.voice=singing
+      buddy.look=camp||shop?-.89:clamp((g.x-SHOP_X)*.5,-1,1)
+      buddy.swing=mining&&echoStrike<.959?echoStrike/.959:0
+      buddy.cheer=shop&&age<1.085
+      this.echo.update(buddy)
+    }
     if(echoHits && !this.echoImpact){
       const tip=this.echo.tip()
       this.fx.burst(tip.x,tip.y,tip.z,0x6ffae5,motion?16:4,1.683+a.level,true)
@@ -659,13 +708,14 @@ export class World {
       this.sparkClock=t+.052
     }
     const enemy=g.targeting
-    const aim=enemy?this.project(enemy.x,-enemy.y+.118,1.41):this.project(g.x+g.dir.x,-g.y-g.dir.y,.4)
-    this.projection.x=aim.x
-    this.projection.y=aim.y
-    this.projection.cell=Math.abs((enemy?this.project(enemy.x+1,-enemy.y+.118,1.41):this.project(g.x+g.dir.x+1,-g.y-g.dir.y,.4)).x-aim.x)
+    if(phase==='mine'){
+      const x=enemy?enemy.x:g.x+g.dir.x,y=enemy?-enemy.y+.118:-g.y-g.dir.y,z=enemy?1.41:.4
+      this.projectInto(x,y,z,this.projection)
+      this.projection.cell=Math.abs(this.projectInto(x+1,y,z).x-this.projection.x)
+    }
     this.fx.update(t,td,this.focal.y,cave,this.width,a.level,!motion||this.mobile||this.qualityFx===0)
     const film=this.film.params
-    const highlight=cold?this.project(0,1.8,.3):cave?this.project(g.x,-g.y,.48):this.project(0,birth||show?2.8:1.82,.4)
+    const highlight=cold?this.projectInto(0,1.8,.3):cave?this.projectInto(g.x,-g.y,.48):this.projectInto(0,birth||show?2.8:1.82,.4)
     film.center.value.set(highlight.x/this.width,1-highlight.y/this.height)
     this.shadows.frame(this.policy.shadow,t,cut||warm,!!anim||!!walking||!!this.freeze||birth||forge,
       shop?SHOP_X:cave?g.x:0,shop?.78:cave?-lowered:vista?-.74:1.4)
@@ -680,7 +730,7 @@ export class World {
     const eclipse=cave && !shop && layer===2 || vista && g.zone===1
     film.hush.value=cold?1-g.strikes*.21:cave?Math.max(eclipse?.83-.64*film.blue.value:0,sat((.32-air)*3.18)):eclipse?.51:0
     film.black.value=eclipse||vista&&g.zone===2?1:0
-    const coldLight=[0,.117,.218,.409][g.strikes]??1
+    const coldLight=openingLight[g.strikes]??1
     film.dim.value=warm?0:cold?coldLight+(this.windup||this.contactAt<Infinity ? .169 : 0)+
       this.ding*(this.prefs.flash ? .5+.103*g.strikes : .237):phase==='collapse'?1-.62*smooth(.13,1.17,age):
       quench?.415+this.steam*.532:show?.793:phase==='hall'?.185:birth?.79:1

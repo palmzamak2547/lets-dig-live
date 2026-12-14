@@ -121,6 +121,6 @@ performance.mark('first-playable')
 const countRefresh=(now:number)=>{if(!scan.tick(now)&&!failed)requestAnimationFrame(countRefresh)}
 requestAnimationFrame(countRefresh)
 export const localBank=audio.preload(prefs.stage||qa).then(()=>performance.mark('audio-bank'))
-const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance',stencil:false})
+const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,desynchronized:true,powerPreference:'high-performance',stencil:false})
 if(!gl)rescue('webgl')
 else void import('./main.ts').catch(()=>rescue('load'))

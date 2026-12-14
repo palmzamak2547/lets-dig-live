@@ -27,7 +27,8 @@ float cavity(){
   float z=depthAt(vUv);
   vec2 d=pixel*clamp(134./z,5.,17.);
   float a=valley(d*vec2(1.,0.),z)+valley(d*vec2(0.,1.),z);
-  a+=valley(d*vec2(.41,.41),z)+valley(d*vec2(.41,-.41),z);
+  if(contact>1.5)a+=valley(d*vec2(.41,.41),z)+valley(d*vec2(.41,-.41),z);
+  else a*=1.4;
   return 1.-min(.39,.109*a);
 }
 vec3 tap(vec2 at){
@@ -140,8 +141,8 @@ export class Film {
     renderer.toneMapping=T.NeutralToneMapping
   }
   resize(w:number,h:number,quality:number,detail=Number(quality>0)){
-    this.quality=detail
-    const d=detail===0 ? 5 : 4
+    this.quality=detail===0?0:quality===3?2:1
+    const d=this.quality===2?4:5
     this.params.quality.value=detail
     this.focal.pixel.value.set(1/w,1/h)
     this.target.setSize(w,h)

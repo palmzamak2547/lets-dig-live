@@ -3,7 +3,9 @@ import type { Cue } from '../core/game.ts'
 import { ORES } from '../core/dna.ts'
 
 export const pair=(th:string,en:string):Text=>({th,en})
-export const textFor=(lang:Lang)=>(th:string,en:string)=>lang==='th'?th:en
+const pickThai=(th:string,_en:string)=>th
+const pickEnglish=(_th:string,en:string)=>en
+export const textFor=(lang:Lang)=>lang==='th'?pickThai:pickEnglish
 export type Translate=ReturnType<typeof textFor>
 export const labels={
   chime:pair('ถ้ำผลึกกังวาน','Chime Caverns'),

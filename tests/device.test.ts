@@ -97,3 +97,28 @@ test('display pacing respects 30–165Hz targets, force-draw for input, and heat
   q.set('quality','high')
   assert.equal(q.tier,2)
 })
+test('auto pace reserves display time for a busy compositor without changing a pinned resolution',()=>{
+  const d=laptop(),p=english()
+  d.refresh=165
+  p.resolution='100'
+  p.quality='ultra'
+  const q=new FramePolicy(d,p,()=>{})
+  let now=100
+  const deliver=(fps:number,seconds:number)=>{
+    for(let i=0;i<fps*seconds;i++)q.sample(now+=1000/fps,true)
+  }
+  deliver(93,3)
+  assert.ok(q.limit>=80&&q.limit<=85)
+  assert.equal(q.scale,1)
+  assert.equal(q.tier,3)
+  deliver(81,8)
+  assert.ok(q.limit>=80&&q.limit<=85,'a stable target does not oscillate back to 165')
+  q.set('fps','120')
+  deliver(73,4)
+  assert.equal(q.limit,120)
+  q.set('fps','auto')
+  deliver(164,3)
+  assert.equal(q.limit,165)
+  deliver(63,4)
+  assert.equal(q.limit,66,'use a 2/3 refresh cadence instead of an unstable 60 on a 165Hz display')
+})

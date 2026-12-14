@@ -1,4 +1,5 @@
 import { publicAssets } from './scripts/release/vite.ts'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig, normalizePath } from 'vite'
 
@@ -9,7 +10,14 @@ const privateFolders=excluded.map(dir=>normalizePath(resolve(dir)).replace(/[()[
 
 export default defineConfig(({mode})=>({
   define:{__PUBLIC_GAME__:JSON.stringify(mode==='public')},
-  plugins:[publicAssets()],
+  plugins:[publicAssets(),{
+    name:'lets-dig-mark',
+    // Chrome may re-request the favicon when the title changes language.
+    transformIndexHtml(html){
+      const icon=readFileSync(new URL('./public/mark.svg',import.meta.url)).toString('base64')
+      return html.replace('href="/mark.svg"','href="data:image/svg+xml;base64,'+icon+'"')
+    },
+  }],
   envDir: false,
   build: {
     outDir:mode==='public'?'dist-public':'dist',

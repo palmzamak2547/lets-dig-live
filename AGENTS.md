@@ -80,6 +80,12 @@
 
 - Gate 7 passed. Refreshed five maps, 102,812 bytes. `npm run verify` 208 unit, 39 chain, 3,000 simulations, 166 cues, 34.1 s clean Stage lap including real local block 3 and mock voice. `work/pass2/gate7.log`.
 
+- 10:20 ICT · Reproduced the disappearing focus in a two-sale sequence. The HUD replaced the whole panel after changing one number. Keep the actual control, receipt and scrolled rows in `src/ui/press.ts` and cancel superseded counter animations. `npm run verify:counter` now passes two sales, two ore adds, the final totals and a language change in Chrome. A lifted bag, last-lung message and countdown were also rounding or greeting incorrectly. See `tests/welcome.test.ts`.
+- `scripts/frame-report.ts` and `scripts/observer.js` separate core timing, key dispatch, the next callback, render submission and Chrome's slower reported Event Timing entries. Desktop 1080p Ultra baseline after the graphics pass, before this timing pass, 73.45 fps, p99 33.7 ms, 43 intervals over 33 ms including 7 over 50. 0 long tasks. A trace found raster work on the first sonar and stall. Fences made throughput worse. Keep dynamic pacing on Auto only, warm live stall layers and reuse audio, pose, projection and HUD state. `tests/device.test.ts` passed 6 cases, including the 165 Hz 2/3-refresh cadence and pinned rate. Preliminary Auto 83.18 fps, p99 21 ms, 11 intervals over 33. Longest hardware input waits still miss the target.
+- `scripts/soak.ts` measures the same browser for complete mine, sale, forge, boss, Hall and reset loops. Its first smoke timeout was shorter than the 8 beat listening gap. Corrected the bot deadline. The next run exposed two requests for the 337 byte tab icon. Vite now inlines it in the entry page from the same source as the turntable.
+
+- Gate 8 passed, 211 unit, 39 chain, 3,000 simulation players. Stage lap 33.5 game seconds, 166 clips, recovery and isolated voice gate. First complete headless smoke with the inline icon, 54 actions in 42.95 s, no duplicate static requests or issues. The 351 ms outlier spans first cabinet raster and a language key, forced layout 35 ms. See `work/pass2/soak-smoke3`. Investigate the cabinet before the long soaks.
+
 ## Run and boundaries
 
 - Bangkok, 14 Dec 2026. Started 01:19:34 ICT (13 Dec 18:19:34 UTC). Spine checkpoint 03:19, final feature freeze 06:34, hard stop 07:19:34 ICT. Six hours from start. Local commits only. Inspect the working tree before changing it.

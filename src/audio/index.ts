@@ -35,6 +35,10 @@ export class Sound {
   private unlocked = false
   private booted = false
   private frame: SoundFrame = { time: 0, air: 1, scene: 'cold' }
+  private mixRoom?: ReturnType<typeof rooms>
+  private roomKey = ''
+  private roomDepth = -1
+  private roomLayers = -1
   private room: Partial<Record<'music' | 'ambience', Room>> = {}
   private next = -1
   private origin = Number.NaN
@@ -136,7 +140,7 @@ export class Sound {
   /** Values for the real-signal visor and disc animation, captions and tests. */
   get status() {
     return {
-      state: this.graph?.ctx.state ?? 'locked',
+      state: this.graph?.ctx.state ?? 'locked', playing:this.graph?.playing??0,
       spoken:this.speaking&&this.voice?{language:this.voiceLang,start:this.voice.sound.start,speaker:this.voice.who}:null,
       loaded: this.lib.samples.size, expected: this.lib.assets.size, localVoices: this.lib.localCount,
       provider: this.lib.enabled, issues: [...this.lib.issues],
@@ -241,7 +245,7 @@ export class Sound {
     if (frame.scene === 'cold' && previous.scene !== 'cold') this.reset()
     if(this.returns.length && (frame.scene!=='hall'||frame.paused))this.stopReplies()
     if (previous.air > 0 && frame.air <= 0) this.stopVoice()
-    if (this.quenching && !['birth','forge'].includes(frame.scene)) {
+    if (this.quenching && frame.scene!=='birth' && frame.scene!=='forge') {
       this.quenching = false
       g.wake()
     }
@@ -259,7 +263,14 @@ export class Sound {
       this.origin = now - frame.time
       this.next = Math.max(0, Math.ceil((frame.time - .04) / HALF))
     }
-    const room = rooms(frame)
+    const depth=frame.depth??0,layers=frame.layers??0
+    if(!this.mixRoom||this.roomKey!==frame.scene||this.roomDepth!==depth||this.roomLayers!==layers){
+      this.mixRoom=rooms(frame)
+      this.roomKey=frame.scene
+      this.roomDepth=depth
+      this.roomLayers=layers
+    }
+    const room = this.mixRoom
     this.bed('music', room.music, room.amount, moved)
     this.bed('ambience', room.ambience, room.airLevel, moved)
     while (this.next * HALF <= frame.time + .11) {

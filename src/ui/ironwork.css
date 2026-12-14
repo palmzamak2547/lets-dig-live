@@ -25,6 +25,7 @@
 }
 .panel .panel-head .coin{min-width:5.44rem;justify-content:space-between}
 .panel-head>.coin span,.panel-head .mix-amount{font:700 1.53rem/1.15 var(--display)}
+.shop-panel :is(.counter-slip,.sale-grid strong,.level-rack){will-change:transform}
 .shop-panel .sale-grid{gap:0;background:#100f0d;padding:.34rem .29rem .42rem;border-block:2px solid #836139;box-shadow:inset 0 .17rem #050605}
 .shop-panel .sale{
   border-radius:0;border:0;border-right:1px solid #c3925964;
@@ -131,3 +132,11 @@
   .charge i{width:.25rem}
   .shop-panel .sale small{font-size:.79rem}
 }
+
+/* Move the already painted needles and plates instead of rerasterising
+   the patterned housing underneath on each beat. */
+#hud .hammer-track :is(.needle,.strike-line),#heat-mark{will-change:transform}
+#hud .aim svg:first-child circle{will-change:opacity}
+#hud :is(#speech,#announcement,.popup,.panel,.dial,.hammer-track,.fire-stats,.haul.bank){contain:layout style}
+#hud :is(.shop-panel,.forge-panel,.geode-panel,.settings,.retired){will-change:transform}
+#hud #purchase:not([hidden]),#hud .popup{will-change:opacity,transform}

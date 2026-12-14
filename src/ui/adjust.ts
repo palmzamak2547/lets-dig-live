@@ -106,7 +106,7 @@ export async function progressCode(m:Cabinet,s:PanelState,store:Recovery,id:stri
       await Promise.race([navigator.clipboard.writeText(m.text),new Promise<never>((_,fail)=>{timer=window.setTimeout(fail,1900)})])
       m.status=pair('คัดลอกรหัสแล้ว','Code copied.')
     }catch{
-      m.status=pair('เลือกไว้ให้แล้ว กดค้างแล้วคัดลอกนะครับ','The code is selected. Hold it to copy.')
+      m.status=pair('เลือกรหัสให้แล้ว กดคัดลอกหรือแตะค้างได้เลยครับ','Code selected. Choose Copy or touch and hold.')
     }finally{clearTimeout(timer)}
     redraw()
     document.querySelector<HTMLTextAreaElement>('#journey-code')?.select()

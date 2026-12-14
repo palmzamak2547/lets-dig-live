@@ -1,20 +1,23 @@
+import { Recordings,observe,begin,sample as capture } from './frame-report.ts'
 import {chromium} from 'playwright-core'
 import {writeFile,mkdir} from 'node:fs/promises'
 import { performance } from 'node:perf_hooks'
 process.env.LETSDIG_OFFLINE='1'
 const {startServer}=await import('../server/app.ts')
 const quality=(['low','medium','high','ultra'] as const).find(level=>process.argv.includes('--'+level))??'auto'
-const path='work/verification/bench-'+quality
-const dir='work/verification'
+const dir=process.env.LETSDIG_MEASUREMENTS||'work/verification'
+const path=dir+'/bench-'+quality
 await mkdir(dir,{recursive:true})
 const start=performance.now()
 const app=await startServer({stage:true,port:0})
 const serve=performance.now()-start
 // The fullscreen window keeps the laptop's real desktop pixel ratio. No screenshot or video I/O.
-const browser=await chromium.launch({channel:'chrome',headless:false,args:['--start-fullscreen','--mute-audio','--no-first-run','--disable-background-networking']}).catch(async e=>{await app.close();throw e})
+const browser=await chromium.launch({channel:'chrome',headless:false,args:['--start-fullscreen','--enable-precise-memory-info','--mute-audio','--no-first-run','--disable-background-networking']}).catch(async e=>{await app.close();throw e})
 try{
   const p=await browser.newPage({viewport:null})
-  p.setDefaultTimeout(10000)
+  const trace=new Recordings()
+  await observe(p)
+  p.setDefaultTimeout(18000)
   const warnings:string[]=[]
   p.on('console',msg=>{if(['error','warning','assert'].includes(msg.type()))warnings.push(msg.text().slice(0,100))})
   p.on('pageerror',e=>warnings.push(e.name+' '+e.message.slice(0,90)))
@@ -34,7 +37,7 @@ try{
   await p.waitForFunction(()=>Math.abs(innerWidth-screen.width)<2 && Math.abs(innerHeight-screen.height)<2)
   const startLoad=performance.now()
   if(quality!=='auto')await p.addInitScript(h=>localStorage.setItem('letsdig.prefs.v1',JSON.stringify({quality:h})),quality)
-  await p.goto(app.origin+'/?qa=1')
+  await p.goto(app.origin+'/?qa=1&timing')
   await p.locator('.cold-prompt').waitFor()
   const ready=performance.now()-startLoad
   await p.waitForFunction(()=>{const {audio}=window.__dig.view();return audio.expected>0 && audio.loaded===audio.expected})
@@ -45,7 +48,6 @@ try{
   console.log('Chrome',browser.version(),renderer,info,'server',Math.round(serve),'load',Math.round(ready),'init',Math.round(first.boot))
   if(!hw)throw Error('No hardware renderer. Performance measurements skipped.')
   if(info.hidden || first.world.height!==1080 || first.world.width!==1920)throw Error('Must benchmark a visible 1080p game canvas')
-  const next=()=>p.evaluate(()=>window.__dig.readFrames())
   const segments:(ReturnType<typeof metrics>&{visible:boolean;name:string;internal:number;tier:string})[]=[],frames:number[]=[],scenes:string[]=[]
   const rounded=(x:number)=>Number(x.toFixed(2))
   function metrics(values:number[]){
@@ -53,7 +55,8 @@ try{
    return {renderer,seconds:rounded(s/1000),n:a.length,fps:rounded(a.length*1000/s),p50:rounded(a[Math.floor(a.length*.5)]||0),p95:rounded(a[Math.floor(a.length*.95)]||0),p99:rounded(a[Math.floor(a.length*.99)]||0),max:rounded(a.at(-1)||0),over50:a.filter(v=>v>50).length}
   }
   async function mark(name:string){
-   const sample=await p.evaluate(()=>({result:window.__dig.readFrames(),snap:window.__dig.view(),visibility:document.visibilityState}))
+   const sample=await capture(p)
+   trace.add(sample)
    const f=sample.result.frames
    if(!f.length)return
    const w=sample.snap.world
@@ -63,7 +66,7 @@ try{
    console.log(renderer,name,entry.mode,entry.tier,entry.fps+' fps',entry.p95+' p95',entry.max+' max',entry.over50+' over 50ms',w.calls,w.triangles)
   }
   await delay(390)
-  await next()
+  await begin(p)
   for(let i=0;i<4;i++)await k('Space',598)
   await delay(2650)
   await mark('cold & camp')
@@ -107,7 +110,10 @@ try{
   await mark('Hall')
   const total=metrics(frames)
   const target={sixty:total.fps>=60&&segments.every(s=>s.fps>=60),noHitches:total.over50===0,ready:ready<5000}
-  const diag={quality,target,renderer,browser:browser.version(),info,serverInit:serve,loadMs:first.boot,ready,initial:first.world,warnings,segments,total}
+  const timing=trace.report()
+  console.log('JS p99',timing.js.p99,'over 33',timing.intervals.over33,'long tasks',timing.tasks.length,
+    'shader compiles',timing.compiles.length,'input p99',timing.nextCallback.p99,'submitted',timing.submitted.p99,'heap MiB',timing.peakHeapMiB)
+  const diag={quality,timing,target,renderer,browser:browser.version(),info,serverInit:serve,loadMs:first.boot,ready,initial:first.world,warnings,segments,total}
   await writeFile(path+'.json',JSON.stringify(diag,null,2))
   await writeFile(path+'.frames.json',JSON.stringify({renderer,frames,scenes}))
   console.log('Total',total,'target',target,'warnings',warnings)

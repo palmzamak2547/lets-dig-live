@@ -90,6 +90,8 @@
     "verify:supply": "node --import tsx scripts/supply.ts",
     "verify:deep": "node --import tsx scripts/deep.ts",
     "verify:voice": "node --import tsx scripts/voice-check.ts",
+    "verify:counter": "node --import tsx scripts/counter.ts",
+    "verify:soak": "node --import tsx scripts/soak.ts",
     "verify:performance": "node --import tsx scripts/performance.ts",
     "verify:live": "node scripts/live.mjs",
     "verify": "npm run typecheck && npm run lint && npm test && npm run test:chain && npm run sim && npm run build && npm run verify:browser && npm run verify:voice"

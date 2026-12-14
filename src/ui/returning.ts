@@ -18,10 +18,11 @@ export function returning(g:DigGame,awayMs:number,mode:'continue'|'back'='contin
   if(mode==='back')return pair('พักไว้ให้แล้วครับ พร้อมเมื่อไรก็ไปต่อได้เลย','I kept your place. Ready when you are.')
   const d=Math.floor(awayMs/86_400_000),n=Math.floor(awayMs/60_000)
   if(g.inPit){
-    const th=d?'หายไป '+d+' วัน':n?'หายไป '+n+' นาที':'กลับมาแล้วเหรอครับ'
-    const en=d?'After '+d+(d===1?' day':' days'):n?'After '+n+(n===1?' minute':' minutes'):'You’re back'
-    return pair(th+' เราอยู่ชั้น '+g.floor+' อากาศเหลือ '+Math.ceil(g.air)+' หน่วยครับ',
-      en+', floor '+g.floor+' and '+Math.ceil(g.air)+' air left. I stopped the clock.')
+    const air=Math.ceil(g.air)
+    const th=d?`หายไป ${d} วัน`:n?`หายไป ${n} นาที`:'กลับมาแล้วเหรอครับ'
+    const en=d?`Back after ${d} ${d===1?'day':'days'}?`:n?`Back after ${n} ${n===1?'minute':'minutes'}?`:'You’re back.'
+    return pair(`${th} ผมหยุดเวลาไว้ให้ ยังอยู่ชั้น ${g.floor} เหลือลมอีก ${air} หน่วยครับ`,
+      `${en} Still on floor ${g.floor}. You have ${air} ${air===1?'unit':'units'} of air left.`)
   }
   if(g.phase==='fire'||g.phase==='forge'||g.phase==='quench')
     return pair('เฝ้าเตาไว้ให้แล้วครับ เริ่มต่อจากจังหวะเดิมได้เลย','I kept the forge hot. Pick up where we left off.')
@@ -29,7 +30,7 @@ export function returning(g:DigGame,awayMs:number,mode:'continue'|'back'='contin
   if(g.phase==='birth'||g.phase==='hall')return pair('ยังจำเสียงอีเต้อเล่มนั้นได้ไหมครับ','Remember how that pick sings?')
   const h=g.p.history[0]
   if(d&&h)return pair('หายไป '+d+' วัน รอบก่อนเราถึงชั้น '+h.floor+' ครับ','It’s been '+d+(d===1?' day':' days')+'. Last time we reached floor '+h.floor+'.')
-  if(h)return pair('รอบก่อนเราถึงชั้น '+h.floor+' ของอยู่ครบครับ','We reached floor '+h.floor+' last time. Your gear’s right here.')
+  if(h)return pair(`รอบก่อนเราไปถึงชั้น ${h.floor} ครับ`,`Last time we reached floor ${h.floor}.`)
   return pair('กลับมาแล้วเหรอครับ ผมเฝ้าของไว้ให้','You’re back. I kept an eye on your gear.')
 }
 

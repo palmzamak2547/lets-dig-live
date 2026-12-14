@@ -129,7 +129,19 @@ export class DigGame {
   }
   get age() { return this.time - this.entered }
   get pick() { return this.p.picks[this.p.equipped] }
-  get tool() { return this.pick ? stats(this.pick.dna) : START }
+  // Forging and a reroll replace the DNA object. Keep the derived readout
+  // private so checkpoints never depend on a cache or a client's numbers.
+  #equipped?:DNA
+  #readout?:ReturnType<typeof stats>
+  get tool() {
+    const dna=this.pick?.dna
+    if(!dna)return START
+    if(!this.#readout||dna!==this.#equipped){
+      this.#readout=stats(dna)
+      this.#equipped=dna
+    }
+    return this.#readout
+  }
   get floor() { return floorAt(this.y) }
   get cap() { return capacity(this.p.tank) }
   get reserve() { return climbCost(this.y, this.p.tank) }
@@ -181,7 +193,11 @@ export class DigGame {
     return clamp(1 - Math.hypot(this.mob.x - this.x, this.mob.y - this.y) / 6)
   }
   get layers() {
-    if (this.phase === 'fire') return this.heat.results.filter(r => r === 2).length
+    if (this.phase === 'fire'){
+      let layers=0
+      for(let i=0;i<this.heat.results.length;i++)if(this.heat.results[i]===2)layers++
+      return layers
+    }
     return this.inPit ? this.bossHits : 0
   }
   get hearing() { return clamp(1 - Math.max(0, this.floor - voiceFloor(this.p.helper)) * .19) }

@@ -12,8 +12,8 @@ type View = {
   phase:string;day:string;seed:number;strikes:number;lastStrike:number;time:number;age:number;lang:string;paused:boolean;stage:boolean;attract:boolean
   y:number;x:number;bag:number[];gems:number[];low:boolean;mob:{kind:number;hp:number;stun:number}|null
   help:number;air:number;reserve:number;heat:ForgeScore;firstForge:number;boot:number;latency:number
-  world:{renderer:string;light:boolean;width:number;height:number;quality:string;internalHeight:number;calls:number;triangles:number}
-  audio:{spoken:{language:string;start:number;speaker:string}|null;state:string;loaded:number;expected:number;issues:string[];localVoices:number;loops:{actual:number;expected:number}[]}
+  world:{textures:number;geometries:number;programs:number;shadows:boolean;detail:number;renderer:string;light:boolean;width:number;height:number;quality:string;internalHeight:number;calls:number;triangles:number}
+  audio:{playing:number;spoken:{language:string;start:number;speaker:string}|null;state:string;loaded:number;expected:number;issues:string[];localVoices:number;loops:{actual:number;expected:number}[]}
   network:ChainState;history:History[];marks:unknown[];zone:number;needed:number;orePage:number;form:number;seals:number;power:number;job:ChainJob|null;name:{en:string;th:string}|null
   landmarkCount:number;light:import('../src/core/supply.ts').LightSupply
   geodes:number;stones:number;geode:import('../src/core/geode.ts').Geode|null;prize:import('../src/core/geode.ts').Opened|null;flawless:number[];guess:number
@@ -21,7 +21,7 @@ type View = {
 }
 declare global {
   interface Window {
-    __dig:{view:()=>View;clock:()=>number;readFrames:()=>{frames:number[];scenes:string[]};capture:()=>void;stop:()=>Promise<string>;pixels:()=>Promise<number[]>}
+    __dig:{view:()=>View;clock:()=>number;readFrames:()=>{frames:number[];scenes:string[];times:number[]};capture:()=>void;stop:()=>Promise<string>;pixels:()=>Promise<number[]>}
   }
 }
 const record=process.argv.includes('--capture')
