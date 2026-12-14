@@ -212,7 +212,8 @@ export function geology(parent:T.Group) {
   const tones=ORES.map(o=>C(o.hue))
   function update(game:DigGame,yCam:number,pulse:number,t:number,portrait:boolean){
     const rows=portrait?12:6
-    const lo=Math.max(1,Math.floor(-yCam)-rows),hi=Math.min(BOTTOM-1,Math.ceil(-yCam)+rows)
+    const limit=game.get(0,game.seal)===SEAL?game.seal:BOTTOM
+    const lo=Math.max(1,Math.floor(-yCam)-rows),hi=Math.min(limit-1,Math.ceil(-yCam)+rows)
     for (const p of all)p.reset()
     const ox=game.time-game.lastPing, air=sat(game.air/game.cap)
     const lit=.9+.36*air
@@ -244,6 +245,10 @@ export function geology(parent:T.Group) {
         if (wave>0) color.lerp(high, .65*wave).multiplyScalar(1+wave*2.4)
         if (hit>0 && value>=0) color.lerp(tones[value],hit*.45).multiplyScalar(1+hit*.82)
         if (value>=0)color.lerp(tones[value],zone===2?.019:.082)
+        if(limit-j<5){
+          const spill=sat(1-Math.hypot(x-game.x*.735,j-limit)*.199)
+          color.add(shade.copy(tones[zone*4+3]).multiplyScalar(spill*(.42+pulse*.19+game.bossHits*.134)))
+        }
         rocks[salt%rocks.length].put(color,x,-j,0)
         if(exposed&&(j>1||salt%3===0))rimRock.put(color,x,-j,.024,.928+(salt%16)*.009)
         if(left)rimRock.put(color,x,-j,.018,.892+(salt%11)*.012,PI/2)

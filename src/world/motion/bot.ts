@@ -88,11 +88,12 @@ export class KubitRig {
     this.body.position.set(0,0,0)
     // Lean from the bottom of the spine. Translating the whole torso would take
     // the boots off the dais on every hammer blow.
+    if (this.motion.active === 'cheer' || this.motion.active === 'climb') this.bank.add(18,-.061,0,sign*.069)
     if (lean > 0) {
-      this.bank.add(3,.389*lean,-.037*sign*lean,-.189*sign*lean)
-      this.bank.add(18,-.443*lean,-.281*sign*lean,.202*sign*lean)
+      this.bank.add(3,.326*lean,-.037*sign*lean,-.189*sign*lean)
+      this.bank.add(18,-.391*lean,-.281*sign*lean,.202*sign*lean)
     }
-    if (brace > 0) this.bank.add(sign > 0 ? 17 : 13,0,.542*brace*sign,.468*brace*sign)
+    if (brace > 0) this.bank.add(sign > 0 ? 17 : 13,0,.685*brace*sign,.463*brace*sign)
     if (!prepared && drive > 0) this.bank.add(18,-.109*drive,0,.046*sign*drive)
     if (!f.twoHands && swing > 0) {
       this.bank.add(sign > 0 ? 13 : 17,0,0,-.312*sign*(drive+.713*wind))
@@ -105,8 +106,8 @@ export class KubitRig {
     if (this.grip.parent !== hand) hand.add(this.grip)
     this.body.getWorldQuaternion(this.basis)
     if (brace > 0) {
-      const y = prepared ? .769+.174*wind : .765+.294*wind
-      this.body.localToWorld(this.goal.set(sign*(prepared ? .052+.096*drive : .096),y,prepared ? .417+.211*drive : .362))
+      const y = prepared ? .731+.171*wind : .771+.222*wind
+      this.body.localToWorld(this.goal.set(sign*(prepared ? .052+.096*drive : .189),y,prepared ? .49+.192*drive+.123*wind : .524))
       this.arm(sign,this.goal,brace)
     }
 
@@ -115,21 +116,21 @@ export class KubitRig {
     hand.getWorldPosition(this.palm)
     this.pivot.getWorldPosition(this.origin)
     const scale = this.pivot.getWorldScale(this.scale).y
-    const drop = (prepared ? .263 : .189)*brace
+    const drop = .164+(prepared ? .099 : .071)*brace
     this.tool.scale.y = f.forge ? 1.291 : 1
     const x = edge[0], y = edge[1]*this.tool.scale.y+drop
     const angle = Math.atan2(y,x)
-    const pitch = .184 + drive*(prepared ? .03 : .195)
+    const pitch = .773+(prepared ? -.184 : .128)*wind-drive*(prepared ? .18 : f.aimDown ? .553 : .152)
     const radius = Math.hypot(x,y)*Math.cos(pitch)
-    const floor = this.origin.y + scale*(form === 2 ? .061 : .024)
+    const floor = this.origin.y + scale*(form === 2 ? .11 : form === 1 ? .069 : .052)
     const strike = f.forge ? f.billet ? 1.994 : 1.86
       : f.aimDown ? floor : this.origin.y + scale*(form === 1 ? .446 : .34)
     const contact = asin((strike-this.palm.y)/(scale*radius))-angle
-    const rest = (f.forge ? -.236 : -.411)
-      + (still ? 0 : .043*Math.sin(f.t*2.673)) + wind*(prepared ? .591 : .892)*load
+    const rest = (f.forge ? -.37 : -.693)
+      + (still ? 0 : .043*Math.sin(f.t*2.673)) + wind*(prepared ? .666 : .848)*load
     const roll = Math.max(asin((floor-this.palm.y)/(scale*radius))-angle,
       rest+(contact-rest)*drive+.11*bounce*load)
-    let yaw = -.209*sign
+    let yaw = (.365+.167*wind-drive*(f.aimDown?.212:.17))*sign
     if (prepared && drive > 0) {
       const along = x*Math.cos(roll)-y*Math.sin(roll)
       const forward = (x*Math.sin(roll)+y*Math.cos(roll))*Math.sin(pitch)

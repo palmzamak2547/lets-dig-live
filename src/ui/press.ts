@@ -7,7 +7,7 @@ export function pressAt(x:number,y:number){
   pointerX=x/innerWidth;pointerY=y/innerHeight;last=performance.now()
 }
 function body(el:HTMLElement){
-  return el.querySelector<HTMLElement>('.shop-panel,.forge-panel,.hall.panel,.settings,.geode-panel,.birth-title,.camp-label')
+  return el.querySelector<HTMLElement>('.shop-panel,.forge-panel,.hall.panel,.settings,.geode-panel,.collapse-title,.birth-title,.camp-label')
 }
 function travel(el:HTMLElement,reverse:boolean){
   const mark=anchors.get(el)

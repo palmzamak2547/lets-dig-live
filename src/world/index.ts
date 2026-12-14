@@ -360,17 +360,17 @@ export class World {
         this.fill.intensity+=7.69*weight
       }
     } else {
-      this.fog.color.set(vista?0x682933:0x231d2b)
-      this.fog.density=vista?.059:.054
+      this.fog.color.set(vista?0x3e3539:0x231d2b)
+      this.fog.density=vista?.0495:.054
       this.halo.color.set(0xd5ecff);this.halo.groundColor.set(0xb3695f)
       this.halo.intensity=vista?.967:1.03
-      this.sun.color.set(0xffebe0);this.sun.intensity=vista?1.93:1.59
+      this.sun.color.set(vista?0x90deff:0xffebe0);this.sun.intensity=vista?1.71:1.59
       this.rim.color.set(vista?0xffca89:0x70dbff);this.rim.intensity=2.26
       this.key.color.set(0xff791b);this.key.position.set(0,2.78,-1.604)
-      this.key.intensity=26+this.ding*14+beat*1.097
+      this.key.intensity=(vista?14:26)+this.ding*14+beat*1.097
       this.fill.position.set(-3.283,4.317,1.446)
       this.fill.color.set(0x63c8ff)
-      this.fill.intensity=vista?5:13.842
+      this.fill.intensity=vista?7.911:13.842
       if(vista&&g.zone!==0){
         const f=g.zone===2?smooth(1,5.42,g.age):0
         this.fog.color.set(0x020314)
@@ -504,9 +504,9 @@ export class World {
         const threat=ph&&g.mob&&descending?clamp((g.mob.x-x)*.34,-1.13,1.13):0
         const tx=ph?clamp(x*.86+threat-.711*sat(1-g.y/4),-4.09,4.09):clamp(x*.52,-2.88,2.88)
         const focusEnemy=g.mob && !climbing?clamp(g.y-g.mob.y,-1.8,2.6)*.42:0
-        const centre=-(lowered+.884)+shot*1.086+focusEnemy
+        const centre=-(lowered+(boss?1.478:.884))+shot*1.086+focusEnemy
         target.set(tx-shot*1.074,centre+(boss?.029:0),0)
-        const distance=(boss?13.692:nearVent?13.748:12.551)+(motion?shot*2.246+1.251*riding:0)
+        const distance=(boss?ph?13.26:12.086:nearVent?13.748:12.551)+(motion?shot*2.246+1.251*riding:0)
         pos.set(tx+.243*x-.739*shot,centre+1.735,distance-(loss?2.42*smooth(0,1.64,age):0)-kick)
         if(firstVista && motion){
           const fall=smooth(.12,.94,age)
@@ -678,7 +678,7 @@ export class World {
     film.black.value=eclipse||vista&&g.zone===2?1:0
     const coldLight=[0,.117,.218,.409][g.strikes]??1
     film.dim.value=warm?0:cold?coldLight+(this.windup||this.contactAt<Infinity ? .169 : 0)+
-      this.ding*(this.prefs.flash ? .5+.103*g.strikes : .237):phase==='collapse'?Math.max(.016,1-smooth(.13,1.17,age)):
+      this.ding*(this.prefs.flash ? .5+.103*g.strikes : .237):phase==='collapse'?1-.62*smooth(.13,1.17,age):
       quench?.415+this.steam*.532:show?.793:phase==='hall'?.185:birth?.79:1
     film.flash.value=(this.prefs.flash?1:.136)*(cold?this.ding*1.96:Math.max(.56*this.burst,.135*this.lightning))
     film.strength.value=(cave?.83:1.09)+(this.prefs.flash?.393:.05)*pending

@@ -1,0 +1,89 @@
+/* Die No. 6 · counterweight, return, and the tuning bench */
+#hud[data-phase=collapse] :is(.mine-keys,.thumbpad,.rhythm,.dig-controls,.guide,#announcement,.urgent,#speech){display:none}
+#hud[data-phase=collapse] .air-meter{opacity:.82}
+#hud .collapse-title{
+  top:auto;left:50%;bottom:calc(var(--in-b,0px) + 5.443vh);transform:translateX(-50%);
+  width:min(93vw,26rem);animation:none;display:grid;gap:.65rem;
+  padding:1.13rem 1.51rem;pointer-events:auto;
+}
+#hud .fall-cause{display:flex;align-items:center;gap:.92rem}
+.fall-cause>.ic{flex:none;color:var(--red);height:2.22rem;width:2.22rem;stroke-width:1.71}
+.fall-cause h2{color:var(--paper);font:700 1.42rem/1.34 var(--display)}
+.fall-cause small{font-weight:700;font-size:.974rem;color:var(--gold)}
+.fall-tally{padding:.53rem .57rem;border-block:1px solid var(--border);display:flex;gap:1rem;align-items:center;justify-content:space-around}
+.fall-tally span{display:flex;align-items:center;gap:.48rem;font-weight:700;font-size:1.116rem;color:var(--aqua)}
+.fall-tally span+span{color:var(--red);padding-left:1.42rem;border-left:1px solid var(--border)}
+#hud .collapse-title .btn{min-height:46px}
+#hud[data-phase=hall] .hall-grid{gap:.78rem}
+#hud .hall-grid>section{background:#110f0b94;border-radius:0;border:1px solid var(--border);box-shadow:inset 0 5px #090a08;scroll-padding-top:2.837rem;scroll-snap-type:y proximity;scrollbar-color:var(--brass) #1a1712}
+#hud .hall-grid h3{background:var(--iron-face);border-bottom:1px solid var(--brass);color:var(--gold)}
+#hud .hall-row,#hud .rank{scroll-snap-align:start;background:none;border-bottom:1px solid #5f482f;}
+#hud .hall-row.current{border-left:3px solid var(--aqua);background:linear-gradient(90deg,#1e392e,transparent)}
+#hud .hall-row.current::before{display:none}
+#hud .hall-row>button{min-width:0}
+#hud .hall-row>button:hover,#hud .rank:hover{background-color:#5c402b77}
+#hud .hall-row .mark svg{filter:none}
+#hud .hall-row small{font-size:.853rem}
+#hud .hall-tabs{border-radius:0;background:none;border-bottom:1px solid var(--border)}
+#hud .hall-tabs button{border-radius:0;clip-path:var(--cut);--chamfer:.45rem;background:#121410;border:1px solid var(--line)}
+#hud .hall-tabs button[aria-pressed=true]{color:#1a160c;background:var(--key);box-shadow:var(--bevel)}
+#hud .supply{border:0;background:none}
+#hud .hall .last-receipt{background:var(--plate);border:1px solid var(--brass);border-radius:0}
+#hud .stand-notes .sounding::after{background:var(--aqua);box-shadow:none}
+#hud .listening-stand>.stand-player{pointer-events:auto}
+.listening-stand>.stand-player .btn{box-shadow:var(--bevel)}
+#hud .hall>.listening-stand{
+  position:relative;inset:auto;display:flex;gap:.244rem;flex:none;width:100%;height:auto;
+  text-align:left;align-items:stretch;padding:.371rem .727rem .536rem;
+  border-left:3px solid var(--aqua);background:#101612d9;text-shadow:none
+}
+.hall>.listening-stand .stand-title{display:flex;flex-direction:row;justify-content:flex-start;gap:.41rem}
+.hall>.listening-stand .stand-title h2{font-size:1.17rem;text-align:left;line-height:1.385;max-width:79%}
+.hall>.listening-stand .chapter{font-size:.757rem;order:2;letter-spacing:0;color:var(--muted);margin-left:auto;overflow-wrap:anywhere;text-align:right}
+.hall>.listening-stand .chapter i,.hall>.listening-stand :is(.stand-title,.stand-player)::before,.hall>.listening-stand .stars{display:none}
+.hall>.listening-stand .stand-player{flex-direction:row;gap:.23rem;justify-content:space-between}
+.hall>.listening-stand .stand-player .btn{flex:none;font-size:.985rem;min-width:0;padding:.38rem .626rem;min-height:40px;gap:.438rem}
+.hall>.listening-stand .stand-notes{width:auto;flex:1;justify-content:flex-start;font-size:.882rem;gap:.237rem .55rem}
+.hall>.listening-stand .stand-notes span{flex:none}
+.hall>.listening-stand .stand-notes .gem{width:1.452rem;height:1.452rem}
+#hud[data-phase=hall]:has(.hall>.listening-stand) #announcement{display:none}
+#hud[data-phase=hall] .panel-head .btn{min-width:40px}
+@media (max-width:1023px),(max-height:560px){
+  #hud .hall.panel{padding:.641rem .831rem}
+  #hud .hall-row>button,#hud .hall-row>.explore,#hud .hall-grid .rank,#hud .hall-foot .btn{min-height:40px}
+  #hud .hall .hall-row{gap:.471rem}
+  #hud .hall .hall-tabs{margin-block:.422rem;padding:.188rem .152rem;gap:.211rem}
+  #hud .hall-tabs button{font-size:.976rem;min-height:38px}
+  #hud .hall-grid>section h3{padding:.422rem .726rem}
+  #hud .hall .panel-head h1{font-size:1.38rem}
+  #hud .hall .panel-head .eyebrow{font-size:.787rem}
+  #hud .hall .panel-head .btn{min-height:40px}
+}
+@media (orientation:portrait) and (max-width:1023px){
+  #hud[data-phase=mine].boss #announcement{top:24.189%;text-align:center;max-width:83vw}
+  #hud[data-phase=mine].boss.low #announcement{top:30%}
+  #hud .hall>.listening-stand .stand-title .chapter{max-width:42%;text-wrap:pretty;line-height:1.34}
+  #hud .hall .hall-tabs .supply{font-size:.907rem;margin-block:0}
+  #hud .hall.panel .hall-foot{padding-top:0}
+  #hud .hall .hall-grid{grid-template-rows:minmax(0,1.26fr) minmax(0,1fr);margin-block:.658rem .451rem}
+  #hud .hall .hall-grid h3{font-size:1.031rem}
+  #hud .hall .guest b,#hud .hall .pending{font-size:.868rem}
+}
+@media (orientation:landscape) and (max-height:560px){
+  #hud .collapse-title{left:auto;right:calc(var(--in-r) + 3vw);transform:none;max-width:43vw;padding:.816rem 1.12rem}
+  #hud .hall.panel{padding:.37rem .714rem}
+  #hud .hall>.listening-stand{display:grid;grid-template-columns:minmax(9rem,1fr) minmax(0,2fr);gap:1.034rem;padding:.156rem .474rem}
+  #hud .hall .stand-player .btn,#hud .hall .panel-head .btn,#hud .hall .hall-tabs button{min-height:34px}
+  #hud .hall .stand-title .chapter{display:none}
+  #hud .hall .stand-title h2{max-width:100%;font-size:1rem}
+  #hud .hall .panel-head{padding-bottom:.226rem}
+  #hud .hall .hall-tabs{margin-block:.206rem}
+  #hud .hall .hall-grid{margin-block:.36rem}
+  #hud .hall .hall-foot .guest{display:flex;align-items:center;gap:.664rem}
+  #hud .hall .hall-foot .btn{min-height:32px}
+}
+@media(max-width:370px){
+  #hud .hall-row .stars{display:none}
+  #hud .hall-row .mark svg{width:2.121rem}
+  #hud .hall>.listening-stand .btn{max-width:8rem;white-space:normal}
+}

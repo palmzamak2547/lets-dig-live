@@ -29,6 +29,7 @@ const cache = args.length ? join(out,'cache') : 'work/animation'
 const code = await Promise.all(['index','bake','poses','tracks','source','rig','retarget']
   .map(f => readFile('scripts/animation/'+f+'.ts')))
 const geometry = await readFile('scripts/animation/geometry.ts')
+const weights = await readFile('scripts/animation/weights.ts')
 const deps = await readFile('package-lock.json')
 const actions = await readFile('src/world/motion/actions.ts')
 const library = await readFile('assets/motion/quaternius.glb')
@@ -61,7 +62,7 @@ await mkdir(cache,{recursive:true})
 let input:Sources|undefined
 for (const id of ['kubit','echo'] as const) {
   const src = await readFile('assets/mascots/'+id+'.glb')
-  const geometryKey = hash(deps,geometry,src)
+  const geometryKey = hash(deps,geometry,weights,src)
   const dest = join(out,id+'.glb')
   const litePath = join(out,id+'-motion.glb')
   const record = join(cache,hash(relative('.',dest)).slice(0,16)+'.json')

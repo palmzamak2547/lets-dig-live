@@ -59,15 +59,26 @@ function mark(g:DigGame,request:string):EchoResult {
 }
 function memory(g:DigGame):EchoResult {
   const h=g.p.history[0]
-  if(!h)return say('ครั้งแรกของเราเลยนะ เผื่ออากาศไว้ขากลับด้วยครับ','Our first trip! Save enough air for the lift.')
+  if(!h)return say('ครั้งแรกของเราเลยนะ เผื่ออากาศไว้ขากลับด้วยครับ','Our first trip. Save enough air for the lift.')
+  const pieces=(n:number)=>n===1?'1 piece':n+' pieces'
   if(h.lost){
     const m=g.p.marks[0]
     const note=m?' · '+(m.x<0?'←':m.x>0?'→':'↓')+Math.abs(m.x)+' / '+m.y:''
-    return say('รอบก่อนหมดลมที่ชั้น '+h.floor+note+' ผมเก็บแร่ไว้ให้ '+h.bonus+' ก้อน คราวนี้กลับให้ทันนะครับ',
-      'Last time you ran dry on floor '+h.floor+note+'. I saved '+h.bonus+' ore. A little earlier on the lift today?')
+    return h.bonus?
+      say('คราวก่อนอากาศหมดที่ชั้น '+h.floor+note+' ผมเก็บแร่ไว้ให้ '+h.bonus+' ชิ้น คราวนี้กลับเร็วขึ้นนิดนะครับ',
+        'We ran dry on floor '+h.floor+note+'. I saved '+pieces(h.bonus)+'. Earlier lift this time?'):
+      say('คราวก่อนอากาศหมดที่ชั้น '+h.floor+note+' คราวนี้เผื่อลมขากลับไว้หน่อยนะครับ',
+        'We ran dry on floor '+h.floor+note+'. Save a breath for the lift this time.')
   }
-  return say('รอบก่อนถึงชั้น '+h.floor+' ใช้เวลา '+h.seconds+' วินาที คุณขนกลับมา '+h.count+' ชิ้น ผมช่วยอีก '+h.bonus+' ก้อนครับ',
-    'Floor '+h.floor+' in '+h.seconds+' seconds last time. You brought back '+h.count+' pieces and I dug up '+h.bonus+' more.')
+  const duration=h.seconds===1?'1 second':h.seconds+' seconds'
+  const trip='Last time we reached floor '+h.floor+' in '+duration+'.'
+  if(!h.count)return say('รอบก่อนถึงชั้น '+h.floor+' ใน '+h.seconds+' วินาที กลับมาตัวเปล่าแต่ปลอดภัยครับ',
+    trip+' Empty bag, full lungs.')
+  const cargo=' You brought back '+pieces(h.count)+'.'
+  return h.bonus?
+    say('รอบก่อนถึงชั้น '+h.floor+' ใน '+h.seconds+' วินาที คุณขนกลับมา '+h.count+' ชิ้น ผมขุดเพิ่มให้อีก '+h.bonus+' ชิ้นครับ',
+      trip+cargo+' I dug up '+pieces(h.bonus)+' too.'):
+    say('รอบก่อนถึงชั้น '+h.floor+' ใน '+h.seconds+' วินาที ขนกลับมาได้ '+h.count+' ชิ้นครับ',trip+cargo)
 }
 function alloy(g:DigGame):EchoResult {
   const recipe=g.phase==='forge' && g.mixTotal
@@ -86,13 +97,13 @@ export function respond(g:DigGame,cmd:EchoAction|undefined,input='',consent=fals
     case 'air':{
       if(g.phase!=='mine')return say('ถังเต็ม '+g.cap+' หน่วย พร้อมลงเหมืองครับ','A full tank holds '+g.cap+' O₂. Ready for the next dive.')
       const spare=Math.floor(g.air-g.reserve)
-      if(g.air<=g.reserve)return say('ลมไม่พอขึ้นแล้ว! ผมจะเก็บส่วนที่ขุดได้ไว้ให้นะครับ','The lift costs more than you have left. I’ll keep my share safe for you.')
-      return say('ขึ้นใช้ '+g.reserve+' เหลือเผื่อ '+spare+' หน่วย'+(spare<10?' รีบกด R เลยครับ!':' ดูเส้นสีทองไว้นะครับ'),
-        'It costs '+g.reserve+' O₂ to climb. '+spare+' to spare. '+(spare<10?'Press R now!':'Watch the gold line.'))
+      if(g.air<=g.reserve)return say('ลมไม่พอขึ้นแล้ว ผมจะเก็บส่วนที่ขุดได้ไว้ให้นะครับ','The lift costs more than you have left. I’ll keep my share safe for you.')
+      return say('ขึ้นใช้ '+g.reserve+' เหลือเผื่อ '+spare+' หน่วย'+(spare<10?' กดกลับค่ายเลยครับ':' ดูเส้นสีทองไว้นะครับ'),
+        'It costs '+g.reserve+' O₂ to climb. '+spare+' to spare. '+(spare<10?'Take the lift now.':'Watch the gold line.'))
     }
     case 'ping':{
       if(g.phase!=='mine')return diveFirst()
-      if(g.cooldown>0)return say('ขออีก '+Math.ceil(g.cooldown)+' วิครับ กำลังฟังอยู่','Listening. Give me '+Math.ceil(g.cooldown)+' more seconds.')
+      if(g.cooldown>0)return say('ขออีก '+Math.ceil(g.cooldown)+' วิครับ กำลังฟังอยู่',g.cooldown<=1?'Give me one more second.':'Give me '+Math.ceil(g.cooldown)+' more seconds.')
       g.ping()
       return say('ส่งเสียงแล้วครับ จุดที่เงียบอาจมีเงาซ่อนอยู่','Pulse sent. A silent patch can hide a shade.')
     }

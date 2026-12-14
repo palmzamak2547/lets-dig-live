@@ -87,6 +87,18 @@ export function camp({g,prefs,net}:PanelState) {
     (first?'<button class="tiny-hall" data-do="hall">'+icon('hall')+labels.hall[l]+' '+key('H')+'</button>':'')
 }
 
+function lostBag(g:DigGame,t:Translate){
+  const total=sum(g.bag)+g.shadow+g.stones.length
+  const lost=Math.ceil(total/2), kept=total-lost
+  const cause=g.failure==='lift'?t('อากาศไม่พอขึ้นลิฟต์','Not enough air for the lift'):
+    g.failure==='shade'?t('เงาโจมตีจนอากาศหมด','A shade took your last breath'):
+    g.failure==='strike'?t('อากาศหมดตอนขุด','That strike used the last of your air'):t('อากาศหมด','Out of air')
+  const tally=total?'<span>'+icon('bag')+t('เก็บได้ '+kept+' ชิ้น','Kept '+kept)+'</span><span>'+icon('shadow')+t('เสียไป '+lost+' ชิ้น','Lost '+lost)+'</span>':
+    '<span>'+icon('bag')+t('ของยังอยู่ครบ','Nothing lost')+'</span>'
+  return '<section class="collapse-title panel" role="status"><div class="fall-cause">'+icon('flag')+'<div><small>'+
+    t('ปักธงไว้ที่ชั้น '+g.floor,'Flag left on floor '+g.floor)+'</small><h2>'+cause+'</h2></div></div>'+
+    '<div class="fall-tally">'+tally+'</div>'+btn('retry',t('ลงเหมืองอีกครั้ง','Dive again'),'Space','pick','gold full')+'</section>'
+}
 export function mine({prefs,g}:PanelState) {
   const l=prefs.lang,t=textFor(l)
   const oreRow=oreGroup(g.zone,(o,i)=>'<span style="--tint:'+o.hue+'" title="'+o[l]+' · '+o.note+'">'+gem(i)+'<b id="ore'+i+'">0</b></span>').join('')
@@ -110,7 +122,7 @@ export function mine({prefs,g}:PanelState) {
     btn('climb',t('กลับค่าย','Ascend'),'R','recall','recall')+'</div>'+
     '<div id="lesson" class="lesson"></div>'+
     (g.phase==='return'?'<div class="cutline">'+chapter(t('กำลังขึ้นสู่ผิวดิน','Ascending'))+'</div>':
-      g.phase==='collapse'?'<div class="cutline collapse-title">'+chapter(t('อากาศหมด','Out of air'))+'<b>'+t('เสียของในกระเป๋าไปครึ่งหนึ่ง','Half the bag was lost')+'</b></div>':'')
+      g.phase==='collapse'?lostBag(g,t):'')
 }
 export function shop({g,prefs}:PanelState) {
   const l=prefs.lang,t=textFor(l),p=g.p
@@ -120,7 +132,7 @@ export function shop({g,prefs}:PanelState) {
   const cost=(kind:string)=>kind==='tank'?coin(g.nextTank):g.nextLink?
     '<span class="resource">'+gem(g.nextLink[0])+' × '+g.nextLink[1]+'</span>':''
   return '<article class="panel shop-panel"><div class="panel-head"><div><span class="eyebrow">'+t('ถ้ำผลึกกังวาน · ชั้น 01','Chime Caverns · F01')+'</span><h1>'+labels.stall[l]+'</h1></div>'+coin(p.coins,true)+'</div>'+
-    (g.unlocked?zoneTabs(g,l):'<div class="subhead">'+(left?t('ราคาต่อชิ้น · เลือกชิ้นที่จะขาย','Unit prices · Choose one to sell'):t('ในกระเป๋ายังไม่มีแร่','Your bag is empty'))+'</div>')+'<div class="sale-grid">'+rows+
+    (g.unlocked?zoneTabs(g,l):'<div class="subhead">'+(left?t('ราคาต่อชิ้น · เลือกชิ้นที่จะขาย','Unit prices · Choose one to sell'):t('ยังไม่มีแร่ในคลัง','No ore in storage'))+'</div>')+'<div class="sale-grid">'+rows+
     '<button data-do="sell-'+SHADE_ID+'" class="sale" '+(p.shadows?'':'disabled')+'>'+icon('shadow')+'<strong>'+p.shadows+'</strong><small>'+t('แก่นเงา','Shade core')+'</small>'+coin(SHADE_PRICE)+'</button></div>'+
     (left?btn('sell',t('ขายส่วนที่เหลือ','Sell surplus'),'Space','coin','gold full'):btn('mineagain',t('ลงไปหาแร่','Mine some ore'),'Space','dive','gold full'))+
     '<p class="hint counter-slip"><span>'+(left?t('กันแร่ไว้ตีอีเต้อ อัปเกรดเอคโค และเก็บแร่ไร้ตำหนิไว้ให้แล้ว','Keeps flawless ore and reserves metal for tools and Echo.'):t('ขุดแล้วกลับค่าย เอามาขายที่นี่ได้เลย','Bring ore back to camp to sell it here.'))+'</span><strong id="purchase" role="status" hidden></strong></p>'+
@@ -276,13 +288,13 @@ export function hall({prefs,net,g,wide,heard}:PanelState) {
     '<div class="hall-tabs"><button data-do="picks" aria-pressed="'+(!alt)+'">'+icon('pick')+t('อีเต้อและสถิติ','Picks & records')+'</button>'+
     '<button data-do="archive" aria-pressed="'+alt+'">'+icon('star')+t('ผู้ค้นพบและร่องรอย','Firsts & markers')+'</button>'+
     '<span class="supply">'+gem(11)+t('แสงสุดท้าย','Last Light')+' · '+word+'</span></div>'+
+    (!split&&focus?listeningStand(focus,l,!!h?.cached):'')+
     '<div class="hall-grid"><section><h3>'+icon(alt?'star':'pick')+(alt?t('ผู้ค้นพบสูตรคนแรก','World Firsts'):t('อีเต้อที่จารึก','Etched picks'))+
     '<span>'+(h?alt?h.totalFirsts:h.totalPicks:'—')+'</span></h3>'+((alt?firsts:picks)||empty(true))+'</section>'+
     '<section><h3>'+icon(alt?'flag':'floor')+(alt?t('จุดสุดท้ายของการขุด','Dive markers'):t('ผู้ลงลึกที่สุด','Deepest dives'))+
     '<span>'+(h?alt?h.totalMarkers:h.totalDives:'—')+'</span></h3>'+((alt?markers:dives)||empty(false))+
     '</section></div><div class="hall-foot"><div class="guest"><small>'+t('ที่อยู่ผู้เล่น','Guest address')+'</small><b>'+address(s.address)+'</b></div>'+
     (s.pending?'<span class="pending">'+t('รอยืนยัน ','Awaiting receipts · ')+s.pending+'</span>':'')+
-    (!split && focus?.source==='device'?btn('sound-pick',t('ฟังอีเต้อในเครื่อง','Hear local pick'),'','sound'):'')+
     (h && h.pages>1?'<div class="pager">'+btn('page-down','','','back','',h.page<=0)+'<span>'+(h.page+1)+' / '+h.pages+'</span>'+btn('page-up','','','right','',h.page+1>=h.pages)+'</div>':'')+'</div>'+
     lastReceipt(net,t)+'</article>'
 }
@@ -317,7 +329,7 @@ function geode({g,prefs}:PanelState){
     const ore=ORES[stone.ore]
     return '<article class="panel geode-panel prize">'+head+
       '<p class="geode-award" style="color:'+ore.hue+'">'+ore.note+' · +'+(result.amount+Number(result.bonus))+'</p><p>'+
-      (result.bonus?t('ตรงเสียง! ได้แร่ไร้ตำหนิเพิ่ม 1 ชิ้น','A match! One extra flawless piece.'):
+      (result.bonus?t('ตรงเสียง ได้แร่ไร้ตำหนิเพิ่ม 1 ชิ้น','You matched it. One extra flawless piece.'):
       t('เก็บแร่ไว้ที่ค่ายแล้ว','Your ore is safe at camp.'))+'</p><div class="panel-foot">'+
       btn('back',t('กลับค่าย','Camp'),'Esc','back','subtle')+
       (n?btn('strike',t('ก้อนต่อไป','Next geode'),'Space','geode','cyan'):btn('forge',t('ไปทั่งยักษ์','To the anvil'),'F','anvil','gold'))+'</div></article>'

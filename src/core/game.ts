@@ -225,6 +225,7 @@ export class DigGame {
     this.shadow = 0
     this.assist = this.assist || this.stage
     this.air = this.cap
+    this.returnCost=this.returnAir=0
     this.helped = 0
     this.y = this.x = this.deepest = 0
     this.dir = DOWN
@@ -512,6 +513,20 @@ export class DigGame {
     this.mob = null
     this.phaseTo('return')
     this.fx('return')
+  }
+  get failure(){
+    if(this.phase!=='collapse')return null
+    if(this.returnCost>0)return 'lift'
+    if(this.lastDamage===this.entered)return 'shade'
+    if(this.lastStrike===this.entered)return 'strike'
+    return 'air'
+  }
+  retry(){
+    if(this.phase!=='collapse'||this.paused)return
+    // Settlement must precede a new grid. A second retry is a no-op.
+    this.bank(true)
+    this.dive(false)
+    this.fx('dive')
   }
   private collapse() {
     if (this.phase === 'collapse') return

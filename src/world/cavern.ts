@@ -1,10 +1,11 @@
+import { motherlode } from './rift.ts'
 import { makeSonar } from './sonar.ts'
 import { shoal } from './shades.ts'
 import { SHADES } from '../core/shades.ts'
 import { lower } from './deep.ts'
-import { at, BRASS_END, CHIME_END, EMPTY, SEAL, SIDE } from '../core/mine.ts'
+import { at, BRASS_END, CHIME_END, EMPTY, SIDE } from '../core/mine.ts'
 import type { DigGame } from '../core/game.ts'
-import { Batch,C,PI,T,TAU,V,atmosphere,box,cyl,flat,glow,gradientTexture,group,mesh,metal,pipe,polygon,ring,rng,sat,shadow,smooth,sphere } from './kit.ts'
+import { Batch,C,PI,T,TAU,V,atmosphere,box,cyl,flat,glow,gradientTexture,group,mesh,pipe,polygon,ring,rng,sat,shadow,smooth,sphere } from './kit.ts'
 import { bell,chain,gear,sky } from './foundry.ts'
 import { crystal,geology,outcrops } from './geology.ts'
 
@@ -210,139 +211,6 @@ function voidling(root:T.Group) {
   }
 }
 
-function motherlode(root:T.Group) {
-  const nest=group(root,0,-CHIME_END-.938,-.523)
-  const rand=rng(8591),b=new Batch(),c=new Batch()
-  for(let i=0;i<41;i++) {
-    const x=-5.49+i*.272
-    b.add(new T.IcosahedronGeometry(.883),0x2a2948,x,-.398+rand()*.23,-.434,rand(),rand(),rand(),.86,1.672,1)
-    const k=.6+rand()*.75
-    c.add(crystal(i%4===0?2:3),0xffffff,x,.013+rand()*.351,.295,0,.21,rand()-.46,k,1.48*k,k)
-  }
-  const ledge=b.bake(nest)
-  const seam=c.bake(nest,'unlit')
-  const heart=group(nest,0,.56,.752)
-  const jewel=mesh(heart,new T.OctahedronGeometry(1,0),metal(0xe24478,.21,.18))
-  jewel.material.emissive.set(0x761339)
-  jewel.scale.set(1.08,1.43,.914)
-  const pivots=[0,1,2].map(i=>{
-    const g=group(heart)
-    const parts=new Batch()
-    parts.ring(i===1?0xffcf92:0xff7d9b,0,0,0,1.135+i*.188,.014,0,0,0,44)
-    for(let k=0;k<9;k++) {
-      const a=k*TAU/9
-      parts.add(new T.OctahedronGeometry(.058),0xffefd3,Math.cos(a)*(1.135+i*.188),Math.sin(a)*(1.135+i*.188),0,0,.11,a)
-    }
-    parts.bake(g,'unlit')
-    return g
-  })
-  const inner=mesh(heart,new T.OctahedronGeometry(1,0),flat(0xffbb92,{wireframe:true}),0,0,.021)
-  const engine=group(heart),chassis=new Batch()
-  gear(chassis,0,0,-.53,1.579,0xc26329,20)
-  for(let k=0;k<12;k++){
-    const a=TAU*k/12
-    chassis.box(0xffce72,1.163*Math.sin(a),1.163*Math.cos(a),-.35,.064,.363,.44,-a)
-  }
-  chassis.bake(engine,'metal')
-  const negative=group(heart)
-  const eclipse=mesh(negative,new T.IcosahedronGeometry(.955,2),flat(0x000001,{fog:false}),0,0,.15)
-  const cold=new Batch()
-  for(let i=0;i<30;i++){
-    const a=TAU*i/30
-    cold.add(cyl(.012,.173,.921,4),i%5===0?0xc6d8ff:0x514681,
-      1.242*Math.sin(a),1.242*Math.cos(a),.04,.19,.726,-a+PI)
-  }
-  cold.ring(0xa3cdff,0,0,.428,.966,.035,0,0,0,54)
-  cold.bake(negative,'unlit')
-  const shards=Array.from({length:10},(_,i)=>{
-    const a=(i-2.5)*.603
-    const s=mesh(heart,new T.OctahedronGeometry(.428),metal(0x8a2458,.16,.21),-2.21*Math.sin(a),1.023*Math.cos(a)-.386,-.181)
-    s.scale.set(.766,1.84,1.09)
-    s.rotation.z=a
-    return s
-  })
-  const aura=glow(heart,0xff4184,5.96,0,0,1.07,.687)
-  const flare=glow(heart,0xffad94,1.83,0,0,1.09,.9,true)
-  const light=glow(heart,0xff4275,8.2,0,0,-.24,.514)
-  const fragments=new T.InstancedMesh(new T.OctahedronGeometry(1),flat(0xffffff),48)
-  const debris=Array.from({length:fragments.count},(_,i)=>{
-    const angle=(.5+i)*TAU/fragments.count
-    fragments.setColorAt(i,C([0xff8e91,0xfe428a,0xffdf76,0x742249][i%4]))
-    return {x:Math.cos(angle),y:Math.sin(angle),s:.125+rand()*.38,v:rand()*6.41+2.12,z:rand()*2.5}
-  })
-  nest.add(fragments)
-  fragments.frustumCulled=false
-  fragments.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  const transform=new T.Matrix4(),rot=new T.Euler(),scale=V()
-  const well=glow(nest,0xff8b1e,5.01,0,-.3,0,.97)
-  return (g:DigGame,t:number,p:number,still:boolean)=>{
-    nest.visible=g.y>g.seal-10 && g.get(g.x,g.seal)===SEAL
-    if (!nest.visible)return
-    const breaking=g.phase==='vista'
-    const fall=breaking?smooth(.025,.897,g.age):0
-    const shatter=breaking?1-smooth(.034,.333,g.age):1
-    nest.position.y=-g.seal-.938
-    const z=g.zone
-    const charge=g.bossHits/g.needed
-    const tint=[0xff578d,0xff822e,0x9584ff][z]
-    jewel.visible=z!==2
-    engine.visible=z===1
-    negative.visible=z===2
-    eclipse.scale.setScalar(.975+.066*p)
-    engine.rotation.z=-t*.41
-    negative.rotation.z=t*.21
-    inner.visible=z!==2
-    jewel.material.color.set(z===1?0xff8131:0xe24478)
-    jewel.material.emissive.set(z===1?0xa63207:0x761339)
-    aura.material.color.set(tint)
-    light.material.color.set(tint)
-    flare.material.color.set(z===2?0xe0faff:0xffad94)
-    well.material.color.set(z===0?0xff8b1e:z===1?0x6156ac:0xffdf86)
-    seam.material.color.set(z===0?0xffffff:z===1?0xff9d35:0x7e9abe)
-    seam.material.color.multiplyScalar(z===2?.69:1)
-    for(let k=0;k<pivots.length;k++){
-      const steel=pivots[k].children[0] as T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>
-      steel.material.color.set(z===0?0xffffff:z===1?0xffc850:0x8ad5ff)
-    }
-    heart.position.x=g.x*.63
-    heart.scale.setScalar(shatter*(1+.108*p*charge))
-    heart.visible=shatter>.001
-    well.visible=fragments.visible=breaking
-    ledge.position.y=seam.position.y=-fall*5.67
-    if(breaking) {
-      well.position.x=g.x*.6
-      well.scale.set(4.88+fall*25,3.61+fall*14,1)
-      well.material.opacity=.21+fall*.79
-      const time=g.age*(still?.23:1)
-      for(let i=0;i<debris.length;i++){
-        const k=debris[i],r=.28+time*k.v
-        transform.makeRotationFromEuler(rot.set(time*k.v,i+time*1.78,i*4.21+time*5.53))
-        transform.scale(scale.set(k.s*.44,k.s,k.s*.57))
-        transform.setPosition(g.x*.63+k.x*r,.57+k.y*r+time*(2.273-7.68*time),.86+k.z*time)
-        fragments.setMatrixAt(i,transform)
-      }
-      fragments.instanceMatrix.needsUpdate=true
-    }
-    jewel.rotation.set(.073,t*.368,.036*Math.sin(t))
-    inner.rotation.copy(jewel.rotation)
-    inner.scale.copy(jewel.scale).multiplyScalar(1.05+.051*p)
-    jewel.material.emissiveIntensity=1+p*.75+charge*2.1
-    aura.material.opacity=.34+p*.24+charge*.543
-    flare.material.opacity=.46+.42*p+.6*charge
-    light.material.opacity=.42+.25*p
-    pivots.forEach((o,i)=>o.rotation.set(.52*Math.sin(t*.54+i*2),.46*Math.cos(t*.36+i),t*(.19+.04*i)*((i%2)*2-1)))
-    shards.forEach((s,i)=>{
-      s.visible=i<g.needed
-      const a=(i-(g.needed-1)*.5)*(3.62/g.needed)
-      s.position.set(-2.21*Math.sin(a),1.023*Math.cos(a)-.386,-.181)
-      s.rotation.z=a
-      s.material.color.set(z===0?0x8a2458:z===1?0xb2451a:0x232642)
-      s.material.emissive.set(i<g.bossHits?z===2?0xa2faff:0xffad3e:z===0?0x961953:z===1?0x922104:0x212456)
-      s.material.emissiveIntensity=(i<g.bossHits?1.66:.82)+.26*p
-    })
-  }
-}
-
 export function cavern() {
   const root=new T.Group()
   const first=group(root)
@@ -395,15 +263,17 @@ export function cavern() {
 
 export function brassDeeps() {
   const root=new T.Group(),rand=rng(323)
-  sky(root,45,0x493147,0xdf4312,0xff8424)
+  sky(root,45,0x203b46,0x7a240f,0xdb7823)
   const b=new Batch(), l=new Batch(),wheels:T.Group[]=[]
   const streams:ReturnType<typeof lava>[]=[]
   for(let k=0;k<3;k++)for(let i=-4;i<=4;i++){
     const x=3.92*i+k*1.21,z=-9.74-5*k-rand()*3,y=rand()*9-5
     const h=5+y
-    b.cyl(0x311e2b,x,y-7,z,1.41,h+9,9)
+    b.cyl(0x222128,x,y-7,z,1.41,h+9,9)
     b.cyl(0x674037,x,y-2.92,z,1.43,.22,9)
-    for (let j=-1;j<=1;j++) l.box(0xffb13c,x+j*.528,y-4,z+1.25,.226,1.19,.21)
+    for (let j=-1;j<=1;j++)for(let high=0;high<4;high++)if(rand()>.195){
+      l.box(high%2?0xffb13c:0xd06321,x+j*.528,y-4+high*.833,z+1.25,.163,.484,.21)
+    }
     b.cyl(0x3c2028,x+.852,y,z,.248,14,9)
     b.cyl(0x7f4531,x+.852,y+.412,z,.331,.389,10)
     b.cyl(0x261c26,x-.687,y+.765,z,.41,16,11)
@@ -419,21 +289,30 @@ export function brassDeeps() {
     gear(gearwork,0,0,0,2.41,0x6c392b,28)
     gearwork.bake(wheel,'metal')
     wheels.push(wheel)
-    for(const x of [1.59,3.1,7.52]){
+    for(const x of [2.176,3.1,7.52]){
       b.add(pipe([[s*(x+2),8,-3.28],[s*(x+2),5,-3.28],[s*x,4.24,-3.28],[s*x,3.46,-3.28]],.236,18),0x693121)
       b.cyl(0x39202a,s*x,3.623,-3.274,.36,.451,12)
-      streams.push(lava(root,s*x,-.44,-3.28,.485,7.681,false))
-      glow(root,0xff7927,3.628,s*x,1,-3.22,.79)
+      streams.push(lava(root,s*x,-.44,-3.28,x===3.1?.097:.268,7.681,false))
+      glow(root,0xff7927,2.418,s*x,.17,-3.22,x===3.1?.11:.267)
     }
-    atmosphere(root,0xffad46,V(3.37*s,9.6,-2.57),V(-1.241*s,-4.39,-2.33),4.103,.16)
+    atmosphere(root,0x9ad9eb,V(4.51*s,9.6,-3.781),V(-1.241*s,-4.39,-2.33),3.255,.195)
   }
-  bell(b,l,0,1.28,-7.318,2.713,0xab5d33,0xe4a562,0xffca68,true)
+  bell(b,l,0,1.28,-7.318,2.753,0x7d452a,0xd19960,0xffcc8b,true)
+  for(const s of [-1,1]){
+    for(let n=0;n<6;n++){
+      const y=-2.117+n*.426,z=-3.226-Math.cos(n*.91)*.71
+      b.beam(n%2?0x653c28:0x5d3023,[s*(5.63+.807*n),y+3,z],[s*(2.83+.807*n),y,z],.104,.172)
+    }
+    b.beam(0x382321,[s*.623,-1.95,.261],[s*5.72,-4.81,.368],.317,.147)
+  }
   b.cyl(0x5c3b35,0,6.109,-7.324,.395,4,12)
   b.box(0x291d25,0,-1.668,-.7,20,.31,2.36)
   b.cyl(0x422321,0,-2.74,-.265,1.998,2.16,12)
   for(let i=-10;i<=10;i++) {
     b.cyl(0x342232,i,-1.331,-1.72,.04,.81,8)
-    l.box(0xffd072,i,-1.557,.541,.37,.073,.042)
+    l.box(0xfb9d40,i,-1.557,.541,.219,.053,.042)
+    b.beam(0x743d28,[i-.897,-1.888,.355],[i,-2.397,.505],.073)
+    b.cyl(0xc78842,i,-1.769,.482,.085,.127,9,PI/2)
   }
   b.box(0x814323,0,-.946,-1.72,20,.087,.064)
   // The river extends towards the camera in the reveal. Keep that sheet
@@ -442,7 +321,8 @@ export function brassDeeps() {
   streams.push(lava(river,0,-3.26,-2.79,40,41,true))
   b.bake(root)
   l.bake(root,'unlit')
-  glow(root,0xff7124,14,0,.161,-4.317,.55)
+  glow(root,0xff7124,11.45,0,-1.711,-4.317,.269)
+  shadow(root,.07,-1.497,-.119,2.319,1.418,.71)
   return {root, update(t:number,passing=false){
     river.visible=!passing
     wheels.forEach((o,i)=>o.rotation.z=(i?1:-1)*t*.291)
@@ -456,13 +336,33 @@ function lava(parent:T.Group,x:number,y:number,z:number,w:number,h:number,river:
     fragmentShader:`uniform float time;uniform float side;varying vec2 tex;
     void main(){vec2 uv=tex;
       float t=time;
-      float density=mix(6.,119.,side);
-      float j=uv.x*density+sin(t+uv.y*4.)*.55;
-      float n=sin(j*2.4+sin(uv.y*33.+t*13.))*.5+.5;
-      n+=.2*sin(uv.y*22.+t*9.+sin(j*7.));
-      float v=mix((.7+.28*n)*sin(uv.x*3.14159),n*.67+.12,side);
-      vec3 col=mix(vec3(.82,.048,.006),vec3(1.,.515,.032),smoothstep(.06,.71,v));
-      col+=vec3(.28,.43,.37)*smoothstep(.71,.931,v);
+      // Narrow runs of brass stretch and cool between each spout and
+      // the trough. A skin forms on the river between bright creases.
+      float h=1.-uv.y;
+      float d=uv.x-.5;
+      vec2 flow=vec2(d*(1.+.54*h),sqrt(.077+h)+t*.472);
+      float turbulence=.38*sin(flow.y*21.+sin(t*1.8))+sin(flow.y*8.-flow.x*7.)*.15;
+      float edge=abs(flow.x+.057*turbulence);
+      if(side<.5 && edge>.47)discard;
+      float film=sin(flow.x*15.+turbulence+sin(flow.y*24.));
+      float seam=.5+.5*cos(flow.x*42.+sin(flow.y*13.)+.764*turbulence);
+      float hot=.41+.257*film+.25*seam+.16*turbulence;
+      hot*=1.-.68*smoothstep(.25,.49,edge);
+      vec3 col=mix(vec3(.215,.022,.009),vec3(.936,.247,.022),smoothstep(.11,.67,hot));
+      col+=vec3(.482,.531,.226)*smoothstep(.71,.97,hot);
+      col+=vec3(.68,.225,.046)*smoothstep(.351,.416,edge);
+      if(side>.5){
+        vec2 p=uv*33.;
+        float x=p.x+sin(p.y*2.814-t)*.211;
+        float q=p.y+t*.274+.073*sin(x*4.35+t*.94);
+        float crust=sin(x*3.413+sin(q*2.453))+cos(q*12.563+sin(x*7.));
+        float veins=1.-smoothstep(.067,.146,abs(crust));
+        col=mix(vec3(.112,.013,.005),vec3(.412,.056,.004),.5+.25*crust);
+        col+=vec3(.235,.088,.023)*veins+.048*vec3(1.,.337,.053)*sin(q*21.933+cos(x*8.235));
+        float reflection=smoothstep(.68,.992,cos((abs(p.x-16.5)-1.81)*2.152+turbulence*.27));
+        col+=vec3(.452,.188,.047)*reflection*max(0.,sin(q*38.54+cos(7.2*x)));
+        col=max(col,vec3(.043,.004,.001));
+      }
       gl_FragColor=vec4(col,1.);
       #include <colorspace_fragment>
     }`,

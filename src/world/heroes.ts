@@ -48,8 +48,12 @@ function drawMonitor() {
     const danger=f.air<.3, faint=f.air<=0, hurt=f.hurt>.15
     const dizzy=f.hurt>.03 && f.hurt<.58 && !faint
     const voice=Math.round(f.voice*6)
+    const effort=f.swing>.274 && f.swing<.731
+    const attentive=effort || f.phase==='forge'||f.phase==='fire'||f.phase==='shop'||f.phase==='mine'
+    const glance=attentive?Math.round((f.look??f.facing*.63)*4):0
     const key=Number(hurt)+2*Number(danger)+4*Number(faint)+8*Number(blink)+16*Number(f.cheer)+
-      32*Math.round(f.air*20)+1024*voice+8192*(faint||dizzy ? 1+Math.floor(f.t*14) : 0)
+      32*Math.round(f.air*20)+1024*voice+8192*(glance+4+9*Number(attentive)+18*Number(effort))+
+      524288*(faint||dizzy ? 1+Math.floor(f.t*14) : 0)
     if (last===key) return
     last=key
     const line=(p:number[][])=>{
@@ -85,6 +89,15 @@ function drawMonitor() {
       else if (danger) {
         ctx.beginPath();ctx.ellipse(x,87,13,23,0,0,TAU);ctx.fill()
         line([[x-21,49+(x>192?10:-9)],[x+21,49+(x>192?-9:10)]])
+      } else if(attentive&&!f.cheer) {
+        const u=x+glance*3, v=effort?93:85
+        ctx.beginPath();ctx.ellipse(u,v,15,effort?14:23,0,0,TAU);ctx.fill()
+        if(effort) {
+          const dir=x>192?1:-1
+          ctx.lineWidth=9
+          line([[u-21*dir,68],[u+17*dir,53]])
+          ctx.lineWidth=12
+        }
       } else {
         ctx.beginPath();ctx.moveTo(x-27,100);ctx.quadraticCurveTo(x,63,x+27,100);ctx.stroke()
       }
@@ -92,7 +105,7 @@ function drawMonitor() {
     if (hurt||danger||faint) {
       line([[151,156],[171,145],[192,157],[212,145],[232,156]])
     } else {
-      const size = f.voice>.01 ? 12+voice*8 : f.cheer?62:44
+      const size = f.voice>.01 ? 12+voice*8 : f.cheer?62:effort?18:44
       ctx.beginPath();ctx.moveTo(142,124);ctx.lineTo(242,124)
       ctx.bezierCurveTo(241,124+size*1.32,143,124+size*1.32,142,124);ctx.closePath();ctx.fill()
     }
@@ -179,7 +192,7 @@ export async function makeKubit(parent:T.Object3D) {
     hat.spark.material.opacity=.77+f.energy*.19
     lamp.intensity=(1.17+f.energy*.59)*(1-.64*weary)
     bulb.getWorldPosition(lamp.position)
-    monitor.paint(f,f.motion!==false && (f.t+.297*Math.sin(f.t*.763))%3.47<.105)
+    monitor.paint(f,f.motion!==false && !f.swing && (f.t+.297*Math.sin(f.t*.763))%3.47<.105)
     contact.material.opacity=.65-rig.jump*.8
   }
   return {root:pivot,update,lamp,tip:()=>rig.tip()}

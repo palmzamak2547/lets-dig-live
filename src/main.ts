@@ -31,6 +31,7 @@ import { pressAt } from './ui/press.ts'
 import './ui/casting.css'
 import './ui/diving.css'
 import './ui/ironwork.css'
+import './ui/archive.css'
 
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 const slot=()=>profileSlot(prefs.stage,prefs.day)
@@ -339,6 +340,7 @@ function action(id:string){
     else g.back()
     return
   }
+  if(id==='retry'||(id==='strike'&&g.phase==='collapse')){g.retry();return}
   if(id==='strike'){
     if(g.phase==='cold'){
       const n=g.strikes

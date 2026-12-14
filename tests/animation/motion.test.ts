@@ -16,6 +16,8 @@ import { Skeleton } from '../../scripts/animation/rig.ts'
 import { Source } from '../../scripts/animation/source.ts'
 import { retarget } from '../../scripts/animation/retarget.ts'
 import { checkSoles } from './checks.ts'
+import { checkSkin, clearances } from './deformation.ts'
+import { poseFrame, samples } from '../../src/world/motion/study.ts'
 
 const base = {
   t:0,dt:1/60,air:1,voice:0,energy:.13,ping:0,walk:0,swing:0,hurt:0,facing:1,
@@ -66,6 +68,7 @@ function motionTests(dir:string) {
       body.add(scene)
       const bank = new Player(scene,animations,id)
       const feet = new Footing(pivot,body,bank)
+      checkSkin(doc.getRoot(),scene,bank)
       const at = new Vector3(),v = new Vector3()
       for (const state of states) {
         const [duration,loop] = actions[state]
@@ -107,6 +110,30 @@ function motionTests(dir:string) {
       }
     })
   }
+
+  test('the entire shaft and head clear the monitor, chest, boot and floor', async () => {
+    const {scene,animations}=await load(await io.read(join(dir,'kubit.glb')))
+    const pivot=new Group(), rig=new KubitRig(pivot,scene,animations)
+    const check=clearances(rig,scene)
+    for(const form of [-1,0,1,2]){
+      const tool=pickaxe(rig.tool,samples[form]?.dna)
+      for(const action of ['side','down','forge','cheer','climb']) {
+        const forge=action==='forge', light=action==='side'
+        pivot.position.set(forge?-2.294:0,forge?.795:0,forge?.592:0)
+        pivot.scale.setScalar(forge?.995:.538)
+        for(const p of [0,.086,.24,.31,.478,.54,.619,.75,.885,1]){
+          const f=poseFrame(action==='cheer'||action==='climb'?action:light?
+            form===1?'swingDrill':form===2?'swingHammer':'swingPick':
+            form===1?'strikeDrill':form===2?'strikeHammer':'strikePick',p)
+          f.forge=f.billet=forge
+          f.aimDown=action==='down'
+          rig.update(f,Math.max(0,form),tool.userData.edge)
+          check(tool,action+' '+form+' at '+p)
+        }
+      }
+      disposeObject(tool)
+    }
+  })
 
   test('forge y/z contact, support grip and drill clearance across forms, seeds and grades',async () => {
     const {scene,animations} = await load(await io.read(join(dir,'kubit.glb')))
