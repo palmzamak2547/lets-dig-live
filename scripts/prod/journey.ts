@@ -426,6 +426,14 @@ export async function play(page:Page,spec:Case,url:string,proof:Proof,finish:()=
   }
   await page.locator('.resume-box').waitFor({timeout:38000})
   await snap('resume')
+  const change='#retake [data-do=language]'
+  const original=await page.locator('.resume-box p').innerText()
+  for(const lang of [spec.lang==='th'?'en':'th',spec.lang]){
+    await press(change)
+    await page.locator('html[lang="'+lang+'"] #retake .resume-box').waitFor()
+    assert.equal(await page.locator('#hud').evaluate(el=>el.hasAttribute('inert')),true)
+    assert.equal(await page.locator('.resume-box p').innerText()===original,lang===spec.lang)
+  }
   await resume()
   await phase('birth')
   assert.equal(await page.locator('.birth-title h1').innerText(),renamed,'Forged name lost after reload')
