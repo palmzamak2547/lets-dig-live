@@ -95,7 +95,8 @@ export class Player {
           const aim = roll() < accuracy
           const beat = Math.ceil((g.time + (roll() > accuracy ? .84 : .31)) / BEAT) * BEAT
           yield beat + (aim ? .16 * (roll() - .5) : .2) - g.time
-          g.dig(0,1)
+          const dx = g.bend
+          g.dig(dx, dx ? 0 : 1)
           t.actions++
         }
         if (g.p.opened) yield 7.3

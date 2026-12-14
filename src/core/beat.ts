@@ -1,4 +1,4 @@
-import { clamp, hash, sum } from './dna.ts'
+import { clamp, hash } from './dna.ts'
 export const BPM = 100
 export const BEAT = 60 / BPM
 export const nearestBeat = (seconds: number) => Math.round(seconds / BEAT) * BEAT
@@ -43,7 +43,15 @@ export function tapScore(s: ForgeScore, time: number, offset = 0) {
   s.results[i] = distance <= .117 ? 2 : 1
   return i
 }
+export function forgeReward(s: ForgeScore) {
+  let points=0,coins=0
+  for(const n of s.results){
+    if(n>0)points+=n
+    if(n===2)coins++
+  }
+  return {points,coins}
+}
 export function grade(s: ForgeScore, flawless: boolean) {
   // No passive grade. A flawless feed raises the ceiling, never the score.
-  return Math.min(flawless ? 5 : 4, 1 + Math.floor(sum(s.results.map(x => Math.max(0, x))) / 3))
+  return Math.min(flawless ? 5 : 4, 1 + Math.floor(forgeReward(s).points / 3))
 }

@@ -5,13 +5,14 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { strToU8, zipSync } from 'fflate'
 import { chromium, type Page } from 'playwright-core'
 import { packDNA, sigil } from '../src/chain/codec.ts'
-import { MIN_MIX } from '../src/core/game.ts'
+import { MIN_MIX, SHADE_ID, SHADE_PRICE } from '../src/core/game.ts'
 import { sum } from '../src/core/dna.ts'
 import { BEAT, REPLY_AT, type ForgeScore } from '../src/core/beat.ts'
 import type { ChainJob, ChainState } from '../src/chain/protocol.ts'
 import type { History } from '../src/core/profile.ts'
 
 type View = {
+  bend:number;landing?:number;spoils:number
   phase:string;day:string;seed:number;strikes:number;lastStrike:number;time:number;age:number;lang:string;paused:boolean;stage:boolean;attract:boolean
   y:number;x:number;bag:number[];gems:number[];low:boolean;mob:{kind:number;hp:number;stun:number}|null
   display:import('../src/ui/device.ts').Device
@@ -176,9 +177,17 @@ async function lap(){
     await press('t')
     await phase('shop')
     await capture('11-shop',record?900:341)
+    await p.locator('[data-do="skills"]').click()
+    await capture('11-passives',235)
+    await p.locator('.skills-panel [data-do="back"]').click()
     await p.locator('[data-do="sell"]').click()
     assert.ok((await view(p)).coins>0)
+    assert.equal(await p.locator('#purchase.profit b').innerText(),lang==='th'?'รวยไม่ไหวแล้ว!':'We’re rich!')
     await capture('12-sale',record?631:105)
+    // Surplus preserves the only core. Explicitly trade it to afford the first tank.
+    const purse=(await view(p)).coins
+    await p.locator('[data-do="sell-'+SHADE_ID+'"]').click()
+    assert.equal((await view(p)).coins,purse+SHADE_PRICE)
     await press('u')
     assert.equal((await view(p)).tank,1)
     await step('6',121)
@@ -195,7 +204,7 @@ async function lap(){
     assert.ok(await p.locator('#hud[data-score="3"] #fire-cue').isVisible())
     await capture('13-preview',640)
     await confirmForge(p)
-    const heat=(await view(p)).heat
+    const {heat,coins:beforeHammer}=await view(p)
     await capture('14-fire',record?141:75)
     for(let i=0;i<4;i++)await beat(heat.start+i*BEAT)
     await capture('15-listen',record?1520:794)
@@ -204,6 +213,7 @@ async function lap(){
     await capture('16-quench',681)
     await phase('birth')
     const born=await view(p)
+    assert.equal(born.coins,beforeHammer+born.heat.results.filter(n=>n===2).length)
     assert.ok(born.grade>=3,'Expected rhythmic forging success. Got '+JSON.stringify(born.heat))
     await capture('17-birth',record?1451:680)
     const shares=await p.locator('.recipe .resource').allTextContents()

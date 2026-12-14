@@ -512,7 +512,8 @@ export class World {
         const threshold=Math.abs(this.hero.y+lowered) > 5.39 || cut && descending
         const plant=descending&&(g.time-g.lastStrike<DRIVE||this.freeze>0)
         const heroStep=motion?plant?.001:1-Math.exp(-td*(climbing?24.423:19.17)):1
-        this.hero.lerp(X.set(x,-lowered-.446,.368),threshold?1:heroStep)
+        // Move the rig independently of the lens. The grid catches up at landing.
+        this.hero.lerp(X.set(x+g.jumpShift,-lowered-.446+g.jumpLift,.368),threshold||g.jumping?1:heroStep)
         this.bot.root.position.copy(this.hero)
         this.bot.root.scale.setScalar(.538)
         this.echo.root.scale.setScalar(.722)
@@ -619,6 +620,7 @@ export class World {
     base.energy=a.level
     base.ping=sat(1-(g.time-g.lastPing)/.97)
     base.walk=walking
+    base.falling=g.jumping?true:undefined
     base.swing=anim
     base.hurt=sat(1-(g.time-g.lastDamage)/.751)
     base.facing=cave&&!shop?g.facing:1
@@ -629,6 +631,8 @@ export class World {
     base.billet=forge
     base.aimDown=cave&&g.lastSwing.y>0
     if(this.bot.root.visible)this.bot.update(base,g.pick)
+    this.bot.contact.position.y=.018-g.jumpLift/this.bot.root.scale.y
+    if(g.jumping)this.bot.contact.material.opacity*=1-.68*g.jumpLift
     if(this.crumbs.length){
       const tip=this.bot.tip()
       for(let i=0;i<this.crumbs.length;i++){

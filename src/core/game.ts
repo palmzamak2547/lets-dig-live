@@ -1,13 +1,14 @@
-import { BEAT, BPM, END_AT, LISTEN_AT, REPLY_AT, TAP_WINDOW, forgeBeat, grade, onBeat, scoreBeats, scoreFor, slots, tapScore, type ForgeBpm, type ForgeScore } from './beat.ts'
+import { BEAT, BPM, END_AT, LISTEN_AT, REPLY_AT, TAP_WINDOW, forgeBeat, forgeReward, grade, onBeat, scoreBeats, scoreFor, slots, tapScore, type ForgeBpm, type ForgeScore } from './beat.ts'
 import { FORMS, ORES, clamp, hash, quantize, stats, sum, type DNA } from './dna.ts'
 import { contents, isGeode, type Opened } from './geode.ts'
 import { SHADES, shadowed, lockedOn, pursue, species, type Monster } from './shades.ts'
 import type { LineId } from './lines.ts'
-import { CHIME_END, LODE_HITS, SEALS, MAX_LEVEL, stratumAt, requiredPower, coreSample, echoPeriod, voiceFloor, BOTTOM, EDGE, EMPTY, FLOORS, ROCK, ROWS, RUBBLE, SEAL, SIDE, WIDTH, at, capacity, returnMargin, drainRate, floorAt, grid, seamStrength, pingReach, settle, tankRate } from './mine.ts'
+import { CHIME_END, LODE_HITS, SEALS, MAX_LEVEL, stratumAt, requiredPower, coreSample, echoPeriod, voiceFloor, BOTTOM, EDGE, EMPTY, FLOORS, ROCK, ROWS, RUBBLE, SEAL, SIDE, WIDTH, at, capacity, returnMargin, drainRate, floorAt, grid, seamStrength, pingReach, tankRate, RIDGE, bendAt, landingRow, newShaft } from './mine.ts'
 import { blank, counts, fresh, type History, type Profile } from './profile.ts'
 
 export type Phase = 'cold' | 'camp' | 'mine' | 'return' | 'collapse' | 'shop' | 'forge' | 'fire' | 'quench' | 'birth' | 'hall' | 'vista' | 'geode'
 export type Cue =
+  | 'jumpBlocked'
   | 'depth' | 'miss' | 'full' | 'reserve' | 'short' | 'gained' | 'ready' | 'rerolled' | 'blocked' | 'stunned'
   | 'cooldown' | 'bag' | 'low' | 'monster' | 'hurt' | 'kill' | 'hard' | 'upgrade' | 'boss' | 'fire'
   | 'saved' | 'trade' | 'flawless' | 'listen' | 'reply' | 'perfect' | 'discharge' | 'pulse' | 'pick' | 'noOre'
@@ -17,6 +18,7 @@ export type Fx =
   | 'monster' | 'hurt' | 'kill' | 'low' | 'collapse' | 'return' | 'trade' | 'upgrade' | 'bellows' | 'hammer'
   | 'miss' | 'boss' | 'break' | 'vista' | 'etch' | 'ui' | 'error'
 export type GameEvent =
+  | { type:'bounty';air:number;ore:number;loot:number }
   | { type: 'fx'; id: Fx; power: number; pan: number }
   | { type: 'line'; id: LineId; after: number }
   | { type: 'cue'; id: Cue; n: number }
@@ -38,6 +40,8 @@ export const ECHO_COST = 2
 export const TANK_PRICES = [TANK_COST,458,1690,3170] as const
 export const LINK_COSTS = [[3,ECHO_COST],[6,5],[7,7],[10,8]] as const
 export const SHADE_PRICE = 19
+export const SKILL_COSTS=[{coins:95,cores:1},{coins:380,cores:3},{coins:1240,cores:6}] as const
+export const SKILL_GAIN=[12,15,2] as const
 export const SHADE_ID = ORES.length
 export const PING_DELAY = 3.6
 export const QUENCH = 2.15
@@ -45,6 +49,8 @@ export const CLIMB = 1.3
 export const COMBO_STEP = 4
 export const QUICK_MAX = 2
 export const DROP = .106
+// One tile above ground on both crossings of the same parabola.
+const RISE = .36, CREST = .53, LAND = RISE+CREST, RECOVER = 1.15
 export const DOWN = {x: 0, y: 1}
 const START = { power: 1, window: .122, strikeAir: .8, bonus: 0, gift: '', trait: 'starter', roll: 0, dominant: 0, tint: '#ffd15e' }
 const NO_TIME = -1e4
@@ -73,6 +79,18 @@ export class DigGame {
   bag = blank()
   gems = blank()
   shadow = 0
+  shaft?:{turn:number;landing:number}
+  fromSurface=false
+  skillPage=false
+  spoils=-1
+  get lift(){
+    // Portable saves have no ranked best. Their safe return history can
+    // still power the lift without granting a record.
+    const best=this.assist||this.stage?this.p.history.reduce((n,h)=>h.lost?n:Math.max(n,h.floor),this.p.best):this.p.best
+    return this.pick?landingRow(best,this.tool.power,this.p.seals):0
+  }
+  get bend(){return bendAt(this.grid,this.x,this.y)}
+  get bossOre(){return this.zone===2&&this.p.seals===3?10:4*this.zone+3}
   grid: Int8Array
   damage: Float32Array
   flash: Float64Array
@@ -95,6 +113,9 @@ export class DigGame {
   private strikeCount = 0
   private lastMove = NO_TIME
   private lastGravity = 0
+  private takeoff = NO_TIME
+  private jumpSide = 0
+  jumping = false
   private lastBossBeat = NO_TIME
   private taught = new Set<string>()
   private wave: EchoReply[] = []
@@ -114,6 +135,7 @@ export class DigGame {
   pingOrigin = { x: 0, y: 0 }
   mix = blank()
   heat: ForgeScore = scoreFor([1,1,1,0], 0)
+  forgeCoins=0
   forgeNonce = 0
   low = false
   private lowAt = NO_TIME
@@ -215,6 +237,10 @@ export class DigGame {
   }
   phaseTo(phase: Phase, shot = 0) {
     this.phase = phase
+    this.skillPage=false
+    this.takeoff = NO_TIME
+    this.jumping = false
+    this.jumpSide = 0
     this.forgePreview = false
     this.clearWave()
     this.entered = this.time
@@ -234,8 +260,11 @@ export class DigGame {
   }
   dive(announce = true) {
     if (!['camp','birth'].includes(this.phase)) return
-    this.grid = grid(this.p)
-    settle(this.grid,this.p)
+    const landing=this.fromSurface?0:this.lift
+    this.fromSurface=false
+    this.shaft={turn:this.p.dives,landing}
+    this.grid=newShaft(this.p,this.p.dives,landing)
+    this.spoils=-1
     this.damage.fill(0)
     this.flash.fill(NO_TIME)
     this.bag = blank()
@@ -246,7 +275,8 @@ export class DigGame {
     this.air = this.cap
     this.combo=0
     this.helped = 0
-    this.y = this.x = this.deepest = 0
+    this.x=0
+    this.y=this.deepest=landing
     this.dir = DOWN
     this.inAt = this.time
     this.lastGravity = this.time
@@ -256,7 +286,7 @@ export class DigGame {
     this.low = this.hard = this.bossKnown = false
     this.sampled=-1
     this.strikeCount = this.bossHits = 0
-    this.nextEncounter=3
+    this.nextEncounter=landing+3
     this.mob = null
     this.phaseTo('mine', this.p.met ? .6 : 2.5)
     if (announce) this.fx('dive')
@@ -315,15 +345,61 @@ export class DigGame {
   private spendAir(cost: number) { this.air = Math.max(0, this.air - cost * tankRate(this.p.tank)) }
   private cut(x: number, y: number) {
     const index = at(x,y)
-    if (y >= ROWS && this.grid[index]!==RUBBLE) this.p.cleared.push(index)
+    if (y >= ROWS && this.grid[index]!==RUBBLE&&!this.p.cleared.includes(index)) this.p.cleared.push(index)
     this.grid[index] = EMPTY
     this.emit({type:'mineChanged'})
   }
+  // Keep the launch tile as the last safe foothold during flight. The save,
+  // sonar, ore and depth counters only change position on a legal landing.
+  get jumpReady(){return this.phase==='mine' && this.time-this.takeoff>=RECOVER}
+  get jumpLift(){
+    if(!this.jumping)return 0
+    const t=this.time-this.takeoff
+    const height=t*(LAND-t)/(RISE*CREST)
+    return this.y>=2 ? Math.min(1,height) : height
+  }
+  get jumpShift(){
+    if(!this.jumping || !this.jumpSide)return 0
+    const u=clamp((this.time-this.takeoff-RISE)/(CREST-RISE))
+    return this.jumpSide*u*u*(3-2*u)
+  }
+  private steerJump(dx:number){
+    if((dx!==1&&dx!==-1)||this.time-this.takeoff>RISE)return
+    this.facing=dx
+    const head=this.get(this.x+dx,Math.max(0,this.y-1))
+    this.jumpSide=head===EMPTY?dx:0
+  }
+  leap(dx=0){
+    if(!this.jumpReady||this.paused||this.air<=0)return
+    if(this.get(this.x,this.y+1)===EMPTY){this.cue('jumpBlocked',1);return}
+    if(this.y>0&&this.get(this.x,this.y-1)!==EMPTY){this.cue('jumpBlocked');return}
+    this.cinematic=0
+    this.takeoff=this.time
+    this.jumping=true
+    this.jumpSide=0
+    this.steerJump(dx)
+    this.fx('step',.54)
+  }
+  private updateJump(){
+    const x=this.x+this.jumpSide
+    const ledge=this.jumpSide!==0 && this.get(x,this.y)!==EMPTY
+    const y=this.y-(ledge?1:0)
+    const landing=this.takeoff+(ledge?CREST:LAND)
+    if(this.time<landing)return
+    this.jumping=false
+    this.jumpSide=0
+    if(x!==this.x && this.get(x,y)===EMPTY && this.get(x,Math.max(0,this.y-1))===EMPTY)this.move(x,y)
+    this.lastGravity=landing
+    this.lastStep=this.time
+    this.fx('step',.72)
+  }
   private move(x: number, y: number) {
+    const turning=x!==this.x&&this.bend
     this.lastMove = this.lastGravity = this.lastStep = this.time
     const previous=this.zone
     this.x = x
     this.y = y
+    if(turning&&!this.bend)this.dir=DOWN
     if(this.zone>previous && y>this.deepest){
       this.crossing=this.time
       this.cinematic=1.92
@@ -369,7 +445,12 @@ export class DigGame {
       const loot=SHADES[m.kind].loot
       this.shadow+=loot
       this.mob = null
-      this.cue('kill',loot)
+      const air=Math.min(this.cap-this.air,3+this.zone*2+this.p.skills[2]*SKILL_GAIN[2])
+      this.air+=air
+      if(this.air>this.alarmAt)this.low=false
+      const ore=perfect?this.zone*4+2:-1
+      if(ore>=0)this.bag[ore]++
+      this.emit({type:'bounty',air,ore,loot})
       this.fx('kill')
     } else if (perfect) {
       // Keep a resonant target in reach for the following beat. Repeated
@@ -396,7 +477,7 @@ export class DigGame {
       this.bossHits++
       this.fx('resonant', 1 + this.bossHits / 9)
       this.lastPerfect = this.time
-      this.emit({type:'impact',x:this.x,y:this.seal,ore:this.zone*4+3,resonance:true,broke:this.bossHits === this.needed,amount:0})
+      this.emit({type:'impact',x:this.x,y:this.seal,ore:this.bossOre,resonance:true,broke:this.bossHits === this.needed,amount:0})
       if (this.bossHits >= this.needed && this.air > 0) this.reveal()
     } else if (!perfect) {
       this.spendAir(1.2+this.zone*.6)
@@ -406,11 +487,12 @@ export class DigGame {
   }
   private reveal() {
     this.p.opened = true
-    const first=this.p.seals<=this.zone
+    this.spoils=this.bossOre
     this.p.seals=Math.max(this.zone+1,this.p.seals)
     if (this.firstClearAt < 0) this.firstClearAt = this.time
-    const vein=3+4*this.zone
-    if(first){this.bag[vein] += 3;this.gems[vein]++}
+    const vein=this.spoils
+    this.bag[vein]+=3
+    this.gems[vein]++
     this.phaseTo('vista', 5.5)
     this.fx('break')
     this.say(this.zone===0?'vista':this.zone===1?'below':'last', 1.85)
@@ -422,10 +504,12 @@ export class DigGame {
     // A quick change of direction updates the aim immediately. The next
     // step and the next strike still have their normal cooldowns.
     this.dir = { x:dx, y:dy }
+    if(this.jumping){this.steerJump(dx);return}
     if (this.time - this.lastMove < .078) return
     const x = this.x + dx, y = this.y + dy, tile = this.get(x,y)
     if (dx) this.facing = dx
     const fight = this.targeting
+    if(tile===RIDGE&&!fight){this.fx('error',.27);return}
     if (tile === EMPTY && !fight) {
       this.move(x,y)
       this.fx('step', .48)
@@ -498,18 +582,20 @@ export class DigGame {
     const index=at(x,y),tool=this.tool
     const roll=hash(this.p.seed ^ this.strikeCount ^ this.p.dives * 719 ^ index * 91)
     const main=fraction===1,discord=tool.trait==='discord' && roll%4===0
-    this.damage[index]+=tool.power*(perfect?1.78:1)*(discord?1.8:1)*fraction
+    const boost=perfect?1+this.p.skills[0]*SKILL_GAIN[0]/100:1
+    this.damage[index]+=tool.power*(perfect?1.78*boost:1)*(discord?1.8:1)*fraction
     const broke=tile===RUBBLE || this.damage[index]+.001>=seamStrength(y,tile)
     let amount=0
     if(perfect)this.lastPerfect=this.time
     if(broke){
+      const newStone=tile!==RUBBLE && isGeode(this.p.seed,x,y)&&!this.p.cleared.includes(index)
       this.cut(x,y)
-      if(tile!==RUBBLE && isGeode(this.p.seed,x,y)){
+      if(newStone){
         this.stones.push(index)
         this.emit({type:'geode',action:'found',i:index})
       }
       if(tile>=0){
-        // Reward a deliberate side cut in a persistent vein. A hammer's
+        // Reward a deliberate side cut in a deep vein. A hammer's
         // splash, a drill's follow-through and renewable ore do not qualify.
         const side=main && y>=ROWS && y===this.y && x!==this.x
         amount=1+Number(perfect)+Number((roll>>>8)%1000<tool.bonus*1000)+Number(this.stage)+Number(discord)+Number(side)
@@ -536,11 +622,16 @@ export class DigGame {
     const side=m.x<this.x?-1:1
     const dist=pursue(m,this.x,this.y,this.time,dt,this.floor)
     if(dist>=.71*strain.size || m.touch>this.time || this.time-m.born<.72)return
+    // A close pass underneath buys only a short recovery on landing.
+    if(this.jumpLift>.56 && m.y>=this.y-.28){
+      m.touch=this.time+.72
+      return
+    }
     m.touch=this.time+3.2
     m.stun=this.time+.75
     m.x=this.x+side*1.92
     this.lastDamage=this.time
-    this.spendAir(strain.air)
+    this.spendAir(strain.air*(1-this.p.skills[1]*SKILL_GAIN[1]/100))
     let taken=0
     for(let k=0;k<(m.kind===4||m.kind===5?2:1);k++){
       const i=this.bag.findLastIndex(n=>n>0)
@@ -601,6 +692,7 @@ export class DigGame {
       p.marks.length = Math.min(20, p.marks.length)
     }
     p.dives++
+    this.spoils=-1
     p.shadows += drops
     p.geodes.push(...this.stones)
     for (let i = 0; i < ORES.length; i++) {
@@ -696,10 +788,12 @@ export class DigGame {
     if (this.phase !== 'shop') return
     let price = 0
     const p = this.p
-    if (ore === -1 || ore === SHADE_ID) {
-      price += p.shadows * SHADE_PRICE
-      p.shadows = 0
-    }
+    // A manual tap sells one core. Never empty a player's skill budget
+    // through the surplus button or Echo's equivalent sale.
+    const reserve=p.skills.reduce((n,v)=>n+(SKILL_COSTS[v]?.cores??0),0)
+    const cores=ore===SHADE_ID?Math.min(1,p.shadows):ore===-1?Math.max(0,p.shadows-reserve):0
+    price+=cores*SHADE_PRICE
+    p.shadows-=cores
     // The one-button sale always keeps enough for a pick and the rare link upgrade.
     let spare = Math.max(0, sum(p.stock) - (p.picks.length ? 0 : MIN_MIX))
     for (let i = 0; i < ORES.length; i++) {
@@ -716,6 +810,18 @@ export class DigGame {
     this.fx('trade')
     this.emit({type:'remark',kind:'haul',coins:price,floor:p.history[0]?.floor ?? 1,collapsed:p.history[0]?.lost ?? false})
     this.save()
+  }
+  learn(i:number,rank:number){
+    const p=this.p,cost=SKILL_COSTS[rank]
+    if(this.phase!=='shop'||!Number.isInteger(i)||i<0||i>=p.skills.length||
+      !cost||rank!==p.skills[i]||p.shadows<cost.cores||p.coins<cost.coins)return false
+    p.skills[i]++
+    p.shadows-=cost.cores
+    p.coins-=cost.coins
+    this.fx('upgrade')
+    this.cue('upgrade')
+    this.save()
+    return true
   }
   upgrade(which: 'tank' | 'helper') {
     const p = this.p
@@ -843,11 +949,14 @@ export class DigGame {
     }
     if (b >= END_AT) {
       this.p.tuned = true
-      this.finishFire(grade(s,this.mixFlawless))
+      this.finishFire(grade(s,this.mixFlawless),forgeReward(s).coins)
     }
   }
-  private finishFire(quality: number) {
+  private finishFire(quality: number,coins=0) {
     const dna = this.dna(quality)
+    // Settle only once, in the same save as the pick. A quick forge skips scoring.
+    this.forgeCoins=coins
+    this.p.coins+=coins
     this.mix.forEach((n,i) => this.take(i,n,true))
     this.p.nonce++
     this.p.equipped = this.p.picks.push({dna,reroll:0}) - 1
@@ -919,7 +1028,8 @@ export class DigGame {
         }
         // Keep a shaft's travel time stable under variable frame steps,
         // including bot input clocks. Never accrue falling time on solid ground.
-        for(let steps=0;steps<8;steps++){
+        if(this.jumping)this.updateJump()
+        for(let steps=0;!this.jumping&&steps<8;steps++){
           if(this.get(this.x,this.y+1)!==EMPTY){this.lastGravity=this.time;break}
           const next=this.lastGravity+(this.y<CHIME_END?DROP:.087)
           if(this.time+1e-8<next)break
@@ -984,6 +1094,7 @@ export class DigGame {
     this.phaseTo('camp')
     if (id === 1) { this.fx('title'); this.say('open'); return }
     if (id <= 5) {
+      this.fromSurface=true
       this.p.met = id !== 2
       this.dive(alarm===undefined)
       if (alarm!==undefined) { this.low=true; this.lowAt=alarm }
@@ -1012,6 +1123,7 @@ export class DigGame {
     this.phaseTo('birth')
     if (id === 11) { this.emit({type:'reroll'}); return }
     this.p.tank = Math.max(1,this.p.tank)
+    this.fromSurface=true
     this.dive()
     for(let x=-SIDE;x<=SIDE;x++)this.grid[at(x,CHIME_END)]=SEAL
     for (let i=1; i<CHIME_END-1; i++) if(this.get(0,i)!==EMPTY)this.cut(0,i)

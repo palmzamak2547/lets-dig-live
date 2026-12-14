@@ -33,6 +33,9 @@ test('unopened geodes cost a bag slot, drop once per rock and cannot create Last
   assert.equal(g.p.history[0].count,n)
   assert.deepEqual(g.p.geodes,[at(0,15)])
   g.dive()
+  assert.notEqual(g.get(0,15),EMPTY)
+  g.y=14
+  for(let i=0;i<3&&g.y===14;i++){g.time+=.6;g.dig(0,1)}
   assert.equal(g.get(0,15),EMPTY)
   assert.equal(g.stones.length,0)
   assert.ok(validProfile(g.p))

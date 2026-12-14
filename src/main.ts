@@ -331,6 +331,9 @@ function flush(){
   if(!next)return
   const e=next.facts
   if(!e){speak(next.line);return}
+  // The Thai receipt and its recorded celebration apply to every sale,
+  // even a single inexpensive shard. Never synthesize this on a live visit.
+  if(e.kind==='haul'&&e.coins>0&&prefs.lang==='th'){speak('rich');return}
   const facts={kind:e.kind,coins:e.coins,floor:e.floor,collapsed:e.collapsed}
   const line=recordedRemark(facts)
   void audio.remark(facts,line,!g.attract).then(words=>{
@@ -515,12 +518,26 @@ function action(id:string){
   if(id==='wallet'){stopMoving();dialogue.clear();audio.stopVoice();hud.silence();wallet.show();return}
   if(id==='radio'){stopMoving();hum.close();radio.toggle();return}
   if(id==='hum'&&!radio.open&&!g.forgePreview){void hum.toggle(g);return}
+  if(g.phase==='shop'){
+    if(id==='skills'||(g.skillPage&&id==='back')){
+      g.skillPage=!g.skillPage
+      hud.silence()
+      hud.clearReceipt()
+      hud.invalidate()
+      return
+    }
+    if(g.skillPage){
+      if(kind==='learn')g.learn(index,Number(id.split('-')[2]))
+      return
+    }
+  }
   if(id==='back') {
     if (['camp','mine','fire'].includes(g.phase)&&!g.forgePreview)pause(true)
     else g.back()
     return
   }
   if(id==='retry'||(id==='strike'&&g.phase==='collapse')){g.retry();return}
+  if(id==='jump'){g.leap(arrows[held]?.[0]);return}
   if(id==='strike'){
     if(g.phase==='cold'){
       const n=g.strikes
@@ -546,6 +563,7 @@ function action(id:string){
   else if(kind==='guess')g.guessNote(index)
   else if(id==='geoprev'||id==='geonext')g.geodes(id==='geoprev'?-1:1)
   else if(id==='dive')g.dive()
+  else if(id==='landing'&&g.phase==='camp'&&g.lift){g.fromSurface=!g.fromSurface;hud.invalidate();hud.draw()}
   else if (id==='shop')g.shop()
   else if (id==='forge')g.forge()
   else if (id==='pick')g.showPick()
@@ -611,7 +629,7 @@ function action(id:string){
 
 const arrows: Record<string,number[]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]}
 const actions:Record<string,string>={KeyO:'daily',KeyI:'photo',KeyV:'hum',KeyB:'stones',KeyC:'radio',KeyQ:'ping',KeyR:'climb',KeyT:'shop',KeyF:'forge',KeyH:'hall',KeyE:'etch',KeyP:'pick',
-  KeyN:'rename',KeyU:'tank',KeyG:'quick',Space:'strike',Enter:'strike',Escape:'back',Slash:'settings',KeyL:'language',KeyM:'mute'}
+  KeyJ:'jump',KeyN:'rename',KeyU:'tank',KeyG:'quick',Space:'strike',Enter:'strike',Escape:'back',Slash:'settings',KeyL:'language',KeyM:'mute'}
 const stageDigits:Record<string,number>={Minus:10,Equal:11}
 function move(code:string) {
   const [x,y]=arrows[code]
@@ -708,6 +726,7 @@ function handlePad(c:Control,repeating=false){
     }
     else if(c==='ping')action('ping')
     else if(c==='ascend')action('climb')
+    else if(c==='next')action('jump')
     else if(c==='strike'||c==='confirm')action('strike')
   }
   else if(!g.paused&&(g.phase==='fire'||g.phase==='vista'||g.phase==='collapse')){
@@ -904,7 +923,7 @@ function greet(){
   restoreGreeting=false
   if(g.attract||g.stage||saves.conflict||g.paused||g.phase==='cold'||g.phase==='collapse')return
   const line=returning(g,saves.awayMs)
-  if(g.phase==='fire'||g.phase==='quench')return
+  if(g.phase==='fire'||g.phase==='quench'||g.phase==='vista')return
   hud.say(line,'echo',Math.min(5,Math.max(2.7,line[prefs.lang].length/16)))
   audio.ui('resume')
 }
@@ -1045,7 +1064,9 @@ function advance(now:number) {
     g.tick(dt)
     if(held&&g.phase!=='mine')stopMoving()
     if(held && prefs.repeat!=='single' && g.phase==='mine' && g.time>repeatAfter){
-      if(g.atBoss&&arrows[held][1]===1)stopMoving()
+      // Stop repeated input at a decision, keeping contact so a thumb
+      // can roll from down to left or right in a single gesture.
+      if((arrows[held][0]&&g.dir.y===1)||(arrows[held][1]===1&&(g.atBoss||g.bend)))held=''
       else move(held)
       repeatAfter=g.time+.322
     }
@@ -1117,11 +1138,12 @@ function diagnosticsApi(){
   const api={
     view:()=>({
       phase:g.phase,stage:g.stage,day:g.stage?'':prefs.day,seed:g.p.seed,attract:g.attract,lang:prefs.lang,paused:g.paused,time:g.time,age:g.age,
+      jumping:g.jumping,jumpLift:g.jumpLift,jumpShift:g.jumpShift,
       strikes:g.strikes,lastStrike:g.lastStrike,x:g.x,y:g.y,dir:g.dir,air:g.air,cap:g.cap,reserve:g.reserve,combo:g.combo,low:g.low,bag:g.bag,gems:g.gems,
       mob:g.mob,help:g.helped,grade:g.pick?.dna.grade,stock:g.p.stock,flawless:g.p.flawless,
-      coins:g.p.coins,tank:g.p.tank,helper:g.p.helper,mix:g.mix,heat:g.heat,history:g.p.history,
+      skills:g.p.skills,cores:g.p.shadows,coins:g.p.coins,tank:g.p.tank,helper:g.p.helper,mix:g.mix,heat:g.heat,history:g.p.history,
       landmarkCount:g.landmarks.length,light:g.p.light,geodes:g.p.geodes.length,stones:g.stones.length,geode:g.stone,prize:g.prize,guess:g.guess,
-      marks:g.p.marks,boss:g.bossHits,needed:g.needed,zone:g.zone,seals:g.p.seals,form:g.form,orePage:g.orePage,power:g.tool.power,opened:g.p.opened,firstForge:g.firstForgeAt,dna:g.pick?packDNA(g.pick.dna):'',
+      bend:g.bend,landing:g.shaft?.landing,spoils:g.spoils,marks:g.p.marks,boss:g.bossHits,needed:g.needed,zone:g.zone,seals:g.p.seals,form:g.form,orePage:g.orePage,power:g.tool.power,opened:g.p.opened,firstForge:g.firstForgeAt,dna:g.pick?packDNA(g.pick.dna):'',
       name:g.pick?nameOf(g.pick.dna,g.pick.reroll):null,job:g.pick?chain.getEtch(g.pick.dna):null,
       display:{...device,mode:desk.input,fps:policy.fps,target:policy.limit,scale:policy.scale,shade:policy.shadow,fx:policy.effects,trial:policy.seconds},
       network:chain.state,world:world.info,audio:audio.status,beat:g.phase==='fire'?forgeBeat(g.heat):BEAT,latency:g.latency,boot:diagnostics.ready,

@@ -33,7 +33,7 @@ export const pictures:Record<Preset,Picture>={
 }
 export const pictureOf=(s:Settings):Picture=>({preset:s.preset,quality:s.quality,resolution:s.resolution,fps:s.fps,detail:s.detail,shade:s.shade})
 export const codeTitle=(s:string)=>s.replace(/^Key|^Digit/,'').replace(/^Arrow/,'').replace('BracketLeft','[').replace('BracketRight',']')
-export const keyCodes={strike:'Space',ping:'KeyQ',climb:'KeyR',forge:'KeyF',shop:'KeyT',hall:'KeyH',
+export const keyCodes={strike:'Space',jump:'KeyJ',ping:'KeyQ',climb:'KeyR',forge:'KeyF',shop:'KeyT',hall:'KeyH',
   left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',photo:'KeyI',radio:'KeyC',stones:'KeyB',language:'KeyL',mute:'KeyM',settings:'Slash'}
 export type Binding=keyof typeof keyCodes
 export const padButtons={confirm:'A',back:'B',ping:'X',ascend:'Y',prev:'LB',next:'RB',strike:'RT',language:'View',pause:'Menu',radio:'L3',mute:'R3',left:'←',right:'→',up:'↑',down:'↓'} satisfies Record<Control,string>

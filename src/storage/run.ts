@@ -1,9 +1,9 @@
-import { BEAT, BPM, scoreFor, type ForgeScore } from '../core/beat.ts'
+import { BEAT, BPM, forgeReward, scoreFor, type ForgeScore } from '../core/beat.ts'
 import { FORMS, ORES } from '../core/dna.ts'
 import { DigGame, MAX_MIX, MIN_MIX, type Monster, type Phase, type Vec } from '../core/game.ts'
 import { contents, isGeode, type Opened } from '../core/geode.ts'
 import { LINES } from '../core/lines.ts'
-import { at, BOTTOM, EMPTY, ledge, LODE_HITS, ROWS, RUBBLE, SEAL, SEALS, SIDE, tile, WIDTH } from '../core/mine.ts'
+import { at, BOTTOM, EMPTY, ledge, LODE_HITS, newShaft, RIDGE, ROWS, RUBBLE, SEAL, SEALS, SIDE, tile, WIDTH } from '../core/mine.ts'
 import { validCounts } from '../core/profile.ts'
 import { SHADES } from '../core/shades.ts'
 
@@ -71,6 +71,7 @@ export function capture(g: DigGame) {
   const r = inner(g)
   return {
     values: select(g, values), flags: select(g, flags), counters: select(r, counters), combo:g.combo,
+    forgeCoins:g.phase==='quench'?g.forgeCoins:0,
     phase: g.phase, from: g.from, dir: vector(g.dir), lastSwing: vector(g.lastSwing), pingOrigin: vector(g.pingOrigin),
     bag: [...g.bag], gems: [...g.gems], mix: [...g.mix], heat: heat(g.heat), firedReply: r.firedReply, forgePreview:g.forgePreview,
     stones: [...g.stones], prize: g.prize && { cell: g.prize.cell, bonus: g.prize.bonus },
@@ -79,6 +80,8 @@ export function capture(g: DigGame) {
     finalNote: r.finalNote === Infinity ? null : r.finalNote,
     // Store only the loose rocks still blocking old cuts. A resumed dive
     // must never settle fresh rubble under the player.
+    shaft:g.shaft&&{...g.shaft,cuts:g.p.cleared.filter(id=>g.grid[id]===EMPTY)},
+    spoils:g.spoils,
     rubble:g.p.cleared.filter(index=>g.grid[index]===RUBBLE),
     shallows: Array.from(g.grid.subarray(WIDTH, ROWS * WIDTH)),
     seals: SEALS.map(y => g.grid[at(0, y)]),
@@ -106,13 +109,29 @@ function restoreHeat(g: DigGame, s: ForgeScore) {
 
 function restorePit(g: DigGame, frame: Frame) {
   const { shallows, seals, damage, flash, stones, prize, mob } = frame
+  g.spoils=frame.spoils??-1
+  ensure(g.spoils===-1 || (g.phase==='vista'||g.phase==='return') &&
+    (g.spoils===4*g.zone+3 || g.zone===2&&g.spoils===10))
+  if(frame.shaft!==undefined){
+    const {turn,landing,cuts}=frame.shaft
+    ensure(turn===(g.inPit?g.p.dives:g.p.dives-1) && whole(turn,0,Number.MAX_SAFE_INTEGER))
+    ensure(whole(landing,0,Math.min(g.deepest,(SEALS[g.p.seals]??BOTTOM)-2*ROWS))&&landing%ROWS===0)
+    ensure(Array.isArray(cuts)&&cuts.length<=g.p.cleared.length&&new Set(cuts).size===cuts.length)
+    g.shaft={turn,landing}
+    g.grid=newShaft(g.p,turn,landing)
+    const visited=new Set(g.p.cleared)
+    for(const id of cuts){
+      ensure(whole(id,ROWS*WIDTH,end-1)&&visited.has(id)&&g.grid[id]!==RIDGE)
+      g.grid[id]=EMPTY
+    }
+  }
   // Banking advances p.dives before the next dive regenerates these rows.
   ensure(Array.isArray(shallows) && shallows.length === (ROWS - 1) * WIDTH &&
     shallows.every((v, i) => v === EMPTY || v === g.grid[i + WIDTH] || (!g.inPit && g.p.dives > 0 &&
       v === tile(g.p.seed, i % WIDTH - SIDE, 1 + Math.floor(i / WIDTH), g.p.dives - 1))))
   g.grid.set(shallows, WIDTH)
   const rubble=frame.rubble===undefined?[]:frame.rubble
-  ensure(Array.isArray(rubble) && rubble.length<=g.p.cleared.length &&
+  ensure(Array.isArray(rubble) && (!g.shaft||!rubble.length) && rubble.length<=g.p.cleared.length &&
     rubble.every(id=>whole(id,WIDTH*ROWS,end-1) && ledge(Math.floor(id/WIDTH)) && g.p.cleared.includes(id)))
   for(const id of rubble)g.grid[id]=RUBBLE
   ensure(Array.isArray(seals) && seals.length === SEALS.length)
@@ -182,6 +201,8 @@ export function resume(g: DigGame, frame: Frame) {
   ensure(g.mixTotal <= MAX_MIX && (g.phase !== 'forge' || g.mix.every((n, i) => n <= g.p.stock[i])))
   ensure(!['birth', 'quench'].includes(g.phase) && g.from !== 'birth' || g.pick)
   g.heat = restoreHeat(g, frame.heat)
+  g.forgeCoins=frame.forgeCoins??0
+  ensure(whole(g.forgeCoins,0,7)&&(g.forgeCoins===0||g.phase==='quench'&&g.forgeCoins===forgeReward(g.heat).coins))
   ensure(frame.forgePreview===undefined||typeof frame.forgePreview==='boolean')
   g.forgePreview=frame.forgePreview===true
   if(g.forgePreview)ensure(g.phase==='fire'&&!g.p.tuned&&!g.heat.played&&!r.firedReply&&g.heat.results.every(n=>n===-1))

@@ -10,6 +10,17 @@
 #hud .journal-key>.ic{width:.8em;height:.8em}
 #hud .journal-key:hover,#hud .journal-key:focus-visible{background:#48351e;color:#ffe2a1}
 #hud .chapter-key{margin-top:.3rem;font:700 clamp(13px,1rem,18px)/1.25 var(--display)}
+#hud .camp-links{display:flex;align-items:stretch;justify-content:center;gap:.5rem}
+#hud .camp-links .lift-select{white-space:nowrap;color:var(--gold)}
+#hud .guardian-prize{display:inline-flex;align-items:center;gap:.55em;background:#101719ed;
+  font-weight:700;color:var(--gold);padding:.37em .79em;border-block:1px solid #ad863e;clip-path:var(--cut)}
+#hud .guardian-prize span{color:var(--aqua);font-size:.88em}
+@media (max-width:500px){
+  #hud .camp-links .journal-key{gap:.28em;padding-inline:.55em}
+  #hud[data-phase=mine] .bossbar{font-size:clamp(11px,3.15vw,15px);gap:.48em;padding-inline:.55em}
+  #hud[data-phase=mine] .bossbar i{width:clamp(7px,2.42vw,11px)}
+  #hud[data-phase=mine] .bossbar div{gap:.5vw}
+}
 #hud .vista-stage p{line-height:1.45;max-width:min(90vw,33em);font-size:clamp(14px,1.15rem,24px);text-wrap:balance}
 #logbook{
   color:var(--paper);width:min(92vw,530px);max-width:none;max-height:90vh;max-height:90dvh;

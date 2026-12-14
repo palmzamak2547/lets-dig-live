@@ -39,6 +39,7 @@
 }
 #hud #beat-help:empty{display:none}
 #hud .earned #beat-help{color:#8ffde1;border-color:var(--aqua)}
+#hud #rhythm:is([data-bend="1"],[data-bend="-1"]) #beat-help{color:#ffda82;border-color:var(--gold)}
 #hud .mine-keys .on-beat{outline:2px solid #fff4c2;outline-offset:-4px}
 #hud[data-phase=return] .cost-line{font-size:0}
 #hud[data-phase=return] #cost{font-size:1rem}
@@ -87,6 +88,9 @@
     padding:.3rem .48rem;gap:.4rem;max-width:calc(100% - 1rem);
   }
   #hud[data-phase=mine] #speech .speaker .ic{display:none}
+  #hud[data-phase=mine].boss #speech{bottom:calc(var(--in-b) + 127px);padding:.3rem .48rem}
+  #hud[data-phase=mine].boss .speech-text{font-size:1rem}
+  #hud[data-phase=mine].boss .rhythm{top:58%}
   #hud .rhythm:has(#beat-help:empty){top:57.5%}
 }
 @media(max-height:360px) and (orientation:landscape){
@@ -97,3 +101,35 @@ html[data-motion=false] #hud .rhythm:not(.pulse) .rhythm-track i:first-child{tra
 html[data-motion=false] #hud .rhythm:not(.pulse) .rhythm-track i:nth-child(2){transform:translate(3em,-50%);opacity:1}
 html[data-flash=false] #hud .pulse .rhythm-track span{box-shadow:none}
 html[data-flash=false] #hud .mine-keys .on-beat{outline:none}
+
+/* Keep touch targets generous while giving the next action the most weight. */
+#hud .upper .tools .btn>.ic,#hud .dock .btn:not(.gold)>.ic{scale:.88}
+#hud .forge-panel .cap-note b{color:var(--aqua)}
+#hud .fire-stats{padding:.5rem .73rem}
+.forge-pay,.forge-pay b,.forge-receipt b{display:flex;align-items:center;gap:.28em}
+.forge-pay{justify-content:space-between;gap:.72rem;font-weight:600;color:var(--aqua);font-variant-numeric:tabular-nums}
+.forge-pay b,.forge-receipt b{color:var(--gold)}
+.forge-pay .ic,.forge-receipt .ic{width:1.07em;height:1.07em}
+#hud[data-phase=fire] #announcement{white-space:nowrap;padding:.36em .65em}
+#hud .quenching{top:69%;min-width:0;gap:.31rem;width:max-content;max-width:96%}
+#hud .quenching .chapter{background:linear-gradient(90deg,transparent,#130e0af5 16% 84%,transparent);padding:.12em 1.6em}
+.forge-receipt{display:grid;grid-template-columns:auto auto;align-items:center;justify-items:center;gap:.14em 1.2em;padding:.49em 1em;background:var(--plate);border:1px solid var(--brass);box-shadow:var(--ring);font:700 1.2rem/1.44 var(--display)}
+.forge-receipt strong,.grade-gain{color:var(--aqua)}
+.forge-receipt small{grid-column:1/-1;font:500 .9em/1.45 Plex;color:var(--paper)}
+.grade-gain{font:inherit;font-size:.92em}
+@media (orientation:portrait){
+  #hud .fire-stats{top:max(35%,calc(27% + 4.8rem));right:4%}
+  #hud .bellows-gauge{top:calc(max(35%,27% + 4.8rem) + 1.53rem - 12vw)}
+  #hud[data-phase=fire] #announcement{top:27.2%}
+}
+@media (orientation:portrait) and (max-height:650px){
+  #hud .fire-head{top:10.55%}
+  #hud .fire-stats{padding:.24rem .56rem}
+  #hud[data-phase=fire] #announcement{top:26.7%;font-size:1rem}
+}
+@media (orientation:landscape) and (max-height:540px){
+  #hud .fire-stats{top:43%;right:3%;padding:.31rem .58rem}
+  #hud[data-phase=fire] #announcement{left:auto;right:3%;transform:none;top:auto;bottom:58%;font-size:1rem}
+  #hud .quenching{top:64%;font-size:.87rem}
+  #hud .quenching .chapter,#hud .forge-receipt{font-size:1.13rem}
+}

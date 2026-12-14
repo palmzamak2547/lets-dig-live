@@ -111,10 +111,8 @@ export class Radio {
     if(!available(this.opt.game()))return
     this.el.hidden=false
     this.render()
-    if(this.opt.prefs.motion)this.el.animate?.([
-      {opacity:0,translate:'21vw -16vh',scale:.48},
-      {opacity:.98,translate:'-1.1vw .7vh',scale:1.027,offset:.46},
-      {opacity:1,translate:'0 0',scale:1}],{duration:159})
+    // Keep quick replies at their final touch coordinates during entry.
+    if(this.opt.prefs.motion)this.el.animate?.([{opacity:.3},{opacity:1}],{duration:159})
     const visit=++this.connection
     if(!publicBuild && this.opt.online && typeof navigator.mediaDevices?.getUserMedia==='function'){
       void fetch('/api/agent/status',{cache:'no-store',signal:requestLimit(3000)})

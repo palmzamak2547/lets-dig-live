@@ -1,12 +1,108 @@
 import { CHIME_END,SEAL } from '../core/mine.ts'
 import type { DigGame } from '../core/game.ts'
-import { Batch,C,PI,T,TAU,V,cyl,flat,glow,group,mesh,metal,rng,sat,smooth } from './kit.ts'
+import { Batch,C,PI,T,TAU,V,cyl,flat,glow,group,mesh,metal,polygon,rng,sat,smooth } from './kit.ts'
 import { gear } from './foundry.ts'
 import { mineralGlass } from './stone.ts'
 
 const colors=[0xff3572,0xff7321,0x7470ca] as const
 const rims=[0xffc182,0xffea99,0xa4fdff] as const
 const core=[0xb80746,0xd35310,0x181526] as const
+
+// Keep the crown open above the eyes. The calibrated strike target sits
+// there, and the progress crystals need the outer rim to themselves.
+function guardian(heart:T.Group,zone:number) {
+  const mask=group(heart,0,.135,1.116)
+  const shell=new Batch(), eyes=new Batch()
+  const inset=0x0b0b1b
+  const facet=new T.OctahedronGeometry(1)
+  const plate=(tone:number,side:number,z:number,outline:number[][])=>{
+    shell.add(polygon(outline.map(([x,y])=>[x*side,y]),.084,.014),tone,0,0,z)
+  }
+  if(zone===0){
+    // Ruby owl. Inset eyes, a split beak and swept crystal feathers.
+    for(const s of [-1,1]){
+      const x=.421*s
+      plate(0x6b163c,s,0,[[0,.136],[.742,.291],[.94,.013],[.67,-.397],[.127,-.65],[0,-.533]])
+      shell.cyl(0xffb568,x,0,.077,.358,.109,16,PI/2)
+        .cyl(inset,x,0,.137,.312,.068,16,PI/2)
+      for(let i=0;i<3;i++) {
+        shell.add(facet,i===0?0xffc186:0xdc3862,s*(.878-.146*i),-.113-.156*i,.136,
+          .12,s*.23,-s*.745,.124,.369,.136)
+      }
+      plate(0xff556e,s,.206,[[.024,.124],[.19,.271],[.691,.418],[1.083,.785],[.925,.305],[.638,.219],[.168,.067]])
+      shell.add(facet,0xffce6c,.72*s,.378,.25,0,s*.13,-s*1.074,.044,.303,.052)
+      eyes.cyl(0xff8930,x,0,.207,.228,.045,16,PI/2)
+        .cyl(0xffeb9c,x,0,.234,.171,.036,16,PI/2)
+        .cyl(inset,x-s*.034,.017,.255,.091,.026,12,PI/2)
+        .cyl(0xffffff,x-s*.064,.076,.275,.038,.024,8,PI/2)
+    }
+    shell.add(facet,0xffb032,0,-.172,.25,-.21,.23,0,.175,.322,.224)
+    shell.add(facet,0xff476a,0,.144,.294,0,0,0,.12,.156,.117)
+  }else if(zone===1){
+    // A cast brass bull with flared horns, a broad snout and a nose ring.
+    plate(0x713023,1,.022,[[-.711,.272],[0,.17],[.711,.272],[.754,-.134],[.336,-.577],[-.336,-.577],[-.754,-.134]])
+    for(const s of [-1,1]){
+      plate(0xffbb42,s,.034,[[.553,.139],[.8,.288],[1.097,.79],[1.146,.321],[.994,.062],[.717,-.086]])
+      plate(0xffeead,s,.116,[[.82,.283],[1.083,.73],[1.026,.334],[.781,.16]])
+      shell.cyl(0x91401b,.753*s,.182,.135,.135,.278,8,0,-s*1.036)
+        .cyl(0xe49233,.758*s,.177,.136,.155,.111,8,0,-s*1.036)
+      plate(inset,s,.11,[[.101,.076],[.639,.211],[.677,-.18],[.18,-.193]])
+      plate(0xee913b,s,.197,[[.064,.128],[.376,.347],[.716,.312],[.647,.191],[.156,.053]])
+      eyes.add(polygon([[.177,-.051],[.584,.105],[.517,-.083],[.299,-.122]]
+        .map(([x,y])=>[s*x,y]),.034),0xffee82,0,0,.225)
+      eyes.add(facet,0xfffcee,.399*s,0,.256,0,0,-s*.28,.054,.073,.028)
+      shell.add(facet,0xf09c40,.562*s,-.265,.13,0,.24,-s*.755,.104,.248,.135)
+    }
+    shell.add(facet,0xfbbc56,0,-.012,.232,-.19,0,0,.143,.267,.126)
+    plate(0xc9713b,1,.278,[[-.29,-.221],[.29,-.221],[.391,-.387],[.27,-.496],[-.27,-.496],[-.391,-.387]])
+    for(const s of [-1,1])shell.cyl(inset,.167*s,-.342,.344,.069,.042,8,PI/2)
+    shell.ring(0xffdd62,0,-.444,.361,.165,.04,.417,0,0,16)
+  }else{
+    // A single luminous slit framed by two tiers of split amethyst.
+    for(const s of [-1,1]){
+      plate(0x5644ac,s,.042,[[0,.244],[.578,.309],[.867,.691],[.832,.217],[1.132,.337],[.85,-.23],[.398,-.533],[0,-.754]])
+      for(let i=0;i<3;i++){
+        shell.add(facet,i===0?0x8d96ff:0x625ec5,s*(.717-i*.209),-.258-i*.093,.19,
+          0,s*.212,-s*.753,.126,.41,.119)
+      }
+      shell.add(facet,0xb3eaff,.691*s,.302,.206,0,0,-s*.745,.073,.494,.097)
+    }
+    plate(inset,1,.261,[[-.794,.021],[-.312,.303],[0,.33],[.312,.303],[.794,.021],[.336,-.301],[0,-.408],[-.336,-.301]])
+    eyes.add(polygon([[-.654,.022],[-.214,.228],[.214,.228],[.654,.022],[.218,-.219],[0,-.285],[-.218,-.219]],.036),0x7dfaff,0,0,.339)
+    eyes.cyl(0xe0fffe,0,0,.369,.226,.047,20,PI/2)
+      .add(facet,0x241550,0,0,.421,0,0,0,.108,.244,.069)
+      .add(facet,0xffffff,.079,.102,.482,0,0,0,.041,.068,.033)
+  }
+  const armour=mesh(mask,shell.geom(),metal(0xffffff,.12,.6))
+  armour.material.vertexColors=true
+  const gaze=eyes.bake(mask,'unlit')
+  return {mask,armour,gaze}
+}
+
+export function guardianMasks(heart:T.Group){
+  const guardians=colors.map((_,zone)=>guardian(heart,zone))
+  let visible=-1
+  return (g:DigGame,pulse:number,still:boolean)=>{
+    const z=g.zone,charge=g.bossHits/g.needed
+    const heat=still?.39:pulse
+    if(z!==visible){
+      for(let i=0;i<guardians.length;i++)guardians[i].mask.visible=i===z
+      visible=z
+    }
+    const {mask,armour,gaze}=guardians[z]
+    const awake=smooth(5,1,g.seal-g.y)
+    const answered=g.atBoss && g.bossHits>0 && g.lastPerfect===g.lastStrike && g.lastSwing.y===1
+    const strike=answered && !still ? 1-smooth(.024,.264,g.time-g.lastPerfect) : 0
+    // Two batches for the active mask. Only its eyes brighten on the beat.
+    // A landed strike pushes the casting back into its seat.
+    mask.position.y=.123+.037*heat*awake-.077*strike
+    mask.rotation.x=-.139*(1-awake)+.173*strike
+    mask.position.z=1.116-.113*strike
+    armour.material.emissive.set(colors[z]).multiplyScalar(.047+.062*charge)
+    gaze.scale.y=.105+awake*(.796+.099*heat-.376*strike)
+    gaze.material.color.setScalar(.123+awake*(.68+.215*heat+.129*charge+.31*strike))
+  }
+}
 
 // Cut a scalenohedron from a table, a belt, and two offset sets of faces.
 // Hard normals preserve the polish line as the lode winds up under load.
@@ -81,6 +177,7 @@ export function motherlode(root:T.Group){
   }
   apron.bake(nest,'dull')
   const heart=group(nest,0,.096,1.398)
+  const masks=guardianMasks(heart)
   const bands=new Batch(), ticking=new Batch(), cheeks=new Batch()
   for(const s of [-1,1]){
     // The brass bed is broken just above the miner to reveal the working face.
@@ -156,9 +253,11 @@ export function motherlode(root:T.Group){
     nest.position.y=-g.seal-.938
     const z=g.zone
     const charge=g.bossHits/g.needed
+    if(still)t=0
     const tint=colors[z]
     const x0=g.x*.735
     const heat=still?.39:p
+    masks(g,p,still)
     jewel.visible=z!==2
     gears.visible=z===1
     negative.visible=z===2

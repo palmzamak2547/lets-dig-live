@@ -86,7 +86,7 @@ export function journey(seed:number,accuracy:number,form:number,snapshot?:(g:Dig
         advance(.072)
         continue
       }
-      if(!farmed && g.y>46 && g.y<212 && g.nextTank && g.air-g.reserve>32 && rand()<.237){
+      if(!g.bend && !farmed && g.y>46 && g.y<212 && g.nextTank && g.air-g.reserve>32 && rand()<.237){
         // Inspect both walls, chip the more valuable side vein and realign
         // with the shaft. At most one branch excursion on any given dive.
         const x=g.x
@@ -102,7 +102,8 @@ export function journey(seed:number,accuracy:number,form:number,snapshot?:(g:Dig
       }
       if(!g.atBoss&&rand()<.109){g.ping();advance(1.31+rand())}
       nextBeat()
-      g.dig(0,1)
+      const dx=g.bend
+      g.dig(dx,dx?0:1)
     }
     if(inputs>500)throw Error('Unbounded dive')
     if(g.phase==='vista'){

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { player } from './player.ts'
 import { checkpoints } from './descent.ts'
+import { digKey } from './prod/deep.ts'
 import { LAST_LIGHT as light } from '../src/core/supply.ts'
 import { BOTTOM } from '../src/core/mine.ts'
 import { DAILY_CAP } from '../src/chain/index.ts'
@@ -25,7 +26,8 @@ const beat=async()=>{
     const v=window.__dig.view(),n=(v.time+.017)/b
     return v.phase!=='mine'||Math.abs(n-Math.round(n))<.075
   },BEAT)
-  if((await state()).phase==='mine')await key('s',298)
+  const v=await state()
+  if(v.phase==='mine')await key(digKey(v.bend),298)
 }
 const shot=async(name:string,delay=0)=>{
   assert.deepEqual(await capture(name,delay),[],name+' clipping')
@@ -51,7 +53,7 @@ try{
     if(v.phase!=='mine')break
     if(v.mob&&v.mob.stun<=v.time && await button('ping').isEnabled())await key('q')
     if(v.y>=BOTTOM-16)await beat()
-    else await key('s',113)
+    else await key(digKey(v.bend),113)
   }
   const end=await state()
   assert.equal(end.phase,'vista')
@@ -102,17 +104,22 @@ try{
   await tapIn()
   assert.equal((await state()).stock[light],ask)
   assert.equal((await chain.hall.read(0)).hall?.totalMarkers,1)
-  // A second, independent dive reaches the old flag. Run below the reserve
-  // and fail on ascent to exercise a collapse marker without a second best.
+  // Reach the old flag again and exhaust the tank underground. Boarding
+  // the lift with any air left would protect the bag and the marker.
   await key('Space')
   await phase('mine')
-  await page.keyboard.down('s')
-  try{await page.waitForFunction(()=>window.__dig.view().y>=213,undefined,{timeout:40000})}
-  finally{await page.keyboard.up('s')}
+  const deadline=performance.now()+40000
+  for(;;){
+    const v=await state()
+    assert.equal(v.phase,'mine')
+    assert.ok(performance.now()<deadline,'Failed to reach the old flag')
+    if(v.y>=213)break
+    if(v.mob&&v.mob.stun<=v.time&&await button('ping').isEnabled())await key('q')
+    await key(digKey(v.bend),113)
+  }
   await shot('05-pennant',536)
-  await page.waitForFunction(()=>window.__dig.view().air<window.__dig.view().reserve-.1,undefined,{timeout:100000})
-  await key('r')
-  await phase('collapse')
+  await page.waitForFunction(()=>window.__dig.view().phase==='collapse',undefined,{timeout:100000})
+  assert.equal((await state()).air,0)
   await phase('camp')
   await key('h')
   await phase('hall')

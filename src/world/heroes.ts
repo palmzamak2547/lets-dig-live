@@ -221,7 +221,7 @@ export async function makeKubit(parent:T.Object3D) {
     monitor.paint(f,f.motion!==false && !f.swing && (f.t+.297*Math.sin(f.t*.763))%3.47<.105)
     contact.material.opacity=.65-rig.jump*.8
   }
-  return {root:pivot,update,lamp,tip:()=>rig.tip()}
+  return {root:pivot,update,lamp,contact,tip:()=>rig.tip()}
 }
 
 function furEgg(body:T.Group) {

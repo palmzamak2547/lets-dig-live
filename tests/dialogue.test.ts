@@ -132,13 +132,15 @@ test('a fast ping advances teaching and sales use the actual coins',()=>{
   q.line(0,'shop')
   q.line(0,'poor',.09,{type:'remark',kind:'haul',floor:2,coins:9,collapsed:false})
   q.line(0,'poor',.09,{type:'remark',kind:'haul',floor:2,coins:16,collapsed:false})
-  assert.equal(q.next(g,0)?.line,'shop')
+  assert.equal(q.next(g,0),undefined)
   g.time=.8
   assert.equal(q.next(g,.45),undefined)
   g.time=1.6
   const sale=q.next(g,0)
   assert.equal(sale?.line,'rich')
   assert.equal(sale.facts?.coins,25)
+  g.time=2
+  assert.equal(q.next(g,0),undefined)
   q.clear()
   assert.equal(q.next(g,0),undefined)
 })

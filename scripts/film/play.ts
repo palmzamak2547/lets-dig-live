@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { camera } from './camera.ts'
 import { player } from '../player.ts'
 import { checkpoints } from '../descent.ts'
+import { digKey } from '../prod/deep.ts'
 import { BEAT,slots } from '../../src/core/beat.ts'
 import { SEALS } from '../../src/core/mine.ts'
 import { sum } from '../../src/core/dna.ts'
@@ -132,8 +133,8 @@ export async function take(id:'run'|'entry'|'brass'|'hush'){
           await mark('travel')
           await key('q',348)
         }
-        if(v.y<SEALS[zone]-16)await key('s',123)
-        else{await beat('s');await wait(298)}
+        if(v.y<SEALS[zone]-16)await key(digKey(v.bend),123)
+        else{await beat(digKey(v.bend));await wait(298)}
       }
       assert.ok(entered)
       await mark('boss')

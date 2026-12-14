@@ -261,7 +261,10 @@
   .boss .urgent{top:calc(var(--in-t) + 6.21rem)}
   .boss #announcement,.low:not(.boss) #announcement{top:24.6%;left:74.7%}
   .rhythm{bottom:calc(var(--in-b) + 1.28rem)}
-  #hud[data-phase=mine] :is(#speech,.lesson){bottom:calc(var(--in-b) + 3.18rem);max-width:calc(100% - 30rem);width:max-content;font-size:1.003rem}
+  #hud[data-phase=mine] :is(#speech,.lesson){
+    bottom:calc(var(--in-b) + 3.18rem);width:max-content;font-size:1.003rem;
+    max-width:calc(100% - 30rem - 2 * max(2.65vw,env(safe-area-inset-left),env(safe-area-inset-right)));
+  }
   .lesson{white-space:normal}
   #hud[data-phase=mine] #speech{padding:.39rem .66rem}
   #hud[data-phase=mine] .speech-text{font-size:1.065rem}

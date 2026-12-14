@@ -20,7 +20,8 @@ export function run(seed: number, aim: number) {
     const on = random() < aim
     const target = Math.ceil((g.time + (random() > aim ? .84 : .31)) / BEAT) * BEAT
     wait(target + (on ? .16 * (random() - .5) : .2) - g.time)
-    g.dig(0,1)
+    const dx = g.bend
+    g.dig(dx, dx ? 0 : 1)
   }
   for(let i=0;i<4;i++) { g.coldStrike(); wait(BEAT) }
   wait(2.2)

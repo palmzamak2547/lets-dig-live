@@ -26,6 +26,7 @@ const english:Record<string,[string,string]>={
 }
 const format=(k:Choice,v:string,t:Translate)=>english[v]?t(...english[v]):v+(k==='fps'?' fps':k==='forgeTempo'?' BPM':'%')
 export const labels:Record<Binding,[string,string]>={
+  jump:['กระโดด','Jump'],
   strike:['ขุดและตี','Strike'],ping:['ส่งเสียง','Ping'],climb:['กลับค่าย','Ascend'],forge:['ตีอีเต้อ','Forge'],
   shop:['ร้านค้า','Shop'],hall:['หอเสียง','Hall'],left:['ซ้าย','Left'],right:['ขวา','Right'],up:['ขึ้น','Up'],down:['ลง','Down'],
   radio:['คุยกับเอคโค','Talk to Echo'],photo:['ถ่ายภาพ','Photo'],stones:['ผ่าหิน','Geode'],language:['ภาษา','Language'],
@@ -33,7 +34,7 @@ export const labels:Record<Binding,[string,string]>={
 }
 const padLabels:Record<Control,[string,string]>={
   confirm:['เลือก','Select'],back:['กลับ','Back'],ping:labels.ping,ascend:labels.climb,
-  left:labels.left,right:labels.right,up:labels.up,down:labels.down,prev:['ก่อนหน้า','Previous'],next:['ถัดไป','Next'],
+  left:labels.left,right:labels.right,up:labels.up,down:labels.down,prev:['ก่อนหน้า','Previous'],next:['ถัดไปหรือกระโดด','Next or jump'],
   strike:labels.strike,language:labels.language,pause:['พักเกม','Pause'],radio:labels.radio,mute:labels.mute,
 }
 const button=(id:string,label:string,symbol?:Mark,theme='',pressed?:boolean,disabled=false)=>
@@ -137,6 +138,7 @@ export function settings({prefs:p,desk:m,notice,noOutput}:PanelState) {
     return section(t('ปุ่มและคำใบ้','Controls & hints'),
       select('controls',t('คำใบ้บนจอ','Button prompts'),t('ตามอุปกรณ์ล่าสุด','Last input used'),format('controls',defaultInput,t))+
       select('forgeTempo',t('จังหวะตีอีเต้อ','Forge tempo'),t('ใช้เมื่อเริ่มตีรอบใหม่','Applies to your next forge'),'')+
+      small('กระโดดหลบเงา กดซ้ายหรือขวาตอนลอยขึ้นเพื่อขึ้นขอบที่ว่าง','Jump to dodge a shade. Steer left or right on the way up to reach an open ledge.')+
       button('lesson',t('ให้เอคโคสอนอีกครั้ง','Replay Echo’s hint'),'echo','wide-btn')+
       '<div class="binder">'+button('map-keys',t('คีย์บอร์ด','Keyboard'),undefined,'',!pick)+
       button('map-pad',t('จอย','Gamepad'),undefined,'',pick)+'</div>'+

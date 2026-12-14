@@ -54,7 +54,18 @@ html:is([data-input=touch],[data-touch=true]) .mine-keys{
 html:is([data-input=touch],[data-touch=true]) .mine-keys .dig-controls{display:contents}
 html:is([data-input=touch],[data-touch=true]) .dig-controls>:is(.walk-keys,span){display:none}
 html:is([data-input=touch],[data-touch=true]) .mine-keys button{min-width:0;min-height:46px;padding:.48rem .72rem;gap:6px;font-size:clamp(13px,1.16rem,23px)}
-html:is([data-input=touch],[data-touch=true]) .mine-keys .dig-hit{grid-area:2/1/3/3;height:clamp(57px,8vmin,90px);background:linear-gradient(#fdd577,#e99428);color:#28110b;border-color:#fff6ba;box-shadow:0 .242rem #974006,0 .3rem .74rem #04091eb8;font-size:clamp(17px,1.23rem,27px)}
+html:is([data-input=touch],[data-touch=true]) .mine-keys .leap{grid-area:2/1;align-self:stretch}
+html:is([data-input=touch],[data-touch=true]) .mine-keys .dig-hit{grid-area:2/2;height:clamp(57px,8vmin,90px);background:linear-gradient(#fdd577,#e99428);color:#28110b;border-color:#fff6ba;box-shadow:0 .242rem #974006,0 .3rem .74rem #04091eb8;font-size:clamp(17px,1.23rem,27px)}
+@media(max-width:1080px){
+  .mine-keys .dig-controls>span{display:none}
+}
+@media(max-width:560px){
+  .mine-keys .dig-controls>.walk-keys{display:none}
+  .mine-keys .dig-controls>.btn{flex:1}
+}
+@media(max-width:385px) and (orientation:portrait){
+  html:is([data-input=touch],[data-touch=true]) #hud .mine-keys .leap>.ic{display:none}
+}
 html:is([data-input=touch],[data-touch=true]) .mine-keys .ic{width:1.29em;height:1.29em}
 html:is([data-input=touch],[data-touch=true]) #hud:not([data-phase=mine]) :is(.mine-keys,.thumbpad){display:none}
 html:is([data-input=touch],[data-touch=true]) #hud.attract .thumbpad{display:none}

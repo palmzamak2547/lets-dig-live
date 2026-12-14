@@ -1,6 +1,6 @@
 import { shadowed } from '../core/shades.ts'
 import { ORES, hash } from '../core/dna.ts'
-import { at, BOTTOM, CHIME_END, EDGE, EMPTY, ROCK, RUBBLE, SEAL, ROWS, SIDE, WIDTH, stratumAt, visibleOre } from '../core/mine.ts'
+import { at, BOTTOM, CHIME_END, EDGE, EMPTY, ROCK, RIDGE, RUBBLE, SEAL, ROWS, SIDE, WIDTH, stratumAt, visibleOre } from '../core/mine.ts'
 import type { DigGame } from '../core/game.ts'
 import { Batch, C, PI, T, TAU, V, box, cyl, gradientTexture, polygon, rng, sat, sphere } from './kit.ts'
 
@@ -209,6 +209,9 @@ export function geology(parent:T.Group) {
       .beam(0x060b13,[-s*.137,.25*s,0],[-s*.053,s*.433,0],.015,.005)
   }
   const dents=pool(root,cracks.geom(),ink)
+  const rail=new Batch().box(0x221c19,0,0,0,1,.24,.035).box(0xaa672b,0,.09,.026,1,.036,.02)
+  for(const x of [-.32,0,.32])rail.box(0xffc05a,x,0,.029,.108,.17,.022,-.48)
+  const braces=pool(root,rail.geom(),ink,WIDTH*4)
   const washes=pool(root,new T.PlaneGeometry(),new T.MeshBasicMaterial({
     transparent:true,opacity:.27,depthWrite:false,blending:T.AdditiveBlending,map:gradientTexture('shade'),
   }))
@@ -227,7 +230,7 @@ export function geology(parent:T.Group) {
   const stamps=pool(root,new Batch().box(0x100f0d,0,0,0,.379,.192,.019).geom(),ink)
   const drop=pool(root,new T.OctahedronGeometry(.021,1),new T.MeshBasicMaterial(),128)
   const mist=C(0x87e7ed)
-  const all:Pool[]=[drop,stamps,notches,...rocks,...ores,rimRock,vines,veins,gleam,points,dents,washes,marks,endings]
+  const all:Pool[]=[braces,drop,stamps,notches,...rocks,...ores,rimRock,vines,veins,gleam,points,dents,washes,marks,endings]
   const color=C(0xffffff),shade=C(0xffffff), white=C(0xffffff), high=C(0xb0fff6), light=C(0x83dafe)
   const tones=ORES.map(o=>C(o.hue))
   function update(game:DigGame,yCam:number,pulse:number,t:number,portrait:boolean,colour=false,still=false){
@@ -270,6 +273,10 @@ export function geology(parent:T.Group) {
         if(limit-j<5){
           const spill=sat(1-Math.hypot(x-game.x*.735,j-limit)*.199)
           color.add(shade.copy(tones[zone*4+3]).multiplyScalar(spill*(.42+pulse*.19+game.bossHits*.134)))
+        }
+        if(value===RIDGE){
+          color.setRGB(.53,.53,.69)
+          braces.put(white,x,-j+.24,.39)
         }
         rocks[salt%rocks.length].put(color,x,-j,0)
         if(exposed&&(j>1||salt%3===0))rimRock.put(color,x,-j,.024,.928+(salt%16)*.009)

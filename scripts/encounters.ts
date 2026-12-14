@@ -4,6 +4,7 @@ import { writeFile, mkdir } from 'node:fs/promises'
 import { BEAT } from '../src/core/beat.ts'
 import { SHADES } from '../src/core/shades.ts'
 import { checkpoints } from './descent.ts'
+import { digKey } from './prod/deep.ts'
 
 const dir='work/verification/encounters'
 await mkdir(dir,{recursive:true})
@@ -56,7 +57,7 @@ try{
       const v=await state()
       if(v.mob?.kind===i)break
       assert.ok(v.air>2 && v.phase==='mine','Failed to reach '+i+' from '+index+' at '+v.y)
-      await key('s',139)
+      await key(digKey(v.bend),139)
     }
     const s=await state()
     assert.equal(s.mob?.kind,i)

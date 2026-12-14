@@ -21,7 +21,7 @@ export const LINES = {
   bank: line('ถึงแล้วครับ เก็บของให้เรียบร้อยแล้ว', 'Safe and sound. Your haul is in the vault.'),
   again: line('คราวนี้เผื่ออากาศไว้ขากลับด้วยนะครับ', 'Save a breath for the ride home this time.'),
   shop: line('รับอะไรดีครับ', 'Welcome back! What can I get you?'),
-  rich: line('โอ้โห วันนี้รวยแล้วเรา!', 'Look at that haul. We’re rich!'),
+  rich: line('รวยไม่ไหวแล้ว!', 'Look at that haul. We’re rich!'),
   poor: line('นิดเดียวก็รับซื้อครับ ค่อย ๆ เก็บไป', 'Just a handful? I’ll take it. Every bit helps.'),
   tank: line('ถังใหม่พร้อมแล้ว หายใจได้เต็มปอดเลย', 'New tank fitted. Take a deep breath.'),
   helper: line('ชัดขึ้นไหมครับ คราวนี้ผมได้ยินไกลกว่าเดิมอีก', 'How’s the link? I can hear much farther now.'),

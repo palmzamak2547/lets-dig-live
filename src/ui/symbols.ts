@@ -6,6 +6,7 @@ import { stampIcon,strikeMarks } from './seal.ts'
 /** Original interface marks. The same silhouettes appear in ore, bag, forge and Hall. */
 const marks = {
   ...strikeMarks,
+  jump:'<path d="M4 21h16M12 16V3m-6 6 6-6 6 6M5 16l2-3m12 3-2-3" stroke-width="2"/>',
   pause:'<path d="M8 5v14m8-14v14" stroke-width="4"/>',
   play:'<path d="M6 4v16l14-8z" fill="currentColor"/>',
   pick:'<path d="m4 19 12-12 2 2L6 21H3zm0-15c7.2-1.1 16.8 7.2 16.9 15.8l-6-8.1-2.7-2.6z" fill="currentColor"/>',
@@ -69,7 +70,7 @@ const assay=Array.from({length:4},(_,k)=>{
 export function gem(i:number){
   return '<svg viewBox="0 0 32 32" class="gem" aria-hidden="true" style="--tint:'+ORES[i].hue+'">'+ores[i]+assay[i%4]+'</svg>'
 }
-const faces:Record<string,Control>={Q:'ping',R:'ascend',Space:'confirm',Esc:'back',C:'radio',L:'language',M:'mute',Slash:'pause'}
+const faces:Record<string,Control>={Q:'ping',R:'ascend',J:'next',Space:'confirm',Esc:'back',C:'radio',L:'language',M:'mute',Slash:'pause'}
 const names:Record<string,string>={}
 let controls:Settings['pad']|undefined
 export { codeTitle }

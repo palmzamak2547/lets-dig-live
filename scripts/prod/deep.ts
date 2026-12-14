@@ -8,6 +8,23 @@ type Buttons={
   snap:(name:string,ms?:number)=>Promise<void>
 }
 
+export const digKey=(bend:number)=>bend===-1?'ArrowLeft':bend===1?'ArrowRight':'ArrowDown'
+
+// The public lap only sees the same bend indicator as the player. A short
+// tap a third of the pad width from centre lands on the left or right arrow.
+async function controls(page:Page,phone:boolean){
+  const mark=await page.locator('.mine-keys [data-do="strike"]').boundingBox()
+  assert.ok(mark)
+  const pad=phone?await page.locator('.thumbpad').boundingBox():null
+  if(phone)assert.ok(pad,'Missing touch directions')
+  return (bend:number)=>{
+    assert.ok(bend===0||bend===-1||bend===1,'Invalid bend indicator')
+    if(!phone)return page.keyboard.press(digKey(bend))
+    if(bend&&pad)return page.touchscreen.tap(pad.x+pad.width*(.5+bend/3),pad.y+pad.height*.5)
+    return page.touchscreen.tap(mark.x+mark.width*.5,mark.y+mark.height*.5)
+  }
+}
+
 /** No stage jumps. Read the air gauge and lighted reticle for the first seal,
  * then take a second dive far enough to show recovery after exhausting air underground. */
 export async function deep(page:Page,phone:boolean,proof:Proof,{act,phase,snap}:Buttons){
@@ -19,13 +36,13 @@ export async function deep(page:Page,phone:boolean,proof:Proof,{act,phase,snap}:
     await wait(425)
     await act('ping','q')
     await wait(385)
-    const mark=await page.locator('.mine-keys [data-do="strike"]').boundingBox()
-    assert.ok(mark)
+    const dig=await controls(page,phone)
     for(let i=0;i<85;i++){
       const gauge=await page.evaluate(()=>({
         at:document.getElementById('hud')?.dataset.phase,
         air:Number(document.getElementById('air-number')?.textContent),
         cost:Number.parseInt(document.getElementById('cost')?.textContent||'',10),
+        bend:Number(document.getElementById('rhythm')?.dataset.bend??0),
         boss:!!document.querySelector('#bossbar:not([hidden])')
       }))
       if(gauge.at==='vista'){open=true;break}
@@ -41,8 +58,7 @@ export async function deep(page:Page,phone:boolean,proof:Proof,{act,phase,snap}:
       }
       await page.waitForFunction(()=>!!document.querySelector('#rhythm.pulse')||
         document.getElementById('hud')?.dataset.phase!=='mine',undefined,{timeout:2600})
-      if(phone)await page.touchscreen.tap(mark.x+mark.width*.5,mark.y+mark.height*.5)
-      else await page.keyboard.press('Space')
+      await dig(gauge.bend)
       await wait(312)
     }
     if(open){
@@ -74,14 +90,12 @@ export async function deep(page:Page,phone:boolean,proof:Proof,{act,phase,snap}:
   assert.ok(open&&seen,'Failed to open the first Motherlode')
   await act('dive','Space')
   await phase('mine')
-  const mark=await page.locator('.mine-keys [data-do="strike"]').boundingBox()
-  assert.ok(mark)
+  const dig=await controls(page,phone)
   let warned=false
   for(let i=0;i<180;i++){
     const gauge=await page.evaluate(()=>({
       at:document.getElementById('hud')?.dataset.phase,
-      air:Number(document.getElementById('air-number')?.textContent),
-      cost:Number.parseInt(document.getElementById('cost')?.textContent||'',10),
+      bend:Number(document.getElementById('rhythm')?.dataset.bend??0),
       low:!!document.querySelector('#urgent:not([hidden])')
     }))
     if(gauge.at!=='mine')break
@@ -89,8 +103,7 @@ export async function deep(page:Page,phone:boolean,proof:Proof,{act,phase,snap}:
       warned=true
       await snap('low')
     }
-    if(phone)await page.touchscreen.tap(mark.x+mark.width*.5,mark.y+mark.height*.5)
-    else await page.keyboard.press('Space')
+    await dig(gauge.bend)
     await wait(263)
   }
   await phase('collapse')

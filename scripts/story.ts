@@ -1,4 +1,5 @@
 import { confirmForge } from './forge-preview.ts'
+import { digKey } from './prod/deep.ts'
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
@@ -100,7 +101,7 @@ try{
         await shot('03-boss-'+i,880)
         boss=true
       }
-      await beat('s')
+      await beat(digKey(v.bend))
     }
     const landed=await view()
     if(landed.phase==='vista'){

@@ -21,6 +21,7 @@ export const EMPTY = -2
 export const SEAL = -3
 export const EDGE = -4
 export const RUBBLE = -5
+export const RIDGE = -6
 export const floorAt = (row: number) => Math.min(FLOORS, Math.floor(Math.max(row, 0) / ROWS) + 1)
 export const at = (x: number, y: number) => y * WIDTH + x + SIDE
 export const capacity = (level: number) => [52,80,110,144,182][level]
@@ -35,7 +36,9 @@ export const hardness = (row: number) => row <= ROWS ? 1 : row <= 10 ? 1.48 :
 // The pearl beside the first landing takes two timed taps or three plain
 // ones with the starter. A forged pick can take it in one on the next dive.
 export function seamStrength(row:number,tile:number){
-  const base=hardness(row)
+  // Past the first workshop trip, denser rock rewards timed strikes.
+  // Keep power gates separate so a passive is never needed for entry.
+  const base=hardness(row)*(row<=10?1:row<CHIME_END?1.08:row<BRASS_END?1.14:1.18)
   if(row<ROWS || tile<0 || tile%4===0)return base
   return Math.max(base,row<=10?2.3:5.5)
 }
@@ -130,4 +133,58 @@ export function grid(pit: Pit) {
     for(let x=-SIDE;x<=SIDE;x++)a[at(x,y)]=opened && y!==BOTTOM?EMPTY:SEAL
   }
   return a
+}
+
+// A returning lift starts one floor above the deepest safe return. Stay
+// above the next power gate if a lighter pick is equipped at camp.
+export function landingRow(best:number,power:number,seals:number){
+  const limit=SEALS[seals]??BOTTOM
+  let row=Math.max(0,Math.min(limit-2*ROWS,(best-2)*ROWS))
+  while(row>0 && requiredPower(row+1)>power+.001)row-=ROWS
+  return row
+}
+
+// Keep the player's original seed for geodes and daily identity. Only
+// fresh descents remix the veins. A loaded pre-update shaft uses grid().
+export function newShaft(pit:Pit,turn:number,landing:number){
+  const seed=turn?hash(pit.seed ^ Math.imul(turn,0x9e3779b1)):pit.seed
+  const a=grid({...pit,dives:turn,seed,cleared:[]})
+  for(let y=1;y<ROWS;y++)for(let x=-SIDE;x<=SIDE;x++){
+    a[at(x,y)]=tile(pit.seed,x,y,turn)
+  }
+  // Each shelf is a clear traverse with several gaps. Adjacent shelves
+  // have disjoint gaps, including at the two outer walls.
+  for(let z=0;z<SEALS.length;z++){
+    const base=z?SEALS[z-1]:0,end=SEALS[z]
+    // The first shelf below a lift never has a gap directly under it.
+    const first=Math.max(0,Math.ceil((landing-base-9)/12))
+    const count=Math.floor((end-base)/12)
+    const gaps=new Array<number>(count)
+    const anchor=Math.min(first,count-1)
+    gaps[anchor]=1+((hash(pit.seed+z)+turn)%2)
+    for(const dx of [-1,1])for(let i=anchor+dx;i>=0&&i<count;i+=dx){
+      gaps[i]=(gaps[i-dx]+1+(hash(seed+base+i)&1))%3
+    }
+    for(let n=0;n<count;n++){
+      const row=Math.min(base+10+12*n,end-4)
+      const gap=gaps[n]
+      for(let x=-SIDE;x<=SIDE;x++){
+        a[at(x,row-1)]=EMPTY
+        a[at(x,row)]=(x+6)%3===gap?EMPTY:RIDGE
+      }
+    }
+  }
+  // Last Light and geodes are finite even when an old cut fills back in.
+  for(const i of pit.cleared)if(a[i]===11)a[i]=10
+  if(landing>0)a[at(0,landing)]=EMPTY
+  return a
+}
+
+export function bendAt(a:Int8Array,x:number,y:number){
+  if(a[at(x,y+1)]!==RIDGE)return 0
+  for(let d=1;d<=2;d++)for(const dx of [-1,1]){
+    const col=x+d*dx
+    if(Math.abs(col)<=SIDE&&a[at(col,y+1)]===EMPTY)return dx
+  }
+  return 0
 }

@@ -7,8 +7,9 @@ import { isGeode } from '../src/core/geode.ts'
 import { at, BOTTOM, CHIME_END, EMPTY, ROCK, ROWS, RUBBLE, SEAL, SEALS, SIDE, tile, visibleOre } from '../src/core/mine.ts'
 import { blank, fresh } from '../src/core/profile.ts'
 import { capture, resume } from '../src/storage/run.ts'
+import { settle } from '../src/core/mine.ts'
 
-test('side cuts pay one more on a persistent vein and never on the renewable starter',()=>{
+test('side cuts pay one more outside the starter and renewed sites only record a single visit',()=>{
   function cut(row:number,side:boolean){
     const g=new DigGame(fresh(93))
     g.phaseTo('camp')
@@ -31,10 +32,11 @@ test('side cuts pay one more on a persistent vein and never on the renewable sta
       g.climb()
       g.tick(2)
       g.dive()
-      assert.equal(g.get(x,row),RUBBLE)
+      assert.notEqual(g.get(x,row),EMPTY)
       g.y=g.deepest=row
-      g.dig(x,0)
-      assert.equal(sum(g.bag),0)
+      for(let i=1;i<=3&&g.x!==x;i++){g.time+=BEAT;g.dig(x,0)}
+      assert.equal(g.x,x)
+      assert.equal(g.p.cleared.filter(id=>id===at(x,row)).length,1)
     }
     return amount
   }
@@ -125,14 +127,14 @@ test('starter ore stays reliable while richer, rarer veins justify lateral trave
   assert.ok(side/(2*SIDE)>middle*1.2)
 })
 
-test('a cleared shaft stops at loose rock, never repays its geodes and stays open after a reload',()=>{
+test('legacy shafts keep loose rock and spent geodes on reload until the next expedition',()=>{
   const p=fresh(248)
   p.dives=2
   for(let y=ROWS;y<CHIME_END-1;y++)p.cleared.push(at(0,y))
   assert.ok(isGeode(p.seed,0,24))
   const g=new DigGame(p)
-  g.phaseTo('camp')
-  g.dive()
+  g.phaseTo('mine')
+  settle(g.grid,p)
   assert.deepEqual(capture(g).rubble,[at(0,6),at(0,24)])
   const prior=p.cleared.slice()
   g.y=g.deepest=23
@@ -162,8 +164,8 @@ test('a cleared shaft stops at loose rock, never repays its geodes and stays ope
   const next=new DigGame(p)
   next.phaseTo('camp')
   next.dive()
-  assert.equal(next.get(0,6),EMPTY)
-  assert.equal(next.get(0,24),EMPTY)
+  assert.notEqual(next.get(0,6),EMPTY)
+  assert.notEqual(next.get(0,24),EMPTY)
   assert.equal(next.get(0,CHIME_END),EMPTY)
   assert.equal(next.get(0,SEALS[1]),SEAL)
 })

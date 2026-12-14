@@ -3,13 +3,13 @@ import { liftPlate,refreshMetal,rollValues,setPlate } from './press.ts'
 import { instrument } from './exhibit.ts'
 import { SHADES } from '../core/shades.ts'
 import { FLOORS, RUBBLE } from '../core/mine.ts'
-import { BEAT, LISTEN_AT, REPLY_AT, beatError, grade } from '../core/beat.ts'
+import { BEAT, LISTEN_AT, REPLY_AT, beatError, forgeReward, grade } from '../core/beat.ts'
 import { ORES, clamp, sum } from '../core/dna.ts'
 import { HEROES, type Speaker, type Text } from '../core/lines.ts'
 import { CLIMB, COMBO_STEP, DigGame, type GameEvent, type Phase } from '../core/game.ts'
 import { fresh } from '../core/profile.ts'
 import type { World } from '../world/index.ts'
-import { cueText, pair, textFor } from './copy.ts'
+import { cueText, labels, pair, textFor } from './copy.ts'
 import { icon, key, gem, esc } from './symbols.ts'
 import { meters } from './cabinet.ts'
 import { panel, top, settings, type PanelState } from './panels.ts'
@@ -205,6 +205,7 @@ export class Hud {
     this.voice={text,expires:this.data.g.time+duration,speaker:who}
   }
   silence(){this.voice=undefined}
+  clearReceipt(){this.msg=undefined}
   private float(markup:string,x:number,y:number,hue:string,kind=''){
     const item=document.createElement('div')
     item.className='popup '+kind
@@ -226,13 +227,28 @@ export class Hud {
       this.invalidate()
     }
     if(e.type==='cue'){
+      if(g.phase==='fire'&&['perfect','pulse','miss'].includes(e.id)){
+        this.announce(e.id==='perfect'?pair('เป๊ะ +2 แต้ม +1 เหรียญ','Perfect +2 pts +1 coin'):
+          e.id==='pulse'?pair('เกือบเป๊ะ +1 แต้ม','Close +1 pt'):pair('พลาด +0 แต้ม','Miss +0 pts'),.56,e.id==='miss'?'bad':'good')
+        return
+      }
       if(e.id==='sample'){
         this.announce(pair('ตัวอย่าง'+ORES[e.n].th+' ขุดด้านข้างเพิ่มได้',ORES[e.n].en+' sample. Try the side veins.'),2.23,'good')
         return
       }
       const emergency=['low','lost','hurt','hard','monster','echoOre'].includes(e.id)
-      const importance=['perfect','trade','upgrade','kill','flawless','stunned','saved'].includes(e.id)
+      if(e.id==='trade'){
+        this.announce(cueText(e.n).trade,2.45,'profit')
+        return
+      }
+      const importance=['perfect','upgrade','kill','flawless','stunned','saved'].includes(e.id)
       if(e.id!=='low' && e.id!=='lost' && e.id!=='saved')this.announce(cueText(e.n,g.nextLink?.[0])[e.id],emergency?2.35:importance?1.46:1.14,emergency?'bad':importance?'good':'')
+    }
+    if(e.type==='bounty'){
+      const air=Math.floor(e.air*10)/10
+      const cores=e.loot+(e.loot===1?' core':' cores')
+      this.announce(pair('แก่นเงา '+e.loot+(air?' เติมลม '+air:'')+(e.ore>=0?' ได้'+ORES[e.ore].th:''),
+        cores+(air?(e.ore>=0?', ':' and ')+air+' air':'')+(e.ore>=0?' and '+ORES[e.ore].en:'')),2.24,'good')
     }
     if(e.type==='geode'){
       this.invalidate()
@@ -293,7 +309,14 @@ export class Hud {
       const slip=node('#purchase')
       if(slip){
         const text=m?m.text[l]:''
-        if(slip.textContent!==text)slip.textContent=text
+        if(m?.kind==='profit'){
+          const headline=labels.windfall[l]
+          if(slip.textContent!==headline+' '+text){
+            const title=document.createElement('b')
+            title.textContent=headline
+            slip.replaceChildren(title,' '+text)
+          }
+        }else if(slip.textContent!==text)slip.textContent=text
         if(slip.hidden===!!text)slip.hidden=!text
         const kind=m?.kind??''
         if(slip.className!==kind)slip.className=kind
@@ -382,7 +405,7 @@ export class Hud {
     aim.classList.toggle('lit',g.onPulse)
     aim.classList.toggle('fight',!!g.targeting)
     const target=g.get(g.x+g.dir.x,g.y+g.dir.y)
-    const title=target>=0?ORES[target][l]:''
+    const title=g.targeting?SHADES[g.targeting.kind][l]:target>=0?ORES[target][l]:''
     if(aim.title!==title)aim.title=title
     const rhythm=node('#rhythm')
     // The moving notches, target, touch button and scoring share the same calibrated clock.
@@ -401,9 +424,14 @@ export class Hud {
         : !g.p.dives&&g.y<5&&!g.mob?t('กดขุดเมื่อขีดแตะเพชร','Tap Dig as the bars meet'):''
     const sealHint=g.zone>0&&g.bossHits<2?t('ตีตรงจังหวะติดกัน 2 ครั้ง','Hit two beats in a row'):t('ตีทีละครั้งตามจังหวะ','One hit per beat')
     rhythm.classList.toggle('earned',reward)
-    put('#beat-help',g.atBoss&&!low?sealHint:timing)
+    const bend=g.bend
+    if(rhythm.dataset.bend!==String(bend))rhythm.dataset.bend=String(bend)
+    const turn=bend<0?t('← เลี้ยวซ้ายหาทางลง','← Go left to descend'):t('เลี้ยวขวาหาทางลง →','Go right to descend →')
+    put('#beat-help',low?timing:g.atBoss?sealHint:bend?turn:g.targeting&&!streak?t('ฟาดตรงจังหวะได้แร่เพิ่ม','Finish on beat for ore'):timing)
     const cool=Math.ceil(g.cooldown)
     const ping=node('[data-do="ping"]') as HTMLButtonElement
+    const leap=node('.mine-keys [data-do="jump"]') as HTMLButtonElement
+    if(leap.disabled===g.jumpReady)leap.disabled=!g.jumpReady
     ping.classList.toggle('cool',!!cool)
     if(ping.disabled!==!!cool)ping.disabled=!!cool
     put('[data-do="ping"] span',cool?t('รอ ','Wait ')+cool+'s':t('ส่งเสียง','Ping'))
@@ -413,11 +441,12 @@ export class Hud {
     if (g.hard) html=key('R')+t(' กลับไปตีใหม่ ต้องใช้แรงขุด '+g.resistance,' Forge a tool with '+g.resistance+' power')
     else if(g.mob && g.time-g.mob.born>.46){
       const foe=SHADES[g.mob.kind],hits=Math.ceil(g.mob.hp/3)
-      const progress=foe[l]+' <span>◆'.repeat(hits)+'◇'.repeat(Math.ceil(foe.hp/3)-hits)+'</span>'
+      const progress=foe[l]+' <span>'+'◆'.repeat(hits)+'◇'.repeat(Math.ceil(foe.hp/3)-hits)+'</span>'
       if(g.targeting)html=key('Space')+t(' ฟาด ',' Strike ')+progress
       else if(!cool)html=key('Q')+t(' หยุด ',' Stun ')+progress
       else html=progress+t(' ส่งเสียงใน ',' Ping in ')+cool+'s'
     }
+    else if(g.atBoss)html=gem(g.bossOre)+t('รางวัล ','Reward ')+ORES[g.bossOre][l]+' × 3'
     else if(targetVein){
       const dx=targetVein.x-g.x,dy=targetVein.y-g.y,o=ORES[targetVein.i]
       html=gem(targetVein.i)+o[l]+' <strong>'+o.note+'</strong>'+
@@ -478,7 +507,7 @@ export class Hud {
       const hit=pumping?s.results[n]:listening?-1:s.results[n+4]
       const slot=n<0?'gap':hit===2?'perfect':hit===1?'ok':hit===0?'miss':Math.abs(beat-i)<.25?'now':''
       if(el.className!==slot)el.className=slot
-      const name=n<0?'':pumping?String(n+1):ORES[s.pitches[n]].note
+      const name=n<0?'':hit>=0?'+'+hit:pumping?String(n+1):ORES[s.pitches[n]].note
       if(el.textContent!==name)el.textContent=name
     }
     let results=0
@@ -487,6 +516,9 @@ export class Hud {
       this.hits=results
       node('#hits').querySelectorAll('i').forEach((el,i)=>el.className=s.results[i]===2?'perfect':s.results[i]===1?'ok':s.results[i]===0?'miss':'')
       put('#grade',t('ขั้น ','Grade ')+['I','II','III','IV','V'][grade(s,g.mixFlawless)-1])
+      const reward=forgeReward(s)
+      put('#forge-points',reward.points+t(' แต้ม',reward.points===1?' pt':' pts'))
+      put('#forge-coins','+'+reward.coins)
       let fuel=0
       for(let i=0;i<4;i++)fuel+=Math.max(0,s.results[i])
       const heat=clamp(fuel/8)

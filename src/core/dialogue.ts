@@ -38,6 +38,8 @@ export class Dialogue {
     // A collapse already had its own summary. Give the restart to the player.
     if(facts?.kind==='memory'&&facts.collapsed)return
     if(facts?.kind==='haul') {
+      // A sale answers the pending welcome. Let any active voice finish.
+      this.queue=this.queue.filter(q=>q.line!=='shop')
       const pending=this.queue.find(q=>q.facts?.kind==='haul')
       if(pending?.facts) {
         pending.facts.coins+=facts.coins
@@ -64,7 +66,7 @@ export class Dialogue {
     if(best.line!=='low' && (remaining>.01||g.time<this.rest))return
     // Leave the caption visible even when the player is muted. Hazard
     // warnings and the timed teaching calls at the forge still take priority.
-    if(best.priority<6 && best.line!=='fire' && g.time<this.readUntil)return
+    if(best.priority<6 && best.line!=='fire' && best.facts?.kind!=='haul' && g.time<this.readUntil)return
     this.queue.splice(this.queue.indexOf(best),1)
     const delay=repeatDelay[best.line]
     if(delay)this.repeatAt[best.line]=g.time+delay

@@ -6,6 +6,7 @@ import { SEALS } from '../src/core/mine.ts'
 import { unpackDNA } from '../src/chain/codec.ts'
 import { validProfile } from '../src/core/profile.ts'
 import { checkpoints } from './descent.ts'
+import { digKey } from './prod/deep.ts'
 
 /** The pure game earns these profiles. Chrome then drives the same production
  * controls as a returning player. No injected inventory, UI events or receipts. */
@@ -49,12 +50,13 @@ const shot=async(id:string,dt=0)=>{
   trace.push({id,phase:v.phase,y:v.y,age:+v.age.toFixed(2),zone:v.zone,seals:v.seals,air:Math.floor(v.air),pixels:pixel})
   if(record)await page.screenshot({path:dir+'/'+id+'.jpg',quality:92})
 }
-const beat=async(k:string)=>{
+const beat=async()=>{
   await page.waitForFunction(b=>{
     const v=window.__dig.view(),n=(v.time+.017)/b
     return v.phase!=='mine'||Math.abs(n-Math.round(n))<.075
   },BEAT)
-  if((await state()).phase==='mine')await key(k,298)
+  const v=await state()
+  if(v.phase==='mine')await key(digKey(v.bend),298)
 }
 try{
   await page.goto(app.origin+'/?qa=1&lang='+lang)
@@ -111,10 +113,10 @@ try{
       if(v.y>=end){
         if(!hit){await shot(zone===1?'03-foundry':'14-iris',518);hit=true}
         if(v.boss===4)await shot(zone===1?'04-core':'15-core')
-        await beat('s')
+        await beat()
       }else if(v.y<entry||v.y<end-15){
-        await key('s',113)
-      }else await beat('s')
+        await key(digKey(v.bend),113)
+      }else await beat()
       if(v.air<=1)throw Error('Air failure at '+v.y)
     }
     const revealed=await state()

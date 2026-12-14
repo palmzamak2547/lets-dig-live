@@ -1,4 +1,4 @@
-import type { Lang,Text } from '../core/lines.ts'
+import { LINES, type Lang, type Text } from '../core/lines.ts'
 import type { Cue } from '../core/game.ts'
 import { ORES } from '../core/dna.ts'
 
@@ -8,6 +8,7 @@ const pickEnglish=(_th:string,en:string)=>en
 export const textFor=(lang:Lang)=>lang==='th'?pickThai:pickEnglish
 export type Translate=ReturnType<typeof textFor>
 export const labels={
+  windfall:pair(LINES.rich.th,'We’re rich!'),
   chime:pair('ถ้ำผลึกกังวาน','Chime Caverns'),
   camp:pair('ทั่งยักษ์','The Great Anvil'),
   stall:pair('ร้านของเอคโค','Echo’s Stall'),
@@ -27,7 +28,7 @@ export const labels={
   pulse:pair('จับจังหวะ','Long pulse'),
 }
 export const region=[labels.chime,labels.deeps,labels.hush]
-export const lodes=[labels.boss,labels.foundryLode,labels.lastLode]
+export const lodes=[pair('นกฮูกทับทิม','Ruby Owl'),pair('กระทิงทองเหลือง','Brass Bull'),pair('เนตรแห่งความเงียบ','Silent Eye')]
 export const cuts=[
   pair('ขุดทีละช่อง','Mines one tile'),
   pair('เจาะลงได้ถึงสองช่อง','Drills up to two tiles down'),
@@ -54,11 +55,12 @@ export function cueText(n:number,neededOre?:number):Record<Cue,Text>{
   return {
     depth:pair('ลึกลงไปอีก','Deeper still'),miss:pair('พลาดจังหวะ','Off beat'),
     full:pair('เบ้าหลอมเต็มแล้ว','Crucible full'),
-    reserve:pair('แร่ที่เหลือเก็บไว้ตีอีเต้อกับอัปเกรด','Ore set aside for forging and upgrades'),
+    reserve:pair('เก็บไว้ตีอีเต้อและอัปเกรดแล้ว','Reserved for forging and upgrades'),
     short:shortage,
     gained:pair('ได้แร่เพิ่ม','Ore found'),ready:pair('พร้อมแล้ว','Ready'),
     rerolled:pair('ได้พรใหม่แล้ว','New gift'),
     blocked:pair('สุดทางแล้ว','Edge of the shaft'),
+    jumpBlocked:n?pair('รอให้เท้าแตะพื้นก่อน','Land before jumping'):pair('เพดานต่ำเกินไป','Not enough headroom'),
     stunned:pair('เงาชะงักแล้ว ฟาดเลย','Shade stunned. Strike now'),
     cooldown:pair(`รออีก ${th} วิ`,n===1?'Ready in 1 second':`Ready in ${en} seconds`),
     bag:pair('กระเป๋าแร่','Ore bag'),low:pair('อากาศใกล้หมด','Low air'),
