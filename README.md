@@ -134,6 +134,8 @@ The local test chain is created and destroyed inside the test commands. It never
 
 ### Presentation panel on the build laptop
 
+On phones and tablets, try **Medium** with **Resolution** set to **Auto**. Low keeps edge smoothing when there is enough room in the frame budget. Rotating the screen keeps the same scene pixel count for the same viewport dimensions and tier. Auto can reduce detail on slower devices. A saved manual resolution still takes precedence.
+
 Choose **Low** for this Intel UHD panel. Chrome 148 used ANGLE Direct3D 11 with a 1536 × 864 CSS viewport at 125% scale and 1920 × 1080 output. These runs span ten scenes and about 56.5 seconds each. The HUD stays at display resolution. With full effects, Ultra resolves contact shading and bloom at one quarter of each dimension. High uses one fifth. Each link has the callback, input, scene, task and memory samples.
 
 | Tier | Frames | Average fps | p95 | p99 | Worst | Over 33 ms | Over 50 ms | Full Stage ready |

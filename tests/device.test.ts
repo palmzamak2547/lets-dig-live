@@ -1,10 +1,79 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { Scan } from '../src/ui/scan.ts'
-import { FramePolicy, type Device } from '../src/ui/device.ts'
+import { canvasExtent, FramePolicy, type Device } from '../src/ui/device.ts'
 import { defaults, applyStored, remap, keyCodes, deviceLang } from '../src/ui/settings.ts'
 const laptop=()=>({refresh:144,renderer:'Intel integrated UHD graphics',ram:8,cores:8,touch:false,narrow:false,lowPower:false} as Device)
 const english=()=>defaults(false,'en-US',true,false)
+test('touch graphics preserve the whole drawing budget when rotated, from small phones to large tablets',()=>{
+  for(const [width,height,dpr] of [[360,640,2],[390,844,3],[820,1180,2],[1024,1366,2]]){
+    const d={...laptop(),touch:true,narrow:width<610,dpr,portrait:true}
+    const q=new FramePolicy(d,english(),()=>{})
+    let last=0
+    for(const quality of ['low','medium','high','ultra']){
+      q.set('quality',quality)
+      const frame=canvasExtent(width,height,dpr,q.touchEdge)
+      const rotated=canvasExtent(height,width,dpr,q.touchEdge)
+      assert.deepEqual([frame.width,frame.height],[rotated.height,rotated.width])
+      assert.ok(frame.width<=width*dpr&&frame.height<=height*dpr)
+      assert.ok(frame.height<=1920&&frame.height*frame.width<=1920*1080+1920)
+      const samples=Math.round(frame.width*q.scale)
+      assert.ok(samples>=width*.86 && (quality==='ultra'?samples===last:samples>last))
+      if(quality==='low' && width<=820)assert.ok(samples>=width)
+      if(quality==='medium')assert.ok(samples>=width)
+      last=samples
+    }
+  }
+})
+
+test('attaching a trackpad keeps the tablet rendering budget without forcing touch controls',()=>{
+  const d={...laptop(),touch:false,hover:true,pointers:5,dpr:2,portrait:true}
+  const q=new FramePolicy(d,english(),()=>{})
+  q.set('quality','low')
+  assert.equal(q.touchEdge,1600)
+  assert.equal(q.smoothEdges,true)
+  assert.equal(d.touch,false)
+  q.set('preset','saver')
+  assert.equal(q.smoothEdges,false)
+  assert.equal(q.limit,30)
+})
+
+test('adaptive touch scaling can still retreat on sustained overload, then recover without changing a pinned setting',()=>{
+  const d={...laptop(),touch:true,narrow:true,dpr:3,refresh:60}
+  const q=new FramePolicy(d,english(),()=>{})
+  assert.equal(q.tier,0)
+  const scale=q.scale
+  let t=1
+  const feed=(frames:number,hz:number)=>{for(let i=0;i<frames;i++)q.sample(t+=1000/hz,true)}
+  feed(480,22)
+  assert.ok(q.scale<.55 && q.scale>=.49)
+  assert.equal(q.smoothEdges,false)
+  feed(3700,60)
+  assert.ok(q.scale>=scale)
+  assert.ok(q.smoothEdges)
+  d.lowPower=true
+  q.configure()
+  assert.equal(q.touchEdge,1280)
+  assert.equal(q.limit,30)
+  q.set('preset','saver')
+  assert.equal(q.scale,.56)
+  d.lowPower=false
+  q.set('quality','medium')
+  q.set('resolution','85')
+  feed(240,44)
+  assert.equal(q.scale,.85)
+  assert.equal(q.tier,1)
+})
+
+test('the desktop projector still uses the measured render heights',()=>{
+  const q=new FramePolicy(laptop(),english(),()=>{})
+  for(const [quality,height] of [['low',621],['medium',778],['high',1080],['ultra',1080]] as const){
+    q.set('quality',quality)
+    const frame=canvasExtent(1536,864,1.25,q.touchEdge)
+    assert.deepEqual(frame,{width:1920,height:1080})
+    assert.equal(Math.round(frame.height*q.scale),height)
+  }
+})
 test('a stable refresh estimate survives upload gaps and supports unusual panel rates',()=>{
   for(const hz of [60,90,120,144,165]){
     const scan=new Scan()

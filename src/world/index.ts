@@ -12,7 +12,7 @@ import { surfaceReady } from './stone.ts'
 import { Reflections } from './reflections.ts'
 import { KeyShadow } from './sun.ts'
 import { Film } from './film.ts'
-import { tierNames,type FramePolicy } from '../ui/device.ts'
+import { canvasExtent,tierNames,type FramePolicy } from '../ui/device.ts'
 import { crucible } from './crucible.ts'
 import { foundry } from './foundry.ts'
 import { geodeModel } from './geode.ts'
@@ -90,6 +90,7 @@ export class World {
   private look=V()
   private desired=V()
   private qualityScale=0
+  private touchEdge=0
   private qualityTier=-1
   private qualityFx=-1
   private width=0
@@ -240,10 +241,8 @@ export class World {
     this.width=innerWidth
     this.height=innerHeight
     this.portrait=this.width<this.height
-    const light=this.mobile&&this.prefs.quality==='auto'
-    const scale=light ? Math.min(devicePixelRatio,1280/Math.max(this.width,this.height),720/Math.min(this.width,this.height)):
-      Math.min(devicePixelRatio,1920/this.width,1080/this.height)
-    const w=Math.max(4,Math.round(this.width*scale)),h=Math.max(4,Math.round(this.height*scale))
+    this.touchEdge=this.policy.touchEdge
+    const {width:w,height:h}=canvasExtent(this.width,this.height,devicePixelRatio,this.touchEdge)
     this.qualityScale=this.policy.scale
     this.qualityTier=this.policy.tier
     this.qualityFx=this.policy.effects
@@ -255,11 +254,12 @@ export class World {
     this.camera.fov=this.portrait?clamp(2*Math.atan(.268/this.camera.aspect)*180/Math.PI,45.9,72):
       34*Math.max(1,Math.min(1.35,1.6/this.camera.aspect))
     this.camera.updateProjectionMatrix()
-    this.film.resize(Math.round(w*this.qualityScale),this.glHeight,this.qualityTier,this.qualityFx)
+    this.film.resize(Math.round(w*this.qualityScale),this.glHeight,this.qualityTier,this.qualityFx,
+      this.policy.smoothEdges)
   }
   private configureQuality(){
     const q=this.policy
-    if(this.qualityScale!==q.scale||this.qualityTier!==q.tier||this.qualityFx!==q.effects)this.resize()
+    if(this.qualityScale!==q.scale||this.qualityTier!==q.tier||this.qualityFx!==q.effects||this.touchEdge!==q.touchEdge)this.resize()
     this.fx.budget=q.effects===0?.46:1
   }
   private projectInto(x:number,y:number,z:number,out=this.pointOnScreen){

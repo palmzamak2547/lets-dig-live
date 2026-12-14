@@ -2,6 +2,14 @@
 
 [เล่นเกม](https://lets-dig.palmzamak2547.workers.dev/) and [Play in English](https://lets-dig.palmzamak2547.workers.dev/en). Live since 09:39 UTC. The public profile uses recorded sound and a local queue.
 
+## Phone and tablet rendering on 14 December 2026
+
+The owner approved updating the same live URL through the existing deployment system after checks, with no extra cost. Keep the recorded bank, paused spending, zero ceilings and on-device etching queue. No new accounts, services, credentials, domains or paid features.
+
+The old portrait renderer capped the long side at 1,080 pixels before applying desktop percentages. That left just 287 by 621 samples for a 390 by 844 phone at Low and 432 by 621 for an 820 by 1,180 tablet. `src/ui/device.ts` now budgets the longer edge and area, including a high-density tablet with a trackpad. At automatic resolution use 75 percent of a 1,600 long edge at Low and 87.5 percent of up to 1,800 at Medium, bounded by device pixels and the full HD area. Desktop scaling and pinned percentages are preserved. Battery Saver and constrained Auto keep a 1,280 edge limit. Under sustained load Auto can trim further at the lightest tier.
+
+The renderer in `src/world/index.ts` tracks budget changes. `src/world/film.ts` reuses the existing final pass to smooth high-contrast edges without added defocus, shadow passes or multisampling on Low. Preserve the cheap fallback under load. Check `tests/device.test.ts` for rotation, scale, recovery and desktop invariants. Hardware measurements use a Windows GPU with emulated touch viewports. They cannot establish iOS performance.
+
 ## Public launch on 14 December 2026
 
 Started at 08:55:26 UTC, 15:55:26 Bangkok. Stop by 11:55:26 UTC, 18:55:26 Bangkok. Stop adding polish items at 11:25:26 UTC. Base 83296b5. This request authorizes public hosting and a push only if required by the host. Existing access only. No new accounts, purchases, paid add-ons or mainnet. No secrets in Git, client assets, logs or responses. Require shared limits, fail-closed caps, leak tests and full local verification before exposure. Record the time at each commit.

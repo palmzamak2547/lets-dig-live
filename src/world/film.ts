@@ -51,8 +51,9 @@ uniform float aperture,focus,quality;
 // it keeps the struck brass lines narrow without history or MSAA resolves.
 vec3 lens(vec2 u){
   vec3 c=texture2D(image,u).rgb;
-  if(quality<.5)return c;
-  float blur=aperture*smoothstep(.105,.57,1.-focus/depthAt(u));
+  if(quality<.25)return c;
+  // Light touch graphics resolve edges without sampling depth for defocus.
+  float blur=quality>.75?aperture*smoothstep(.105,.57,1.-focus/depthAt(u)):0.;
   vec2 d=pixel*(.52+blur*2.15);
   vec3 tl=texture2D(image,u+vec2(-d.x,d.y)).rgb;
   vec3 tr=texture2D(image,u+d).rgb;
@@ -140,10 +141,10 @@ export class Film {
     this.scene.add(this.screen)
     renderer.toneMapping=T.NeutralToneMapping
   }
-  resize(w:number,h:number,quality:number,detail=Number(quality>0)){
+  resize(w:number,h:number,quality:number,detail=Number(quality>0),smoothEdges=false){
     this.quality=detail===0?0:quality===3?2:1
     const d=this.quality===2?4:5
-    this.params.quality.value=detail
+    this.params.quality.value=detail || (smoothEdges ? .5 : 0)
     this.focal.pixel.value.set(1/w,1/h)
     this.target.setSize(w,h)
     for(const t of [this.blurA,this.blurB])t.setSize(Math.max(2,w/d|0),Math.max(2,h/d|0))

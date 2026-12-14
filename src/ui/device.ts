@@ -1,6 +1,20 @@
 import { pictureOf, pictures, type Settings,type Picture, type Visual } from './settings.ts'
 export const tierNames=['low','medium','high','ultra'] as const
 export const dimensions=[.575,.72,1,1] as const
+const touchScales=[.75,.875,1,1] as const
+const touchEdges=[1600,1800,1920,1920] as const
+const saverEdge=1280
+
+// Phones and tablets rotate. Budget the longer edge and total pixels,
+// so the same scene gets the same number of samples in either orientation.
+export function canvasExtent(width:number,height:number,dpr:number,touchEdge:number){
+  width=Math.max(1,width)
+  height=Math.max(1,height)
+  const scale=touchEdge
+    ? Math.min(dpr,touchEdge/Math.max(width,height),Math.sqrt(1920*1080/(width*height)))
+    : Math.min(dpr,1920/width,1080/height)
+  return {width:Math.max(4,Math.round(width*scale)),height:Math.max(4,Math.round(height*scale))}
+}
 
 export type Device={
   hover:boolean; touch:boolean; pointers:number; narrow:boolean; portrait:boolean; dpr:number
@@ -73,6 +87,7 @@ export class FramePolicy {
   ceiling=1
   tier=1
   scale=.72
+  touchEdge=0
   shadow=false
   effects=1
   limit=0
@@ -112,13 +127,20 @@ export class FramePolicy {
       this.tier=Math.min(this.tier,this.ceiling)
     }else this.tier=tierNames.indexOf(s.quality)
     this.resolution=s.resolution==='auto'?0:Number(s.resolution)/100
-    this.scale=this.resolution||Math.round(dimensions[this.tier]*this.adaptive*1000)/1000
+    const limited=s.preset==='saver'||s.quality==='auto'&&this.ceiling===0
+    // A tablet with a trackpad can advertise a fine pointer and hover.
+    // Keep its drawing budget without forcing touch controls.
+    const touchPanel=d.touch||(d.pointers>1&&d.dpr>=2)
+    this.touchEdge=touchPanel?(limited?saverEdge:touchEdges[this.tier]):0
+    const scales=touchPanel?touchScales:dimensions
+    this.scale=this.resolution||Math.round(scales[this.tier]*this.adaptive*1000)/1000
     this.shadow=s.shade==='soft'||s.shade==='auto'&&this.tier>=2&&this.autoShade
     this.effects=s.detail==='light'?0:s.detail==='full'?1:Number(this.tier>=1&&this.autoDetail)
     const display=d.refresh||60
     this.limit=s.fps==='auto'?(d.lowPower?30:this.automaticHz||display):Math.min(d.refresh||165,Number(s.fps))
     this.initialized=true
   }
+  get smoothEdges(){return this.touchEdge>saverEdge && this.scale>=.7}
   tick(now:number,force=false){
     const native=this.device.refresh||0
     if(!this.initialized||native!==this.previousRefresh){
@@ -141,7 +163,10 @@ export class FramePolicy {
     const s=this.controls
     let changed=false
     if(!up){
-      if(s.resolution==='auto'&&this.adaptive>.87){this.adaptive-=.048;changed=true}
+      // Allow a struggling phone to shed more pixels only after reaching
+      // the lightest tier. A manual resolution always wins.
+      const floor=this.touchEdge>0 && this.tier===0 ? .68 : .87
+      if(s.resolution==='auto'&&this.adaptive>floor){this.adaptive-=.048;changed=true}
       else if(this.shadow&&s.shade==='auto'){this.autoShade=false;changed=true}
       else if(this.effects&&s.detail==='auto'){this.autoDetail=false;changed=true}
       else if(s.quality==='auto'&&this.tier>0){this.tier--;this.adaptive=1;changed=true}
