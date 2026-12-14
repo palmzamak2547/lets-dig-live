@@ -2,6 +2,12 @@
 
 [เล่นเกม](https://lets-dig.palmzamak2547.workers.dev/) and [Play in English](https://lets-dig.palmzamak2547.workers.dev/en). Live since 09:39 UTC. The public profile uses recorded sound and a local queue.
 
+## Shared development on 15 December 2026
+
+The owner authorized sharing editable source on GitHub. Use [`codex/source`](https://github.com/palmzamak2547/lets-dig-live/tree/codex/source) for development and as the base for contributions. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and checks. The default branch `codex/live` contains the release packet and manual browser workflow. Keep deployment separate. A source push does not promote a release.
+
+On the original machine, preserve the local `main` history privately. It contains historical funding references and personal author metadata. Publish only the sanitized development branch. Keep credentials, reports, playtester conversations and local state out of Git. The source audit located 91 earlier Markdown revisions with the operator address and none in the current tree. Check both languages with `npm run verify` before committing. Confirm a fresh clone can run without credentials after changing setup or assets.
+
 ## Player feedback on 14 December 2026
 
 Work started at 13:18 UTC from 0d17cf2. The owner approved updating the same public link with the existing system at no additional cost after checks. Keep the spending pause, zero caps, baked voice, local queue and private credentials. Do not publish any tester identities or screenshots of their conversations.

@@ -2,6 +2,8 @@
 
 **Listen before you dig.** ฟังให้ดี แล้วขุดให้ลึก
 
+**[เริ่มแก้เกมกับทีม](CONTRIBUTING.md)** โค้ดเกมอยู่ที่ `codex/source` ส่วน `codex/live` เก็บไฟล์ที่ใช้เผยแพร่เกม
+
 A bilingual 3D mining game made for AI ARCADE ON KUB CHAIN in Bangkok. Take Kubit down a persistent shaft. Ask Echo to sound the rock. Bring back enough singing ore to forge a pick, then decide how much air you can risk to break the Motherlode.
 
 Read the [Thai and English player guide](docs/PLAY.md) for the first dive and how to keep a save when opening the game in LINE.
@@ -11,6 +13,13 @@ Read the [Thai and English player guide](docs/PLAY.md) for the first dive and ho
 [เล่นเป็นภาษาไทย](https://lets-dig.palmzamak2547.workers.dev) or [play in English](https://lets-dig.palmzamak2547.workers.dev/en). The public game uses the recorded soundtrack. Save data and pending engravings stay in this browser. Only a confirmed KUB Testnet record counts as an etch.
 
 ## Run locally
+
+Clone the [development branch](https://github.com/palmzamak2547/lets-dig-live/tree/codex/source) for the full game, models, audio, tests and tools.
+
+```sh
+git clone --branch codex/source https://github.com/palmzamak2547/lets-dig-live.git lets-dig
+cd lets-dig
+```
 
 Install Node 24, npm, Google Chrome, FFmpeg and FFprobe. Put both media tools on PATH. The first Vite build uses FFmpeg to prepare the four anvil hits for immediate playback. Keep npm optional dependencies enabled for native esbuild and the pinned Anvil test chain. On npm 11.19.1 the project declines both dependency install hooks. A fresh Windows installation uses the locked platform binary.
 
