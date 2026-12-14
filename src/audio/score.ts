@@ -165,7 +165,11 @@ export function rooms(frame: SoundFrame) {
   const home = { ambience:'foundry', airLevel:.205 }
   const silent = { music:'', amount:0, ambience:'', airLevel:0 }
   switch (frame.scene) {
-    case 'cold': case 'birth': return silent
+    case 'cold': return silent
+    // The quench gate owns the breath before the name. The same birth
+    // screen can stay open much longer to inspect, rename or etch a tool.
+    // Keep the room alive under it, without adding beats to the signature.
+    case 'birth': return { ...home, airLevel:.15, music:'surfaceBed', amount:.29 }
     case 'mine': return section
     case 'boss': {
       const progress = clamp((frame.layers ?? 0) / LODE_HITS[zone])

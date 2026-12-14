@@ -17,6 +17,19 @@ const dna: DNA = { alloy: [3, 1, 0, 12], form: 0, grade: 4, seed: 1461, version:
 const ticks = (state: SoundFrame) => Array.from({ length: 8 }, (_, k) => sequence(state, k)).flat()
 const ids = new Set(catalog.map(c => c.id))
 
+test('the opening is silent but the etch screen keeps a quiet room with no competing strikes', () => {
+  const pick:SoundFrame = { ...frame, scene:'birth', time:15 }
+  const room = rooms(pick)
+  const surface = rooms({ ...frame, scene:'surface' })
+  assert.equal(room.ambience,surface.ambience)
+  assert.equal(room.music,surface.music)
+  assert.ok(room.amount>0 && room.amount<surface.amount)
+  assert.ok(room.airLevel>0 && room.airLevel<surface.airLevel)
+  assert.deepEqual(ticks(pick),[])
+  assert.equal(rooms({ ...frame, scene:'cold' }).amount,0)
+  assert.equal(acoustics({ ...pick, air:0 },true).pressure,0)
+})
+
 test('visors and struck steel process incoming sound without adding a source', () => {
   for (const kind of ['steel', 'visor'] as const) {
     const source = new Float32Array(4200)
