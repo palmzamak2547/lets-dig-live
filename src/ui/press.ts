@@ -51,7 +51,7 @@ export function liftPlate(root:HTMLElement,animate:boolean){
 }
 
 // A purchase changes the stamped amounts, not the control under the key
-// or pointer. Compare inert markup only on the two local, input-free panels.
+// or pointer. Compare inert markup only on the local, text-entry-free panels.
 // Keep the live receipt (owned by messages), focus, scroll and unmodified SVG.
 function reconcile(parent:Node,fresh:Node){
   let next=parent.firstChild
@@ -63,10 +63,11 @@ function reconcile(parent:Node,fresh:Node){
     if(here.nodeName!==want.nodeName||here instanceof Element&&want instanceof Element&&here.getAttribute('data-do')!==want.getAttribute('data-do')){
       parent.replaceChild(want,here)
     }else if(here instanceof Element&&want instanceof Element){
-      if(here.id==='purchase'&&want.id==='purchase')continue
+      if(here.id==='purchase'&&want.id==='purchase'||here.hasAttribute('data-read')&&here.getAttribute('data-read')===want.getAttribute('data-read'))continue
       for(const a of Array.from(here.attributes))if(!want.hasAttribute(a.name))here.removeAttribute(a.name)
       for(const a of Array.from(want.attributes))if(here.getAttribute(a.name)!==a.value)here.setAttribute(a.name,a.value)
       reconcile(here,want)
+      if(here instanceof HTMLSelectElement&&want instanceof HTMLSelectElement&&here.value!==want.value)here.value=want.value
     }else here.nodeValue=want.nodeValue
   }
   while(next){const old=next;next=old.nextSibling;old.remove()}

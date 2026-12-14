@@ -1,3 +1,4 @@
+import { strikePack } from './scripts/strike-pack.ts'
 import { publicAssets } from './scripts/release/vite.ts'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -9,7 +10,7 @@ const excluded=['work','server','scripts','outputs','tests','contracts','.local'
 const privateFolders=excluded.map(dir=>normalizePath(resolve(dir)).replace(/[()[\]{}!+*?@]/g,'\\$&')+'/**')
 
 export default defineConfig(({mode})=>({
-  define:{__PUBLIC_GAME__:JSON.stringify(mode==='public')},
+  define:{__PUBLIC_GAME__:JSON.stringify(mode==='public'),__COLD_HIT__:JSON.stringify(strikePack())},
   plugins:[publicAssets(),{
     name:'lets-dig-mark',
     // Chrome may re-request the favicon when the title changes language.

@@ -3,6 +3,7 @@ import { LINES, type Lang, type LineId, type Speaker, type Text } from '../core/
 import { echoWords, type EchoFacts } from './facts.ts'
 import { Graph, type Playing } from './graph.ts'
 import { controls, deposit, transaction, type Haul } from './interface.ts'
+import { openingBuffers } from './onset.ts'
 import { Library, type Clip } from './library.ts'
 import { voiceId } from './loading.ts'
 import { replyNotes } from './spatial.ts'
@@ -43,6 +44,7 @@ export class Sound {
   private next = -1
   private origin = Number.NaN
   private take = 0
+  private firstMetal?: ReturnType<typeof openingBuffers>
   private coldHits = 0
   private nextImpact = 0
   private voice?: Voice
@@ -75,7 +77,10 @@ export class Sound {
   preload(full = this.stage || !this.live) {
     // Let the OS open its output device while the prompt is on screen.
     // No source starts, and the context is resumed only by an input event.
-    if (!this.destroyed) this.engine()
+    if (!this.destroyed) {
+      const graph=this.engine()
+      if(!this.booted&&!this.lib.samples.has('anvil'))this.firstMetal=openingBuffers(graph.ctx)
+    }
     this.check()
     this.booted = true
     return this.lib.preload(full,this.lang)
@@ -140,7 +145,7 @@ export class Sound {
   /** Values for the real-signal visor and disc animation, captions and tests. */
   get status() {
     return {
-      state: this.graph?.ctx.state ?? 'locked', playing:this.graph?.playing??0,
+      muted: this.muted, state: this.graph?.ctx.state ?? 'locked', playing:this.graph?.playing??0,
       spoken:this.speaking&&this.voice?{language:this.voiceLang,start:this.voice.sound.start,speaker:this.voice.who}:null,
       loaded: this.lib.samples.size, expected: this.lib.assets.size, localVoices: this.lib.localCount,
       provider: this.lib.enabled, issues: [...this.lib.issues],
@@ -335,6 +340,20 @@ export class Sound {
       ? fractureNotes(this.frame.layers ?? 1, this.frame.depth)
       : effectNotes(id, id === 'anvil' ? this.coldHits++ : this.take++, this.frame)
     if (id === 'anvil' && !this.lib.samples.has('anvil')) {
+      // An early thumb must not wait for HTTP or unlock a backlog of
+      // strikes. Play the same anvil's close mic and body once. Longer
+      // real tails take over from the next gesture after decoding.
+      if(this.firstMetal){
+        // The real gesture already enforces a 105 ms minimum. Only
+        // separate simultaneous presses while the output clock is stopped.
+        const offset=this.graph.ctx.currentTime===0?this.attackDelay():0
+        const {face,foot}=this.firstMetal
+        for(const n of notes){
+          if(n.id==='anvil')this.graph.play(face,'effects',n.gain*intensity,n.rate,n.pan,n.delay+offset,false,0,n.shape)
+        }
+        this.graph.play(foot,'effects',.81*intensity,1.23,.034,offset+.003,false,0,{lowpass:6640})
+        return
+      }
       const pending = this.pending
       void this.lib.first.then(() => {
         if (pending !== this.pending || !this.graph) return
@@ -343,6 +362,7 @@ export class Sound {
       })
       return
     }
+    if(id==='anvil')this.firstMetal=undefined
     const stagger=id==='anvil'?this.attackDelay():0
     for (const n of notes) this.play(n, stagger, intensity, pan)
   }

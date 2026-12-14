@@ -36,12 +36,12 @@ type Caption={text:Text;expires:number;speaker:Speaker}
  * Chrome on D3D11 otherwise blocks the first mine frame for hundreds of ms.
  * This single inert layer is composited to black and discarded before input.
  */
-export async function prepareHud({prefs,net,wide}:PanelState,world:World,gpuReady:Promise<void>){
+export async function prepareHud({prefs,net,wide,desk}:PanelState,world:World,gpuReady:Promise<void>){
   const el=node('#hud')
   el.inert=true
   el.classList.add('warm')
   el.dataset.phase='mine'
-  const g=new DigGame(fresh(1),true),data={g,prefs,net,wide}
+  const g=new DigGame(fresh(1),true),data={g,prefs,net,wide,desk}
   const samples:string[]=[]
   g.jump(1)
   samples.push(top(data),panel(data))
@@ -93,6 +93,16 @@ export async function prepareHud({prefs,net,wide}:PanelState,world:World,gpuRead
     world.presentBlack()
     node('#aim').style.transform='translate3d(50vw,55vh,0) translate(-50%,-50%) scale('+(1.112+i*.03)+')'
     await new Promise(requestAnimationFrame)
+  }
+  // The many engraved switches share a raster pass. Warm the real
+  // access leaf without giving it focus or changing any preferences.
+  if(desk){
+    g.paused=true
+    rehearsal.invalidate()
+    rehearsal.draw()
+    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+    g.paused=false
+    rehearsal.invalidate()
   }
   // Return with a full bag to exercise the bank and the safe-lift summary.
   // This rehearsal never dispatches events to the live profile.
@@ -382,7 +392,7 @@ export class Hud {
     put('[data-do="ping"] span',cool?t('รอ ','Wait ')+cool+'s':t('ส่งเสียง','Ping'))
     const lesson=node('#lesson'), targetVein=g.bearing
     let html=''
-    const idle=g.time-Math.max(g.entered,g.lastStrike,g.lastPing)>1.64
+    const idle=g.time-Math.max(g.entered,g.lastStrike,g.lastStep,g.lastPing)>1.64
     if (g.hard) html=key('R')+t(' กลับไปตีใหม่ · ต้องใช้แรงขุด '+g.resistance,' Forge a tool with '+g.resistance+' power')
     else if(g.mob && g.time-g.mob.born>.46){
       const foe=SHADES[g.mob.kind],hits=Math.ceil(g.mob.hp/3)
@@ -400,10 +410,16 @@ export class Hud {
     else if (idle && g.p.dives===0 && g.y===0)html=g.lastPing<0?key('Q')+t(' ให้เอคโคหาแร่',' Ask Echo to ping'):key('Space')+t(' ขุดลงไป',' Dig down')
     else if (idle&&g.atBoss)html=key('Space')+t(' ตีให้ตรงจังหวะ',' Strike on the pulse')
     if(low)html=''
-    const guide=low?'climb':g.p.dives===0&&g.y===0&&g.lastPing<0?'ping':!g.pick&&sum(g.bag)>=3&&g.y>=4?'climb':'strike'
+    // Only the air alarm can interrupt an active move. A bearing is
+    // useful even after the last hint has disappeared.
+    const guide=low?'climb':!idle?'':g.hard?'climb':
+      g.mob?g.targeting?'strike':!cool?'ping':'':
+      !g.pick&&sum(g.bag)>=3&&g.y>=4?'climb':
+      !g.p.dives&&!g.y?g.lastPing<0?'ping':'strike':
+      g.atBoss?'strike':''
     if(guide!==this.stamps.get('guide')){
       this.scene.querySelector('[data-guide]')?.removeAttribute('data-guide')
-      this.scene.querySelector('[data-do="'+guide+'"]')?.setAttribute('data-guide','')
+      if(guide)this.scene.querySelector('[data-do="'+guide+'"]')?.setAttribute('data-guide','')
       this.stamps.set('guide',guide)
     }
     if(html!==this.stamps.get('lesson')){this.stamps.set('lesson',html);lesson.innerHTML=html;lesson.hidden=!html}
@@ -422,6 +438,10 @@ export class Hud {
       this.main.dataset.score=String(index)
       put('.dock [data-do="strike"] span',pumping?t('สูบลม','Pump'):listening?t('ฟัง','Listen'):t('ตีตอบ','Strike back'))
     }
+    const help=node('#fire-cue')
+    const noAnswer=pumping?b>.21&&s.results[0]<=0&&s.results[1]<=0&&s.results[2]<=0&&s.results[3]<=0:
+      !listening&&b>REPLY_AT+s.pattern[0]+.21&&s.results[4]<=0&&s.results[5]<=0&&s.results[6]<=0
+    if(help.hasAttribute('data-needed')!==noAnswer)help.toggleAttribute('data-needed',noAnswer)
     const beat=pumping?b:b-(listening?LISTEN_AT:REPLY_AT)
     const track=node('#hammer-track')
     const progress=clamp(.125+beat*.25,0,1)
@@ -458,18 +478,23 @@ export class Hud {
     const scroll=this.overlay.querySelector('.cabinet-scroll')
     const page=this.overlay.querySelector<HTMLElement>('[data-leaf]')?.dataset.leaf
     const keep=page===this.data.desk?.page
-    const top=keep&&scroll?scroll.scrollTop:0
+    // Avoid a forced scroll read, focus and full re-raster on every
+    // lever or language key. This leaf never accepts typed input.
+    const update=keep&&page==='access'&&!this.overlay.querySelector('.applied,.caution')&&
+      !markup.includes('class="applied"')&&!markup.includes('class="caution"')
+    const top=!update&&keep&&scroll?scroll.scrollTop:0
     const active=document.activeElement as HTMLElement|null
     const focus=active&&this.overlay.contains(active)?active:null
     const select=focus?.dataset.do?'[data-do="'+focus.dataset.do+'"]':focus?.dataset.var?'[data-var="'+focus.dataset.var+'"]':
       focus?.id==='journey-code'?'#journey-code':''
     const caret=focus instanceof HTMLTextAreaElement?[focus.selectionStart,focus.selectionEnd]:null
-    this.overlay.innerHTML=markup
+    if(update)refreshMetal(this.overlay,markup)
+    else this.overlay.innerHTML=markup
     this.stamps.set('options',markup)
     setPlate(this.overlay,animate,!this.menuOpen)
     const warning=this.data.desk?.confirm
     const next=this.overlay.querySelector<HTMLElement>(warning?'[data-do="decline"]':select||'[data-do="resume"]')
-    if(next&&(warning||!this.menuOpen||select)){
+    if(next&&next!==focus&&!this.main.inert&&(warning||!this.menuOpen||select)){
       next.focus({preventScroll:true})
       if(caret&&next instanceof HTMLTextAreaElement)next.setSelectionRange(caret[0],caret[1])
     }
@@ -494,7 +519,7 @@ export class Hud {
       if(!g.inPit)this.main.classList.remove('low','danger','boss')
       document.documentElement.lang=prefs.lang
       const warm=this.main.classList.contains('warm')
-      const animate=prefs.motion&&!warm
+      const animate=prefs.motion&&!warm&&!this.main.inert
       const html=top(this.data)
       if(html!==this.stamps.get('bar')){
         this.toolbar.innerHTML=html
