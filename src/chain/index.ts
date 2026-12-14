@@ -1,4 +1,5 @@
 import { requestLimit } from '../network.ts'
+import { recording, verifiedSong } from './song.ts'
 import { publicBuild } from '../assets.ts'
 import { isDNA, type DNA } from '../core/dna.ts'
 import { alloyKey, packDNA, unpackDNA } from './codec.ts'
@@ -176,20 +177,37 @@ export class ChainClient {
   retry = () => { void this.refresh(this.page) }
 
   // A chain height is diagnostic only. Never put it in a receipt or persist it as Hall data.
-  async openHall() {
+  async openHall(requested?: number) {
+    if (this.stopped || this.readingHead) return
     this.state.observedBlock = undefined
+    this.state.song = undefined
+    this.onChange()
     await this.refresh()
-    if (this.stopped || this.readingHead || this.state.hall || this.state.status !== 'disabled') return
+    if (this.stopped || this.readingHead || this.state.hall) return
+    if (this.state.status === 'offline') {
+      this.state.song = recording
+      this.onChange()
+      return
+    }
+    if (this.state.status !== 'disabled') return
     this.readingHead = true
     try {
-      const result = await this.fetchJSON<{ network: number; block: number }>('head')
+      const result = await this.fetchJSON<{ network: number; block: number }>(requested ? 'head?song=' + requested : 'head')
+      const song = await verifiedSong(result).catch(() => undefined)
       if (!this.stopped && this.state.status === 'disabled' && !this.state.hall &&
-        result.network === NETWORK && Number.isSafeInteger(result.block) && result.block > 0) {
+        result.network === NETWORK && Number.isSafeInteger(result.block) && result.block > 0 &&
+        (!requested || requested === result.block)) {
         this.state.observedBlock = result.block
-        this.onChange()
+        this.state.song = song
       }
     } catch { /* A failed probe leaves the paused Hall and local queue intact. */ }
-    finally { this.readingHead = false }
+    finally {
+      this.readingHead = false
+      if (!this.stopped && !this.state.hall) {
+        if (!this.state.observedBlock) this.state.song = recording
+        this.onChange()
+      }
+    }
   }
 
   async refresh(page = 0): Promise<void> {

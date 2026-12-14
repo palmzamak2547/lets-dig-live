@@ -1,4 +1,4 @@
-import { chainHead } from '../chain/rpc.ts'
+import { chainHead, songQuery } from '../chain/rpc.ts'
 import { MAX_CHECKS, NETWORK } from '../../src/chain/protocol.ts'
 import { admit, count, dayKey, identify, type Guard } from './guard.ts'
 import { fixed } from './headers.ts'
@@ -88,7 +88,7 @@ export async function handle(req:Request,env:Environment,now=Date.now()){
     }
     const post=costly||route==='sessions'||route==='replay'
     if(post?req.method!=='POST':!(req.method==='GET'||req.method==='HEAD'))return answer(405)
-    if(url.search.length>1450 || (route==='hall'?!hallQuery(url.searchParams):!!url.search))return answer(400)
+    if(url.search.length>1450 || (route==='hall'?!hallQuery(url.searchParams):route==='head'?!songQuery(url.searchParams):!!url.search))return answer(400)
     const canGenerate=!mode.paused && mode.credit_limit-mode.credits>=SIGNATURE_CREDITS && !!env.ELEVENLABS_API_KEY
     const canEtch=!mode.paused && mode.gas_limit_gwei>mode.gas_gwei && etchReady(env)
     if(route==='health')return answer(200,{
@@ -97,7 +97,7 @@ export async function handle(req:Request,env:Environment,now=Date.now()){
       creditLimit:mode.credit_limit,gasLimitGwei:mode.gas_limit_gwei,
       audio:canGenerate?'available':'recorded',etching:canEtch?'provisioned':'queued'
     })
-    if(route==='head')return answer(200,await chainHead())
+    if(route==='head')return answer(200,await chainHead(url.searchParams))
     if(route==='hall'){
       if(!hallReady(env))return answer(200,{status:'disabled',reason:'reserve'})
       const hall=await readEtchHall(env,url.searchParams)

@@ -12,6 +12,7 @@ const bare=resolve('work/live/cdn.git')
 const bytes=(file:string)=>readFileSync(file)
 const text=(file:string)=>readFileSync(file,'utf8')
 const auth='https://github.com/'+repo+'.git'
+const development=['codex','source'].join('/')
 function child(cmd:string,args:string[],input?:Buffer){
   try{
     return execFileSync(cmd,args,{
@@ -78,7 +79,13 @@ export function approvedPacket(){
   add('package.json',JSON.stringify(pkg,null,2))
   add('package-lock.json',JSON.stringify(lock,null,2))
   add('README.md',[
-    "# Let's Dig", '', '[เล่นเกม]('+origin+')', '', '[Play in English]('+origin+'/en)', '',
+    "# Let's Dig", '', '[เล่นเกม]('+origin+') และ [ลองทำนองจาก KUB Testnet]('+origin+'/?song=live)', '', '[Play in English]('+origin+'/en)', '',
+    '## อยากแก้เกม เริ่มตรงนี้', '',
+    '**[เปิดโค้ดเกม](https://github.com/'+repo+'/tree/'+development+')** และ [คู่มือทีมภาษาไทย](https://github.com/'+repo+'/blob/'+development+'/CONTRIBUTING.md)', '',
+    'ใช้ Node.js 24 และ Git เปิดเทอร์มินัลแล้วรันสามบรรทัดนี้ได้เลย ไม่ต้องใช้คีย์', '',
+    '```sh','git clone -b '+development+' '+auth+' lets-dig','cd lets-dig','npm run team','```','',
+    'ถ้าโคลนสาขานี้มาแล้ว ให้ตรวจงานค้างด้วย `git status` เมื่อพร้อมจึงใช้ `git fetch origin` แล้ว `git switch '+development+'` เลือกฐาน Pull Request เป็น `'+development+'`', '',
+    '## Release files','',
     'This branch supplies the Cloudflare production site and browser checks. Its public files are content addressed.',
     'An unofficial hackathon entry on KUB Testnet. Mascots belong to KUB Chain and ElevenLabs.',
     'An engraving remains on the device until there is a confirmed testnet receipt.',

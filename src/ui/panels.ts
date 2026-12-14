@@ -9,6 +9,7 @@ import { available } from '../echo/tools.ts'
 import type { ChainClient, Confirmation } from '../chain/index.ts'
 import { sigil } from '../chain/index.ts'
 import { blockLink } from '../chain/protocol.ts'
+import { keys, songLink } from '../chain/song.ts'
 import { MAX_LEVEL, ROWS, SEALS, stratumAt, capacity, echoPeriod, pingReach, tankRate, voiceFloor } from '../core/mine.ts'
 import { FORMS, alloyPercentages, firstWords, nameOf, ORES, stats, sum } from '../core/dna.ts'
 import { MAX_MIX, MIN_MIX, SHADE_ID, SHADE_PRICE, SKILL_GAIN, type DigGame } from '../core/game.ts'
@@ -389,6 +390,23 @@ export function hall({prefs,net,g,wide,heard}:PanelState) {
     t('ไม่มีข้อมูลโควตา','No quota data')
   const count=(value:number|undefined)=>value!==undefined?'<span>'+value+'</span>':s.status==='checking'?'<span>…</span>':''
   const observed=!h && s.status==='disabled' && s.observedBlock
+  const song=!h&&!alt?s.song:undefined
+  const share=song?songLink(song.block):''
+  const stage=song?'<div class="block-stage"><section class="block-instrument">'+
+    '<strong>'+t('ทำนองจากบล็อก','Block melody')+' '+song.block+'</strong>'+
+    '<div class="block-slots" aria-hidden="true">'+keys.map(()=>'<i></i>').join('')+'</div>'+
+    '<span role="status" aria-live="polite">'+t('ฟัง 4 เสียง แล้วแตะแร่ตามลำดับ','Listen, then tap the four notes in order.')+'</span>'+
+    '<div class="block-keys">'+keys.map((ore,i)=>'<button data-do="gemkey-'+i+'" style="--ore:'+ORES[ore].hue+'" aria-label="'+
+      (i+1)+' '+ORES[ore][l]+' '+ORES[ore].note+'">'+gem(ore)+'<b>'+(i+1)+'</b>'+ORES[ore].note+'</button>').join('')+'</div>'+
+    btn('melody',t('ฟังทำนอง','Play melody'),'','play','gold')+'</section>'+
+    '<section class="block-source"><b>'+icon('wave')+(observed?t('อ่านจาก KUB Testnet','Read from KUB Testnet'):t('ตัวอย่างที่บันทึกไว้','Recorded example'))+'</b>'+
+    '<p>'+t('แฮชของบล็อกเลือกโน้ต 4 ตัว เสียงแร่สร้างด้วย ElevenLabs','The block hash picks four notes. ElevenLabs made the ore sounds.')+'</p>'+
+    '<code title="'+song.hash+'">'+song.hash.slice(0,10)+'…'+song.hash.slice(-8)+'</code>'+
+    '<a class="block-read" href="'+blockLink(song.block)+'" target="_blank" rel="noopener noreferrer">'+
+    t('ดูบล็อก ','View block ')+song.block+icon('link')+'</a>'+
+    (share?'<a class="block-invite" href="'+esc(share)+'" target="_blank" rel="noopener noreferrer">'+
+      '<span data-qr="'+esc(share)+'"></span><span aria-live="polite">'+t('คัดลอกลิงก์ท้าเพื่อน','Copy challenge link')+'</span></a>':'')+
+    '</section></div>':''
   const empty=(i:boolean)=>observed && i?
     '<div class="hall-empty"><b>'+t('อ่านบล็อกจาก KUB Testnet แล้ว','Read from KUB Testnet')+'</b>'+
     '<a class="block-read" href="'+blockLink(observed)+'" target="_blank" rel="noopener noreferrer">'+
@@ -404,15 +422,15 @@ export function hall({prefs,net,g,wide,heard}:PanelState) {
   return (split?listeningStand(focus,l,!!h?.cached):'')+
     '<article class="hall panel'+(alt?' archive':'')+(split?' split':'')+'"><div class="panel-head"><div><span class="eyebrow">'+fields('KUB TESTNET',t('เชน ','Chain ')+'25925',status)+'</span><h1>'+labels.hall[l]+'</h1></div>'+
     '<div class="hall-actions">'+btn('refresh',t('โหลดใหม่','Refresh'),'','reroll')+btn('back',t('กลับ','Back'),'Esc','back','cyan')+'</div></div>'+
-    '<div class="hall-tabs"><button data-do="picks" aria-pressed="'+(!alt)+'">'+icon('pick')+t('อีเต้อและสถิติ','Picks & records')+'</button>'+
+    '<div class="hall-tabs"><button data-do="picks" aria-pressed="'+(!alt)+'">'+(!h&&s.song?icon('wave')+t('เล่นตามเสียง','Echo game'):icon('pick')+t('อีเต้อและสถิติ','Picks & records'))+'</button>'+
     '<button data-do="archive" aria-pressed="'+alt+'">'+icon('star')+t('ผู้ค้นพบและร่องรอย','Firsts & markers')+'</button>'+
-    '<span class="supply">'+gem(11)+fields(t('แสงสุดท้าย','Last Light'),word)+'</span></div>'+
+    (!h&&s.song?'':'<span class="supply">'+gem(11)+fields(t('แสงสุดท้าย','Last Light'),word)+'</span>')+'</div>'+
     (!split&&focus?listeningStand(focus,l,!!h?.cached):'')+
-    '<div class="hall-grid"><section><h3>'+icon(alt?'star':'pick')+(alt?t('ผู้ค้นพบสูตรคนแรก','World Firsts'):t('อีเต้อที่จารึก','Etched picks'))+
+    (stage||'<div class="hall-grid"><section><h3>'+icon(alt?'star':'pick')+(alt?t('ผู้ค้นพบสูตรคนแรก','World Firsts'):t('อีเต้อที่จารึก','Etched picks'))+
     count(alt?h?.totalFirsts:h?.totalPicks)+'</h3>'+((alt?firsts:picks)||empty(true))+'</section>'+
     '<section><h3>'+icon(alt?'flag':'floor')+(alt?t('จุดสุดท้ายของการขุด','Dive markers'):t('ผู้ลงลึกที่สุด','Deepest dives'))+
     count(alt?h?.totalMarkers:h?.totalDives)+'</h3>'+((alt?markers:dives)||empty(false))+
-    '</section></div><div class="hall-foot"><div class="guest"><small>'+t('ที่อยู่ผู้เล่น','Guest address')+'</small><b>'+address(s.address)+'</b></div>'+
+    '</section></div>')+'<div class="hall-foot"><div class="guest"><small>'+t('ที่อยู่ผู้เล่น','Guest address')+'</small><b>'+address(s.address)+'</b></div>'+
     (s.pending?'<span class="pending">'+t('รอยืนยัน ','Pending receipts ')+s.pending+'</span>':'')+
     (h && h.pages>1?'<div class="pager">'+btn('page-down','','','back','',h.page<=0)+'<span>'+amount(h.page+1,h.pages,t)+'</span>'+btn('page-up','','','right','',h.page+1>=h.pages)+'</div>':'')+'</div>'+
     lastReceipt(net,t)+'</article>'

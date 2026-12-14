@@ -91,6 +91,7 @@ export type NetworkState = {
 }
 export type ChainState = NetworkState & {
   observedBlock?: number
+  song?: import('./song.ts').BlockSong
   address?: Address
   pending: number
   lastEtch?: Confirmation

@@ -1,4 +1,4 @@
-import { chainHead } from './rpc.ts'
+import { chainHead, songQuery } from './rpc.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { MAX_CHECKS } from '../../src/chain/protocol.ts'
 import { mark } from '../ops.ts'
@@ -90,8 +90,8 @@ export function makeChainApi(resolve: () => Hall | Promise<Hall> = installed) {
 
     try {
       if (head) {
-        if (url.search) return send({ error: 'parameters' }, 400)
-        return send(process.env.LETSDIG_OFFLINE === '1' ? { status: 'offline' } : await chainHead())
+        if (!songQuery(url.searchParams)) return send({ error: 'parameters' }, 400)
+        return send(process.env.LETSDIG_OFFLINE === '1' ? { status: 'offline' } : await chainHead(url.searchParams))
       }
       if (read) {
         const args = parameters(url.searchParams)

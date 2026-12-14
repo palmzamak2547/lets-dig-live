@@ -545,24 +545,34 @@ export class Sound {
   listen(dna:DNA) {
     this.stopReplies()
     if(this.destroyed||this.held||this.frame.paused||this.frame.scene!=='hall'||!isDNA(dna))return
+    this.listenTo(hallReplies(dna),dna)
+  }
+
+  playGems(ores:number[]) {
+    this.stopReplies()
+    if(this.destroyed||this.held||this.frame.paused||this.frame.scene!=='hall')return
+    this.listenTo(ores.map((ore,i)=>note('ore'+ore,.86,1,0,ores.length>1 ? .17+i*.63 : 0)))
+  }
+
+  private listenTo(tones:Note[],dna?:DNA) {
     // Captions belong to the score, including when a sample is still loading
     // or a browser has denied playback. Keep the same origin for every note.
-    const hall:Listening={started:performance.now(),tones:hallReplies(dna),voices:[]}
+    const hall:Listening={started:performance.now(),tones,voices:[]}
     this.listening=hall
     if(!this.unlocked)return
-    if(this.media){this.media.replies(hall.tones,hall.started);return}
+    if(this.media){this.media.replies(hall.tones,hall.started,!!dna);return}
     const ctx=this.graph?.ctx
     // A gesture can resume Web Audio just after this call. Schedule now and
     // let the clock check retire the voices if the device stays blocked.
     if(!ctx||ctx.state==='closed')return
     hall.clock=ctx.currentTime
-    this.signature(dna)
+    if(dna)this.signature(dna)
     for(const tone of hall.tones)this.play(tone,0,1,0,true,hall)
   }
 
-  get reply(){
+  get replyStep(){
     const hall=this.listening
-    if(!hall)return -1
+    if(!hall)return -2
     let elapsed=(performance.now()-hall.started)/1000
     if(hall.clock!==undefined&&this.graph){
       const played=this.graph.ctx.currentTime-hall.clock
@@ -572,10 +582,15 @@ export class Sound {
       else elapsed=played
     }
     for(let k=hall.tones.length-1;k>=0;k--){
-      const {delay,id}=hall.tones[k]
-      if(elapsed>=delay)return elapsed-delay<.42?Number(id.slice(3)):-1
+      const {delay}=hall.tones[k]
+      if(elapsed>=delay)return elapsed-delay<.42?k:k===hall.tones.length-1?-2:-1
     }
     return -1
+  }
+
+  get reply(){
+    const step=this.replyStep
+    return step>=0 ? Number(this.listening!.tones[step].id.slice(3)) : -1
   }
 
   private stopHallAudio(hall:Listening){

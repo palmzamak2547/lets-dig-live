@@ -279,11 +279,13 @@ export class Hud {
   private async qr(){
     for (const el of this.scene.querySelectorAll<HTMLElement>('[data-qr]')) {
       const url=el.dataset.qr!
-      if(!url.startsWith('https://testnet.kubscan.com/tx/'))continue
+      const invite=url.startsWith(location.origin+'/?song=')&&/^[1-9]\d{7,10}$/.test(url.slice((location.origin+'/?song=').length))
+      if(!invite&&!url.startsWith('https://testnet.kubscan.com/tx/'))continue
       try {
+        if(this.qrs.size>=16)this.qrs.clear()
         if(!this.qrs.has(url))this.qrs.set(url,await QRCode.toDataURL(url,{width:340,margin:4,errorCorrectionLevel:'M',color:{dark:'#0b1a22',light:'#fffdf6'}}))
         const img=document.createElement('img')
-        img.alt='KUBScan QR'
+        img.alt=invite?'':'KUBScan QR'
         img.src=this.qrs.get(url)!
         el.replaceChildren(img)
       } catch { el.hidden=true }

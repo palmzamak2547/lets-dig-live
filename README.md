@@ -4,6 +4,10 @@
 
 **[เริ่มแก้เกมกับทีม](CONTRIBUTING.md)** โค้ดเกมอยู่ที่ `codex/source` ส่วน `codex/live` เก็บไฟล์ที่ใช้เผยแพร่เกม
 
+**[เล่นทำนองจากบล็อกล่าสุด](https://lets-dig.palmzamak2547.workers.dev/?song=live)** กดทั่ง 4 ครั้งแล้วกดฟังทำนอง แตะแร่ตามลำดับที่สว่าง สแกน QR บนคอมเพื่อแข่งบล็อกเดียวกันกับเพื่อน
+
+[Try a shared block](https://lets-dig.palmzamak2547.workers.dev/?song=37393428&lang=en). Strike the anvil four times. Listen, then repeat the four notes. [See how KUB Testnet and ElevenLabs work together](docs/CHAIN.md#block-melody).
+
 A bilingual 3D mining game made for AI ARCADE ON KUB CHAIN in Bangkok. Take Kubit down a persistent shaft. Ask Echo to sound the rock. Bring back enough singing ore to forge a pick, then decide how much air you can risk to break the Motherlode.
 
 Read the [Thai and English player guide](docs/PLAY.md) for the first dive and how to keep a save when opening the game in LINE.

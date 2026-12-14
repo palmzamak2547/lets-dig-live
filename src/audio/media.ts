@@ -145,9 +145,9 @@ export class MediaMix {
   }
   /** Reuse the idle opening channel for overlapping releases. Resolve files
    * during the lead-in and schedule from the strike, never the previous note. */
-  replies(tones:Note[],started:number){
+  replies(tones:Note[],started:number,hammer=true){
     if(this.held||this.done||this.silentOnly)return
-    this.play('effects','hammer',.6)
+    if(hammer)this.play('effects','hammer',.6)
     tones.forEach((tone,i)=>{
       const channel=i%2?'heel':'notes'
       const slot=this.slots.get(channel)!

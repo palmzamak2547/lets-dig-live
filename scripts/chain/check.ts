@@ -6,6 +6,9 @@ import { Kub, signerFromEnv } from '../../server/chain/kub.ts'
 import { compile } from './compile.ts'
 import { estimate } from './estimate.ts'
 import { report } from './cli.ts'
+import { blockSong, KubRpc } from '../../server/chain/rpc.ts'
+import { phrase, recording } from '../../src/chain/song.ts'
+import { ORES } from '../../src/core/dna.ts'
 
 // Use only the public client. No signer is attached to this RPC connection.
 async function check() {
@@ -18,6 +21,12 @@ async function check() {
   const account = descriptor?.relayer ?? local
   const price = await rpc.getGasPrice()
   console.log('KUB Testnet', NETWORK, blockLink(Number(blockNumber)), formatGwei(price), 'gwei')
+  const reader = new KubRpc(Date.now() + 12000)
+  for (const height of [await reader.head(), recording.block]) {
+    const song = await blockSong(reader, height)
+    if (!song || (height === recording.block && song.hash !== recording.hash)) throw Error('Block song mismatch')
+    console.log(blockLink(height), song.hash, song.digest, phrase(song).map(i => ORES[i].note).join(' '))
+  }
   if (descriptor) {
     const minter = await rpc.readContract({
       address: descriptor.hall.address, abi: parseAbi(['function minter() view returns (address)']),

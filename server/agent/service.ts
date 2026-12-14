@@ -84,6 +84,10 @@ export class Companion extends Provider {
   /** CLI only. Save the new ID before readback so a failed GET can be retried without creating a duplicate. */
   async setup() {
     const { voice, seconds, hold } = await this.policy()
+    // A cold SDK import can consume the entire file lock timeout on Windows.
+    // Warm the module before competing for the lock. Only the second read,
+    // inside the lock, may authorize registration or a retry of the readback.
+    if (!(await this.registration(voice, seconds))?.saved.version) await import('@elevenlabs/elevenlabs-js')
     return exclusive(this.book.dir, 'agent-setup', async () => {
       const prior = await this.registration(voice, seconds)
       if (prior?.saved.version) return { name: NAME, created: false, seconds, hold }

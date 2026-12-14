@@ -1,4 +1,5 @@
 import { NETWORK } from '../../src/chain/protocol.ts'
+import { songNumber, verifiedSong } from '../../src/chain/song.ts'
 
 export const RPC = 'https://rpc-testnet.bitkubchain.io'
 const maxResponse = 192 * 1024
@@ -57,10 +58,30 @@ export class KubRpc {
   }
 }
 
+// Use a fixed precompile, never arbitrary call data supplied by a player.
+export async function blockSong(rpc: KubRpc, block: number) {
+  const tag = '0x' + block.toString(16)
+  const header = await rpc.request('eth_getBlockByNumber', [tag, false])
+  insist(object(header) && header.number === tag && typeof header.hash === 'string' &&
+    /^0x[0-9a-f]{64}$/.test(header.hash))
+  const digest = await rpc.request('eth_call', [{
+    to: '0x0000000000000000000000000000000000000002', data: header.hash,
+  }, 'latest'])
+  return verifiedSong({ network: NETWORK, block, hash: header.hash, digest })
+}
+
 // Separate from Hall receipts. There is no player data or signer in this request.
-export async function chainHead() {
+export function songQuery(params: URLSearchParams) {
+  return params.size===0 || params.size===1 && songNumber(params.get('song'))!==undefined
+}
+
+export async function chainHead(params = new URLSearchParams()) {
   try {
-    const block = await new KubRpc(Date.now() + 4500).head()
-    return { network: NETWORK, block }
+    const rpc = new KubRpc(Date.now() + 5200)
+    const latest = await rpc.head()
+    const block = songNumber(params.get('song')) ?? latest
+    insist(block <= latest)
+    const song = await blockSong(rpc, block).catch(() => undefined)
+    return { network: NETWORK, block, ...song }
   } catch { return { status: 'offline' } }
 }

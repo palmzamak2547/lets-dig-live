@@ -1,4 +1,5 @@
 @import './panels.css';
+@import './block.css';
 .hall{width:70rem;max-height:41.21rem;top:54.671%;left:50%;transform:translate(-50%,-50%);padding:1.259rem 1.924rem;display:flex;flex-direction:column}
 .hall .panel-head .btn{min-height:2.918rem;font-size:1rem}
 .hall-grid{display:grid;grid-template-columns:1.61fr 1fr;gap:1.26rem;flex:1;min-height:16.15rem;margin:.87rem 0 .675rem}

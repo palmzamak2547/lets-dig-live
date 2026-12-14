@@ -2,6 +2,17 @@
 
 **Use only KUB Testnet with chain ID 25925 and tKUB.**
 
+## Block melody
+
+Open [the latest challenge](https://lets-dig.palmzamak2547.workers.dev/?song=live) or [the reference round](https://lets-dig.palmzamak2547.workers.dev/?song=37393428) in a fresh tab. Strike the anvil four times. In an existing game, return to camp and open the Hall. A link never cancels an active dive. With no deployed Hall, the first tab turns a block into a memory game. A phone can scan the desktop QR to play the same height. The link carries only the block number.
+
+1. [The server](../server/chain/rpc.ts) checks chain 25925 and the current height. For a replay it requests the chosen block, rejecting future heights. It reads the block hash with `eth_getBlockByNumber`, then uses `eth_call` to pass those 32 bytes to the SHA-256 precompile at address 2. This is a read. No transaction, minted asset, score or fee is involved.
+2. [The client and server](../src/chain/song.ts) each check the digest with Web Crypto. This checks consistency, not independent consensus. Use the block link to compare the hash on KUBScan. A reorganization can change a recent height. A matching hash always plays the same phrase.
+3. Take the first four digest bytes in order. Each byte indexes the available keys modulo their count, omitting the previous note. For [block 37393428](https://testnet.kubscan.com/block/37393428) the bytes are `82 7a db e4` in hex. With C4 D4 E4 G4, the answer is E4 G4 C4 D4, keys **3 4 1 2**. Run `npm run kub:check` to compare the live hash, digest and notes against this recording.
+4. [The audio clock](../src/audio/index.ts) plays the tuned ElevenLabs samples `ore0`, `ore4`, `ore1` and `ore2` from the [manifest](../public/audio/manifest.json). [The Hall](../src/ui/block.ts) lights the matching gems, even with audio muted. No ElevenLabs request runs during a round.
+
+If the node cannot be reached, the game labels the reference recording and keeps it separate from the live height. A failed digest cannot count as a live song. `npm run test:song` covers the recorded phrase, wrong network, malformed data, offline behavior and read-only boundary. The following instructions concern the separate engraving contract.
+
 On 14 December 2026 in Bangkok the generated relayer listed in the private operator report held 0 tKUB. This run made no public deployment, source verification, etch, discovery, landing or transfer. Public gas spent was zero. The offline build keeps gameplay available and shows the chain status. Every successful transaction in the automated tests belongs to a disposable local Anvil chain.
 
 ## Check the network without a transaction

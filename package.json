@@ -50,6 +50,8 @@
     }
   },
   "scripts": {
+    "team": "node scripts/team.mjs",
+    "test:song": "node --import tsx --test tests/edge.test.ts",
     "motion": "node --import tsx scripts/animation/index.ts",
     "reflections": "node --import tsx scripts/environment/index.ts",
     "predev": "npm run motion",

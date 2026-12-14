@@ -8,6 +8,7 @@ import type { D1Database } from '@cloudflare/workers-types'
 import { admit, allowance, count, dayKey, identify, reserve, type Guard } from '../server/edge/guard.ts'
 import { handle, recipe } from '../server/edge/worker.ts'
 import { ChainClient, NETWORK } from '../src/chain/index.ts'
+import { phrase, recording, verifiedSong } from '../src/chain/song.ts'
 import { assetHeaders } from '../server/edge/headers.ts'
 import { checkForSecrets } from '../scripts/launch/secrets.ts'
 
@@ -45,18 +46,23 @@ const birth={lang:'th',dna}
 test('Hall block reads have a fixed RPC, no signer and no receipt or spending side effects',async t=>{
   const {env,sql}=fixture()
   t.after(()=>sql.close())
-  let network=NETWORK, height='0x123', invalid=false
+  let network=NETWORK, height='0x123', invalid=false, digest=recording.digest
   const methods:string[]=[]
   t.mock.method(globalThis,'fetch',async(url:string,options:RequestInit)=>{
     assert.equal(url,'https://rpc-testnet.bitkubchain.io')
     assert.equal(options.redirect,'error')
     const {method,params,id}=JSON.parse(String(options.body))
-    assert.deepEqual(params,[])
+    if(method==='eth_getBlockByNumber')assert.deepEqual(params,[height,false])
+    else if(method==='eth_call')assert.deepEqual(params,[{to:'0x0000000000000000000000000000000000000002',data:recording.hash},'latest'])
+    else assert.deepEqual(params,[])
     methods.push(method)
-    const result=method==='eth_chainId'?'0x'+network.toString(16):height
+    const result=method==='eth_chainId'?'0x'+network.toString(16):
+      method==='eth_getBlockByNumber'?{number:height,hash:recording.hash}:method==='eth_call'?digest:height
     return Response.json({jsonrpc:'2.0',id:invalid?99:id,result})
   })
   const path='/api/chain/head'
+  for (const query of ['?song=00999999','?song=-2','?song=10000000&song=10000000','?song=37393428&to=x'])
+    assert.equal((await handle(req(path+query),env,now)).status,400)
   assert.equal((await handle(req(path+'?block=1'),env,now)).status,400)
   assert.equal((await handle(req(path,{}),env,now)).status,405)
   assert.equal((await handle(req(path,undefined,{origin:'https://other.example'}),env,now)).status,403)
@@ -64,22 +70,50 @@ test('Hall block reads have a fixed RPC, no signer and no receipt or spending si
   await client.refresh()
   assert.deepEqual(methods,[])
   await client.openHall()
-  assert.deepEqual(methods,['eth_chainId','eth_blockNumber'])
+  assert.deepEqual(methods,['eth_chainId','eth_blockNumber','eth_getBlockByNumber','eth_call'])
   assert.equal(client.state.observedBlock,291)
+  assert.deepEqual(client.state.song,{...recording,block:291})
   assert.equal(client.state.status,'disabled')
   assert.equal(client.state.lastEtch,undefined)
   assert.equal(client.state.hall,undefined)
+  digest='0x'+'0'.repeat(64)
+  await client.openHall()
+  assert.equal(client.state.song,undefined)
+  assert.equal(client.state.observedBlock,291)
+  methods.length=0
   network=96
   await client.openHall()
   assert.equal(client.state.observedBlock,undefined)
-  assert.deepEqual(methods.slice(2),['eth_chainId'])
+  assert.deepEqual(methods,['eth_chainId'])
+  assert.equal(client.state.song,recording)
   network=NETWORK
+  height='0x'+recording.block.toString(16)
+  digest=recording.digest
+  await client.openHall(recording.block)
+  assert.equal(client.state.observedBlock,recording.block)
+  assert.deepEqual(client.state.song,recording)
+  await client.openHall(recording.block+1)
+  assert.equal(client.state.observedBlock,undefined)
+  assert.equal(client.state.song,recording)
   for (height of ['0x0','0x01','0x20000000000000','<script>']){
     assert.deepEqual(await (await handle(req(path),env,now)).json(),{status:'offline'})
   }
   invalid=true
   assert.deepEqual(await (await handle(req(path),env,now)).json(),{status:'offline'})
   assert.equal(sql.prepare('SELECT ref FROM holds').get(),undefined)
+  client.stop()
+})
+test('Block melody can be reproduced offline without trusting a supplied digest',async()=>{
+  const proof={network:NETWORK,...recording}
+  assert.deepEqual(await verifiedSong(proof),recording)
+  assert.deepEqual(phrase(recording),[1,2,0,4])
+  for(const change of [{hash:'0x'+'0'.repeat(64)},{network:96},{digest:'invalid'},{block:1.1},{block:-1}])
+    assert.equal(await verifiedSong({...proof,...change}),undefined)
+  const client=new ChainClient(undefined,undefined,async()=>{throw Error('Offline')})
+  await client.openHall()
+  assert.equal(client.state.observedBlock,undefined)
+  assert.equal(client.state.song,recording)
+  assert.equal(client.state.status,'offline')
   client.stop()
 })
 test('real SQL atomically charges the server quote once across connections and caps close at Bangkok midnight', async t=>{

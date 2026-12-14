@@ -1,4 +1,6 @@
 import './ui/menu.css'
+import { BlockRound } from './ui/block.ts'
+import { songNumber } from './chain/song.ts'
 import { publicBuild } from './assets.ts'
 import './ui/input.css'
 import './ui/phone.css'
@@ -100,6 +102,9 @@ function stopMoving(latched=false){
   stick?.removeAttribute('data-direction')
   stick=undefined
 }
+const round=new BlockRound()
+let invitation=new URLSearchParams(location.search).get('song')
+if(invitation!=='live'&&!songNumber(invitation))invitation=null
 const chain=new ChainClient(()=>{
   if(!hud)return
   syncClaims()
@@ -259,6 +264,7 @@ function event(e: GameEvent) {
   hud.event(e)
   switch(e.type) {
     case 'phase':
+      round.reset(audio)
       stopMoving()
       dialogue.clear()
       if(e.phase==='camp'&&restoreGreeting)greet()
@@ -268,7 +274,10 @@ function event(e: GameEvent) {
         if(audio.voiceRemaining>1.55){audio.stopVoice(.23);hud.silence()}
         else if(!audio.voiceRemaining)hud.silence()
       }else if(['cold','fire','quench','collapse','geode','return'].includes(e.phase)){audio.stopVoice();hud.silence()}
-      if(e.phase==='hall'&&!g.attract)void chain.openHall()
+      if(e.phase==='hall'&&!g.attract){
+        void chain.openHall(songNumber(invitation))
+        invitation=null
+      }
       break
     case 'fx':
       if(e.id==='ping')dialogue.ping()
@@ -325,6 +334,9 @@ function event(e: GameEvent) {
   }
 }
 function flush(){
+  // A link can open the Hall after the normal intro. Never interrupt a
+  // dive, replace a save, or send the player straight through a dialog.
+  if(invitation&&!modal&&!g.paused&&!g.attract&&g.phase==='camp'&&!saves.conflict)g.hall()
   if(hum.active)hum.step(g)
   updateAudio()
   if(g.phase==='collapse')landing.clear()
@@ -401,7 +413,7 @@ function pause(state:boolean) {
   }
   stopMoving()
   g.paused=state
-  if(state){hum.close();radio.close(true);audio.stopVoice();hud.silence()}
+  if(state){round.reset(audio);hum.close();radio.close(true);audio.stopVoice();hud.silence()}
   lastTime=performance.now()
   hud.invalidate()
 }
@@ -452,6 +464,14 @@ function startForge(quick=false){
   g.startFire(quick,!hum.active,prefs.forgeTempo==='125'?125:100)
 }
 function action(id:string){
+  if(g.phase==='hall'&&!g.paused&&!g.archive&&chain.state.song&&!chain.state.hall&&
+    (id==='melody'||id.startsWith('gemkey-'))){
+    dialogue.clear();audio.stopVoice();hud.silence()
+    if(id==='melody')round.start(chain.state.song,audio)
+    else round.tap(Number(id.slice(7)),audio)
+    world.strum(g.time)
+    return
+  }
   audio.ui(id==='strike'&&g.phase==='forge'?'fire':id)
   if(id==='practice'&&(g.paused||g.phase==='mine')){
     stopMoving()
@@ -598,6 +618,7 @@ function action(id:string){
     g.hall()
   }
   else if (g.phase==='hall' && (id==='ping'||id==='sound-pick'||id==='audition-pick'||kind==='play'||kind==='first')){
+    round.reset(audio)
     const page=chain.state.hall
     if(kind==='play'||kind==='first'){
       const entry=kind==='play'?page?.picks[index]:page?.firsts[index]
@@ -637,6 +658,7 @@ function action(id:string){
     hud.invalidate()
   }
   else if((id==='archive'||id==='picks') && g.phase==='hall'){
+    round.reset(audio)
     g.archive=id==='archive'
     world.strum()
     audio.stopReplies()
@@ -644,7 +666,7 @@ function action(id:string){
     hud.invalidate()
     if(chain.state.status==='online')void chain.refresh(0)
   }
-  else if (id==='refresh')void chain.openHall()
+  else if (id==='refresh'){round.reset(audio);audio.stopReplies();void chain.openHall()}
   else if (kind==='page'){
     world.strum()
     audio.stopReplies()
@@ -868,6 +890,7 @@ document.addEventListener('keydown',e=>{
   if(code==='KeyL' || code==='KeyM')action(actions[code])
   else if(g.paused){if(code==='Escape'||code==='Slash')action('resume')}
   else if(!publicBuild&&prefs.stage && digit!==undefined)jump(digit)
+  else if(g.phase==='hall'&&!g.archive&&chain.state.song&&!chain.state.hall&&digit>=1&&digit<=4)action('gemkey-'+(digit-1))
   else if(code==='Slash'||code==='Escape'&&g.phase==='cold')action('settings')
   else if(g.phase==='cold') action('strike')
   else if(g.phase==='mine' && code in arrows){
@@ -956,6 +979,7 @@ function greet(){
   audio.ui('resume')
 }
 function shelter(){
+  round.reset(audio)
   policy.clear()
   lastTime=performance.now()
   if(!prepared)return
@@ -1057,6 +1081,17 @@ document.addEventListener('contextmenu',e=>{
 })
 document.addEventListener('click',e=>{
   const link=(e.target as Element).closest('a[href]')
+  if(link instanceof HTMLAnchorElement&&link.matches('.block-invite')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&navigator.clipboard?.writeText){
+    e.preventDefault()
+    const label=link.querySelector('[aria-live]')!
+    void navigator.clipboard.writeText(link.href).then(()=>{
+      label.textContent=prefs.lang==='th'?'คัดลอกลิงก์แล้ว':'Link copied'
+    },()=>{
+      label.textContent=link.href
+      link.style.userSelect='text'
+    })
+    return
+  }
   if(link&&prepared){save();audio.ui('link')}
 },true)
 document.addEventListener('click',e=>{
@@ -1151,7 +1186,12 @@ function frame(stamp:number){
     if(photo.open)audio.hold()
   }
   hud.draw()
-  if(g.phase==='hall')hud.highlight(audio.reply)
+  if(g.phase==='hall'){
+    const board=chain.state.song&&document.querySelector<HTMLElement>('.block-instrument')
+    if(board)round.draw(board,prefs.lang,audio)
+    if(!board||round.idle)hud.highlight(audio.reply)
+    else hud.highlight(-1)
+  }
   if(hum.active)hum.draw()
   if(inputMode==='pad')menu.paint(padScene())
   radio.draw()

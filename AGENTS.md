@@ -2,6 +2,16 @@
 
 [เล่นเกม](https://lets-dig.palmzamak2547.workers.dev/) and [Play in English](https://lets-dig.palmzamak2547.workers.dev/en). Live since 09:39 UTC. The public profile uses recorded sound and a local queue.
 
+## Block melody and team setup on 15 December 2026
+
+Before promotion, the prior Worker passed all 13 Windows sessions and all six recovery checks. The SDK fix below passed 11 of 11 isolated agent tests. For a cold import, avoid running multiple 3D suites at the same time as the full gate. The portable operator demo is separate from the public package and reproduces the recorded notes with no network connection.
+
+The first gate caught missing Node globals in the team launcher. A later parallel run hit the 15 second setup lock with a 23 second SDK test. The import alone took 10.15 seconds on Windows. Warm the SDK before the setup lock in `server/agent/service.ts`, then reread registration under lock. Keep credit checks, the lock timeout and duplicate creation protection intact.
+
+Use `npm run team` in a fresh `codex/source` checkout with Node.js 24. It checks audio, builds the mascots and starts a credential-free dev server. [Contributing](CONTRIBUTING.md) covers a first edit and selecting the development base for a PR. Keep links in the generated delivery README in `scripts/launch/repository.ts` since the default branch supplies the release checks.
+
+The prior live build 66a0ba144edbfdead45d could show a block. The playable version in `src/chain/song.ts`, `src/ui/block.ts` and `server/chain/rpc.ts` uses its hash. See [the reference round](docs/CHAIN.md#block-melody). Test with `npm run test:song` and `npm run kub:check`. The local game read block 37393428, played E4 G4 C4 D4 at 630 ms intervals, accepted touch and keyboard answers, switched language, loaded block 37394121 and replayed the labelled recording offline. Nine edge tests passed. All 166 audio files matched SHA-256. Read-only metadata checks matched the four designed voices. No live generation or transaction. Keep the recorded bank, zero budgets and the separation between a playable block and an engraving. Use the full gate before committing and the promotion order in [deployment](DEPLOY.md).
+
 ## Shared development on 15 December 2026
 
 The owner authorized sharing editable source on GitHub. Use [`codex/source`](https://github.com/palmzamak2547/lets-dig-live/tree/codex/source) for development and as the base for contributions. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and checks. The default branch `codex/live` contains the release packet and manual browser workflow. Keep deployment separate. A source push does not promote a release.
