@@ -16,6 +16,31 @@ const encounter=(kind:ShadeId)=>{
   g.mob=make(kind)
   return g
 }
+test('the moth lunges after its warning and only a resonant strike can hold it off',()=>{
+  const moth=make(1)
+  const step=(time:number)=>{
+    const before=Math.hypot(moth.x,moth.y)
+    pursue(moth,0,0,time,1/60,3)
+    return before-Math.hypot(moth.x,moth.y)
+  }
+  const opening=step(.2)
+  assert.ok(opening>0 && step(.94)>opening*2)
+  const late=encounter(1)
+  late.time=BEAT/2
+  late.mob!.x=.82
+  late.dig(0,1)
+  assert.equal(late.mob!.stun,0)
+  for(let i=0;i<33;i++)late.tick(1/60)
+  assert.ok(late.mob!.touch>late.time)
+  const clean=encounter(1)
+  clean.mob!.x=.82
+  clean.dig(0,1)
+  assert.ok(clean.mob && clean.mob.stun>BEAT)
+  clean.tick(BEAT)
+  clean.dig(0,1)
+  assert.equal(clean.mob,null)
+  assert.equal(clean.shadow,1)
+})
 test('each shadow has its own approach, air intake and resonant hit count',()=>{
   assert.deepEqual([3,17,54,81,141,163].map(species),ids)
   const paths=new Set<string>(),sounds=new Set<string>()

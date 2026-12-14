@@ -16,24 +16,30 @@ export const PUMPS = [0, 1, 2, 3]
 export const LISTEN_AT = 6
 export const REPLY_AT = 11
 export const END_AT = 15
-export type ForgeScore = { start: number; pattern: number[]; pitches: number[]; results: number[]; played: number }
-export function scoreFor(mix: number[], time: number): ForgeScore {
+export type ForgeBpm = typeof BPM | 125
+export type ForgeScore = { bpm: ForgeBpm; start: number; pattern: number[]; pitches: number[]; results: number[]; played: number }
+export const forgeBeat = (s: ForgeScore) => 60 / s.bpm
+export function scoreFor(mix: number[], time: number, bpm: ForgeBpm = BPM): ForgeScore {
+  const beat = 60 / bpm
   const key = hash(mix.reduce((a, b) => Math.imul(a,17) + b, 0))
   const pitches = mix.flatMap((n, i) => n > 0 ? [i] : [])
   return {
-    start: Math.ceil((time + 1.1) / BEAT) * BEAT,
+    bpm, start: Math.ceil((time + 1.1) / beat) * beat,
     pattern: (key & 1) ? [0, 1, 3] : [0, 2, 3],
     pitches: [0, 1, 2].map((_, i) => pitches[((key >>> 8) + i) % pitches.length]),
     results: Array(7).fill(-1), played: 0,
   }
 }
 export const slots = (s: ForgeScore) => PUMPS.concat(s.pattern.map(t => t + REPLY_AT))
-export const scoreBeats = (s: ForgeScore, now: number) => (now - s.start) / BEAT
+export const scoreBeats = (s: ForgeScore, now: number) => (now - s.start) / forgeBeat(s)
+export const TAP_WINDOW = .21
 export function tapScore(s: ForgeScore, time: number, offset = 0) {
-  const beats = scoreBeats(s, time - offset)
-  const i = slots(s).findIndex((t, i) => Math.abs(beats - t) * BEAT <= .21 && s.results[i] < 0)
+  // Preserve both timing windows in seconds at either tempo.
+  const beat = forgeBeat(s), notes = slots(s), beats = scoreBeats(s, time - offset)
+  const error = (slot: number) => Math.abs(beats - slot) * beat
+  const i = notes.findIndex((t, i) => error(t) <= TAP_WINDOW && s.results[i] < 0)
   if (i < 0) return -1
-  const distance = Math.abs(slots(s)[i] - beats) * BEAT
+  const distance = error(notes[i])
   s.results[i] = distance <= .117 ? 2 : 1
   return i
 }

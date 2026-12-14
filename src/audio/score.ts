@@ -15,6 +15,8 @@ export type SoundFrame = {
   shade?: number
   layers?: number
   working?: boolean
+  forgeStart?: number
+  forgeBeat?: number
   bag?: readonly number[]
   paused?: boolean
   link?: number
@@ -34,6 +36,12 @@ export type Fx = 'anvil' | 'title' | 'dive' | 'step' | 'ping' | 'hit' | 'rock' |
   'miss' | 'quench' | 'birth' | 'boss' | 'break' | 'vista' | 'etch' | 'ui' | 'error'
 
 export const HALF = BEAT / 2
+// Give the count-in four beats of runway so a first pump always
+// falls on the downbeat, even after a restored or repeated preview.
+export function musicTime(frame: SoundFrame) {
+  if(frame.forgeStart===undefined||frame.forgeBeat===undefined)return frame.time
+  return frame.time-frame.forgeStart+4*frame.forgeBeat
+}
 /** SoundFrame receives one-based floors. The sealing row belongs to the room above. */
 export const chamberAt = (floor = 0): Stratum => floor <= CHIME_FLOORS ? 0 : floor <= BRASS_FLOORS ? 1 : 2
 export const strikesAt = (floor?: number) => LODE_HITS[chamberAt(floor)]
@@ -223,6 +231,10 @@ export function sequence(frame: SoundFrame, step: number): Note[] {
     notes.push(note(id, gain, pitch(semis), pan, delay, bus))
 
   if(isForge && frame.working===false) {
+    if(frame.forgeStart!==undefined){
+      if(on)add('beat',slot===0?.35:.25,slot===0?-1:1)
+      return notes
+    }
     // Leave the recipe chord unobstructed. The full count-in starts on fire.
     if(slot===0)add('beat',.135,6)
     if(slot===4)add('tick',.106,-4)

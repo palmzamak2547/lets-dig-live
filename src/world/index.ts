@@ -2,7 +2,7 @@ import { at, BRASS_END, CHIME_END, EMPTY, SEALS, stratumAt } from '../core/mine.
 import { DigGame, type GameEvent, type Phase } from '../core/game.ts'
 import { fresh } from '../core/profile.ts'
 import { DRIVE } from '../core/contact.ts'
-import { beatError } from '../core/beat.ts'
+import { BEAT, beatError } from '../core/beat.ts'
 import { ORES, clamp, stats, sum, type DNA } from '../core/dna.ts'
 import type { Speaker } from '../core/lines.ts'
 import { brassDeeps, cavern, SHOP_X } from './cavern.ts'
@@ -18,9 +18,9 @@ import { foundry } from './foundry.ts'
 import { geodeModel } from './geode.ts'
 import type { HeroFrame } from './motion/perform.ts'
 import { makeEcho, makeKubit } from './heroes.ts'
-import { T, TAU,V, damp, disposeObject, glow, group, sat, smooth } from './kit.ts'
+import { T, V, damp, disposeObject, glow, group, sat, smooth } from './kit.ts'
 import { Motes } from './motes.ts'
-import { pickaxe } from './tools.ts'
+import { pickaxe, presentTool } from './tools.ts'
 
 export type Quality = 'auto' | 'low' | 'medium' | 'high' | 'ultra'
 export type Look = { motion: boolean; flash: boolean; shake: boolean; quality:Quality; colour?:boolean }
@@ -439,7 +439,7 @@ export class World {
     this.freeze=Math.max(0,this.freeze-td)
     this.t+=this.freeze>0 && motion ? td*.14:td
     const t=this.t,age=g.age
-    const pulse=1-smooth(.013,.263,Math.abs(beatError(g.time)))
+    const pulse=1-smooth(.013,.263,Math.abs(beatError(forge?g.firePosition*BEAT:g.time)))
     const pending=clamp(1-(g.time-g.lastStrike)/.44)
     const rate=motion ? 1-Math.exp(-dt*6.36) : 1
     this.lightning=damp(this.lightning,0,9.36,td)
@@ -624,7 +624,7 @@ export class World {
     base.facing=cave&&!shop?g.facing:1
     base.cheer=camp&&g.p.opened&&age<2
     base.lost=phase==='collapse'?smooth(.16,1.06,age):0
-    base.twoHands=forge||cold||cave&&g.lastSwing.y===1
+    base.twoHands=forge||cold||camp&&anim>0||cave&&g.lastSwing.y===1
     base.forge=forge||cold||camp
     base.billet=forge
     base.aimDown=cave&&g.lastSwing.y>0
@@ -705,9 +705,7 @@ export class World {
       const grow=show?1:birth?smooth(0,.65,age):0
       const spin=motion?(show?t*.68:t):0
       const accent=show&&motion?Math.sin(sat(resonance/.37)*Math.PI)*.11:0
-      this.plinth.position.set(0,2.3+.512*grow+.048*Math.sin(spin*2.23)+accent,.703)
-      this.itemGroup.rotation.set(.218+.124*Math.cos(spin),.325*Math.sin(spin*1.093)+TAU*(1-grow),-.671+.138*Math.sin(spin*1.413)-accent)
-      this.itemGroup.scale.setScalar(show?this.exhibit!.form===2?1.529:1.681:1.101+.749*grow)
+      presentTool(this.plinth,this.itemGroup,spin,grow,accent,show?this.exhibit!.form:undefined)
       this.firefly.scale.setScalar(2.462+1.882*grow+.233*pulse)
       this.firefly.material.opacity=.452+.09*pulse
       this.orbit.position.set(0,2.811,-.155)

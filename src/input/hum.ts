@@ -83,7 +83,7 @@ export class Hum {
   step(g:DigGame){
     if(!this.active)return
     if(g.paused||g.attract||!g.mixTotal||document.hidden||
-      (g.phase!=='forge'&&(g.phase!=='fire'||this.pending||scoreBeats(g.heat,g.time)>3.33))){
+      (g.phase!=='forge'&&(g.phase!=='fire'||this.pending||scoreBeats(g.heat,g.time-g.latency)>3.33))){
       this.close()
       return
     }

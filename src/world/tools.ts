@@ -1,5 +1,11 @@
 import { ORES, hash, stats, type DNA } from '../core/dna.ts'
-import { Batch,C,PI,T,box,cyl,group,polygon,sphere } from './kit.ts'
+import { Batch,C,PI,T,TAU,box,cyl,group,polygon,sphere } from './kit.ts'
+
+export function presentTool(plinth:T.Group,item:T.Group,spin:number,grow:number,accent:number,exhibit?:number) {
+  plinth.position.set(0,2.3+.512*grow+.048*Math.sin(spin*2.23)+accent,.703)
+  item.rotation.set(.218+.124*Math.cos(spin),.325*Math.sin(spin*1.093)+TAU*(1-grow),-.671+.138*Math.sin(spin*1.413)-accent)
+  item.scale.setScalar(exhibit===undefined ? 1.101+.749*grow : exhibit===2 ? 1.529 : 1.681)
+}
 
 /** Origin is the grip. The head is a separate forged profile for each imprint. */
 export function pickaxe(parent:T.Object3D, dna?:DNA) {
@@ -73,7 +79,20 @@ export function pickaxe(parent:T.Object3D, dna?:DNA) {
     fire.add(new T.OctahedronGeometry(.095),tint,0,-.458,0,0,0,0,.81,1.14,.81)
     for (let i=0;i<dna!.grade;i++) fittings.add(sphere(.015,.014,.016,6),0xffe4aa,0,h-.23-i*.051,.046)
   }
-  steel.bake(mount,'dull').castShadow=true
+  const head=steel.bake(mount,'dull')
+  head.castShadow=true
+  // The forging edge is the lower forward rim, including the bevel and
+  // depth of the head. Measure it once instead of aiming the centre plane.
+  const vertices=head.geometry.getAttribute('position')
+  let support=-Infinity
+  const rim=[0,0,0]
+  for(let i=0;i<vertices.count;i++){
+    const x=vertices.getX(i),y=vertices.getY(i),z=vertices.getZ(i)
+    if(x<.15)continue
+    const down=dna?.form===2 ? x*.18-y*1.05+z*.56 : x*.66-y*.65+z*.56
+    if(down>support){support=down;rim[0]=x;rim[1]=y;rim[2]=z}
+  }
+  mount.userData.forgeEdge=rim
   fittings.bake(mount,'metal').castShadow=true
   fire.bake(mount,'unlit')
   return mount

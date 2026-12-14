@@ -7,7 +7,7 @@ import { BEAT,onBeat } from './core/beat.ts'
 import { scan } from './ui/scan.ts'
 import { boundControl,pollPads,type Control } from './input/pad.ts'
 import { profileSlot } from './core/day.ts'
-import { preferences,buses,read,keep,settingsKey } from './ui/settings.ts'
+import { preferences,buses,read,keep,settingsKey,switchLanguage } from './ui/settings.ts'
 import { linkMeta } from './ui/link.ts'
 import { sessionCounter } from './session.ts'
 
@@ -122,8 +122,7 @@ function show(labelsOnly=false){
 function adjust(id:string){
  count?.('start')
  if(id==='language'){
-   prefs.lang=prefs.lang==='th'?'en':'th'
-   prefs.manual.lang=true
+   switchLanguage(prefs)
    root.lang=prefs.lang
    title()
  }else if(id==='mute'){

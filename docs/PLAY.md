@@ -2,11 +2,11 @@
 
 ## ฟังให้ดี แล้วขุดให้ลึก
 
-เสียงใต้เหมืองหายไป ขุดตามจังหวะแร่เพื่อปลุกมันอีกครั้ง
+ทุกคืนที่เลิกกะ พ่อจะเคาะท่อส่งลมสามครั้ง แล้วรอฟังเสียงตอบจากบ้าน คืนนี้มีแต่ความเงียบ แตะหนังสือใต้ชื่อเกมเพื่อเปิดบันทึกคนเหมืองทั้งหกตอน เรื่องจะค่อย ๆ เปิดตามการกลับค่าย อีเต้อเล่มแรก และผนึกที่เปิดได้
 
 แตะทั่งสี่ครั้ง แล้วแตะอีกทีเพื่อลงเหมือง ถ้าใช้คีย์บอร์ด กดสเปซบาร์ได้เลย
 
-ลากแป้นไปทางที่อยากขุด ลองส่งเสียงหาแร่ แล้วฟังเสียงสุดท้ายที่ตอบกลับมา ถ้าเจอแร่หายาก เสียงยาวบอกว่าอยู่แนวเดียวกัน สองทีอยู่ซ้าย สามทีอยู่ขวา
+แตะแล้วปล่อยปุ่มกลางเพื่อขุด หรือเริ่มลากจากกลางไปทางที่อยากขุด ลองส่งเสียงหาแร่ แล้วฟังเสียงสุดท้ายที่ตอบกลับมา ถ้าเจอแร่หายาก เสียงยาวบอกว่าอยู่แนวเดียวกัน สองทีอยู่ซ้าย สามทีอยู่ขวา
 
 ปิดเสียงอยู่ก็ดูลูกศรแทนได้ ถ้าเจอเงา ให้ส่งเสียงหยุดมันก่อนตี
 
@@ -16,6 +16,8 @@
 
 เก็บแร่ไว้สามก้อน ที่เหลือค่อยขายให้เอคโค ที่ทั่ง ตัวเลขใต้แร่แต่ละชนิดบอกว่าถ้าใส่อีกหนึ่งก้อน อีเต้อขั้นหนึ่งจะเปลี่ยนอย่างไร ลองฟังดูว่าแร่สามก้อนนี้ให้เสียงแบบไหน ครั้งแรกดูตัวอย่างได้นานเท่าที่ต้องการ กดพร้อมแล้วค่อยสูบลมตามไฟสี่ครั้ง ฟังสามเสียง แล้วตีตามแสงโดยเว้นช่องว่าง พลาดไปบ้างก็ยังได้อีเต้อนะ
 
+เมื่อพ้นแร่ห้าแถวแรก ลองเจาะแร่จากด้านข้าง จะได้เพิ่มหนึ่งชิ้น แร่แข็งอาจต้องตีสองถึงสามครั้ง ถ้าอยากให้เตาตีเร็วขึ้น ให้ไปที่ตั้งค่าแล้วเลือกจังหวะตี 125 BPM ในหน้าควบคุม รอบที่เริ่มไปแล้วจะใช้ความเร็วเดิม เปลี่ยนภาษาได้แม้กำลังดูหน้าต่างเล่นต่อ
+
 เมื่อเจอผนึกให้ปล่อยปุ่มลงแล้วกดตีตามจังหวะ ที่ชั้น 20 และ 36 ต้องตีถูกสองครั้งโดยไม่พลาดระหว่างกลาง เว้นจังหวะพักได้ ไฟที่ติดแล้วจะไม่ดับ
 
 เกมเซฟในเครื่อง ถ้าเปิดจาก LINE ให้ไปที่ตั้งค่า เลือกเซฟ แล้วกดสร้างรหัส เก็บรหัสไว้ก่อนออกนะ
@@ -24,11 +26,11 @@
 
 ## Listen before you dig.
 
-The deep mine fell silent. Dig to the beat to bring its song back.
+At the end of every shift, Dad knocked three times on the air pipe and waited for an answer from home. Tonight the bells are silent. Open the book below the title in camp. Six journal entries follow your first return, your first pick and each broken seal.
 
 Strike the anvil four times, then tap once more to dive. On a keyboard, use the space bar.
 
-Drag the dial to dig. Send a ping and listen for the last note that comes back. When rare ore answers, one long note means it’s in your column. Two taps mean left. Three mean right.
+Tap and release the center to dig, or slide from the center to choose a direction. Send a ping and listen for the last note that comes back. When rare ore answers, one long note means it’s in your column. Two taps mean left. Three mean right.
 
 With sound off, follow the arrows. When a shade closes in, ping to stun it before you strike.
 
@@ -43,3 +45,5 @@ Release Down at a seal. On floors 20 and 36, start with two accurate strikes wit
 Progress saves on this device. If you opened the game inside another app, go to Settings, choose Save and tap Get code before you leave.
 
 Keep the code private. It carries your progress. Items recorded on the chain stay with their owner. Play without connecting a wallet. A queued request still needs confirmation from the chain.
+
+Past the first five rows, mining ore directly to your left or right earns an extra piece. Hard veins can take two or three strikes. For a faster forge, choose 125 BPM under Controls. The new tempo starts with the next round. You can switch languages on the Continue screen without starting the clock.

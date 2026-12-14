@@ -1,6 +1,7 @@
 import { strikeControls,strikePrompt } from './seal.ts'
 import { instrument, type Exhibit } from './exhibit.ts'
 import { oreForecast } from './forecast.ts'
+import { journalKey } from './journal.ts'
 import { photoScene } from './postcard.ts'
 import { available } from '../echo/tools.ts'
 import type { ChainClient, Confirmation } from '../chain/index.ts'
@@ -92,15 +93,14 @@ export function camp({g,prefs,net}:PanelState) {
   const record=net.state.lastDive
   const recordPill = record?'<a class="last-dive" rel="noreferrer" href="'+record.url+'">'+icon('record')+
     (record.cached?t('สำเนา ','Cached '):'')+'#'+record.block+' '+icon('link')+'</a>':''
-  const story=t('เสียงใต้เหมืองหายไป','The deep mine fell silent')+
-    '<small>'+t('ขุดตามจังหวะแร่เพื่อปลุกมันอีกครั้ง','Dig to the beat to wake it')+'</small>'
-  return (first?'<div class="mast">'+logo()+'<div class="tagline">'+(!prefs.stage&&prefs.day?t('เหมืองประจำวันที่ ','Daily mine for ')+prefs.day+' UTC':story)+'</div></div>':
+  const story=!prefs.stage&&prefs.day?'<div class="tagline">'+t('เหมืองประจำวันที่ ','Daily mine for ')+prefs.day+' UTC</div>':journalKey(p,l,true)
+  return (first?'<div class="mast">'+logo()+story+'</div>':
     '<div class="camp-label">'+chapter(!prefs.stage&&prefs.day?prefs.day+' UTC':goal)+(latest?'<div class="safe-summary">'+
       '<span class="result '+(latest.lost?'red':'')+'">'+fields(t('ชั้น ','Floor ')+latest.floor,
       (latest.lost?t('เสียของครึ่งหนึ่ง','Half lost'):t('กลับมาอย่างปลอดภัย','Safe return')))+'</span>'+
       '<div class="summary-values"><span>'+icon('bag')+'+'+latest.count+'</span><i></i><span>'+icon('echo')+'+'+latest.bonus+
       '</span><i></i><span>'+(latest.assisted?t('รอบสาธิต','Assisted'):t('สถิติ ','Best ')+String(p.best).padStart(2,'0'))+'</span></div></div>':'')+
-      recordPill+'</div><div class="vault">'+tradeResources(g,l)+
+      recordPill+(p.dives&&!prefs.day?journalKey(p,l,false):'')+'</div><div class="vault">'+tradeResources(g,l)+
       lightBalance(g,t)+(p.geodes.length?btn('stones',fields(t('เขย่าจีโอด','Shake a geode'),String(p.geodes.length)),'B','geode','stones'):'')+'</div>')+
     '<nav class="dock '+(first?'single':'')+'">'+buttons+'</nav>'+
     (first?'<button class="tiny-hall" data-do="hall">'+icon('hall')+labels.hall[l]+' '+key('H')+'</button>':'')
@@ -208,7 +208,7 @@ export function forge({g,prefs}:PanelState) {
 export function fire({prefs,g}:PanelState){
   const t=textFor(prefs.lang)
   const preview=g.forgePreview
-  return '<div class="fire-head">'+chapter(preview?t('ตัวอย่างก่อนตีจริง','Unscored preview'):fields(labels.camp[prefs.lang],'100 BPM'))+'<h1 id="movement"></h1><p id="fire-cue"></p>'+tuner(t,'',true)+'</div>'+
+  return '<div class="fire-head">'+chapter(fields(preview?t('ลองจังหวะ','Preview'):labels.camp[prefs.lang],g.heat.bpm+' BPM'))+'<h1 id="movement"></h1><p id="fire-cue"></p>'+tuner(t,'',true)+'</div>'+
   '<div class="bellows-gauge"><i id="heat"></i><span id="heat-mark"></span></div>'+
   '<div class="hammer-track" id="hammer-track"><div class="strike-line"></div><div class="needle"><b></b></div>'+
     [0,1,2,3].map(i=>'<i data-i="'+i+'"></i>').join('')+'</div>'+
@@ -397,6 +397,13 @@ export function panel(data:PanelState){
     case 'quench':return '<div class="quenching">'+chapter(t('ชุบคม','Quenching'))+'</div>'
     case 'birth':return birth(data)
     case 'hall':return hall(data)
-    case 'vista':return '<div class="vista-stage'+(g.zone===2?' last-chord':'')+'">'+chapter(t('ใต้'+region[g.zone].th,'Beyond '+region[g.zone].en))+'<h1>'+(region[g.zone+1]??labels.song)[prefs.lang]+'</h1><p>'+(g.zone===2?t('เสียงกลับมาแล้ว ถึงชั้นลึกสุด 36','You reached floor 36. All three Motherlodes are singing.'):t('เปิดทางแล้ว ลงมาอีกครั้งเพื่อไปต่อ','The way is open. Go deeper on your next dive.'))+'</p></div><nav class="dock">'+btn('climb',t('กลับขึ้นไป','Ascend'),'Space','recall')+'</nav>'
+    case 'vista':{
+      const answer=[
+        t('โคมที่หน้าต่างครัวกะพริบสามครั้ง มีคนรอเราอยู่','Three flashes in the kitchen window. Someone is waiting.'),
+        t('สองเคาะผ่านฝ่ามือ ฉันจำได้ แม่เว้นจังหวะสุดท้ายให้ฉัน','Two taps against my palm. Mum always left the last beat for me.'),
+        t('ชั้น 36 ระฆังดังอีกครั้ง แม่เรียกเรากลับไปกินข้าว','Floor 36. The bells ring again. Mum is calling us home for dinner.'),
+      ][g.zone]
+      return '<div class="vista-stage'+(g.zone===2?' last-chord':'')+'">'+chapter(t('ใต้'+region[g.zone].th,'Beyond '+region[g.zone].en))+'<h1>'+(region[g.zone+1]??labels.song)[prefs.lang]+'</h1><p>'+answer+'</p></div><nav class="dock">'+btn('climb',t('กลับขึ้นไป','Ascend'),'Space','recall')+'</nav>'
+    }
   }
 }

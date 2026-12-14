@@ -3,7 +3,7 @@ import { liftPlate,refreshMetal,rollValues,setPlate } from './press.ts'
 import { instrument } from './exhibit.ts'
 import { SHADES } from '../core/shades.ts'
 import { FLOORS, RUBBLE } from '../core/mine.ts'
-import { BEAT, LISTEN_AT, REPLY_AT, beatError, grade, scoreBeats } from '../core/beat.ts'
+import { BEAT, LISTEN_AT, REPLY_AT, beatError, grade } from '../core/beat.ts'
 import { ORES, clamp, sum } from '../core/dna.ts'
 import { HEROES, type Speaker, type Text } from '../core/lines.ts'
 import { CLIMB, COMBO_STEP, DigGame, type GameEvent, type Phase } from '../core/game.ts'
@@ -426,7 +426,7 @@ export class Hud {
     else if(idle&&!g.pick && sum(g.bag)>=3 && g.y>=4)html=key('R')+t(' เก็บแร่ไปตีอีเต้อ',' Bank this haul to forge')
     else if (idle && g.p.dives===0 && g.y===0)html=g.lastPing<0?key('Q')+t(' ให้เอคโคหาแร่',' Ask Echo to ping'):key('Space')+t(' ขุดลงไป',' Dig down')
     else if (idle&&!g.pick&&g.y>0&&sum(g.bag)<3)html=t('เก็บแร่อีก '+(3-sum(g.bag))+' ชิ้นเพื่อตีอีเต้อ','Mine '+(3-sum(g.bag))+' more ore for your pick')
-    else if (idle&&!g.atBoss&&g.y>=5&&g.p.dives<=2)html=t('ลองขุดด้านข้างหาแร่หายาก','Dig sideways for rare ore')
+    else if (idle&&!g.atBoss&&g.y>=6&&g.p.dives<=2)html=t('เจาะแร่ด้านข้าง ได้เพิ่ม 1 ชิ้น','Mine a side vein for 1 extra ore')
     if(low)html=''
     // Only the air alarm can interrupt an active move. A bearing is
     // useful even after the last hint has disappeared.
@@ -445,7 +445,7 @@ export class Hud {
   private fire(){
     const {g,prefs}=this.data,t=textFor(prefs.lang),s=g.heat
     const preview=g.forgePreview
-    const b=preview?(g.age/BEAT)%4-.5:scoreBeats(s,g.time)
+    const b=g.firePosition
     const listening=b>=3.67 && b<REPLY_AT-1.56
     const pumping=b<3.67
     const index=preview?3:pumping?0:listening?1:2

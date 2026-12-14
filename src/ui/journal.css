@@ -1,0 +1,43 @@
+#hud .journal-key{
+  display:inline-flex;justify-content:center;align-items:center;gap:.54rem;
+  border:0;min-height:44px;cursor:pointer;pointer-events:auto;touch-action:manipulation;
+  white-space:normal;line-height:1.32;letter-spacing:0;text-align:center;
+  background:linear-gradient(100deg,#160f0be6,#322318f5 56%,#181614ef);
+  box-shadow:inset 0 1px #ffe0a180,inset 0 -2px #ce8e43a8,0 3px 9px #0b080760;
+  color:#fff3d8;max-width:100%;padding:.37em .87em
+}
+#hud .journal-key>svg{flex:none;width:1.1em;height:1.1em;color:var(--gold)}
+#hud .journal-key>.ic{width:.8em;height:.8em}
+#hud .journal-key:hover,#hud .journal-key:focus-visible{background:#48351e;color:#ffe2a1}
+#hud .chapter-key{margin-top:.3rem;font:700 clamp(13px,1rem,18px)/1.25 var(--display)}
+#hud .vista-stage p{line-height:1.45;max-width:min(90vw,33em);font-size:clamp(14px,1.15rem,24px);text-wrap:balance}
+#logbook{
+  color:var(--paper);width:min(92vw,530px);max-width:none;max-height:90vh;max-height:90dvh;
+  margin:auto;background:linear-gradient(116deg,#28221d,#141718 68%);padding:0;
+  border:1px solid #e5b369;box-shadow:0 0 0 4px #211911,0 0 0 5px #976937,0 12px 70px #000a;
+  overflow:auto;overscroll-behavior:contain;touch-action:pan-y;user-select:text
+}
+#logbook::backdrop{background:rgb(9 9 16 / 83%)}
+#logbook .seam-art{
+  width:100%;display:block;height:clamp(56px,12vh,104px);
+  border-bottom:1px solid #926536;
+  background:radial-gradient(ellipse at 50% 93%,#ffbc68,#ad5128 33%,#371f21 62%,#111a23)
+}
+#logbook section{padding:clamp(15px,3.4vh,28px) clamp(16px,6vw,36px) 8px}
+#logbook header{display:flex;justify-content:space-between;align-items:center;color:#ffcb77;font:700 14px/1.45 var(--display)}
+#logbook header span{color:#dbbfa0;font-size:13px}
+#logbook h2{font:700 clamp(21px,6vw,30px)/1.25 var(--display);color:#fff1c8;margin:.54em 0 .61em;text-wrap:balance}
+#logbook p{font-size:clamp(16px,2.25vh,19px);line-height:1.57;margin:0 0 .78em;color:#feefd9;text-wrap:pretty}
+#logbook .echo-line{border-top:1px solid #e2b56b42;color:var(--aqua);font:600 15px/1.36 var(--display);display:flex;align-items:center;gap:.5em;padding:.82em 0 .42em}
+#logbook .echo-line svg{width:1.5em;height:1.5em;flex:none}
+#logbook nav{position:sticky;bottom:0;background:#161414;display:grid;grid-template-columns:48px 1fr 48px;gap:10px;padding:12px 16px;border-top:1px solid #6a4833}
+#logbook .btn{width:100%;min-width:0;min-height:46px;font-size:16px;padding:.42em;touch-action:manipulation}
+#logbook .btn:disabled{opacity:.36}
+@media (max-height:550px){
+  #logbook .seam-art{height:36px}
+  #logbook section{padding:12px 20px 4px}
+  #logbook h2{font-size:22px;margin:.3em 0}
+  #logbook p{font-size:15px;margin-bottom:.55em;line-height:1.42}
+  #logbook nav{padding-block:7px}
+  #hud .chapter-key{min-height:40px}
+}

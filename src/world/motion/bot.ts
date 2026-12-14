@@ -70,6 +70,10 @@ export class KubitRig {
 
   update(f:HeroFrame,form:number,edge:number[]) {
     const swing = f.swing, facing = f.facing < 0 ? -1 : 1, still = f.motion === false
+    // The baked clips omit wrist tracks. Start each procedural grip at bind
+    // orientation so tiny idle offsets cannot accumulate across frames.
+    this.joint(10).quaternion.copy(this.bank.bones[10].rest)
+    this.joint(14).quaternion.copy(this.bank.bones[14].rest)
     this.motion.update(f,form)
     const dt = this.motion.dt, phase = this.motion.phase
     // Transfer at the front of the breastplate. At the handoff point both
@@ -89,6 +93,7 @@ export class KubitRig {
     this.side = sign
     this.edge.fromArray(edge)
     const prepared = f.forge && f.twoHands
+    const resting = (f.phase === 'camp' && !swing) || f.phase === 'forge'
     const load = form === 2 ? 1.104 : form === 1 ? .629 : 1
     const reach = f.twoHands ? blend(0,.286,swing)*(1-blend(.678,.977,swing)) : 0
     const brace = prepared ? 1 : reach
@@ -102,14 +107,15 @@ export class KubitRig {
     this.yaw += (target-this.yaw)*(this.first || still || !!f.preview ? 1 : 1-Math.exp(-dt*18))
     this.first = false
     this.feet.rotation.y = this.yaw+(target-this.yaw)*drive
-    this.feet.position.x = f.forge ? .289 : 0
+    const step = prepared ? .289+1.33*Math.max(0,.986-this.pivot.scale.y) : 0
+    this.feet.position.set(resting ? -.054 : step,0,prepared ? .16 : 0)
     this.body.position.set(0,0,0)
     // Lean from the bottom of the spine. Translating the whole torso would take
     // the boots off the dais on every hammer blow.
     if (this.motion.active === 'cheer' || this.motion.active === 'climb') this.bank.add(18,-.061,0,sign*.069)
     if (lean > 0) {
-      this.bank.add(3,.326*lean,-.037*sign*lean,-.189*sign*lean)
-      this.bank.add(18,-.391*lean,-.281*sign*lean,.202*sign*lean)
+      this.bank.add(3,(form===2 ? .053 : .162)*lean,-.037*sign*lean,-.189*sign*lean)
+      this.bank.add(18,-.234*lean,-.281*sign*lean,.202*sign*lean)
     }
     if (brace > 0) this.bank.add(sign > 0 ? 17 : 13,0,.685*brace*sign,.463*brace*sign)
     if (pass>0) {
@@ -127,9 +133,20 @@ export class KubitRig {
 
     if (this.grip.parent !== hand) hand.add(this.grip)
     this.body.getWorldQuaternion(this.basis)
+    if (resting) {
+      const breath = still ? 0 : .022*Math.sin(f.t*2.18)
+      this.body.localToWorld(this.goal.set(.671,.926+breath,.763))
+      this.arm(1,this.goal,1)
+      if (!f.cheer) {
+        this.body.localToWorld(this.goal.set(-.53,.669-breath,.207))
+        this.arm(-1,this.goal,1)
+      }
+    }
     if (brace > 0) {
-      const y = prepared ? .731+.171*wind : .771+.222*wind
-      this.body.localToWorld(this.goal.set(sign*(prepared ? .052+.096*drive : .189),y,prepared ? .49+.192*drive+.123*wind : .524))
+      const y = prepared ? .894-.13*drive+.1*wind : .771+.222*wind
+      const x = prepared ? .155-.061*drive+.058*wind : .189
+      const z = prepared ? .688-.01*drive+.056*wind : .524
+      this.body.localToWorld(this.goal.set(sign*x,y,z))
       this.arm(sign,this.goal,brace)
     }
     if (pass>0) {
@@ -149,20 +166,20 @@ export class KubitRig {
     this.tool.scale.y = f.forge ? 1.291 : 1
     const x = edge[0], y = edge[1]*this.tool.scale.y+drop
     const angle = Math.atan2(y,x)
-    const pitch = .773+(prepared ? -.184 : .128)*wind-drive*(prepared ? .18 : f.aimDown ? .553 : .152)
+    const pitch = (resting ? .62 : .773)+(prepared ? -.184 : .128)*wind-drive*(prepared ? .18 : f.aimDown ? .553 : .152)
     const radius = Math.hypot(x,y)*Math.cos(pitch)
     const floor = this.origin.y + scale*(form === 2 ? .11 : form === 1 ? .069 : .052)
     const strike = f.forge ? f.billet ? 1.994 : 1.86
       : f.aimDown ? floor : this.origin.y + scale*(form === 1 ? .446 : .34)
-    const contact = asin((strike-this.palm.y)/(scale*radius))-angle
-    const rest = (f.forge ? -.37 : -.693)
+    const contact = asin(((strike-this.palm.y)/scale+edge[2]*Math.sin(pitch))/radius)-angle
+    const rest = (resting ? -.234 : f.forge ? -.161 : -.693)
       + (still ? 0 : .043*Math.sin(f.t*2.673)) + wind*(prepared ? .666 : .848)*load
     const roll = Math.max(asin((floor-this.palm.y)/(scale*radius))-angle,
       rest+(contact-rest)*drive+.11*bounce*load)
     let yaw = (.365+.167*wind-drive*(f.aimDown?.212:.17))*sign
     if (prepared && drive > 0) {
       const along = x*Math.cos(roll)-y*Math.sin(roll)
-      const forward = (x*Math.sin(roll)+y*Math.cos(roll))*Math.sin(pitch)
+      const forward = (x*Math.sin(roll)+y*Math.cos(roll))*Math.sin(pitch)+edge[2]*Math.cos(pitch)
       const targetYaw = Math.atan2(forward,along)+asin((this.palm.z-.515)/(scale*Math.hypot(along,forward)))
       yaw += (sign*targetYaw-this.feet.rotation.y-yaw)*drive
     }

@@ -88,6 +88,29 @@ function gate() {
 }
 const scene = {scene:'cold', air:1, time:0} as const
 
+test('the preview, new count-in and mine each schedule on their own grid',async t=>{
+  prepare(t)
+  const audio=new Sound()
+  await audio.preload(true)
+  audio.unlock()
+  const ctx=audio.inputContext as unknown as Context
+  const forge={scene:'forge',air:1,forgeBeat:.48} as const
+  const clicks=()=>ctx.sources.filter(n=>n.buffer?.id==='beat'&&!n.stopped).map(n=>Math.round((n.started-1)*1000))
+  for(let ms=0;ms<=1850;ms+=10){
+    const time=ms/1000
+    ctx.currentTime=1+time
+    audio.update({...forge,time,forgeStart:time<.65?.24:1.92,working:time>=.65})
+  }
+  assert.deepEqual(clicks(),[240,960,1440,1920])
+  for(let ms=1860;ms<=3010;ms+=10){
+    const time=ms/1000
+    ctx.currentTime=1+time
+    audio.update({scene:'mine',air:1,time})
+  }
+  assert.deepEqual(clicks(),[240,960,1440,2400,3000])
+  audio.dispose()
+})
+
 test('a locale change leaves the current line and its clock alone, then changes the next dispatch', async t=>{
   prepare(t)
   const audio=new Sound({lang:'th'})

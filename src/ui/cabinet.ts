@@ -24,7 +24,7 @@ const english:Record<string,[string,string]>={
   hold:['กดค้าง','Hold'],single:['ทีละครั้ง','One step'],toggle:['กดสลับ','Toggle'],
   touch:['สัมผัส','Touch'],keys:['คีย์บอร์ด','Keyboard'],pad:['จอย','Gamepad'],
 }
-const format=(k:Choice,v:string,t:Translate)=>english[v]?t(...english[v]):v+(k==='fps'?' fps':'%')
+const format=(k:Choice,v:string,t:Translate)=>english[v]?t(...english[v]):v+(k==='fps'?' fps':k==='forgeTempo'?' BPM':'%')
 export const labels:Record<Binding,[string,string]>={
   strike:['ขุดและตี','Strike'],ping:['ส่งเสียง','Ping'],climb:['กลับค่าย','Ascend'],forge:['ตีอีเต้อ','Forge'],
   shop:['ร้านค้า','Shop'],hall:['หอเสียง','Hall'],left:['ซ้าย','Left'],right:['ขวา','Right'],up:['ขึ้น','Up'],down:['ลง','Down'],
@@ -136,6 +136,7 @@ export function settings({prefs:p,desk:m,notice,noOutput}:PanelState) {
     }).join('')
     return section(t('ปุ่มและคำใบ้','Controls & hints'),
       select('controls',t('คำใบ้บนจอ','Button prompts'),t('ตามอุปกรณ์ล่าสุด','Last input used'),format('controls',defaultInput,t))+
+      select('forgeTempo',t('จังหวะตีอีเต้อ','Forge tempo'),t('ใช้เมื่อเริ่มตีรอบใหม่','Applies to your next forge'),'')+
       button('lesson',t('ให้เอคโคสอนอีกครั้ง','Replay Echo’s hint'),'echo','wide-btn')+
       '<div class="binder">'+button('map-keys',t('คีย์บอร์ด','Keyboard'),undefined,'',!pick)+
       button('map-pad',t('จอย','Gamepad'),undefined,'',pick)+'</div>'+

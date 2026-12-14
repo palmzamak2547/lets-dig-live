@@ -80,6 +80,9 @@ html:is([data-input=touch],[data-touch=true]) #hud .thumbpad{
 .thumbpad[data-direction=ArrowDown] .spindle{transform:translateY(23%)}
 .thumbpad[data-direction=ArrowRight] .spindle{transform:translateX(23%)}
 .thumbpad[data-direction=ArrowLeft] .spindle{transform:translateX(-23%)}
+.thumbpad[data-drag]>.spindle{
+  z-index:1;transition:none;transform:translate(var(--thumb-x),var(--thumb-y));
+}
 html:is([data-input=touch],[data-touch=true]) #hud .mine-keys .dig-hit{background:var(--key);box-shadow:inset 0 -4px #96501d;color:#291907;text-shadow:none}
 @media(max-width:1023px) and (orientation:portrait){
   #hud .air-meter{width:calc(100% - var(--in-l) - var(--in-r) - .6rem);padding-right:10.3rem;padding-left:4.85rem;height:4.73rem;top:calc(var(--in-t) + 48px)}

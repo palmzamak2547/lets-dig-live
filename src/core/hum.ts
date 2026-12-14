@@ -1,4 +1,4 @@
-import { BEAT, PUMPS, type ForgeScore } from './beat.ts'
+import { forgeBeat, PUMPS, type ForgeScore } from './beat.ts'
 
 /** Detect one sustained voice. Average down to roughly 12 kHz, remove DC,
  * then find the first strong maximum of the normalised square difference
@@ -63,6 +63,6 @@ export const IN_TUNE = 43
 export function canPump(heat:ForgeScore,time:number,latency:number,held:number){
   if(held<.10)return false
   const t=time-latency-heat.start
-  const i=Math.round(t/BEAT)
-  return i>=0 && i<PUMPS.length && heat.results[i]<0 && Math.abs(t-i*BEAT)<.06
+  const beat=forgeBeat(heat),i=Math.round(t/beat)
+  return i>=0 && i<PUMPS.length && heat.results[i]<0 && Math.abs(t-i*beat)<.06
 }

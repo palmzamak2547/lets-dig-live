@@ -16,6 +16,7 @@ export const choices={
   shade:['auto','contact','soft'],
   hand:['auto','right','left','both'],
   controls:['auto','keys','pad','touch'],
+  forgeTempo:['100','125'],
   size:['auto','normal','large','largest'],
   repeat:['auto','hold','toggle','single'],
 } as const
@@ -51,11 +52,21 @@ export function keep(key:string,value:unknown) {
 }
 export const settingsKey='letsdig.prefs.v1'
 export const deviceLang=(lang:string):Lang=>/^th(?:-|$)/i.test(lang)?'th':'en'
+export function switchLanguage(prefs:Settings){
+  prefs.lang=prefs.lang==='th'?'en':'th'
+  prefs.manual.lang=true
+  // A language link outranks storage at startup. Keep a reload of that
+  // same link from undoing a choice made on either side of the handoff.
+  const url=new URL(location.href)
+  if(!url.searchParams.has('lang'))return
+  url.searchParams.set('lang',prefs.lang)
+  try{history.replaceState(history.state,'',url)}catch{/* Some embedded browsers deny history changes. */}
+}
 export function defaults(stage=false,language=navigator.language,motion=!matchMedia('(prefers-reduced-motion: reduce)').matches,contrast=matchMedia('(prefers-contrast: more)').matches):Settings {
   return {
     ...pictures.auto,stage,lang:stage?'th':deviceLang(language),day:'',captions:true,
     muted:false,motion,shake:motion,flash:motion,contrast,colour:false,latency:0,
-    hand:'auto',repeat:'auto',controls:'auto',size:'auto',manual:{},
+    hand:'auto',repeat:'auto',controls:'auto',forgeTempo:'100',size:'auto',manual:{},
     levels:{master:1,music:1,ambience:1,effects:1,voice:1,interface:1},
     keys:{...keyCodes},pad:Object.fromEntries(Object.keys(padButtons).map(k=>[k,k])) as Record<Control,Control>,
   }

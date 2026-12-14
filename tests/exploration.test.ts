@@ -1,11 +1,75 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { hash, ORES, sum } from '../src/core/dna.ts'
+import { BEAT } from '../src/core/beat.ts'
 import { DigGame, LINK_COSTS, MIN_MIX } from '../src/core/game.ts'
 import { isGeode } from '../src/core/geode.ts'
 import { at, BOTTOM, CHIME_END, EMPTY, ROCK, ROWS, RUBBLE, SEAL, SEALS, SIDE, tile, visibleOre } from '../src/core/mine.ts'
 import { blank, fresh } from '../src/core/profile.ts'
 import { capture, resume } from '../src/storage/run.ts'
+
+test('side cuts pay one more on a persistent vein and never on the renewable starter',()=>{
+  function cut(row:number,side:boolean){
+    const g=new DigGame(fresh(93))
+    g.phaseTo('camp')
+    g.dive()
+    const x=g.get(-1,row)===2?-1:1
+    if(row<ROWS)g.grid[at(x,row)]=0
+    const id=g.get(x,row)
+    assert.equal(id,row===ROWS?2:0)
+    g.x=side?0:x
+    g.y=g.deepest=side?row:row-1
+    g.grid[at(g.x,g.y)]=EMPTY
+    for(let i=0;i<(row===ROWS?2:1);i++){
+      g.time=i*BEAT
+      g.dig(side?x:0,side?0:1)
+    }
+    assert.equal(g.get(x,row),EMPTY)
+    const amount=g.bag[id]
+    if(row===ROWS){
+      assert.ok(g.p.cleared.includes(at(x,row)))
+      g.climb()
+      g.tick(2)
+      g.dive()
+      assert.equal(g.get(x,row),RUBBLE)
+      g.y=g.deepest=row
+      g.dig(x,0)
+      assert.equal(sum(g.bag),0)
+    }
+    return amount
+  }
+  assert.equal(cut(ROWS,true),cut(ROWS,false)+1)
+  assert.equal(cut(ROWS-1,true),cut(ROWS-1,false))
+})
+
+test('dense ore needs two timed or three plain hits with the appropriate early pick',()=>{
+  for(const forged of [false,true])for(const timed of [false,true]){
+    const p=fresh(159)
+    if(forged){
+      p.picks.push({dna:{version:1,form:0,grade:1,alloy:[16,0,0,0],seed:1},reroll:0})
+      p.equipped=0
+    }
+    const g=new DigGame(p)
+    g.phaseTo('camp')
+    g.dive()
+    const row=forged?15:ROWS
+    const x=forged?0:g.get(-1,row)===2?-1:1
+    assert.equal(g.get(x,row),2)
+    g.x=x
+    g.y=g.deepest=row-1
+    g.grid[at(x,row-1)]=EMPTY
+    const count=timed?2:3
+    for(let n=0;n<count;n++){
+      g.time=(n+(timed?0:.5))*BEAT
+      assert.equal(g.onPulse,timed)
+      assert.equal(g.get(x,row),2)
+      assert.equal(g.bag[2],0)
+      g.dig(0,1)
+    }
+    assert.equal(g.get(x,row),EMPTY)
+    assert.ok(g.bag[2]>0)
+  }
+})
 
 test('lamp, delayed Echo replies and shadow silence reveal exactly the reachable ore',()=>{
   const g=new DigGame(fresh(19))

@@ -57,7 +57,7 @@ async function native(t:TestContext,mode:'normal'|'blocked'|'unsupported'|'direc
   t.mock.method(URL,'revokeObjectURL',()=>{})
   if(mode==='direct')replace(t,'location',{hostname:'test.workers.dev',origin:'https://test.workers.dev'})
   const suffix=mode==='direct'?'.0123456789abcdef.flac':'.ogg'
-  const assets=['hammer','ping',...ORES.map((_,i)=>'ore'+i)].map(id=>({id,url:'/audio/'+id+suffix}))
+  const assets=['hammer','ping','beat',...ORES.map((_,i)=>'ore'+i)].map(id=>({id,url:'/audio/'+id+suffix}))
   t.mock.method(globalThis,'fetch',async (url:string)=>{
     if(url==='/audio/manifest.json')return Response.json({assets})
     const file=assets.find(a=>a.url===url.replace('/bank/','/audio/'))
@@ -72,6 +72,16 @@ async function native(t:TestContext,mode:'normal'|'blocked'|'unsupported'|'direc
   sound.update(hall)
   return {sound,tick,plays,requested}
 }
+
+test('native playback uses a separate click for each fast forge beat',async t=>{
+  const {sound,tick,plays}=await native(t)
+  for(let ms=0;ms<=1300;ms+=20){
+    sound.update({scene:'forge',air:1,time:ms/1000,forgeBeat:.48,forgeStart:.24,working:false})
+    await tick(20)
+  }
+  assert.deepEqual(plays.filter(p=>p.id==='beat').map(p=>p.at),[260,740,1220])
+  sound.dispose()
+})
 
 test('a native player without Vorbis uses the direct immutable bank and preserves the note order',async t=>{
   const {sound,tick,plays}=await native(t,'direct')

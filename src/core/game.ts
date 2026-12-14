@@ -1,9 +1,9 @@
-import { BEAT, END_AT, LISTEN_AT, REPLY_AT, grade, onBeat, scoreBeats, scoreFor, slots, tapScore, type ForgeScore } from './beat.ts'
+import { BEAT, BPM, END_AT, LISTEN_AT, REPLY_AT, TAP_WINDOW, forgeBeat, grade, onBeat, scoreBeats, scoreFor, slots, tapScore, type ForgeBpm, type ForgeScore } from './beat.ts'
 import { FORMS, ORES, clamp, hash, quantize, stats, sum, type DNA } from './dna.ts'
 import { contents, isGeode, type Opened } from './geode.ts'
 import { SHADES, shadowed, lockedOn, pursue, species, type Monster } from './shades.ts'
 import type { LineId } from './lines.ts'
-import { CHIME_END, LODE_HITS, SEALS, MAX_LEVEL, stratumAt, requiredPower, coreSample, echoPeriod, voiceFloor, BOTTOM, EDGE, EMPTY, FLOORS, ROCK, ROWS, RUBBLE, SEAL, SIDE, WIDTH, at, capacity, returnMargin, drainRate, floorAt, grid, hardness, pingReach, settle, tankRate } from './mine.ts'
+import { CHIME_END, LODE_HITS, SEALS, MAX_LEVEL, stratumAt, requiredPower, coreSample, echoPeriod, voiceFloor, BOTTOM, EDGE, EMPTY, FLOORS, ROCK, ROWS, RUBBLE, SEAL, SIDE, WIDTH, at, capacity, returnMargin, drainRate, floorAt, grid, seamStrength, pingReach, settle, tankRate } from './mine.ts'
 import { blank, counts, fresh, type History, type Profile } from './profile.ts'
 
 export type Phase = 'cold' | 'camp' | 'mine' | 'return' | 'collapse' | 'shop' | 'forge' | 'fire' | 'quench' | 'birth' | 'hall' | 'vista' | 'geode'
@@ -371,9 +371,10 @@ export class DigGame {
       this.mob = null
       this.cue('kill',loot)
       this.fx('kill')
-    } else {
-      // A resonant hit keeps the target in reach for the following beat.
-      m.stun = Math.max(m.stun, this.time + (perfect?.873:.45))
+    } else if (perfect) {
+      // Keep a resonant target in reach for the following beat. Repeated
+      // off-beat strikes still hurt, but no longer pin a pursuing shade.
+      m.stun = Math.max(m.stun, this.time + .873)
       m.x += this.facing * .15
     }
   }
@@ -418,9 +419,11 @@ export class DigGame {
   dig(dx: number = this.dir.x, dy: number = this.dir.y) {
     if (this.phase !== 'mine' || Math.abs(dx) + Math.abs(dy) !== 1) return
     this.cinematic = 0
+    // A quick change of direction updates the aim immediately. The next
+    // step and the next strike still have their normal cooldowns.
+    this.dir = { x:dx, y:dy }
     if (this.time - this.lastMove < .078) return
     const x = this.x + dx, y = this.y + dy, tile = this.get(x,y)
-    this.dir = { x:dx, y:dy }
     if (dx) this.facing = dx
     const fight = this.targeting
     if (tile === EMPTY && !fight) {
@@ -496,7 +499,7 @@ export class DigGame {
     const roll=hash(this.p.seed ^ this.strikeCount ^ this.p.dives * 719 ^ index * 91)
     const main=fraction===1,discord=tool.trait==='discord' && roll%4===0
     this.damage[index]+=tool.power*(perfect?1.78:1)*(discord?1.8:1)*fraction
-    const broke=tile===RUBBLE || this.damage[index]+.001>=hardness(y)
+    const broke=tile===RUBBLE || this.damage[index]+.001>=seamStrength(y,tile)
     let amount=0
     if(perfect)this.lastPerfect=this.time
     if(broke){
@@ -506,7 +509,10 @@ export class DigGame {
         this.emit({type:'geode',action:'found',i:index})
       }
       if(tile>=0){
-        amount=1+Number(perfect)+Number((roll>>>8)%1000<tool.bonus*1000)+Number(this.stage)+Number(discord)
+        // Reward a deliberate side cut in a persistent vein. A hammer's
+        // splash, a drill's follow-through and renewable ore do not qualify.
+        const side=main && y>=ROWS && y===this.y && x!==this.x
+        amount=1+Number(perfect)+Number((roll>>>8)%1000<tool.bonus*1000)+Number(this.stage)+Number(discord)+Number(side)
         this.bag[tile]+=amount
         const flawless=perfect && (roll%100<36 || !this.pick && sum(this.gems)===0)
         if(flawless){
@@ -780,11 +786,15 @@ export class DigGame {
     this.cue('rerolled')
     this.save()
   }
-  startFire(quick = false, showPreview = false) {
+  get fireStart(){return this.forgePreview?this.entered+forgeBeat(this.heat)/2:this.heat.start}
+  get firePosition(){
+    return this.forgePreview?(this.age/forgeBeat(this.heat))%4-.5:scoreBeats(this.heat,this.time)
+  }
+  startFire(quick = false, showPreview = false, bpm:ForgeBpm = BPM) {
     if (this.phase !== 'forge') return
     if (this.mixTotal < MIN_MIX || this.mix.some((n,i) => n > this.p.stock[i])) { this.cue('short',MIN_MIX - this.mixTotal); this.fx('error'); return }
     if (quick && this.p.tuned) { this.finishFire(QUICK_MAX); return }
-    this.heat = scoreFor(this.mix,this.time)
+    this.heat = scoreFor(this.mix,this.time,bpm)
     this.firedReply = false
     this.phaseTo('fire')
     this.forgePreview = showPreview && !this.p.tuned
@@ -795,7 +805,7 @@ export class DigGame {
     this.forgePreview=false
     // Count in from the player's confirmation, including after a restored preview.
     this.entered=this.time
-    this.heat=scoreFor(this.mix,this.time)
+    this.heat=scoreFor(this.mix,this.time,this.heat.bpm)
   }
   hammer() {
     if (this.phase !== 'fire' || this.forgePreview) return
@@ -817,8 +827,10 @@ export class DigGame {
   private updateFire() {
     if(this.forgePreview)return
     const s = this.heat, b = scoreBeats(s,this.time)
+    // Keep the complete calibrated late window open, even on a faster beat.
+    const late = Math.max(.64,(this.latency+TAP_WINDOW)/forgeBeat(s))
     slots(s).forEach((v, i) => {
-      if (s.results[i] < 0 && b > v + .64) s.results[i] = 0
+      if (s.results[i] < 0 && b > v + late) s.results[i] = 0
     })
     if (b >= 3.23 && !this.firedReply) {
       this.say('answer')

@@ -26,7 +26,26 @@ The second set of player observations belongs to the same feedback iteration. Ke
 * `src/ui/device.ts` enforces frame deadlines even when the detected refresh rate is stale. Use Auto up to 60 fps on touch screens and 30 on pause except during the graphics trial. Explicit game limits stay available. Keep input processing responsive and protect adaptive quality from paused samples. Heat and battery life need physical measurements.
 * `tests/deep-return.test.ts` covers floor 36, maximum air upgrade, boarding with 0.001 left, pause, reload and save transfer. Stop held movement before explicit ascent and at the seals. Deeper seals require two accurate strikes without a miss to start. Resting between strikes is fine. A miss never removes a lit pip. Across 120 earned final dives, direction repeats cleared 120 before and zero after, rapid taps 105 before and zero after, precisely timed play 120 both times. All 1,800 simulated profiles still cleared. See [guide](docs/PLAY.md).
 
-Follow-up verification in progress.
+At 14:35:42 UTC the full gate passed in 201.125 seconds. All 11 steps passed including 310 unit tests, 39 contracts, 3,000 first picks in one minute each, 39 screens per language and no writing issues. Both touch passes cleared 25 portrait and 26 landscape frames. At five sizes in both languages the first pump and reply scored, with no overlap in the tested pairs. See [60 views](outputs/Feedback/Forge.html). The simulated touch pause readout ranged from 18 to 30 fps. No physical temperature test.
+
+Clock checked at 14:35:47 for local commit 910cb48 and at 14:36:20 before publishing. The [delivery branch](https://github.com/palmzamak2547/lets-dig-live/commit/11ba8c4aaf39956a30906802a9eed3702f816f0c) matched 413 items. Server promoted at 14:36:39 UTC and client at 14:37:22 UTC. Seven assets used 682,214 bytes. The previous landing page briefly returned during propagation. Both languages then served `21acb903f2d6c91109fb`. Verified all 369 active and 29 retained files. The first comparison remains [archived](outputs/Feedback/First-release.json).
+
+Keep automated gameplay silent on the host. Headless Chromium uses its mute flag. Firefox can still play aloud. Mute only audio sessions owned by the test runner and verify their muted state. Preserve the user's master output and other apps. The in-game audio checks still inspect the running audio graph.
+
+## Controls, journal and workshop
+
+The second release finished [remote tests](https://github.com/palmzamak2547/lets-dig-live/actions/runs/49311222515) with 18 browser runs and zero failures in 2,366 load requests. Windows 12 of 13 first try. The Thai Chromium reload ran out of time before the world started. It passed all 37 steps on repeat. All six recovery cases passed. The daily error count stayed at three, with spending paused and zero usage. See [second release](outputs/Feedback/Second-release.json).
+
+Follow-up feedback in the same approved iteration. Preserve both the owner's other applications and silence during host tests. The new close-up showed the starter handle disappearing behind the anvil. Do not include chat images in deliverables.
+
+* `src/input/thumb.ts`, `src/main.ts` and the thumb pad styles use the live pad rectangle and one third of the pad as one cell. A tap on the center fires on release. Sliding from it only steers. The cap follows the finger and a turn immediately updates aim without bypassing the movement cooldown. The previous leftward drag missed the finger by 31 to 43 CSS pixels in four simulated touch sizes.
+* The Continue overlay made the language control visible but inert. Keep an active language choice inside the dialog and freeze the current score. See `src/ui/returning.ts`, `settings.ts` and `tests/language.test.ts`.
+* `src/ui/journal.ts` and `panels.ts` reveal six bilingual entries through a first return, the name of the first pick, and three seals. Use existing milestones, protect old saves, and let players read at camp without a timer. No recordings or extra credits.
+* Keep the default forge at 100 BPM and offer 125 under Controls. The selected tempo belongs to the new round and survives a reload. See `src/core/beat.ts`, `src/storage/run.ts` and `tests/forge-tempo.test.ts`. Match timing in both sound paths.
+* Harder early veins reward timing. Direct side cuts from row six give an extra ore. Misses cannot keep a shade stunned forever. The first teaching encounter still rewards a good ping. See `tests/exploration.test.ts` and `tests/shades.test.ts`.
+* Reset unkeyed wrist joints each frame, keep held tools clear of the bench, preserve real contact at the strike and anchor the new volumetric flames to the braziers. See `src/world/motion/bot.ts`, `foundry.ts` and `tests/animation/motion.test.ts`.
+
+Control validation in progress.
 
 ## Phone and tablet rendering on 14 December 2026
 

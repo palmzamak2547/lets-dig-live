@@ -31,6 +31,14 @@ export const returnMargin = (row: number, tank: number) =>
 export const drainRate = (row: number, tank: number) => (.88 + floorAt(row) * .12) * tankRate(tank)
 export const hardness = (row: number) => row <= ROWS ? 1 : row <= 10 ? 1.48 :
   row <= CHIME_END ? 1.65 + row * .043 : row<=BRASS_END?3.55+(row-CHIME_END)*.108:13+(row-BRASS_END)*.119
+// Leave the starter seam and each band's common mineral easy to cut.
+// The pearl beside the first landing takes two timed taps or three plain
+// ones with the starter. A forged pick can take it in one on the next dive.
+export function seamStrength(row:number,tile:number){
+  const base=hardness(row)
+  if(row<ROWS || tile<0 || tile%4===0)return base
+  return Math.max(base,row<=10?2.3:5.5)
+}
 // The first few rows of each band contain enough ore to clear its next gate.
 export const requiredPower=(row:number)=>row<=10?1:row<=48?2.15:row<=69?3.7:row<=90?5:
   row<=108?6:row<=132?6.65:row<=156?7.65:row<=177?8.9:row<=198?9.85:10.8

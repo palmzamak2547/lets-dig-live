@@ -4,12 +4,12 @@ import { forDecoder } from './paths.ts'
 import { clamp } from '../core/dna.ts'
 import type { Speaker } from '../core/lines.ts'
 import { firstWave } from './onset.ts'
-import { rooms,type Bus,type Note,type SoundFrame } from './score.ts'
+import { musicTime,rooms,type Bus,type Note,type SoundFrame } from './score.ts'
 import type { Library } from './library.ts'
 
-type Channel=Bus|'notes'|'heel'
+type Channel=Bus|'notes'|'heel'|'pulse'
 type Slot={el:HTMLAudioElement;tag:number;bus:Bus;gain:number;id:string}
-const types:Channel[]=['music','ambience','voice','interface','effects','notes','heel']
+const types:Channel[]=['music','ambience','voice','interface','effects','notes','heel','pulse']
 
 /** A WebView can expose HTMLMediaElement but neither Web Audio class.
  * Keep the real recordings, subtitles, the first press and mute. Limit
@@ -29,6 +29,8 @@ export class MediaMix {
   private voice?:Speaker
   private until=0
   private last=''
+  private pulse=-1
+  private forgeStart?:number
   private tick=0
   private replyTimers:ReturnType<typeof setTimeout>[]=[]
   constructor(private lib:Library,private levels:Record<Bus|'master',number>){
@@ -42,7 +44,7 @@ export class MediaMix {
         if(el.error?.code===4&&el.src)this.unsupported|=el.src===this.first?1:2
       })
       if('preservesPitch' in el)el.preservesPitch=name==='voice'
-      const slot:Slot={el,bus:name==='notes'||name==='heel'?'effects':name,gain:1,tag:0,id:''}
+      const slot:Slot={el,bus:name==='pulse'?'music':name==='notes'||name==='heel'?'effects':name,gain:1,tag:0,id:''}
       if(name==='effects'||name==='heel')el.src=this.first
       this.slots.set(name,slot)
     }
@@ -131,7 +133,7 @@ export class MediaMix {
     const born=performance.now()
     void this.get(id).then(url=>{
       if(!url||tag!==slot.tag||this.held||this.done)return
-      if(!loop&&performance.now()-born>(name==='voice'?1250:180))return
+      if(!loop&&performance.now()-born>(name==='voice'?1250:name==='pulse'?60:180))return
       this.fire(slot,url,rate,loop)
     })
   }
@@ -184,9 +186,24 @@ export class MediaMix {
   }
   update(frame:SoundFrame){
     const key=frame.paused?'pause':frame.scene
-    if(this.held||this.last===key)return
+    if(this.held)return
+    if(frame.forgeStart!==this.forgeStart){
+      this.pulse=-1
+      this.forgeStart=frame.forgeStart
+      this.stop(this.slots.get('pulse')!)
+    }
+    if(!frame.paused&&frame.forgeBeat){
+      const beat=musicTime(frame)/frame.forgeBeat
+      const at=Math.floor(beat+1e-8)
+      if(at!==this.pulse){
+        this.pulse=at
+        if((beat-at)*frame.forgeBeat<.1)this.play('pulse','beat',frame.working?.72:.37)
+      }
+    }
+    if(this.last===key)return
     this.last=key
     if(frame.paused||frame.scene==='cold'){this.stopAll();this.last=key;return}
+    if(frame.scene==='forge')void this.get('beat')
     const r=rooms(frame)
     this.play('music',r.music,r.amount)
     this.play('ambience',r.ambience,r.airLevel)

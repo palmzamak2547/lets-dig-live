@@ -1,4 +1,4 @@
-import { BEAT, scoreFor, type ForgeScore } from '../core/beat.ts'
+import { BEAT, BPM, scoreFor, type ForgeScore } from '../core/beat.ts'
 import { FORMS, ORES } from '../core/dna.ts'
 import { DigGame, MAX_MIX, MIN_MIX, type Monster, type Phase, type Vec } from '../core/game.ts'
 import { contents, isGeode, type Opened } from '../core/geode.ts'
@@ -61,7 +61,7 @@ function unpack(a: Float32Array | Float64Array, values: number[], max: number) {
 const vector = (v: Vec) => ({ x: v.x, y: v.y })
 const reply = (r: Reply) => ({ ...vector(r), at: r.at, i: r.i, distance: r.distance })
 const monster = (m: Monster) => ({ ...vector(m), kind: m.kind, hp: m.hp, stun: m.stun, born: m.born, touch: m.touch })
-const heat = (s: ForgeScore) => ({ start: s.start, played: s.played, pattern: [...s.pattern], pitches: [...s.pitches], results: [...s.results] })
+const heat = (s: ForgeScore) => ({ bpm: s.bpm ?? BPM, start: s.start, played: s.played, pattern: [...s.pattern], pitches: [...s.pitches], results: [...s.results] })
 
 export function interruptible(g: DigGame) {
   return !g.stage && !g.attract && g.phase !== 'camp' && (g.phase !== 'cold' || g.strikes > 0)
@@ -88,6 +88,8 @@ export function capture(g: DigGame) {
 export type Frame = ReturnType<typeof capture>
 
 function restoreHeat(g: DigGame, s: ForgeScore) {
+  // Older interrupted forges used the original 100 BPM clock.
+  ensure(s.bpm === undefined || s.bpm === BPM || s.bpm === 125)
   ensure(within(s.start, 0, g.time + 2) && whole(s.played, 0, 3))
   ensure(Array.isArray(s.pattern) && s.pattern.length === 3 && s.pattern[0] === 0 &&
     (s.pattern[1] === 1 || s.pattern[1] === 2) && s.pattern[2] === 3)
@@ -95,7 +97,7 @@ function restoreHeat(g: DigGame, s: ForgeScore) {
   ensure(Array.isArray(s.results) && s.results.length === 7 && s.results.every(n => whole(n, -1, 2)))
   if (g.phase === 'fire') {
     ensure(g.mixTotal >= MIN_MIX && g.mix.every((n, i) => n <= g.p.stock[i]))
-    const expected = scoreFor(g.mix, g.entered)
+    const expected = scoreFor(g.mix, g.entered, s.bpm)
     ensure(s.start === expected.start && s.pattern.every((n, i) => n === expected.pattern[i]) &&
       s.pitches.every((n, i) => n === expected.pitches[i]))
   }

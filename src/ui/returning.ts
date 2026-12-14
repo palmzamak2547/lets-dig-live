@@ -41,7 +41,9 @@ export function resumePlate(g:DigGame,l:Lang,kind:Notice,away:number){
     lost?t('ภาพหยุดชั่วคราว กำลังเรียกเหมืองกลับมา','The picture stopped. Restoring the mine now.'):
       returning(g,away,kind)[l]
   const action=reload?t('โหลดเซฟล่าสุด','Reload save'):lost?t('โหลดใหม่','Reload'):t('เล่นต่อ','Continue')
-  return '<div class="resume-box"><div class="plate-maker">'+icon(reload?'flag':lost?'reroll':'echo')+
+  const language='<div class="upper"><input type="button" class="btn language" data-do="language" lang="'+
+    t('en','th')+'" value="'+t('English','ภาษาไทย')+'" title="'+t('เปลี่ยนเป็นภาษาอังกฤษ','Switch to Thai')+'"></div>'
+  return '<div class="resume-box"><div class="plate-maker" id="resume-title">'+icon(reload?'flag':lost?'reroll':'echo')+
     (reload?t('เปิดอยู่สองแท็บ','Two tabs open'):lost?t('กำลังคืนภาพ','Restoring graphics'):'Echo')+'</div>'+
-    '<p>'+esc(copy)+'</p><button type="button" autofocus class="btn gold full">'+icon(reload||lost?'reroll':'play')+action+'</button></div>'
+    '<p id="resume-copy">'+esc(copy)+'</p><button type="button" autofocus class="btn gold full">'+icon(reload||lost?'reroll':'play')+action+'</button></div>'+language
 }

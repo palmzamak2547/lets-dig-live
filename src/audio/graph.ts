@@ -328,6 +328,12 @@ export class Graph {
     return playing
   }
 
+  /** Drop queued clicks when a count-in replaces the previous beat grid. */
+  cancelUpcomingMusic() {
+    for (const sound of this.active) {
+      if (sound.bus==='music'&&!sound.source.loop&&sound.start>this.ctx.currentTime) sound.stop(0)
+    }
+  }
   /** The bell at the mouth of the Hush damps every preceding resonant tail. */
   dampRinging() {
     for (const sound of this.active) {

@@ -95,6 +95,8 @@ function grandBell(parent:T.Object3D) {
   return {shell,clapper}
 }
 
+export const PRESS_DROP=.52
+
 export function anvil(parent:T.Object3D) {
   const root=group(parent)
   const b=new Batch(), steel=new Batch(), shine=new Batch()
@@ -138,34 +140,61 @@ export function anvil(parent:T.Object3D) {
   return {root,flare,pool}
 }
 
-const emberShader=`varying vec2 vUv;
-  void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`
+// Hollow, tapered tongues share one draw call per bowl. Their roots dip
+// just inside the coals. Only the rising part bends, in both horizontal axes.
+function tongues(){
+  const vertices:number[]=[],coords:number[]=[],faces:number[]=[]
+  const steps=8,rows=8
+  for(const [lane,cx,cz,width,height] of [[0,0,0,.61,2.28],[1,-.345,.105,.282,1.42],[2,.353,-.156,.251,1.64]]){
+    for(let row=0;row<=rows;row++){
+      const h=row/rows
+      const radius=width*(.91+.126*Math.sin(h*TAU))*Math.pow(1-h,.765)
+      const first=vertices.length/3
+      for(let i=0;i<steps;i++){
+        const a=i*TAU/steps
+        vertices.push(cx+radius*Math.sin(a),h*height-.018,cz+radius*Math.cos(a))
+        coords.push(lane,h)
+        if(row===rows)continue
+        const j=first+i,k=first+(i+1)%steps
+        faces.push(j,k,j+steps)
+        if(row<rows-1)faces.push(k,k+steps,j+steps)
+      }
+    }
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  geo.setAttribute('uv',new T.Float32BufferAttribute(coords,2))
+  geo.setIndex(faces)
+  return geo
+}
 export function flame(parent:T.Object3D,x:number,y:number,z:number,r:number) {
   const heat=new T.ShaderMaterial({
     uniforms:{clock:{value:0},off:{value:x+z}},
-    vertexShader:emberShader,
-    fragmentShader:`varying vec2 vUv;
-    uniform float clock;uniform float off;
+    vertexShader:`varying float burn;
+    uniform float clock,off;
     void main(){
-      vec2 p=vec2(vUv.x*2.-1.,vUv.y);
-      float h=p.y; float t=clock*3.7+off;
-      float w=sin(h*8.-t)*.11+cos(h*12.-t*1.63)*.085;
-      float f=abs(p.x+w*h*2.)+h*.8;
-      float v=sin(12.*p.x+t+sin(p.y*7.-t*1.34)*1.18)*.093+sin(7.*p.x+2.*t)*.082;
-      float edge=.605+v-.058*cos(p.x*19.+t*1.4);
-      float a=1.-smoothstep(edge-.19,edge+.02,f);
-      vec3 c=mix(vec3(1.,.075,.008),vec3(1.,.58,.057),1.-smoothstep(.12,edge-.064,f));
-      c+=vec3(.76,1.,.41)*(1.-smoothstep(.05,edge*.715,f));
-      gl_FragColor=vec4(c,a*(1.-smoothstep(.75,1.,h)));
+      float h=uv.y,t=clock*4.1+off+uv.x*2.35;
+      vec3 p=position;
+      float surge=sin(9.*h-t*1.27);
+      p.xz+=h*vec2(.189*surge+.097*cos(14.*h-t*1.8),.198*sin(7.*h-t));
+      p.y+=h*(.139*sin(t*1.8)+.094*surge);
+      burn=h+.178*uv.x+.085*surge+.094*abs(position.x);
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+    }`,
+    fragmentShader:`varying float burn;
+    void main(){
+      vec3 c=mix(vec3(1.55,1.1,.35),vec3(1.,.345,.026),smoothstep(.05,.54,burn));
+      c=mix(c,vec3(1.,.084,.008),smoothstep(.38,.93,burn));
+      gl_FragColor=vec4(c,1.-smoothstep(.37,1.08,burn));
       #include <colorspace_fragment>
     }`,transparent:true,blending:T.AdditiveBlending,depthWrite:false,
   })
-  const m=mesh(parent,new T.PlaneGeometry(r*2.4,r*2.7),heat,x,y+r*1.35,z)
+  const m=mesh(parent,tongues(),heat,x,y,z)
+  m.scale.setScalar(r)
   const h=glow(parent,0xff6c15,r*7,x,y+.51*r,z+.05,.62)
   return (t:number)=>{
     heat.uniforms.clock.value=t
     h.material.opacity=.51+.043*Math.sin(t*8.8+z)+.034*Math.cos(t*17+x)
-    m.scale.y=1+.065*Math.sin(t*9+z)
   }
 }
 
@@ -180,7 +209,7 @@ export function foundry() {
   const jewel=anvil(root)
   const blank=new Batch()
   blank.add(box(1.62,.118,.312,.03),0xe95e0e,0,1.915,.297)
-  blank.add(box(1.413,.077,.255,.025),0xffd267,0,1.986,.293)
+  blank.add(box(1.413,.077,.255,.025),0xffd267,0,1.9555,.293)
   for(let i=-2;i<=2;i++)blank.box(0xffcb73,.25*i,1.924,.458,.093,.03,.018)
   const billet=blank.bake(root,'unlit')
   billet.position.set(-.316,0,.213)
@@ -302,6 +331,9 @@ export function foundry() {
     glare.position.copy(flash.position)
   },update(t:number,pulse:number,anvilHit:number,heat:number,tuning:boolean,forged:boolean){
     cloth.value=t
+    // The lift retracts beneath the display and is back at its calibrated
+    // striking height whenever the smith is present.
+    jewel.root.position.y=forged?-PRESS_DROP:0
     for(let i=0;i<lamps.length;i++){
       lamps[i].rotation.z=.013*Math.sin(t*1.18+i*2.4)+.004*Math.cos(t*.66+1.51*i)
       lamps[i].rotation.x=.008*Math.cos(t*1.153+i*.541)

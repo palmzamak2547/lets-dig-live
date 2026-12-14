@@ -35,7 +35,7 @@ html[data-input=touch] .touch-guide{display:block}
 html:is([data-input=touch],[data-touch=true]) .thumbpad{
  --step:clamp(43px,6.7vmin,67px);width:calc(3 * var(--step));height:calc(3 * var(--step));position:absolute;
  left:max(env(safe-area-inset-left),2.65vw);bottom:max(env(safe-area-inset-bottom),2.33vh);z-index:5;
- display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:stretch;pointer-events:auto;
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));place-items:stretch;pointer-events:auto;
  touch-action:none;border-radius:50%;background:radial-gradient(closest-side,#071420df,#142c3ecd 97%,#aad8ee77 100%);
  box-shadow:0 .22rem 1.54rem #0007
 }

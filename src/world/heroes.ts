@@ -147,6 +147,18 @@ export async function makeKubit(parent:T.Object3D) {
     }
   })
   const joint=(n:number)=>rig.joint(n)
+  // The skinned mittens are almost black under the furnace backlight.
+  // Split the knuckles and thumb into curved, contrasting armour plates.
+  for(const side of [-1,1]) {
+    const glove=new Batch()
+    const pad=box(.164,.055,.091,.022)
+    for(const i of [-1,0,1]) {
+      glove.add(pad,i?0x537087:0x7595a4,.041*side,-.022+.065*i,.035-.014*i*i,0,.42*side,.084*side)
+    }
+    glove.add(box(.086,.137,.099,.035),0x46647a,-side*.074,.03,.039,0,-side*.29,-side*.56)
+    glove.add(box(.077,.046,.091,.017),0xffb339,-side*.093,.06,.049,0,-side*.29,-side*.56)
+    glove.bake(side>0?rig.positive:rig.negative,'dull')
+  }
   // Attach in rest coordinates, then every accessory inherits the same head transform.
   const head=group(scene)
   head.position.set(0,1.493,0)
@@ -186,7 +198,7 @@ export async function makeKubit(parent:T.Object3D) {
       current=pick?.dna
       axe=pickaxe(rig.tool,current)
     }
-    rig.update(f,current?.form??0,axe.userData.edge)
+    rig.update(f,current?.form??0,f.forge?axe.userData.forgeEdge:axe.userData.edge)
     const weary=smooth(.35,0,f.air), dt=Math.min(.085,rig.motion.dt)
     const goal=f.motion===false?0:rig.lift*.052-.08*smooth(.29,.53,f.swing)*(1-smooth(.59,.87,f.swing))
     const d=settle-goal, k=velocity+28*d, e=Math.exp(-28*dt)

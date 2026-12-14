@@ -10,7 +10,7 @@ import { openingBuffers } from './onset.ts'
 import { Library, type Clip } from './library.ts'
 import { voiceId } from './loading.ts'
 import { replyNotes } from './spatial.ts'
-import { alloyChord, bearingNotes, chamberAt, effectNotes, fractureNotes, HALF, hallReplies, note, rooms, sequence, strikeRecipe, strikesAt, veinNotes,
+import { alloyChord, bearingNotes, chamberAt, effectNotes, fractureNotes, HALF, hallReplies, musicTime, note, rooms, sequence, strikeRecipe, strikesAt, veinNotes,
   type Bus, type Fx, type Note, type SoundFrame } from './score.ts'
 
 export type { Bus, Fx, SoundFrame, Scene } from './score.ts'
@@ -260,9 +260,11 @@ export class Sound {
     if (!clip) {
       if(promote) {
         const pending=this.pending
+        const forgeStart=this.frame.forgeStart
         const when=this.graph.ctx.currentTime+delay+n.delay
         void this.lib.ensure(n.id).then(()=>{
           if(!this.graph||pending!==this.pending||this.destroyed)return
+          if(n.bus==='music'&&this.frame.forgeStart!==forgeStart)return
           if(hall&&(this.listening!==hall||hall.clock===undefined))return
           const left=when-this.graph.ctx.currentTime
           // A slow request can prime the next tap, never play an old beat.
@@ -331,15 +333,19 @@ export class Sound {
     g.mix(frame, this.stage, !!this.speaking && this.volumes.voice > 0, now < this.focusUntil ? .28 : 1)
     this.level = g.output.level
     this.voiceLevel = this.speaking && frame.air > 0 && !this.muted ? g.voice.level : 0
+    const changed=frame.forgeStart!==previous.forgeStart||frame.forgeBeat!==previous.forgeBeat
+    if(changed||frame.paused&&this.next>=0)g.cancelUpcomingMusic()
     if (frame.paused) {
       this.next = -1
       return
     }
     const moved = this.next < 0 || Math.abs((now - frame.time) - this.origin) > .094 ||
       frame.time < previous.time || frame.time - previous.time > .35
-    if (moved) {
+    const half=frame.forgeBeat===undefined?HALF:frame.forgeBeat/2
+    const at=musicTime(frame)
+    if (moved||changed) {
       this.origin = now - frame.time
-      this.next = Math.max(0, Math.ceil((frame.time - .04) / HALF))
+      this.next = Math.max(0, Math.ceil((at - .04) / half))
     }
     const depth=frame.depth??0,layers=frame.layers??0
     if(!this.mixRoom||this.roomKey!==frame.scene||this.roomDepth!==depth||this.roomLayers!==layers){
@@ -351,8 +357,8 @@ export class Sound {
     const room = this.mixRoom
     this.bed('music', room.music, room.amount, moved)
     this.bed('ambience', room.ambience, room.airLevel, moved)
-    while (this.next * HALF <= frame.time + .11) {
-      const delay = Math.max(0, this.origin + this.next * HALF - now)
+    while (this.next * half <= at + .11) {
+      const delay = Math.max(0, this.origin + (frame.time-at) + this.next * half - now)
       for (const item of sequence(frame, this.next)) this.play(item, delay)
       this.next++
     }

@@ -11,10 +11,13 @@ import { occlusion, type Scene, type SoundFrame } from './audio/index.ts'
 import { qa,prefs,canvas,audio,localBank,boot,readPad,takeOver,rescue,progress,title,count } from './first.ts'
 import { discover,reconcile,remember } from './records.ts'
 import { ChainClient, packDNA } from './chain/index.ts'
-import { BEAT, calibrate } from './core/beat.ts'
+import { BEAT, calibrate, forgeBeat } from './core/beat.ts'
 import { clamp, firstWords, nameOf, sum } from './core/dna.ts'
 import { DigGame, type GameEvent } from './core/game.ts'
 import { Contact } from './core/contact.ts'
+import { thumbPoint, type ThumbDirection } from './input/thumb.ts'
+import { Journal } from './ui/journal.ts'
+import './ui/journal.css'
 import { Dialogue } from './core/dialogue.ts'
 import { LINES, type LineId } from './core/lines.ts'
 import { utcDay } from './core/day.ts'
@@ -32,7 +35,7 @@ import { probe,FramePolicy } from './ui/device.ts'
 import { adjust,selectOption,bindKey,progressCode } from './ui/adjust.ts'
 import type { Cabinet } from './ui/cabinet.ts'
 import { prompts } from './ui/symbols.ts'
-import { keep, settingsKey, buses, deviceLang, keyCodes, type Binding, type Bus, type Choice, type Pin } from './ui/settings.ts'
+import { keep, settingsKey, buses, deviceLang, keyCodes, switchLanguage, type Binding, type Bus, type Choice, type Pin } from './ui/settings.ts'
 import { World } from './world/index.ts'
 import { Radio } from './echo/radio.ts'
 import { pair } from './ui/copy.ts'
@@ -76,15 +79,19 @@ let storedGame:DigGame|undefined
 let held=''
 let repeatAfter=0
 let contact=-1
-let padBox:DOMRect|undefined
-let thumb=''
+let thumb:ThumbDirection=''
+let centerTap=false
+const journal=new Journal()
 let stick:HTMLElement|undefined
 // A pause or a lost tab can take the pointer away before its release arrives.
 // Reset the engraved spindle along with the held action, including toggle mode.
 function stopMoving(latched=false){
   contact=-1
-  padBox=undefined
+  centerTap=false
   thumb=''
+  stick?.style.removeProperty('--thumb-x')
+  stick?.style.removeProperty('--thumb-y')
+  stick?.removeAttribute('data-drag')
   if(latched)return
   held=''
   stick?.removeAttribute('data-direction')
@@ -217,6 +224,8 @@ function updateAudio(){
   score.time=g.time
   score.scene=scene
   score.working=g.phase==='fire'&&!g.forgePreview
+  score.forgeStart=g.phase==='fire'?g.fireStart:undefined
+  score.forgeBeat=g.phase==='fire'?forgeBeat(g.heat):undefined
   score.listening=g.listening
   score.air=g.inPit?g.air/g.cap:1
   score.depth=g.inPit?g.floor:0
@@ -424,8 +433,16 @@ function lesson(){
   updateAudio()
   speak(voice)
 }
+function startForge(quick=false){
+  g.startFire(quick,!hum.active,prefs.forgeTempo==='125'?125:100)
+}
 function action(id:string){
   audio.ui(id==='strike'&&g.phase==='forge'?'fire':id)
+  if(id==='journal'&&!g.paused&&g.phase==='camp'){
+    stopMoving()
+    journal.show(g.p,prefs.lang)
+    return
+  }
   const [kind,tail]=id.split('-')
   const index=Number(tail)
   if(id==='settings'||id==='resume') {
@@ -434,8 +451,7 @@ function action(id:string){
     return
   }
   if(id==='language'||id==='language-choice'){
-    prefs.lang=prefs.lang==='en'?'th':'en'
-    prefs.manual.lang=true
+    switchLanguage(prefs)
     applyPrefs();return
   }
   if(id==='mute'&&audio.noOutput){hud.announce(outputHelp,3.6);return}
@@ -518,7 +534,7 @@ function action(id:string){
       else g.crack()
     }
     else if(g.phase==='shop'){if(g.sellable)g.sell();else{g.back();g.dive()}}
-    else if(g.phase==='forge')g.startFire(false,!hum.active)
+    else if(g.phase==='forge')startForge()
     else if(g.forgePreview){g.readyFire();hud.invalidate()}
     else if(g.phase==='fire')g.hammer()
     else if(g.phase==='vista')g.climb()
@@ -562,7 +578,7 @@ function action(id:string){
   else if(kind==='form'){g.selectForm(index);hud.invalidate()}
   else if (kind==='add'||kind==='sub')g.adjust(index,kind==='add'?1:-1)
   else if (id==='audition')audio.chord(g.mix)
-  else if (id==='fire'||id==='quick')g.startFire(id==='quick',!hum.active)
+  else if (id==='fire'||id==='quick')startForge(id==='quick')
   else if (id==='gift')g.rerollTool()
   else if (id==='prev'||id==='next')g.showPick(id==='prev'?-1:1)
   else if (id==='sound-pick' && g.pick){
@@ -603,7 +619,7 @@ function move(code:string) {
 }
 function beforeInput(ascending=false){
   forceDraw=true
-  if(!prepared||wallet.open||photo.busy||modal||document.hidden)return false
+  if(!prepared||wallet.open||photo.busy||modal||journal.open||document.hidden)return false
   if(!g.attract)count?.('start')
   if(document.documentElement.dataset.unlock)delete document.documentElement.dataset.unlock
   audio.unlock()
@@ -647,8 +663,13 @@ function handlePad(c:Control,repeating=false){
     return
   }
   c=boundControl(c,prefs.pad)
+  if(journal.open){if(!repeating)journal.control(c);return}
   if(repeating&&(!direction(c)||!g.paused&&g.phase==='mine'&&(prefs.repeat==='toggle'||prefs.repeat==='single')))return
-  if(modal){if(c==='confirm')takeSeat();return}
+  if(modal){
+    if(c==='language')translateNotice()
+    else if(c==='confirm')takeSeat()
+    return
+  }
   if(photo.busy){
     if(c==='back'||c==='pause')photo.close()
     if(c==='language'){action('language');photo.layout()}
@@ -709,11 +730,12 @@ function latch(code:string){
   repeatAfter=g.time+.314
 }
 function moveTouchPad(e:PointerEvent,el:HTMLElement){
-  const r=padBox??=el.getBoundingClientRect()
-  const dx=(e.clientX-r.left)/r.width-.5
-  const dy=(e.clientY-r.top)/r.height-.5
-  const d=Math.max(Math.abs(dx),Math.abs(dy))
-  const dir=d<.09||d>.74?'':Math.abs(dx)>Math.abs(dy)?dx<0?'ArrowLeft':'ArrowRight':dy<0?'ArrowUp':'ArrowDown'
+  const point=thumbPoint(el.getBoundingClientRect(),e.clientX,e.clientY,thumb)
+  if(!point.center)centerTap=false
+  el.dataset.drag='true'
+  el.style.setProperty('--thumb-x',point.x*100+'%')
+  el.style.setProperty('--thumb-y',point.y*100+'%')
+  const dir=point.direction
   if(thumb===dir)return
   thumb=dir
   if(prefs.repeat==='toggle'){
@@ -732,7 +754,15 @@ function moveTouchPad(e:PointerEvent,el:HTMLElement){
 }
 function endTouch(e:PointerEvent){
   if(e.pointerId!==contact)return
+  // A tap on the cap digs on release. Leaving it to steer must never
+  // strike the old target first or spend that strike's air.
+  const tap=centerTap&&e.type==='pointerup'&&stick?.isConnected&&
+    thumbPoint(stick.getBoundingClientRect(),e.clientX,e.clientY).center
   stopMoving(prefs.repeat==='toggle'&&e.type==='pointerup')
+  if(tap&&g.phase==='mine'&&!g.paused&&beforeInput()&&g.phase==='mine'){
+    action('strike')
+    afterInput()
+  }
 }
 window.addEventListener('resize',()=>stopMoving())
 window.addEventListener('gamepaddisconnected',()=>{if(inputMode==='pad')stopMoving();menu.clear()})
@@ -744,12 +774,23 @@ document.addEventListener('pointermove',e=>{
 for(const name of ['pointerup','pointercancel','lostpointercapture'] as const)document.addEventListener(name,endTouch)
 
 document.addEventListener('keydown',e=>{
-  if(!prepared || wallet.open || e.altKey || e.ctrlKey || e.metaKey || ['Tab','F5','F11','F12','ShiftLeft','ShiftRight'].includes(e.code))return
+  if(journal.open)return
+  if(!prepared || wallet.open || e.altKey || e.ctrlKey || e.metaKey || ['F5','F11','F12','ShiftLeft','ShiftRight'].includes(e.code))return
   if(modal){
-    if(!e.repeat&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();takeSeat()}
-    if(e.code==='KeyL'&&!e.repeat){e.preventDefault();action('language');renderNotice(modal)}
+    const language=notice?.querySelector<HTMLInputElement>('[data-do=language]')
+    if(e.code==='Tab'){
+      e.preventDefault()
+      const target=e.target===language?notice?.querySelector('button'):language
+      target?.focus({preventScroll:true})
+    }else if(e.code==='Space'||e.code==='Enter'){
+      e.preventDefault()
+      if(e.repeat)return
+      if(e.target===language)translateNotice(true)
+      else takeSeat()
+    }else if(e.code===prefs.keys.language&&!e.repeat){e.preventDefault();translateNotice(e.target===language)}
     return
   }
+  if(e.code==='Tab')return
   if(photo.busy){
     if(e.code==='KeyI'||e.code==='Escape'){e.preventDefault();if(!e.repeat)photo.close()}
     else if(e.code==='KeyL'){e.preventDefault();if(!e.repeat){action('language');photo.layout()}}
@@ -810,8 +851,14 @@ window.addEventListener('blur',()=>{stopMoving();hum.close();radio.hold(false)})
 let modal:Notice|undefined,notice:HTMLDivElement|undefined
 let graphicsTimer=0
 const canResume=()=>!saves.conflict&&!document.hidden
-function renderNotice(kind:Notice){
+function translateNotice(focusLanguage=false){
+  if(!modal)return
+  action('language')
+  renderNotice(modal,focusLanguage)
+}
+function renderNotice(kind:Notice,focusLanguage=false){
   if(!prepared)return
+  journal.control('close')
   if(saves.conflict)kind='conflict'
   if(kind==='graphics'||kind==='conflict'){wallet.close();radio.close(true);photo.close()}
   if(!notice){
@@ -819,12 +866,19 @@ function renderNotice(kind:Notice){
     notice.id='retake'
     notice.setAttribute('role','alertdialog')
     notice.setAttribute('aria-modal','true')
+    notice.setAttribute('aria-labelledby','resume-title')
+    notice.setAttribute('aria-describedby','resume-copy')
     document.body.append(notice)
-    notice.addEventListener('click',e=>{if((e.target as Element).closest('button'))takeSeat()})
+    notice.addEventListener('pointerdown',e=>e.stopPropagation())
+    notice.addEventListener('click',e=>{
+      const target=e.target as Element
+      if(target.closest('[data-do=language]'))translateNotice(true)
+      else if(target.closest('button'))takeSeat()
+    })
   }
   modal=kind
   notice.innerHTML=resumePlate(g,prefs.lang,kind,saves.awayMs)
-  notice.querySelector('button')!.focus({preventScroll:true})
+  notice.querySelector<HTMLElement>(focusLanguage?'[data-do=language]':'button')!.focus({preventScroll:true})
   document.getElementById('hud')!.inert=true
   stopMoving()
   lastDraw=0
@@ -901,6 +955,7 @@ canvas.addEventListener('webglcontextrestored',()=>{
 })
 const immediateTouch='.mine-keys button[data-do],#hud[data-phase=fire] .dock button[data-do=strike]'
 document.addEventListener('pointerdown',e=>{
+  if(journal.open)return
   if(photo.busy||wallet.open||(e.target as HTMLElement).closest('#radio'))return
   if (!prepared || e.button!==0 && e.button!==2)return
   pressAt(e.clientX,e.clientY)
@@ -913,16 +968,14 @@ document.addEventListener('pointerdown',e=>{
       contact=e.pointerId
       stick=pad
       thumb=''
+      centerTap=true
       pad.setPointerCapture(contact)
-      padBox=pad.getBoundingClientRect()
-      if(Math.abs((e.clientX-padBox.left)/padBox.width-.5)<.09&&Math.abs((e.clientY-padBox.top)/padBox.height-.5)<.09){
-        action('strike')
-        afterInput()
-      }else moveTouchPad(e,pad)
+      moveTouchPad(e,pad)
     }
     return
   }
   const instant=(e.target as HTMLElement).closest<HTMLButtonElement>(immediateTouch)
+  if(instant)centerTap=false
   // A second finger may never generate a click. Judge taps at touch-down,
   // while keeping ordinary keyboard activation and single click semantics.
   if(e.pointerType==='touch'&&instant&&!g.paused){
@@ -986,7 +1039,7 @@ document.addEventListener('input',e=>{
 function advance(now:number) {
   const dt=clamp((now-lastTime)/1000,0,.25)
   if(now>lastTime)lastTime=now
-  if(!g.paused&&!photo.busy&&!modal&&!document.hidden){
+  if(!g.paused&&!photo.busy&&!modal&&!journal.open&&!document.hidden){
     if(!publicBuild&&g.stage&&!g.attract&&!wallet.open&&now-lastUse>75_000 && !qa)startIdle()
     if(!publicBuild&&g.attract)showIdle(dt)
     g.tick(dt)
@@ -1064,14 +1117,14 @@ function diagnosticsApi(){
   const api={
     view:()=>({
       phase:g.phase,stage:g.stage,day:g.stage?'':prefs.day,seed:g.p.seed,attract:g.attract,lang:prefs.lang,paused:g.paused,time:g.time,age:g.age,
-      strikes:g.strikes,lastStrike:g.lastStrike,x:g.x,y:g.y,air:g.air,cap:g.cap,reserve:g.reserve,combo:g.combo,low:g.low,bag:g.bag,gems:g.gems,
+      strikes:g.strikes,lastStrike:g.lastStrike,x:g.x,y:g.y,dir:g.dir,air:g.air,cap:g.cap,reserve:g.reserve,combo:g.combo,low:g.low,bag:g.bag,gems:g.gems,
       mob:g.mob,help:g.helped,grade:g.pick?.dna.grade,stock:g.p.stock,flawless:g.p.flawless,
       coins:g.p.coins,tank:g.p.tank,helper:g.p.helper,mix:g.mix,heat:g.heat,history:g.p.history,
       landmarkCount:g.landmarks.length,light:g.p.light,geodes:g.p.geodes.length,stones:g.stones.length,geode:g.stone,prize:g.prize,guess:g.guess,
       marks:g.p.marks,boss:g.bossHits,needed:g.needed,zone:g.zone,seals:g.p.seals,form:g.form,orePage:g.orePage,power:g.tool.power,opened:g.p.opened,firstForge:g.firstForgeAt,dna:g.pick?packDNA(g.pick.dna):'',
       name:g.pick?nameOf(g.pick.dna,g.pick.reroll):null,job:g.pick?chain.getEtch(g.pick.dna):null,
       display:{...device,mode:desk.input,fps:policy.fps,target:policy.limit,scale:policy.scale,shade:policy.shadow,fx:policy.effects,trial:policy.seconds},
-      network:chain.state,world:world.info,audio:audio.status,beat:BEAT,latency:g.latency,boot:diagnostics.ready,
+      network:chain.state,world:world.info,audio:audio.status,beat:g.phase==='fire'?forgeBeat(g.heat):BEAT,latency:g.latency,boot:diagnostics.ready,
     }),
     clock:()=>audio.inputContext.currentTime,
     readFrames:()=>({frames:diagnostics.frames.splice(0),scenes:diagnostics.phase.splice(0),times:diagnostics.times.splice(0)}),
