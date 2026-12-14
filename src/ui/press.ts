@@ -9,11 +9,11 @@ export function pressAt(x:number,y:number){
 function body(el:HTMLElement){
   return el.querySelector<HTMLElement>('.shop-panel,.forge-panel,.hall.panel,.settings,.geode-panel,.collapse-title,.birth-title,.camp-label')
 }
-// Settings uses almost the entire viewport in portrait. Travel inside the
-// cabinet's own footprint, including the rebound and the return to its hinge.
+// Portrait sheets can occupy the full width of the screen. Move inside
+// each plate's own footprint, including the rebound and the exit.
 // At full travel the scale leaves 42% on each side. Limit translation to 30%
 // so even the rotated corners of a tall sheet fit inside the remaining space.
-export function cabinetPose(x:number,y:number,k:number){
+export function platePose(x:number,y:number,k:number){
   const shift=(v:number)=>Math.max(-.30,Math.min(.30,v))
   return {
     translate:(shift(x)*100*k)+'% '+(shift(y)*100*k)+'%',
@@ -27,17 +27,17 @@ function travel(el:HTMLElement,reverse:boolean){
   const right=el.matches('.shop-panel,.forge-panel,.geode-panel,.settings')
   const destX=right&&innerWidth>innerHeight?.75:.5
   const destY=right&&innerHeight>innerWidth?.698:el.matches('.camp-label,.birth-title')?.21:.5
-  const dx=Math.round(innerWidth*(mark.x-destX)),dy=Math.round(innerHeight*(mark.y-destY))
-  const spin=Math.min(4,Math.max(-4,dx*.015))
-  const cabinet=el.matches('.settings')
-  const frame=(k:number,opacity:number,offset:number)=>cabinet?{
-    ...cabinetPose(mark.x-destX,mark.y-.5,k),opacity,offset,
-  }:({
-    translate:(dx*k)+'px '+(dy*k)+'px',rotate:(spin*k)+'deg',scale:1-Math.max(-.024,.84*k),opacity,offset,
-  })
-  return el.animate(reverse?[frame(0,1,0),frame(.09,.8,.41),frame(.81,0,1)]:
-    [frame(.54,.18,0),frame(.055,.98,.28),frame(-.016,1,.465),frame(.005,1,.717),frame(0,1,1)],
-    {duration:reverse?116:151})
+  const frame=(k:number,opacity:number,offset:number)=>{
+    const {translate,rotate,scale}=platePose(mark.x-destX,mark.y-destY,k)
+    return {transform:'translate('+translate.replace(' ',',')+') rotate('+rotate+') scale('+scale+')',opacity,offset}
+  }
+  const frames=reverse?[frame(0,1,0),frame(.09,.8,.41),frame(.81,0,1)]:
+    [frame(.54,.18,0),frame(.055,.98,.28),frame(-.016,1,.465),frame(.005,1,.717),frame(0,1,1)]
+  const duration=reverse?116:151
+  // Compose inside the existing CSS transform. Individual scale and rotate
+  // properties would also move the half-width offset used for centring.
+  el.animate(frames.map(({transform,offset})=>({transform,offset})),{duration,composite:'add'})
+  return el.animate(frames.map(({opacity,offset})=>({opacity,offset})),{duration})
 }
 export function setPlate(root:HTMLElement,animate:boolean,opening=true){
   const el=body(root)
