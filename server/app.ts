@@ -52,9 +52,26 @@ export async function createHandler({ mode, stage = false, origins, chain, direc
         return send(await ops.page(), html)
       }
       const health = path === '/healthz'
-      if (!(health && localOperator(req)) && !access(req, res, api)) return end(403)
-      if (health) return reading ? send('{"ok":true}') : end(405)
+      if (!(health && localOperator(req)) && !access(req, res, api || health)) return end(403)
+      if (health) {
+        if (!allow(req, 'health', 90, 45)) return end(429)
+        return reading ? send('{"ok":true}') : end(405)
+      }
       if (api) {
+        if (!allow(req, 'all', 300, 180)) return end(429)
+        if (path === '/api/session') {
+          if (!allow(req, 'session', 90, 12)) return end(429)
+          if (req.method !== 'POST' || req.url !== path) return end(400)
+          if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] ?? '')) return end(415)
+          let event = ''
+          for await (const chunk of req) {
+            if (chunk.length + event.length > 64) return end(413)
+            event += chunk.toString('utf8')
+          }
+          if (event !== '{"kind":"start"}' && event !== '{"kind":"error"}') return end(400)
+          if (event === '{"kind":"error"}') mark(res,'error')
+          return end(204)
+        }
         if (path.startsWith('/api/chain/')) {
           const handler = chain ?? (await import('./chain/index.ts')).chainApi
           return await handler(req, res)
@@ -73,7 +90,7 @@ export async function createHandler({ mode, stage = false, origins, chain, direc
         return end(404)
       }
       if (!reading) return end(405)
-      if (hosted && path !== '/' && path !== '/index.html' && !publicObject(path)) return end(404)
+      if (hosted && !['/', '/index.html', '/en', '/en.html', '/version.json'].includes(path) && !publicObject(path)) return end(404)
       if (path.includes('\\') || path.includes('\0') ||
         /^\/(?:work|server|scripts|outputs|tests|contracts)(?:\/|$)/i.test(path) ||
         /(?:^|\/)\.(?!vite\/)/.test(path) ||
@@ -96,11 +113,14 @@ export async function startServer({
   const mode: Mode = publicBuild ? 'public' : dev ? 'dev' : lan ? 'lan' : 'local'
   const host = lan ? '0.0.0.0' : '127.0.0.1'
   const voices = publicBuild ? undefined : await import('../scripts/sound/local.ts')
+  const server = createServer()
   const vite = dev ? await (await import('vite')).createServer({
-    server: { middlewareMode: true, hmr: false }, appType: 'spa',
+    // Share the loopback listener. CSS edits preserve the running scene.
+    // A full reload uses the game's normal pagehide checkpoint.
+    server: { middlewareMode: { server }, ws: { server } }, appType: 'spa',
   }) : undefined
   const handler = await createHandler({ mode, stage, origins, chain, vite })
-  const server = createServer((req, res) => { void handler(req, res) })
+  server.on('request', (req, res) => { void handler(req, res) })
   server.requestTimeout = 15_000
   server.headersTimeout = 10_000
   server.maxConnections = 512

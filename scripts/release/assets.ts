@@ -2,6 +2,7 @@ import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { publicObject, releaseTable } from '../../server/static.ts'
 import { digest, requireBuild } from './graph.ts'
+import { localizedShell } from '../../src/ui/link.ts'
 
 type Alignment = {
   characters: string[]
@@ -91,7 +92,9 @@ export async function writeAssets(root: string, html: string, files: Set<string>
     '/audio/aac.json': await named('audio/aac.json', Buffer.from(JSON.stringify({ version, guard, gain, files: index.files }))),
   }
   await unlink(temp)
-  for (const name of ['models/kubit.glb', 'models/echo-motion.glb', 'lap.mp4']) table['/' + name] = await original(name)
+  for (const name of ['models/kubit.glb', 'models/echo-motion.glb', 'lap.mp4', 'share-th.jpg', 'share-en.jpg', 'apple-touch.png']) {
+    table['/' + name] = await original(name)
+  }
   requireBuild(html.includes('href="data:image/svg+xml;base64,'), 'Inline pick icon missing')
   const notice='THIRD-PARTY-NOTICES.txt'
   requireBuild(html.includes('href="/'+notice+'"'), 'Public notice link missing')
@@ -100,7 +103,15 @@ export async function writeAssets(root: string, html: string, files: Set<string>
   for (const name of fonts) html = html.replace('</head>', '<link rel="license" href="' + await original(name) + '">\n  </head>')
   const shell = html.replace(/\sdata-stage=["']0["']/, '').replace('<html ', "<html data-assets='" + JSON.stringify(table) + "' ")
   releaseTable(shell)
-  await writeFile(join(root, 'index.html'), shell)
-  files.add('index.html')
-  return table
+  const origin = process.env.LETSDIG_RELEASE_ORIGIN ?? 'https://lets-dig.palmzamak2547.workers.dev'
+  const pages = [localizedShell(shell, 'th', origin, table), localizedShell(shell, 'en', origin, table)]
+  // A shell changes with every referenced filename. Version it before adding the marker itself.
+  const id = digest(JSON.stringify(pages)).slice(0, 20)
+  for (const [index, name] of ['index.html','en.html'].entries()) {
+    await writeFile(join(root, name), pages[index].replace('<html ', '<html data-version="' + id + '" '))
+    files.add(name)
+  }
+  await writeFile(join(root, 'version.json'), JSON.stringify({ id }))
+  files.add('version.json')
+  return { urls: table, id }
 }

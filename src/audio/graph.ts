@@ -342,6 +342,9 @@ export class Graph {
   dispose() {
     this.stopAll()
     this.recording?.stream.getTracks().forEach(track => track.stop())
-    if (this.ctx.state !== 'closed') void this.ctx.close()
+    // Firefox can start tearing down the document before pagehide closes Web Audio.
+    if (this.ctx.state !== 'closed') void this.ctx.close().catch((error: unknown) => {
+      if (!(error instanceof DOMException && error.name === 'InvalidStateError')) throw error
+    })
   }
 }

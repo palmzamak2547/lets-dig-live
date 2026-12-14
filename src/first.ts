@@ -8,11 +8,14 @@ import { scan } from './ui/scan.ts'
 import { boundControl,pollPads,type Control } from './input/pad.ts'
 import { profileSlot } from './core/day.ts'
 import { preferences,buses,read,keep,settingsKey } from './ui/settings.ts'
+import { linkMeta } from './ui/link.ts'
+import { sessionCounter } from './session.ts'
 
 // This entry deliberately has no dependency on Three, the relay or the HUD.
 // The first four gestures are real strikes, even over a slow connection.
 export const qa=!publicBuild&&new URLSearchParams(location.search).get('qa')==='1'
 export const prefs=preferences()
+export const count=publicBuild?sessionCounter():undefined
 export const boot=document.getElementById('boot')!
 export const canvas=document.querySelector<HTMLCanvasElement>('#scene')!
 export const audio=new Sound({lang:prefs.lang,stage:prefs.stage,live:!qa})
@@ -29,7 +32,7 @@ function device(mode:Input){
 }
 device(input)
 export const readPad=pollPads()
-const title=()=>{document.querySelector('meta[name="description"]')?.setAttribute('content',prefs.lang==='th'?'ฟังให้ดี แล้วขุดให้ลึก':'Listen before you dig.')}
+export const title=()=>{document.querySelector('meta[name="description"]')?.setAttribute('content',linkMeta[prefs.lang].description)}
 title()
 audio.mute(prefs.muted)
 for(const bus of buses)audio.volume(bus,prefs.levels[bus])
@@ -117,6 +120,7 @@ function show(labelsOnly=false){
  progressText()
 }
 function adjust(id:string){
+ count?.('start')
  if(id==='language'){
    prefs.lang=prefs.lang==='th'?'en':'th'
    prefs.manual.lang=true
@@ -166,6 +170,7 @@ function earlyPad(button:Control,repeat=false){
 function strike(){
  const now=performance.now()
  if(opening||last&&now-last<105)return
+ count?.('start')
  last=now
  if(!root.dataset.unlock)audio.unlock()
  if(times.length+(carry||0)<4){
@@ -199,15 +204,24 @@ let failed=false
 export function rescue(reason:'webgl'|'load'|'play'='load'){
  if(failed)return
  failed=true
+ if(reason!=='webgl')count?.('error')
  takeOver()
  audio.hold()
  if(!boot.isConnected)document.body.append(boot)
  const th=prefs.lang==='th'
- const message=reason==='webgl'?(th?'เครื่องนี้เปิด WebGL 2 ไม่ได้ ดูรอบเล่นจริงที่นี่ หรือเปิดในเบราว์เซอร์อื่น':'WebGL 2 is unavailable. Watch a recorded lap here or open the game in another browser.'):
+ const meta=linkMeta[prefs.lang]
+ const message=reason==='webgl'?(th?'เครื่องนี้เปิด WebGL 2 ไม่ได้ ลองเปิดลิงก์ใน Chrome หรือ Safari หรือดูรอบเล่นจริงตรงนี้ได้เลย':'This browser can’t start WebGL 2. Try opening the link in Chrome or Safari, or watch a recorded lap here.'):
    reason==='play'?(th?'เกมหยุดชั่วคราว โหลดใหม่เพื่อกลับไปยังจุดที่บันทึกไว้':'The game stopped. Reload to continue from your save.'):
    (th?'เข้าเหมืองไม่ได้ ลองเช็กเน็ตแล้วเปิดใหม่ ระหว่างนี้ดูรอบเล่นจริงได้เลย':'The mine didn’t load. Check your connection and retry, or watch a recorded lap.')
- boot.innerHTML='<section class="emergency"><p role="alert">'+message+'</p><video controls playsinline preload="metadata" src="'+asset('/lap.mp4')+'"></video><button type="button">'+(th?'ลองอีกครั้ง':'Try again')+'</button></section>'
+ boot.classList.add('halted')
+ boot.innerHTML='<section class="emergency"><p role="alert">'+message+'</p><video controls playsinline preload="metadata" aria-label="'+meta.replay+'" src="'+asset('/lap.mp4')+'"></video><button type="button">'+(th?'ลองอีกครั้ง':'Try again')+'</button><small>'+meta.notice+'</small></section>'
  boot.querySelector('button')!.onclick=()=>location.reload()
+ const video=boot.querySelector('video')!
+ video.addEventListener('error',()=>{
+   const text=document.createElement('p')
+   text.textContent=th?'เปิดวิดีโอไม่ได้ เช็กเน็ตแล้วลองใหม่นะครับ':'The recording couldn’t load. Check your connection and try again.'
+   video.replaceWith(text)
+ },{once:true})
 }
 const deadline=window.setTimeout(()=>rescue('load'),30_000)
 show()
@@ -225,8 +239,10 @@ export const localBank=audio.preload(prefs.stage||qa).then(()=>performance.mark(
 // Paint the interactive stamp before asking the driver to open WebGL.
 requestAnimationFrame(()=>setTimeout(()=>{
  if(failed)return
- const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,desynchronized:true,powerPreference:'high-performance',stencil:false})
- if(!gl){rescue('webgl');return}
+ try{
+   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,desynchronized:true,powerPreference:'high-performance',stencil:false})
+   if(!gl){rescue('webgl');return}
+ }catch{rescue('webgl');return}
  queueRigs()
  void import('./main.ts').catch(()=>rescue('load'))
 },0))

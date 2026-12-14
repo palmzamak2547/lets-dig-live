@@ -1,4 +1,5 @@
 import { publicBuild } from '../assets.ts'
+import { linkMeta } from './link.ts'
 import { stageKeys,textFor,type Translate } from './copy.ts'
 import { codeTitle,esc,icon,key,type Mark } from './symbols.ts'
 import { buses,choices,padButtons,type Binding,type Choice,type Pin,type Preset,type Switch,type Visual } from './settings.ts'
@@ -79,7 +80,8 @@ export function settings({prefs:p,desk:m,notice,noOutput}:PanelState) {
       select('repeat',t('ขุดต่อเนื่อง','Keep digging'),t('กดทิศทางเพื่อขุดต่อ','Direction key or thumb pad'),format('repeat','hold',t))+
       button('remap',t('ตั้งปุ่มคีย์บอร์ดและจอย','Remap keys & gamepad'),'right','wide-btn')+
       '<div class="setting-row">'+describe(t('ภาษา','Language'),t('ตามภาษาเครื่อง','Device language'))+auto('lang')+
-      button('language-choice','<span lang="'+(p.lang==='en'?'th':'en')+'">'+(p.lang==='en'?'ไทย':'English')+'</span>','wave','lang-set')+'</div>'+mode)
+      button('language-choice','<span lang="'+(p.lang==='en'?'th':'en')+'">'+(p.lang==='en'?'ไทย':'English')+'</span>','wave','lang-set')+'</div>'+mode+
+      (publicBuild?small(linkMeta.th.notice,linkMeta.en.notice):''))
   }
   function picture(){
     const names:Record<Exclude<Preset,'auto'>,[Mark,string]>={
@@ -111,6 +113,7 @@ export function settings({prefs:p,desk:m,notice,noOutput}:PanelState) {
       (k==='latency'?'min="-220" max="220"':'min="0" max="100"')+' step="1" value="'+v+'"><output>'+v+(k==='latency'?' ms':'%')+'</output></label>'+auto(k)+'</div>'
     return section(t('เสียงและจังหวะ','Sound & timing'),
       '<div class="mix-label">'+icon('wave')+(noOutput?t('เปิดในเบราว์เซอร์อื่นเพื่อฟังเสียงนะครับ','Open in another browser for sound.'):t('ออโต้ใช้มิกซ์จากโรงหล่อ','Auto uses the foundry mix'))+'</div>'+
+      (publicBuild&&!noOutput?small('ถ้าสร้างเสียงสดไม่ได้ เกมจะใช้เสียงที่อัดไว้ให้เลย','If live audio stops, recordings play instead.'):'')+
       pin('muted',t('ปิดเสียง','Mute sound'),t('แตะอีกครั้งเพื่อเปิดเสียง','Toggle to hear the mix'))+
       buses.map((k,i)=>slider(k,busNames[i],Math.round(p.levels[k]*100))).join('')+
       slider('latency',t('ชดเชย','Offset'),Math.round(p.latency*1000))+

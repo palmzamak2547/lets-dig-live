@@ -14,7 +14,7 @@ export { settings } from './cabinet.ts'
 import { cuts, gifts, labels, lodes, region, textFor, traits, type Translate } from './copy.ts'
 import { esc,gem,icon,key,logo,type Mark } from './symbols.ts'
 
-export type PanelState={ g:DigGame; prefs:Settings; net:ChainClient; wide?:boolean; heard?:string; noOutput?:boolean; desk?:import('./cabinet.ts').Cabinet; notice?:import('../core/lines.ts').Text }
+export type PanelState={ g:DigGame; prefs:Settings; net:ChainClient; wide?:boolean; heard?:string; noOutput?:boolean; update?:boolean; desk?:import('./cabinet.ts').Cabinet; notice?:import('../core/lines.ts').Text }
 const btn=(action:string,text:string,hot='',mark?:Mark,style='',disable=false,title='')=>
   '<button data-do="'+action+'" class="btn '+style+'"'+(disable?' disabled':'')+(title?' aria-label="'+esc(title)+'" title="'+esc(title)+'"':'')+'>'+
   (mark?icon(mark):'')+(text?'<span>'+text+'</span>':'')+(hot?key(hot):'')+'</button>'
@@ -36,15 +36,17 @@ const zoneTabs=(g:DigGame,l:Settings['lang'])=>g.unlocked?'<div class="ore-tabs"
   return '<button data-do="zone-'+i+'" aria-pressed="'+(g.orePage===i)+'">'+z[l]+(n?' <b>'+n+'</b>':'')+'</button>'
 }).join('')+'</div>':''
 const oreGroup=(page:number,fn:(o:typeof ORES[number],i:number)=>string)=>ORES.map((o,i)=>Math.floor(i/4)===page?fn(o,i):'')
-export function top({prefs,g,net,noOutput}:PanelState){
+export function top({prefs,g,net,noOutput,update}:PanelState){
   const l=prefs.lang,t=textFor(l)
   if(g.phase==='cold')return strikeControls(prefs,false,false,noOutput)
   const status=net.state.status
   const statusText=status==='online'?t('เชื่อมต่อแล้ว','Online'):status==='checking'?t('กำลังเชื่อมต่อ','Connecting'):t('ออฟไลน์','Offline')
   const netText='<div class="network '+status+'"><i></i>KUB Testnet <small>'+statusText+'</small></div>'
+  const release=update?btn('update',t('อัปเดต','Update'),'','reroll','daily cyan reload',false,
+    t('บันทึกแล้วเปิดเกมเวอร์ชันใหม่','Save and reload the new version')):netText
   const daily=prefs.stage?'':btn('daily',prefs.day?t('กลับเนื้อเรื่อง','Story'):t('ประจำวัน','Daily'),'O','calendar','daily'+(prefs.day?' on':''),false,
     prefs.day?t('กลับไปเหมืองเดิม (O)','Back to Story (O)'):t('เข้าเหมืองประจำวัน ใช้เซฟแยก (O)','Enter today’s mine in a separate save (O)'))
-  const label= g.phase==='hall'||g.inPit?'':g.phase==='camp'?'<div class="camp-menu">'+netText+daily+'</div>':
+  const label= g.phase==='hall'||g.inPit?'':g.phase==='camp'?'<div class="camp-menu">'+release+daily+'</div>':
     '<div class="back-row">'+btn('back',t('กลับ','Back'),'Esc','back','subtle')+(g.phase==='birth'?netText:'')+'</div>'
   return '<div class="upper">'+(g.phase==='fire'||g.phase==='quench'?'':label)+
     '<div class="tools">'+(prefs.stage?'<button data-do="settings" class="stage-flag" title="'+t('ตั้งค่าโหมดเวที','Stage settings')+'"><i></i>STAGE</button>':prefs.day?'<button data-do="settings" class="stage-flag day-flag" title="'+prefs.day+' UTC">'+t('รายวัน','DAILY')+'</button>':'')+
@@ -211,14 +213,22 @@ export function birth({g,prefs,net}:PanelState) {
   const dna=pick.dna, d=stats(dna), name=nameOf(dna,pick.reroll), words=firstWords(dna)
   const job=net.getEtch(dna),receipt=job?.receipt,status=net.state.status
   const lock=!!job
+  const reason=job?.reason||net.state.reason
+  const deferred=status!=='online'||job?.status==='retry'
   const temporary=net.queueInMemoryOnly?t('เก็บคำขอในแท็บนี้เท่านั้น','Queue held in this tab only'):''
+  const pending=reason==='daily-gas'?t('โควตาวันนี้เต็มแล้ว','Daily limit reached'):
+    reason==='reserve'?t('รอค่าแก๊สทดสอบ','Waiting for test gas'):
+    reason==='rate'?t('จะลองให้อีกครั้ง','We’ll retry shortly'):
+    reason==='not-deployed'||reason==='no-signer'?t('พักการจารึกชั่วคราว','Etching is paused'):
+    deferred?t('รอส่งเมื่อออนไลน์','Queued until online'):t('กำลังรอยืนยัน','Awaiting receipt')
   const move=receipt?.tokenId?net.getMove(receipt.tokenId):undefined
   const discovery=net.getDiscovery(dna)
   const first=discovery?.status==='confirmed'?discovery.receipt:undefined
   const etch=receipt?receiptHtml(receipt,t):job?
     '<div class="etch-pending">'+icon('record')+'<div><b>'+(job.status==='rejected'?t('จารึกไม่สำเร็จ','Etch rejected'):
-      status!=='online'?t('รอส่งเมื่อออนไลน์','Queued until online'):t('กำลังรอยืนยัน','Awaiting receipt'))+'</b><small>'+
-      (job.status==='rejected'?t('ตรวจสอบการเชื่อมต่อ','Check the chain connection'):temporary||t('ยังไม่ได้รับใบยืนยัน','No receipt yet'))+'</small></div></div>':
+      pending)+'</b><small>'+
+      (job.status==='rejected'?t('ตรวจสอบการเชื่อมต่อ','Check the chain connection'):temporary||
+        (deferred?t('เข้าคิวแล้ว เล่นต่อได้เลย','Queued. Keep playing.'):t('ยังไม่ได้รับใบยืนยัน','No receipt yet')))+'</small></div></div>':
     btn('etch',t('จารึกบน KUB','Etch on KUB'),'E','record','gold full')
   const transfer=!receipt?.tokenId?'':move?.receipt?
     '<a class="move-note" href="'+move.receipt.url+'" rel="noreferrer">'+
@@ -281,7 +291,8 @@ export function hall({prefs,net,g,wide,heard}:PanelState) {
   const word=supply?t('เหลือ ','')+amount(supply.remaining,supply.cap,t)+t(' วันนี้ตามเวลา UTC',' left today (UTC)'):
     t('ไม่มีข้อมูลโควตา','No quota data')
   const empty=(i:boolean)=>'<div class="hall-empty">'+icon(i?'wave':'floor')+'<b>'+
-    (!h?t('ยังไม่มีข้อมูลจากเครือข่าย','No chain data available'):
+    (!h?s.status==='checking'?t('กำลังเปิดหอเสียง','Opening the Hall'):
+      i?t('ยังไม่มีข้อมูลจากเครือข่าย','No chain data available'):t('ยังขุดต่อได้แม้ออฟไลน์','You can still dig offline.'):
       h.page>0?t('หน้านี้ไม่มีรายการ','No entries on this page'):
       alt?i?t('ยังไม่มีใครค้นพบสูตร','No registered alloys yet'):t('ยังไม่มีจุดสิ้นสุดการขุด','No dive markers yet'):
       i?t('ยังไม่มีใครจารึกอีเต้อ','No picks etched here yet'):t('ยังไม่มีสถิติ','No dives recorded here yet'))+'</b></div>'

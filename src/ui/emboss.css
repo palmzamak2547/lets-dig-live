@@ -57,6 +57,13 @@ html,body{width:100%;height:100%;margin:0;background:#000;overflow:hidden}
  #boot .filings{bottom:max(3.4%,env(safe-area-inset-bottom))}
  #boot .filings::before{margin-bottom:3px}
 }
-#boot .emergency{display:grid;justify-items:start;gap:14px;width:min(84vw,760px);max-height:95dvh;padding:22px;box-sizing:border-box;overflow:auto;pointer-events:auto}
-.emergency video{max-width:100%;max-height:58vh;background:#16120e}
+.cold-tools .entry-note{position:fixed;inset:auto 5vw max(12px,env(safe-area-inset-bottom)) 5vw;text-align:center;font:700 clamp(13px,1.5vmin,17px)/1.5 Chakra,sans-serif;text-wrap:balance;color:#bdab90;pointer-events:none}
+@media(min-height:610px){#boot:has(.entry-note) .filings{bottom:max(11%,calc(80px + env(safe-area-inset-bottom)))}}
+@media(max-height:609px){.cold-tools .entry-note{display:none}}
+:is(#boot,#hud):has(.striker:not([data-hits="0"])) .entry-note,html[data-unlock] .entry-note{display:none}
+#boot.halted{touch-action:pan-y}
+#boot .emergency{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:14px;width:min(94vw,760px);max-height:95vh;max-height:95dvh;padding:18px;box-sizing:border-box;overflow:auto;pointer-events:auto;touch-action:pan-y}
+.emergency p{margin:0}
+.emergency small{color:#bdab90;font-size:14px}
+.emergency video{width:100%;aspect-ratio:16/9;max-height:52vh;background:#16120e;object-fit:contain;touch-action:manipulation}
 .emergency button{color:#211509;background:#ffc15a;font:inherit;padding:7px 24px;pointer-events:auto;cursor:pointer}

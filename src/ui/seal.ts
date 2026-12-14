@@ -1,4 +1,6 @@
 import { codeTitle,padButtons,type Settings } from './settings.ts'
+import { publicBuild } from '../assets.ts'
+import { linkMeta } from './link.ts'
 
 // Also used while the renderer is arriving. Keep the heavy atlas out of the entry.
 export const strikeMarks={
@@ -15,6 +17,7 @@ export function strikeControls(prefs:Pick<Settings,'lang'|'muted'>,loading=false
     '<button type="button" '+key+'="'+id+'" class="btn icon-btn" title="'+label+'" aria-label="'+label+'"'+
     (pressed===undefined?'':' aria-pressed="'+pressed+'"')+'>'+body+'</button>'
   return '<div class="cold-tools">'+
+    (publicBuild?'<small class="entry-note">'+linkMeta[prefs.lang].notice+'</small>':'')+
     tool('language',th?'<span lang="en">EN</span>':'<span lang="th">ไทย</span>',th?'เปลี่ยนเป็นภาษาอังกฤษ':'Switch to Thai')+
     tool('mute',stampIcon(prefs.muted||noOutput?strikeMarks.mute:strikeMarks.sound),
       noOutput?(th?'เบราว์เซอร์นี้เล่นเสียงไม่ได้':'Audio unavailable in this browser'):(th?'ปิดเสียง':'Mute'),prefs.muted||noOutput)+

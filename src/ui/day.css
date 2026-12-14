@@ -1,5 +1,6 @@
 .camp-menu{display:flex;align-items:center;gap:.62rem}
 #hud .daily{font-size:.953rem;padding:.42rem .75rem;min-height:2.46rem;height:auto;color:#e5eeee;gap:.491rem}
+#hud .daily.reload{color:#0b2821}
 #hud .daily.on{color:#82ffdb;background:#073334ed;border-color:#78ffdb80}
 #hud .day-flag{color:#a5ffe2}
 .cursor-date{margin-left:.7rem;font:600 .949rem Plex;color:var(--aqua);letter-spacing:0}
@@ -15,6 +16,11 @@
 @media(max-width:364px) and (orientation:portrait){
   #hud .daily .ic{display:none}
   #hud .camp-menu .network small{font-size:9px}
+}
+@media(max-width:440px) and (orientation:portrait){
+  #hud .camp-menu:has(.reload) .daily{font-size:12px;padding-inline:5px}
+  #hud .camp-menu:has(.reload) .ic{display:none}
+  #hud .camp-menu .reload.pad-focus::after{display:none}
 }
 @media(max-width:340px) and (orientation:portrait){
   .camp-menu:has(.daily) .network{display:none}

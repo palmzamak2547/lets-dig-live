@@ -1,3 +1,5 @@
+import { requestLimit } from '../network.ts'
+import { publicBuild } from '../assets.ts'
 import { isDNA, type DNA } from '../core/dna.ts'
 import { alloyKey, packDNA, unpackDNA } from './codec.ts'
 import { confirmation, forAction, pageFor, pending, restoreJob, revalidate, type Job } from './cache.ts'
@@ -38,7 +40,9 @@ export class ChainClient {
   private guest?: ReturnType<typeof guestFor>
   private onChange: () => void
   private request: typeof fetch
-  private timer?: ReturnType<typeof setInterval>
+  private timer?: ReturnType<typeof setTimeout>
+  private polling = false
+  private hosted = false
   private running?: Promise<void>
   private repeat = false
   private expedited = false
@@ -70,21 +74,28 @@ export class ChainClient {
     } catch { /* A damaged cache must never prevent the mine from opening. */ }
   }
 
-  start() {
-    if (this.timer) return
+  start(hosted = publicBuild) {
+    if (this.polling) return
+    this.polling = true
+    this.hosted = hosted
     this.stopped = false
     this.abort = new AbortController()
-    this.timer = setInterval(() => void this.refresh(this.page), 18_000)
     globalThis.addEventListener?.('online', this.retry)
     void this.refresh()
   }
 
   stop() {
     this.stopped = true
-    clearInterval(this.timer)
+    this.polling = false
+    clearTimeout(this.timer)
     this.timer = undefined
     this.abort.abort()
     globalThis.removeEventListener?.('online', this.retry)
+  }
+
+  private get pausedRelay() {
+    return this.hosted && this.state.status === 'disabled' &&
+      ['reserve', 'not-deployed', 'no-signer', 'daily-gas'].includes(this.state.reason ?? '')
   }
 
   getEtch(dna: DNA): ChainJob | undefined {
@@ -152,8 +163,12 @@ export class ChainClient {
     // A recent live read already resolved the destination. Don't make an extra Hall round trip first.
     this.expedited = this.state.status === 'online' && !!this.state.hall &&
       Date.now() - this.state.hall.readAt < 25_000
+    // An automatic discovery or landing can join the local queue while
+    // the relay is unavailable. Explicit etches always check right away.
+    const defer = this.pausedRelay && action.kind !== 'etch' && action.kind !== 'move'
+    if (defer) { job.status = 'retry'; job.reason = this.state.reason }
     this.save()
-    this.retry()
+    if (!defer) this.retry()
     return true
   }
 
@@ -170,11 +185,16 @@ export class ChainClient {
         await this.sync()
       } while (this.repeat && !this.stopped)
     })()
-    try { await this.running } finally { this.running = undefined }
+    try { await this.running }
+    finally {
+      this.running = undefined
+      clearTimeout(this.timer)
+      if (this.polling) this.timer = setTimeout(this.retry, this.pausedRelay ? 120_000 : 18_000)
+    }
   }
 
   private async fetchJSON<T>(path: string, body?: object) {
-    const signal = AbortSignal.any([this.abort.signal, AbortSignal.timeout(body ? 16_000 : 8_000)])
+    const signal = requestLimit(body ? 16_000 : 8_000, this.abort.signal)
     const response = await this.request('/api/chain/' + path, {
       method: body ? 'POST' : 'GET',
       headers: body ? { 'content-type': 'application/json' } : {},

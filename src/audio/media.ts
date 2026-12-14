@@ -1,4 +1,6 @@
+import { requestLimit } from '../network.ts'
 import { asset } from '../assets.ts'
+import { forDecoder } from './paths.ts'
 import { clamp } from '../core/dna.ts'
 import type { Speaker } from '../core/lines.ts'
 import { firstWave } from './onset.ts'
@@ -65,11 +67,11 @@ export class MediaMix {
     const voice=this.slots.get('voice')!.el
     const mime=url.endsWith('ogg')?'audio/ogg; codecs="vorbis"':'audio/flac'
     if(!voice.canPlayType(mime)&&voice.canPlayType('audio/mp4')&&asset('/audio/aac.json')!=='/audio/aac.json'){
-      const index=await (this.indexes??=fetch(asset('/audio/aac.json'),{signal:AbortSignal.timeout(4000),redirect:'error'})
+      const index=await (this.indexes??=fetch(asset('/audio/aac.json'),{signal:requestLimit(4000),redirect:'error'})
         .then(r=>r.json()).then(i=>i.files??{}).catch(()=>({})))
       if(/^\/audio\/[\w.]+\.m4a$/.test(index[url]||''))url=index[url]
     }
-    const res=await fetch(url,{signal:AbortSignal.timeout(14000),redirect:'error'})
+    const res=await fetch(forDecoder(url),{signal:requestLimit(14000),redirect:'error'})
     if(!res.ok)return
     const blob=await res.blob()
     if(this.done||!blob.size||blob.size>12*1024*1024)return

@@ -1,3 +1,4 @@
+import { requestLimit } from '../network.ts'
 import { asset,publicBuild } from '../assets.ts'
 type Source={url:string,duration:number,loop:boolean,loopFrames?:number}
 type Alternate={version:number,guard:number,gain:number,files:Record<string,string>}
@@ -56,7 +57,7 @@ export class Codecs {
 
   private async alternatives(){
     try {
-      const res=await fetch(asset('/audio/aac.json'),{cache:publicBuild?'default':'no-cache',redirect:'error',signal:AbortSignal.timeout(3500)})
+      const res=await fetch(asset('/audio/aac.json'),{cache:publicBuild?'default':'no-cache',redirect:'error',signal:requestLimit(3500)})
       if(!res.ok)return
       const data=await res.json() as Alternate
       if(data.version===1 && data.guard===loopGuard && data.gain===gain && typeof data.files==='object')return data.files

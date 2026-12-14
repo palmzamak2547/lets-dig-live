@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 import { prepareAudio } from './codec.ts'
 import { writeAssets } from './release/assets.ts'
 import { compressed, totals } from './release/compression.ts'
-import { digest, inventory, readBuild, requireBuild } from './release/graph.ts'
+import { inventory, readBuild, requireBuild } from './release/graph.ts'
 import { releaseInput } from './release/vite.ts'
 
 const scratch = resolve('work/pass2/release')
@@ -21,14 +21,13 @@ export async function release(output = 'dist-public') {
 
   const { files, entry, html, unused } = await readBuild(root)
   const audio = await prepareAudio(output, 'work/pass2/ears/aac')
-  const urls = await writeAssets(root, html, files)
+  const { urls, id } = await writeAssets(root, html, files)
   for (const name of unused) await unlink(join(root, name))
   await unlink(join(root, releaseInput))
   await inventory(root, files)
   const result = await compressed(root, join(scratch, 'compressed'), files)
   await inventory(root, result.inventory)
   const objects = result.objects
-  const id = digest(JSON.stringify(Object.entries(objects).map(([path, row]) => [path, row.sha256]))).slice(0, 20)
   const opening = ['index.html', ...entry, urls['/audio/manifest.json'].slice(1)]
   const report = {
     id,

@@ -1,4 +1,6 @@
+import { requestLimit } from '../network.ts'
 import { asset,publicBuild } from '../assets.ts'
+import { forDecoder } from './paths.ts'
 import { firstWordId, isDNA, type DNA } from '../core/dna.ts'
 import { LINES, type Lang, type LineId, type Speaker, type Text } from '../core/lines.ts'
 import { recordedRemark, type EchoFacts } from './facts.ts'
@@ -22,7 +24,7 @@ const hostIsLocal = () => ['localhost','127.0.0.1','[::1]'].includes(location.ho
 const path = (s: string) => s.startsWith('/') && !s.startsWith('//') && !s.includes('\\')
 const post = (url: string, value: unknown, timeout = 4500) => fetch(url, {
   method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value),
-  signal: AbortSignal.timeout(timeout), credentials: 'same-origin', redirect: 'error',
+  signal: requestLimit(timeout), credentials: 'same-origin', redirect: 'error',
 })
 
 async function json(url: string, value: unknown, timeout: number): Promise<ResponseBody | undefined> {
@@ -85,7 +87,7 @@ export class Library {
     if (!path(a.url)) { this.issues.push(a.id);return }
     try {
       const result = await this.codecs.read(a,this.decoder,async url=>{
-        const response = await fetch(url,{signal:AbortSignal.timeout(20_000),redirect:'error'})
+        const response = await fetch(forDecoder(url),{signal:requestLimit(20_000),redirect:'error'})
         return this.decode(response, a.fallback ? 'fallback' : 'baked', a.id==='anvil')
       })
       if (!result) throw new Error('decode')
@@ -102,7 +104,7 @@ export class Library {
 
   private async readManifest() {
     try {
-      const list = await fetch(asset('/audio/manifest.json'), { cache:publicBuild?'default':'no-cache',signal:AbortSignal.timeout(9_000),redirect:'error' })
+      const list = await fetch(asset('/audio/manifest.json'), { cache:publicBuild?'default':'no-cache',signal:requestLimit(9_000),redirect:'error' })
       if (!list.ok) throw new Error('manifest')
       const assets = Object.values((await list.json()).assets) as Asset[]
       for (const a of assets) this.assets.set(a.id, a)
@@ -157,7 +159,7 @@ export class Library {
 
   async checkProvider() {
     try {
-      const status = await fetch('/api/audio/status', { signal: AbortSignal.timeout(1800) })
+      const status = await fetch('/api/audio/status', { signal: requestLimit(1800) })
       this.provider = status.ok && (await status.json()).enabled === true
     } catch { this.provider = false }
   }
@@ -174,7 +176,7 @@ export class Library {
     if (!url || !path(url) || !url.startsWith('/api/audio/clip/')) return
     const cached = this.decoded.get(url)
     if (cached) return cached
-    const request = fetch(url, { signal: AbortSignal.timeout(12_000), redirect: 'error' })
+    const request = fetch(url, { signal: requestLimit(12_000), redirect: 'error' })
       .then(res => this.decode(res, 'live')).catch(() => undefined)
     this.decoded.set(url, request)
     const clip = await request
@@ -223,7 +225,7 @@ export class Library {
     const recorded = this.assets.get(cue)?.fallback === false || this.samples.get(cue)?.origin === 'baked'
     if(recorded && !this.samples.has(cue))await this.ensure(cue)
     const local = recorded ? undefined : this.local(payload)
-    if (permit && this.provider) {
+    if (!publicBuild && permit && this.provider) {
       const generated = json('/api/audio/echo', payload, 7_500).then(data => this.liveClip(data?.voice))
       const quick = await Promise.race([
         generated, new Promise<undefined>(ok => setTimeout(() => ok(undefined), 420)),

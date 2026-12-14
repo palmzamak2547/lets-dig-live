@@ -38,7 +38,8 @@ export async function publish(kub: Kub, options: Options) {
     }
   }
 
-  const preflight = compile('Probe')
+  // Only an isolated loopback node may consume a cached test artifact.
+  const preflight = compile('Probe', kub.local)
   const reusable = prior?.relayer === account.address &&
     prior.probe.sourceDigest === keccak256(stringToHex(preflight.input)) ? prior.probe : undefined
   const probe = await prepare(preflight, current?.probe ?? reusable)
@@ -48,7 +49,7 @@ export async function publish(kub: Kub, options: Options) {
   if (network !== BigInt(NETWORK)) throw new ChainFault('wrong-network')
   probe.verified = await verify(probe.address, preflight)
 
-  const nft = compile('HallOfEchoes')
+  const nft = compile('HallOfEchoes', kub.local)
   const hall = await prepare(nft, current?.hall)
   const minter = await kub.rpc.readContract({ address: hall.address, abi, functionName: 'minter' })
   if (minter !== account.address) throw new ChainFault('relayer-changed')

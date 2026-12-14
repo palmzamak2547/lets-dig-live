@@ -6,7 +6,11 @@ A bilingual 3D mining game made for AI ARCADE ON KUB CHAIN in Bangkok. Take Kubi
 
 Read the [Thai and English player guide](docs/PLAY.md) for the first dive and how to keep a save when opening the game in LINE.
 
-## Play here
+## Play
+
+[เล่นเป็นภาษาไทย](https://lets-dig.palmzamak2547.workers.dev) or [play in English](https://lets-dig.palmzamak2547.workers.dev/en). The public game uses the recorded soundtrack. Save data and pending engravings stay in this browser. Only a confirmed KUB Testnet record counts as an etch.
+
+## Run locally
 
 Install Node 24, npm, Google Chrome, FFmpeg and FFprobe. Put both media tools on PATH. The first Vite build uses FFmpeg to prepare the four anvil hits for immediate playback. Keep npm optional dependencies enabled for native esbuild and the pinned Anvil test chain. On npm 11.19.1 the project declines both dependency install hooks. A fresh Windows installation uses the locked platform binary.
 
@@ -158,7 +162,9 @@ node --import tsx --input-type=module -e "import {assemble} from './scripts/film
 
 `npm run build` writes the local rehearsal and test client to `dist/`. Use `npm start` on loopback, or set `PORT` if 4317 is occupied. Keep that client, the development server and the private working directory off the public web.
 
-For public use, run `npm run release`. Put only `dist-public/` on the static host. Follow [DEPLOY.md](DEPLOY.md) for Caddy, one private Node service, a shared HTTPS origin, immutable media, health, storage and rollback. Keep the hosting environment, ledgers, keys, deployment metadata and the private operations endpoint outside the static root. Both spending caps start at zero. See [operations](docs/OPERATIONS.md). No public host was set up on this machine.
+The public release uses Cloudflare Workers Static Assets and an API on the same origin. D1 holds the shared policy and counters. Only a verified delivery commit supplies the public files. Read the [deployment guide](DEPLOY.md) before publishing. Both spending limits start at zero. The [Node operations guide](docs/OPERATIONS.md) applies to a separate local service.
+
+Use `npm run ready -- --install --browsers` to install missing dependencies and engines. Run `npm run fast -- src/audio/library.ts` for a focused check, `npm run verify` for a commit, `npm run verify:edge` for public delivery, and `npm run verify:prod` to play both languages on all three engines. Only a loopback rehearsal accepts saved beats.
 
 ## If all coding must happen at the event
 

@@ -4,18 +4,26 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
     <meta name="theme-color" content="#000000">
-    <meta name="description" content="ฟังให้ดี แล้วขุดให้ลึก">
+    <meta name="description" content="ฟังเสียงแร่ ขุดให้ลึก แล้วตีอีเต้อที่มีเสียงเป็นของตัวเอง เล่นกับคูบิตและเอคโคได้เลยในเบราว์เซอร์">
     <title>Let's Dig</title>
     <link rel="license" href="/THIRD-PARTY-NOTICES.txt">
     <link rel="icon" type="image/svg+xml" href="/mark.svg">
-    <style>html,body{margin:0;background:#000;color:#ffc15a}#scene{position:fixed;inset:0}</style>
+    <style>
+      html,body{margin:0;background:#000;color:#ffc15a}#scene{position:fixed;inset:0}
+      #opening-help{position:relative;max-width:28rem;max-height:90vh;box-sizing:border-box;overflow:auto;padding:1.5rem;margin:auto;line-height:1.55;animation:loading-delay 7s step-end}
+      #opening-help h1{margin:0}#opening-help a{color:#a6f1d5}
+      #opening-help small{display:block;color:#d7bb95;margin-top:1.5rem}
+      @keyframes loading-delay{from{visibility:hidden}to{visibility:visible}}
+    </style>
   </head>
   <body>
     <canvas id="scene" aria-label="Let's Dig"></canvas>
     <main id="hud"></main>
     <aside id="radio" hidden></aside>
     <div id="signal" hidden aria-hidden="true"></div>
-    <div id="boot"></div>
+    <div id="boot">
+      <section id="opening-help"><h1>Let's Dig</h1><p>ถ้าเกมไม่เปิด ลองเปิดลิงก์นี้ใน Chrome หรือ Safari</p><a href="/lap.mp4">ดูรอบเล่นจริง</a><small>เกมนี้เป็นผลงานแฮกกาธอนอย่างไม่เป็นทางการบน KUB Testnet มาสคอตเป็นของ KUB Chain และ ElevenLabs</small></section>
+    </div>
     <script type="module" src="/src/first.ts"></script>
   </body>
 </html>

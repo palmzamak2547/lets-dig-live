@@ -1,0 +1,172 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { DatabaseSync } from 'node:sqlite'
+import { readFileSync } from 'node:fs'
+import { createHash,randomBytes } from 'node:crypto'
+import { privateKeyToAccount } from 'viem/accounts'
+import type { D1Database } from '@cloudflare/workers-types'
+import { admit, allowance, count, dayKey, identify, reserve, type Guard } from '../server/edge/guard.ts'
+import { handle, recipe } from '../server/edge/worker.ts'
+import { assetHeaders } from '../server/edge/headers.ts'
+import { checkForSecrets } from '../scripts/launch/secrets.ts'
+
+const now=Date.parse('2026-12-14T16:59:59.500Z')
+const origin='https://game.example'
+const hint='192.0.2.20'
+const code=(s:string)=>createHash('sha256').update(s).digest('hex')
+const fixture=()=>{
+  const sql=new DatabaseSync(':memory:')
+  sql.exec(readFileSync('server/edge/schema.sql','utf8'))
+  const prepare=(query:string)=>({
+    bind:(...values:(number|string)[])=>({run:()=>{
+      const stmt=sql.prepare(query)
+      const bound=Object.fromEntries(values.map((v,i)=>['?'+(i+1),v]))
+      const args=/\?\d/.test(query)?[bound]:values
+      const results=stmt.all(...args as [Record<string,number|string>])
+      const meta=sql.prepare('SELECT changes() AS changes').get()
+      return {success:true,results,meta}
+    }})
+  })
+  const db={prepare,batch:async(tasks:{run:()=>unknown}[])=>{
+    sql.exec('BEGIN IMMEDIATE')
+    try{const result=tasks.map(t=>t.run());sql.exec('COMMIT');return result}
+    catch(err){sql.exec('ROLLBACK');throw err}
+  }} as unknown as D1Database
+  const env:Guard={DB:db,DEVICE_SECRET:randomBytes(32).toString('hex'),GAME_ORIGIN:origin,RELEASE_ID:'abc'}
+  return {sql,env,db}
+}
+function req(path:string,data?:unknown,headers:Record<string,string>={},method=data===undefined?'GET':'POST'){
+  return new Request(origin+path,{method,headers:{'cf-connecting-ip':hint,'content-type':'application/json',origin,...headers},
+    body:data===undefined?undefined:JSON.stringify(data)})
+}
+const dna={version:2,seed:10,form:1,grade:2,alloy:[10,6,...Array(10).fill(0)]}
+const birth={lang:'th',dna}
+test('real SQL atomically charges the server quote once across connections and caps close at Bangkok midnight', async t=>{
+  const {db,sql}=fixture()
+  t.after(()=>sql.close())
+  assert.equal(await reserve(db,now,code('not-started'),1,0),false)
+  sql.exec('UPDATE policy SET paused=0,credit_limit=12,gas_limit_gwei=100')
+  const holds=await Promise.all(Array.from({length:20},(_,i)=>reserve(db,now,code('quote'+i),3,25)))
+  assert.equal(holds.filter(Boolean).length,4)
+  assert.equal(await reserve(db,now,code('exceeds-credits'),1,0),false)
+  assert.equal(await reserve(db,now,code('exceeds-gas'),0,1),false)
+  assert.equal(await reserve(db,now,code('negative'),-1,1),false)
+  assert.equal(dayKey(now+500),dayKey(now)+1)
+  assert.equal(await reserve(db,now+500,code('quote0'),3,25),false)
+  assert.equal(await reserve(db,now+500,code('new-day'),3,25),true)
+  sql.exec('UPDATE policy SET paused=1')
+  assert.equal(await reserve(db,now+500,code('stopped'),1,2),false)
+  assert.deepEqual(sql.prepare('SELECT credits,gas_gwei FROM usage ORDER BY day').all().map(x=>[x.credits,x.gas_gwei]),[[12,100],[3,25]])
+  sql.exec('DELETE FROM policy')
+  assert.equal(await reserve(db,now+500,code('absent-policy'),1,2),false)
+  sql.exec('DROP TABLE usage')
+  assert.equal(await reserve(db,now+500,code('no-journal'),1,2),false)
+})
+
+test('a changed limit or exhausted category cannot spend the other category twice',async t=>{
+  const {db,sql}=fixture()
+  t.after(()=>sql.close())
+  sql.exec('UPDATE policy SET paused=0,credit_limit=0,gas_limit_gwei=30')
+  assert.equal(await reserve(db,now,code('a'),1,1),false)
+  assert.equal(await reserve(db,now,code('b'),0,30),true)
+  assert.equal(await reserve(db,now,code('b'),0,30),false)
+  sql.exec('UPDATE policy SET credit_limit=4')
+  assert.equal(await reserve(db,now,code('c'),4,0),true)
+  await count(db,now,'start')
+  await count(db,now,'error')
+  assert.deepEqual(Object.values(sql.prepare('SELECT sessions,errors,credits,gas_gwei FROM usage').get()!),[1,1,4,30])
+})
+
+test('all API lanes share limits by network and device, including health, cookie resets and clock rollback',async t=>{
+  const {db,env,sql}=fixture()
+  t.after(()=>sql.close())
+  const id=await identify(req('/healthz'),env.DEVICE_SECRET,now)
+  const cookie=id.cookie.split(';')[0]
+  assert.match(id.cookie,/Path=\/; Secure; HttpOnly; SameSite=Strict/)
+  const second=await identify(req('/healthz',undefined,{cookie,'cf-connecting-ip':'192.0.2.21'}),env.DEVICE_SECRET,now)
+  assert.equal(second.device,id.device)
+  assert.notEqual(second.peer,id.peer)
+  assert.notEqual((await identify(req('/healthz',undefined,{cookie:cookie+'0'}),env.DEVICE_SECRET,now)).device,id.device)
+  assert.notEqual((await identify(req('/healthz',undefined,{cookie}),env.DEVICE_SECRET,now+500)).device,id.device)
+  for(let i=0;i<allowance.device;i++)assert.ok(await admit(db,id,now,false))
+  assert.equal(await admit(db,second,now,false),null)
+  assert.equal(await admit(db,id,now-1,false),null)
+  for(let i=allowance.device+1;i<=allowance.peer;i++)
+    assert.ok(await admit(db,{...id,device:'device-'+i},now,false))
+  assert.equal(await admit(db,{...id,device:'new'},now,false),null)
+  assert.ok(await admit(db,id,now+60000,true))
+  assert.equal(sql.prepare('SELECT bucket FROM throttle WHERE bucket LIKE ?').get('%'+hint+'%'),undefined)
+})
+test('production server rejects off-origin callers, client statistics, invalid recipes and nonlocal routing',async t=>{
+  const {env,sql}=fixture()
+  t.after(()=>sql.close())
+  const hall='/api/chain/hall'
+  const post='/api/audio/birth'
+  const rows:[string,unknown,Record<string,string>,number][]=[
+    ['/api/session',{kind:'start',payload:'extra'},{},400],
+    ['/api/session',{kind:'start'},{'origin':'https://x.example'},403],
+    [hall,undefined,{'sec-fetch-site':'cross-site'},403],
+    [hall,undefined,{referer:'https://game.example.invalid/'},403],
+    [hall+'?test=yes',undefined,{},400],[hall+'?page=1&page=2',undefined,{},400],
+    [hall+'?inspect=bad',undefined,{},400],[hall+'?check=0',undefined,{},400],
+    [hall+'?page=0&check=&anchor=0&inspect=',undefined,{},200],
+    ['/ops/',undefined,{},404],['/api/agent/session',{}, {},404],['/api/local-voice/play',{}, {},404],
+    [post,{...birth,prompt:'user text'},{},400],[post,{...birth,dna:{...dna,grade:7}},{},400],
+    [post,{lang:'th',dna:{...dna,power:9}},{},400],[post,birth,{'content-type':'text/plain'},415],
+    [post,{text:'x'.repeat(1100)},{},413],[post,birth,{'content-length':'2049'},413],
+    ['/api/audio/echo',{kind:'haul',lang:'th',coins:5000},{},400],
+    ['/api/chain/relay',{guest:'any',to:'any',contract:'any'},{},400],
+    ['/api/chain/relay',{kind:'land',floor:34,rare:50},{},400],
+  ]
+  for(const [path,body,headers,status] of rows)assert.equal((await handle(req(path,body,headers),env,now)).status,status,path)
+  const noOrigin=req(post,birth)
+  noOrigin.headers.delete('origin')
+  assert.equal((await handle(noOrigin,env,now)).status,403)
+  assert.equal(recipe({lang:'th',dna:{...dna,alloy:[16]}}),undefined)
+  assert.ok(recipe(birth))
+  assert.equal(sql.prepare('SELECT ref FROM holds').get(),undefined)
+})
+test('on a capped deployment the game receives honest fallbacks, no ad hoc provider or signer calls',async t=>{
+  const {env,sql}=fixture()
+  t.after(()=>sql.close())
+  const audio='/api/audio/birth'
+  const first=await handle(req(audio,birth),env,now)
+  assert.deepEqual(await first.json(),{fallback:true,reason:'paused'})
+  const cookie=first.headers.get('set-cookie')!.split(';')[0]
+  const send=async(path:string,payload?:unknown)=>handle(req(path,payload,{cookie}),env,now)
+  sql.exec('UPDATE policy SET paused=0')
+  assert.deepEqual(await (await send(audio,birth)).json(),{fallback:true,reason:'daily-cap'})
+  assert.deepEqual(await (await send('/api/audio/status')).json(),{enabled:false})
+  assert.deepEqual(await (await send('/api/chain/hall')).json(),{status:'disabled',reason:'reserve'})
+  assert.deepEqual(await (await send('/api/chain/relay',{kind:'availability'})).json(),{status:'retry',reason:'reserve'})
+  assert.equal((await send('/api/session',{kind:'start'})).status,204)
+  assert.equal((await send('/api/session',{kind:'error'})).status,204)
+  const health=await send('/healthz')
+  assert.match(health.headers.get('content-security-policy')!,/default-src 'none'/)
+  const counts=await health.json()
+  assert.deepEqual([counts.sessions,counts.errors,counts.credits,counts.gasGwei],[1,1,0,0])
+  assert.equal(counts.network,25925)
+  for(let i=3;i<allowance.deviceSpend;i++)assert.equal((await send(audio,birth)).status,200)
+  assert.equal((await send(audio,birth)).status,429)
+  assert.equal((await send('/api/chain/hall')).status,200)
+  sql.exec('DROP TABLE policy')
+  assert.equal((await send('/healthz')).status,503)
+  assert.deepEqual(await (await send('/api/chain/hall')).json(),{status:'offline',reason:'network'})
+  assert.equal((await (await send(audio,birth)).json()).fallback,true)
+})
+test('a synthetic key and its derived address fail the build gate without disclosing their contents',()=>{
+  const key=('0x'+randomBytes(32).toString('hex')) as `0x${string}`
+  const audio=randomBytes(35).toString('hex')
+  const guard=checkForSecrets({key,audio})
+  const addr=privateKeyToAccount(key).address
+  for(const needle of [key,key.slice(2).toUpperCase(),audio,Buffer.from(audio).toString('base64'),addr.toLowerCase(),addr.slice(2)]){
+    assert.throws(()=>guard.check('data='+needle,'sample'),{message:'Private reference in sample'})
+  }
+  guard.check('testnet 25925','ok')
+  assert.equal(guard.total(),1)
+  const rules=assetHeaders(['/mark.0123456789abcdef.svg','/index.html'])
+  assert.match(rules,/max-age=31536000, immutable/)
+  assert.match(rules,/no-store/)
+  assert.doesNotMatch(rules,/script-src [^;]*(?:'unsafe-inline'|'unsafe-eval')/)
+})
+

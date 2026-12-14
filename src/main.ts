@@ -8,7 +8,7 @@ import { Hum } from './input/hum.ts'
 import { boundControl,direction,PadMenu,type Control } from './input/pad.ts'
 import { recordedRemark } from './audio/facts.ts'
 import { occlusion, type Scene, type SoundFrame } from './audio/index.ts'
-import { qa,prefs,canvas,audio,localBank,boot,readPad,takeOver,rescue,progress } from './first.ts'
+import { qa,prefs,canvas,audio,localBank,boot,readPad,takeOver,rescue,progress,title,count } from './first.ts'
 import { discover,reconcile,remember } from './records.ts'
 import { ChainClient, packDNA } from './chain/index.ts'
 import { BEAT, calibrate } from './core/beat.ts'
@@ -20,6 +20,7 @@ import { LINES, type LineId } from './core/lines.ts'
 import { utcDay } from './core/day.ts'
 import { Recovery,type SaveIssue } from './storage/recovery.ts'
 import { interruption,returning,resumePlate,type Notice } from './ui/returning.ts'
+import { watchRelease } from './ui/update.ts'
 import { restore } from './core/profile.ts'
 import { Photo } from './ui/photo.ts'
 import { WalletDialog } from './ui/wallet.ts'
@@ -46,6 +47,7 @@ import './ui/chime.css'
 
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 let prepared=false
+let stopUpdates:(()=>void)|undefined
 let issue:SaveIssue|undefined
 const saves=new Recovery(reason=>{
   issue=reason
@@ -173,7 +175,7 @@ function syncDisplay(){
   root.dataset.size=prefs.size==='auto'?(device.narrow?'large':'normal'):prefs.size
   root.dataset.contrast=String(prefs.contrast)
   root.dataset.colour=String(prefs.colour)
-  document.querySelector('meta[name="description"]')?.setAttribute('content',prefs.lang==='th'?'ฟังให้ดี แล้วขุดให้ลึก':'Listen before you dig.')
+  title()
   prompts(prefs)
   forceDraw=true
 }
@@ -461,6 +463,13 @@ function action(id:string){
     applyPrefs();return
   }
   if(g.paused)return
+  if(publicBuild&&id==='update'&&data.update&&g.phase==='camp'&&!g.stage&&!g.attract){
+    if(chain.queueInMemoryOnly&&chain.state.pending){
+      hud.announce(pair('ยังมีคำขออยู่ในแท็บนี้ รอส่งให้เสร็จก่อนอัปเดต','This tab holds unsent requests. Wait for them before updating.'),5,'bad')
+    }else if(save())location.reload()
+    else if(!saves.conflict)hud.announce(interruption.unavailable,5,'bad')
+    return
+  }
   if(id==='daily'&&g.phase==='camp'&&!prefs.stage&&!g.attract){
     save()
     prefs.day=prefs.day?'':utcDay()
@@ -586,6 +595,7 @@ function move(code:string) {
 function beforeInput(){
   forceDraw=true
   if(!prepared||wallet.open||photo.busy||modal||document.hidden)return false
+  if(!g.attract)count?.('start')
   if(document.documentElement.dataset.unlock)delete document.documentElement.dataset.unlock
   audio.unlock()
   if(inactive())return false
@@ -810,6 +820,7 @@ function renderNotice(kind:Notice){
   audio.hold()
 }
 function takeSeat(){
+  if(!g.attract)count?.('start')
   if(!modal)return
   if(modal==='conflict'||modal==='graphics'){location.reload();return}
   if(!canResume())return
@@ -1128,6 +1139,11 @@ async function bootGame(){
   diagnostics.ready=lastTime
   performance.mark('dig-ready')
   boot.remove()
+  const build=document.documentElement.dataset.version
+  if(publicBuild&&build)stopUpdates=watchRelease(build,changed=>{
+    data.update=changed
+    if(g.phase==='camp')hud.invalidate()
+  })
   if(early.focus&&!g.paused&&g.phase==='cold')document.querySelector<HTMLButtonElement>('#hud [data-do="'+early.focus+'"]')?.focus({preventScroll:true})
   if(issue)reportSave()
   if(document.hidden)shelter()
@@ -1154,6 +1170,7 @@ void bootGame().catch(()=>rescue('load'))
 window.addEventListener('pagehide',e=>{
   shelter()
   if(e.persisted)return
+  stopUpdates?.()
   saves.dispose()
   hum.close()
   radio.close(true)

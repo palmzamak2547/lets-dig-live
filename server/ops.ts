@@ -8,6 +8,7 @@ const outcomes = new WeakMap<ServerResponse, Outcome>()
 export function mark(res: ServerResponse, outcome: Outcome) { outcomes.set(res, outcome) }
 
 const routes = new Map([
+  ['/api/session', 'Session'],
   ['/api/chain/hall', 'Hall'], ['/api/chain/relay', 'Relay'], ['/api/audio/echo', 'Echo'],
   ['/api/audio/status', 'Audio status'], ['/api/audio/birth', 'Birth'], ['/api/audio/replay', 'Replay'],
   ['/api/agent/status', 'Agent status'], ['/api/agent/session', 'Agent session'],

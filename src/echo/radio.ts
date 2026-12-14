@@ -1,3 +1,4 @@
+import { requestLimit } from '../network.ts'
 import { publicBuild } from '../assets.ts'
 import './radio.css'
 import type { Sound } from '../audio/index.ts'
@@ -116,7 +117,7 @@ export class Radio {
       {opacity:1,translate:'0 0',scale:1}],{duration:159})
     const visit=++this.connection
     if(!publicBuild && this.opt.online && typeof navigator.mediaDevices?.getUserMedia==='function'){
-      void fetch('/api/agent/status',{cache:'no-store',signal:AbortSignal.timeout(3000)})
+      void fetch('/api/agent/status',{cache:'no-store',signal:requestLimit(3000)})
         .then(r=>r.ok?r.json():null).then(result=>{
           if(visit!==this.connection || !result?.enabled)return
           if(Number.isInteger(result.seconds)&&result.seconds>=60&&result.seconds<=300){

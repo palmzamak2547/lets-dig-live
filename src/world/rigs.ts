@@ -1,9 +1,10 @@
+import { requestLimit } from '../network.ts'
 import { asset } from '../assets.ts'
 
 type Rig='kubit'|'echo-motion'
 const pending=new Map<Rig,Promise<ArrayBuffer|undefined>>()
 function fetchRig(name:Rig){
-  return fetch(name==='kubit'?asset('/models/kubit.glb'):asset('/models/echo-motion.glb'),{priority:'high',redirect:'error',signal:AbortSignal.timeout(21_000)})
+  return fetch(name==='kubit'?asset('/models/kubit.glb'):asset('/models/echo-motion.glb'),{priority:'high',redirect:'error',signal:requestLimit(21_000)})
     .then(res=>res.ok?res.arrayBuffer():undefined).catch(()=>undefined)
 }
 /** Start the two indispensable downloads as soon as the striker is painted.

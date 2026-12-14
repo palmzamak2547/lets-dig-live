@@ -1,6 +1,7 @@
 import { assertCopy } from './writing.ts'
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
+import { strToU8, zipSync } from 'fflate'
 import { chromium, type Page } from 'playwright-core'
 import { packDNA, sigil } from '../src/chain/codec.ts'
 import { MIN_MIX } from '../src/core/game.ts'
@@ -29,6 +30,8 @@ const record=process.argv.includes('--capture')
 const headed=process.argv.includes('--headed')
 const lang=process.argv.includes('--en')?'en':'th'
 const root='work/verification/'+(record?'rehearsal-':'checks-')+lang
+const samples:Record<string,Uint8Array>={}
+const captureTimes:number[]=[]
 const issues:string[]=[],events:Record<string,unknown>[]=[],calls:Record<string,number>={}
 const view=(page:Page)=>page.evaluate(()=>window.__dig.view())
 const delay=(ms:number)=>new Promise(done=>setTimeout(done,ms))
@@ -78,7 +81,7 @@ async function lap(){
       return values.filter(Boolean).join('\n')
     })
     const file=root+'/'+label+'.rendered'
-    await writeFile(file,copy)
+    samples[label+'.rendered']=strToU8(copy)
     assertCopy(file,copy)
   }
   const capture=async(label:string,wait=0)=>{
@@ -93,7 +96,11 @@ async function lap(){
     assert.deepEqual(over,[],label+' off screen '+over.join(','))
     await checkScreen(label)
     events.push({label,clock:+state.time.toFixed(2),phase:state.phase,floor:state.y,air:+state.air.toFixed(1),pixels})
-    if(record)await p.screenshot({path:root+'/'+label+'.png',timeout:8000})
+    if(record){
+      const t=performance.now()
+      samples[label+'.png']=await p.screenshot({timeout:8000})
+      captureTimes.push(performance.now()-t)
+    }
   }
   const beat=async (target?:number)=>{
     await p.waitForFunction(({b,t})=>{
@@ -248,7 +255,7 @@ async function lap(){
     const timed=(await view(p)).time
     if(record){
       const base64=await p.evaluate(()=>window.__dig.stop())
-      await writeFile(root+'/master.webm',Buffer.from(base64,'base64'))
+      samples['master.webm']=Buffer.from(base64,'base64')
     }
     console.log('Stage lap',Math.round(timed*10)/10,'game seconds, local mint block',confirmed.job?.receipt?.block,'with no assisted record')
     assert.ok(timed<180)
@@ -326,15 +333,17 @@ async function lap(){
       chain:'isolated local Anvil',testReceipt:confirmed.job?.receipt?.block,testDive:normal.network.lastDive?.block}
     assert.deepEqual(issues,[],'No browser errors, warnings or remote requests')
   }catch(e){
-    await p.screenshot({path:root+'/failure.png'}).catch(()=>{})
+    await p.screenshot().then(bytes=>{samples['failure.png']=bytes}).catch(()=>{})
     const s=await view(p).catch(()=>null)
     if(s)console.log('Last state',s.phase,s.time,s.y,s.air,s.network.status,s.audio.issues)
     throw e
   }finally{
-    await writeFile(root+'/run.json',JSON.stringify({result,events,calls,issues},null,2))
     await browser.close()
     await app.close()
     await local.close()
+    samples['run.json']=strToU8(JSON.stringify({result,events,calls,issues,captureTimes},null,2))
+    await writeFile(root+'/pass.zip',zipSync(samples,{level:record?0:4}))
+    console.log(Object.keys(samples).filter(name=>name.endsWith('.rendered')).length,'screen texts checked in',root+'/pass.zip')
   }
 }
 await lap()

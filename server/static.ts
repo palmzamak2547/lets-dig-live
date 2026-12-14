@@ -109,6 +109,15 @@ export async function staticClient(directory: string, stage: boolean, packaged =
 
   return async (req: IncomingMessage, res: ServerResponse, path: string) => {
     const end = (code: number) => { res.writeHead(code); res.end() }
+    if (packaged && (path === '/en' || path === '/en.html' || path === '/version.json')) {
+      const name = path === '/version.json' ? 'version.json' : 'en.html'
+      const file = await realpath(resolve(root, name)).catch(() => null)
+      if (!file || !inside(file)) return end(404)
+      const bytes = await readFile(file)
+      res.writeHead(200, { 'Content-Type': mime[extname(name)], 'Cache-Control': 'no-store', 'Content-Length': bytes.length })
+      res.end(req.method === 'HEAD' ? undefined : bytes)
+      return
+    }
     if (path === '/' || path === '/index.html') {
       const encoding = preferences(req.headers['accept-encoding']).find(name => shells.has(name))
       if (!encoding) return end(406)

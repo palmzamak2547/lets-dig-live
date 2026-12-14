@@ -16,12 +16,14 @@
     "viem": "2.58.13"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261211.1",
     "@eslint/js": "10.0.1",
     "@gltf-transform/core": "4.5.1",
     "@gltf-transform/extensions": "4.5.1",
     "@types/node": "24.19.5",
     "@types/qrcode": "1.5.6",
     "@types/three": "0.187.0",
+    "esbuild": "0.28.2",
     "eslint": "10.17.0",
     "playwright-core": "1.66.0",
     "sharp": "0.35.6",
@@ -58,8 +60,8 @@
     "stage": "node --env-file-if-exists=.env --import tsx server/start.ts --stage",
     "start": "node --env-file-if-exists=.env --import tsx server/start.ts",
     "build": "vite build",
-    "release": "npm run motion && vite build --mode public && node --import tsx scripts/release.ts && npm run verify:writing -- dist-public",
-    "typecheck": "tsc --noEmit",
+    "release": "npm run motion && node --import tsx scripts/release/cached.ts && npm run verify:writing -- dist-public",
+    "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile work/live/speed/types.tsbuildinfo",
     "lint": "eslint src server scripts tests vite.config.ts",
     "test": "node --import tsx --test tests/*.test.ts tests/sound/*.test.ts tests/bake/*.test.ts tests/animation/*.test.ts",
     "test:chain": "node --import tsx --test tests/chain/*.test.ts",
@@ -100,6 +102,17 @@
     "verify:soak": "node --import tsx scripts/soak.ts",
     "verify:performance": "node --import tsx scripts/performance.ts",
     "verify:live": "node scripts/live.mjs",
-    "verify": "npm run typecheck && npm run lint && npm test && npm run test:chain && npm run sim && npm run build && npm run verify:writing && npm run verify:browser && npm run verify:browser -- --en && npm run verify:voice"
+    "verify": "node --import tsx scripts/gate.ts",
+    "ready": "node scripts/fast/ready.mjs",
+    "fast": "node --import tsx scripts/fast/index.ts",
+    "build:client": "vite build",
+    "test:unit": "node --import tsx --test tests/*.test.ts tests/sound/*.test.ts tests/bake/*.test.ts tests/animation/*.test.ts",
+    "verify:prod": "node --import tsx scripts/prod/lap.ts",
+    "verify:players": "node --import tsx scripts/load/soak.ts",
+    "verify:secrets": "node --import tsx scripts/launch/secrets.ts",
+    "verify:edge": "node --import tsx scripts/launch/check.ts",
+    "launch:prepare": "npm run release && node --import tsx scripts/load/bundle.ts && node --import tsx scripts/launch/prepare.ts",
+    "launch:source": "node --import tsx scripts/launch/repository.ts --publish",
+    "deploy:public": "npm run verify && npm run launch:prepare && npm run launch:source && node --env-file-if-exists=.env --import tsx scripts/launch/cloudflare.ts"
   }
 }

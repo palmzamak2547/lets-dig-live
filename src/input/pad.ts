@@ -64,7 +64,14 @@ export class PadMenu {
     const warning=root?.querySelector('.caution')
     if(warning)return Array.from(warning.querySelectorAll<Option>(select))
     const items=this.scene==='radio'?'button[data-ask]':select
-    return Array.from(root?.querySelectorAll<Option>(items)??[]).filter(el=>
+    const controls=Array.from(root?.querySelectorAll<Option>(items)??[])
+    // The optional update sits in the camp toolbar. It must never steal
+    // initial focus or become the default action on a controller.
+    if(this.scene==='camp'){
+      const update=document.querySelector<Option>('#bar [data-do="update"]:enabled')
+      if(update)controls.push(update)
+    }
+    return controls.filter(el=>
       !el.classList.contains('ore-name')&&el.offsetWidth&&el.offsetHeight&&getComputedStyle(el).visibility==='visible')
   }
   private set(el?:Option){

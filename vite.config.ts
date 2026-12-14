@@ -40,5 +40,9 @@ export default defineConfig(({mode})=>({
       {name:'guest-key',test:/node_modules[\\/](viem|@noble|@scure|ox|abitype)[\\/]/},
     ]} } },
   },
-  server:{host:'127.0.0.1',fs:{strict:true,deny:['.env','.env.*','*.pem','*.crt','**/.git/**',...privateFolders]}},
+  server:{
+    host:'127.0.0.1',
+    watch:{ignored:[...privateFolders,'**/dist/**','**/dist-public/**']},
+    fs:{strict:true,deny:['.env','.env.*','*.pem','*.crt','**/.git/**',...privateFolders]},
+  },
 }))

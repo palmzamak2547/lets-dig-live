@@ -1,0 +1,133 @@
+name: Check public game
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        type: choice
+        options: [all, browser, chromium, firefox, webkit, phone, load, inapp, connection, delivery]
+        required: true
+        default: all
+permissions:
+  contents: read
+concurrency:
+  group: lets-dig-verification
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Match the real deployment to this revision
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs'
+          import assert from 'node:assert/strict'
+          const base='https://lets-dig.palmzamak2547.workers.dev'
+          const {id}=JSON.parse(readFileSync('release.json','utf8'))
+          const res=await fetch(base+'/version.json',{redirect:'error',signal:AbortSignal.timeout(15000)})
+          assert.equal(res.status,200)
+          assert.equal((await res.json()).id,id)
+          const health=await fetch(base+'/healthz',{headers:{Origin:base},redirect:'error'}).then(r=>r.json())
+          assert.equal(health.id,id)
+          assert.ok(health.ok && health.paused && health.credits===0 && health.gasGwei===0)
+          console.log('Confirmed',id,health.network)
+          JS
+  delivery:
+    needs: release
+    if: inputs.suite == 'all' || inputs.suite == 'delivery'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node scripts/launch/public-check.ts
+  lap:
+    needs: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    if: inputs.suite != 'load' && inputs.suite != 'delivery'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {engine: chromium, size: desktop}
+          - {engine: webkit, size: desktop}
+          - {engine: firefox, size: desktop}
+          - {engine: chromium, size: phone}
+          - {engine: webkit, size: phone}
+          - {engine: firefox, size: phone}
+          - {engine: chromium, size: connection}
+          - {engine: chromium, size: inapp}
+          - {engine: webkit, size: inapp}
+    env:
+      ENGINE: ${{ matrix.engine }}
+      SIZE: ${{ matrix.size }}
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      MOZ_WEBRENDER: "1"
+      WEBKIT_DISABLE_DMABUF_RENDERER: "1"
+      LETSDIG_MEASUREMENTS: results
+    steps:
+      - name: Choose requested browsers
+        id: select
+        env:
+          SUITE: ${{ inputs.suite }}
+        run: |
+          if [[ "$SUITE" == all || "$SUITE" == "$ENGINE" || "$SUITE" == "$SIZE" || "$SUITE" == browser && "$SIZE" != inapp ]]; then
+            echo 'on=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: steps.select.outputs.on == 'true'
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        if: steps.select.outputs.on == 'true'
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install pinned driver and a single engine
+        if: steps.select.outputs.on == 'true'
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node node_modules/playwright-core/cli.js install --with-deps "$ENGINE"
+      - name: Play on the public origin
+        if: steps.select.outputs.on == 'true'
+        run: |
+          case "$SIZE" in
+            connection) flags=(--4g --size phone --lang th);;
+            inapp) flags=(--in-app);;
+            *) flags=(--regular --size "$SIZE");;
+          esac
+          xvfb-run -a -s "-screen 0 1440x900x24" node --import tsx scripts/prod/lap.ts --headed --engine "$ENGINE" "${flags[@]}"
+      - name: Record numeric evidence
+        if: always() && steps.select.outputs.on == 'true'
+        run: node proof.mjs results
+  players:
+    if: inputs.suite == 'all' || inputs.suite == 'load'
+    needs: release
+    timeout-minutes: 16
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Play for ten minutes
+        run: node players.mjs https://lets-dig.palmzamak2547.workers.dev
+      - name: Record numeric evidence
+        if: always()
+        run: node proof.mjs work/live/load
+

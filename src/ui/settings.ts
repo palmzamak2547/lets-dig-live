@@ -115,7 +115,7 @@ export function preferences():Settings {
       Number.isFinite(Date.parse(chosen))&&utcDay(Date.parse(chosen))===chosen&&read(profileSlot(false,chosen))
     base.day=chosen==='1'?today:archived?chosen:''
   }
-  const lang=query.get('lang')
+  const lang=query.get('lang')??(publicBuild&&/^\/(en|th)\/?$/.test(location.pathname)&&!base.manual.lang?location.pathname.slice(1,3):null)
   if(lang==='en'||lang==='th'){base.lang=lang;base.manual.lang=true}
   if(!base.motion&&!base.manual.shake)base.shake=false
   if(base.stage)base.captions=true

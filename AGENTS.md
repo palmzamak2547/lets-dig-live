@@ -1,5 +1,59 @@
 # Let's Dig handoff
 
+Launch target [เล่นเกม](https://lets-dig.palmzamak2547.workers.dev) and [Play in English](https://lets-dig.palmzamak2547.workers.dev/en). Pending production checks. The current profile uses recorded sound and a local queue.
+
+## Public launch on 14 December 2026
+
+Started at 08:55:26 UTC, 15:55:26 Bangkok. Stop by 11:55:26 UTC, 18:55:26 Bangkok. Stop adding polish items at 11:25:26 UTC. Base 83296b5. This request authorizes public hosting and a push only if required by the host. Existing access only. No new accounts, purchases, paid add-ons or mainnet. No secrets in Git, client assets, logs or responses. Require shared limits, fail-closed caps, leak tests and full local verification before exposure. Record the time at each commit.
+
+| Work | Budget in minutes |
+| --- | ---: |
+| Inspect, reclaim, measure and streamline | 15 |
+| Establish access and host plan | 8 |
+| Server protections, deployment and local gates | 62 |
+| Launch and external checks | 35 |
+| Resilience, device checks and small fixes | 30 |
+| Final lap, evidence and handoff | 30 |
+
+Build in place. Keep one dependency tree, one archive per capture pass and less than 500 MB under work. Keep prior deliverables. Record process IDs and close each owned process. Never modify system security settings. Reuse identical inputs, except the full verification gate at each commit and before deployment.
+
+### Launch index and setup
+
+- Opening and input live in `src/first.ts` and `src/main.ts`. Use `src/ui/` for strings and layouts, `src/core/` for rules, `src/world/` for the 3D scene, `src/audio/` for playback and `src/chain/` for the queue and guest. Authoring and playback data are separate.
+- `server/app.ts` is the local Node service. `scripts/release.ts` builds only public assets, with `scripts/release/` and `scripts/codec.ts`. The rehearsal build stays private. `scripts/gate.ts` runs every release check. `npm run fast -- <file>` selects tests, `--build` checks the local bundle and `npm run ready -- --browsers` checks the pinned engines. `scripts/lap.ts` uses a disposable local chain. `scripts/prod/` drives the public UI.
+- No hosting tokens in either supplied environment file. GitHub CLI is signed in. The existing authenticated Cloudflare connection sees a configured free subdomain and Workers. Selected Workers Static Assets for direct CDN delivery and a D1 database for transactional per-device and network limits, daily reservations and the operator switch. At 09:04 UTC created the dedicated database `lets-dig-guard`. No change to other projects. No new account. Billing plan visibility is restricted.
+- RPC returned chain 25925 and zero tKUB for the local signer. There is no installed deployment descriptor. Preserve the zero daily credit limit and use the 166 approved clips. Keep the keys off the edge when they cannot be used. Store unconfirmed work locally. Do not pretend it reached a block.
+- Inspected all 68 existing Node processes by working directory. None was ours. The preview on port 4173 belongs to another game. Power plan Balanced on AC, 12 logical processors, about 7.3 GiB of available RAM at entry. Hardware ANGLE on Intel UHD D3D11. No Defender or power changes.
+- Compared 1,332 source files against Git objects, checked two previous release archives against their commits and verified the three named media masters against outputs by SHA-256. No unique deliverable in the stale copies. Explicit cleanup authorization for this run supersedes the old hold on those copies. Removed the four checkouts, superseded exports and intermediate captures. Work dropped from 4,231,232,898 bytes in 230,463 files to 174,740,604 bytes in 3,888 files. Disk free rose by 3,932,684,288 bytes during cleanup. `work/live/confirmed.json` and `work/live/prune.log` contain the checks. Old intermediate links in historical notes can be stale. Use the retained release artifacts instead.
+
+### Loop measurements in seconds
+
+| Step | Measured | Conditions |
+| --- | ---: | --- |
+| Dependency install check | 0.475 | Pinned dependencies and browsers matched. In-place offline dry run 1.710. No destructive clean reinstall. |
+| Browser installation | 49.301 | Three missing pinned browser versions in the shared Playwright cache. Existing browsers retained. |
+| Local build | 2.435 | In place including motion, Vite 0.552 |
+| Fast test | 1.181 | Four writing tests |
+| Incremental types with nine changed tests | 11.209 | Cold types alone 24.054. Reuse the incremental state. |
+| Build, types and four selected tests | 6.684 | Unchanged run 4.368 |
+| Solidity fixtures | 0.230 | 2.61 cold. Verified byte-for-byte and tested invalidation. Public signing skips this cache. |
+| Scripted Stage lap | 71.065 | One language on local Anvil with recovery. 34.7 game seconds through etching. |
+| Public UI rehearsal | 37.979 | Thai first pick with 29 captures, queue, Hall, reload. Starting at the forge 8.133 with a local recorded checkpoint. |
+| Capture | 1.693 | First cold screenshot of the Thai public rehearsal |
+| Changed release and Node checks | 6.376 | 15 tests and types, including the process wrapper |
+| Audio bake | 0.855 | 166 unchanged masters validated. No calls or new credits. |
+| Public release | 13.527 | During an active browser lap. Reused 166 AAC conversions and 22 compressed representations. |
+
+Time the full gate at the actual commit and the deployment at publication. The longest costs are browser laps, initial browser provisioning and cold compilation. Reuse local checkpoints and pinned browsers, compile incrementally, and run independent CPU checks concurrently while leaving intensive GPU runs separate. Run `npm run verify:prod -- --local --record` to collect checkpoints, then use `--local --from=forge`. Pass archives replace loose frames. Local dev connects HMR over loopback only. PIDs and measurements are in `work/live/`.
+
+### Publication checkpoint at 09:33 UTC
+
+The client will deploy from a new, public, release-only GitHub branch. The Cloudflare upload uses the downloaded immutable commit after verifying every file. Keep private development history local. Use `scripts/launch/` for the release, `server/edge/` for the Worker, `scripts/prod/` for real browser laps and `scripts/load/` for the twenty-player test. `npm run verify:edge` compares every live file with the release and checks privacy. Do not share an operator token, raw secrets or a session cookie.
+
+Real D1 rejected stopped, zero, duplicate and over-limit reservations. It charged exactly the permitted amounts on a disposable test day. Cleared that day and restored both limits to zero with spending paused. D1 counts trigger writes in the result, so check the returned reference instead. All 33 focused edge tests passed locally. They include the real schema, signed disposable Anvil actions, network loss, codec bytes and a synthetic secret. Web Audio downloads complete clips straight from the CDN. Native requests to the catalogue path can also seek. No provider calls, gas or digital signing on a public network.
+
+At 09:33 the full verification gate and publication are next. Hardware stays available for one intensive capture at a time. A fresh simulated phone with 4G on loopback reached first contact in 919 ms, accepted input in 1,597 ms and forged a pick in 42.548 seconds. Keep these separate from public results.
+
 ## Writing rules
 
 Write a separate field for each reading, with a label, unit or icon. Use layout gaps and let the fields wrap together. Give a subtitle its own line or style. Use labelled pairs or tables for metadata. Write separate sentences for separate thoughts. In English, use commas and “and” for lists. In Thai, use spaces, line breaks and และ where natural.
