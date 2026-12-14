@@ -145,7 +145,20 @@ try{
         }else{
           await action('hall')
           await phase('hall')
-          await page.getByText(/You can still dig offline|ยังขุดต่อได้แม้ออฟไลน์/).first().waitFor({timeout:20500})
+          await page.locator('.hall .eyebrow').filter({hasText:/offline|ออฟไลน์/i}).waitFor({timeout:20500})
+          if(mode==='chain'){
+            // A completed offline Hall read replaces the temporary empty list with
+            // the labelled recording. Play it before leaving, without a receipt.
+            await page.locator('.block-source').getByText('ตัวอย่างที่บันทึกไว้').waitFor()
+            assert.equal(await page.locator('.block-read').getAttribute('href'),'https://testnet.kubscan.com/block/37393428')
+            await action('melody')
+            await page.locator('.block-instrument[data-mode="answer"]').waitFor()
+            for(const key of [3,4,1,2])await action('gemkey-'+(key-1))
+            await page.locator('.block-instrument[data-mode="won"]').waitFor()
+            assert.equal(await page.locator('.hall .network.online,.hall [data-do="wallet"]').count(),0)
+          }else{
+            await page.getByText(/You can still dig offline|ยังขุดต่อได้แม้ออฟไลน์|Recorded example|ตัวอย่างที่บันทึกไว้/).first().waitFor({timeout:20500})
+          }
           await capture('offline')
           assert.ok(blocked>0)
           await action('back')

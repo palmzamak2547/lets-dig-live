@@ -363,11 +363,14 @@ function listeningStand(p:Exhibit,l:Settings['lang'],cached:boolean) {
     '</div></aside>'
 }
 export function hall({prefs,net,g,wide,heard}:PanelState) {
-  const l=prefs.lang,t=textFor(l),s=net.state,h=s.hall
-  const focus=instrument(g.archive,g.pick,h,heard)
+  const l=prefs.lang,t=textFor(l),s=net.state,alt=g.archive
+  const song=alt?undefined:s.song
+  const h=song?undefined:s.hall
+  const focus=song&&s.hall?undefined:instrument(alt,g.pick,h,heard)
   const split=wide && focus
   const status=h?.cached?t('ออฟไลน์ ใช้สำเนาล่าสุด','Offline with saved data'):s.status==='checking'?t('กำลังเชื่อมต่อ','Connecting'):
-    s.status==='online'?t('อ่านจากบล็อก ','Block ')+(h?.block??''):s.status==='disabled'?t('พักการจารึก','Etching paused'):t('ออฟไลน์','Offline')
+    s.status==='online'&&song&&!s.observedBlock?t('ตัวอย่างที่บันทึกไว้','Recorded example'):
+    s.status==='online'?t('อ่านจากบล็อก ','Block ')+(song?.block??h?.block??''):s.status==='disabled'?t('พักการจารึก','Etching paused'):t('ออฟไลน์','Offline')
   const picks=h?.picks.map((p,i)=>'<div class="hall-row'+(focus?.source==='pick'&&focus.row===i?' current':'')+'">'+
     '<button data-do="play-'+i+'"><span class="mark">'+sigil(p.dna)+'</span><span><b>'+esc(p.name[l])+'</b><small>'+fields(address(p.owner),labels[stats(p.dna).trait][l])+'</small></span>'+
     stars(p.dna.grade,l)+icon('play')+'</button><a class="explore" href="'+p.url+'" rel="noreferrer">#'+p.tokenId+' '+icon('link')+'</a></div>').join('')
@@ -384,13 +387,11 @@ export function hall({prefs,net,g,wide,heard}:PanelState) {
     icon('flag')+'<span><b>'+address(m.owner)+'</b><small>'+
     fields(m.lost?t('อากาศหมด','Out of air'):t('ขึ้นลิฟต์','Lift'),t('แถว ','Row ')+m.y,'X '+(m.x>0?'+':'')+m.x,
       m.granted?'✦ +'+m.granted:'')+'</small></span><b>'+t('ชั้น ','F')+m.floor+'</b>'+icon('link')+'</a>').join('')
-  const alt=g.archive
   const supply=h?.supply
   const word=supply?t('เหลือ ','')+amount(supply.remaining,supply.cap,t)+t(' วันนี้ตามเวลา UTC',' left today (UTC)'):
     t('ไม่มีข้อมูลโควตา','No quota data')
   const count=(value:number|undefined)=>value!==undefined?'<span>'+value+'</span>':s.status==='checking'?'<span>…</span>':''
-  const observed=!h && s.status==='disabled' && s.observedBlock
-  const song=!h&&!alt?s.song:undefined
+  const observed=!h && s.observedBlock
   const share=song?songLink(song.block):''
   const stage=song?'<div class="block-stage"><section class="block-instrument">'+
     '<strong>'+t('ทำนองจากบล็อก','Block melody')+' '+song.block+'</strong>'+
@@ -423,7 +424,8 @@ export function hall({prefs,net,g,wide,heard}:PanelState) {
     '<article class="hall panel'+(alt?' archive':'')+(split?' split':'')+'"><div class="panel-head"><div><span class="eyebrow">'+fields('KUB TESTNET',t('เชน ','Chain ')+'25925',status)+'</span><h1>'+labels.hall[l]+'</h1></div>'+
     '<div class="hall-actions">'+btn('refresh',t('โหลดใหม่','Refresh'),'','reroll')+btn('back',t('กลับ','Back'),'Esc','back','cyan')+'</div></div>'+
     '<div class="hall-tabs"><button data-do="picks" aria-pressed="'+(!alt)+'">'+(!h&&s.song?icon('wave')+t('เล่นตามเสียง','Echo game'):icon('pick')+t('อีเต้อและสถิติ','Picks & records'))+'</button>'+
-    '<button data-do="archive" aria-pressed="'+alt+'">'+icon('star')+t('ผู้ค้นพบและร่องรอย','Firsts & markers')+'</button>'+
+    (song&&s.hall?'<button data-do="records">'+icon('pick')+t('อีเต้อและสถิติ','Picks & records')+'</button>':
+      '<button data-do="archive" aria-pressed="'+alt+'">'+icon('star')+t('ผู้ค้นพบและร่องรอย','Firsts & markers')+'</button>')+
     (!h&&s.song?'':'<span class="supply">'+gem(11)+fields(t('แสงสุดท้าย','Last Light'),word)+'</span>')+'</div>'+
     (!split&&focus?listeningStand(focus,l,!!h?.cached):'')+
     (stage||'<div class="hall-grid"><section><h3>'+icon(alt?'star':'pick')+(alt?t('ผู้ค้นพบสูตรคนแรก','World Firsts'):t('อีเต้อที่จารึก','Etched picks'))+

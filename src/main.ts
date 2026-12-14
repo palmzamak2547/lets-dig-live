@@ -275,7 +275,7 @@ function event(e: GameEvent) {
         else if(!audio.voiceRemaining)hud.silence()
       }else if(['cold','fire','quench','collapse','geode','return'].includes(e.phase)){audio.stopVoice();hud.silence()}
       if(e.phase==='hall'&&!g.attract){
-        void chain.openHall(songNumber(invitation))
+        void chain.openHall(invitation==='live'?'live':songNumber(invitation))
         invitation=null
       }
       break
@@ -464,7 +464,7 @@ function startForge(quick=false){
   g.startFire(quick,!hum.active,prefs.forgeTempo==='125'?125:100)
 }
 function action(id:string){
-  if(g.phase==='hall'&&!g.paused&&!g.archive&&chain.state.song&&!chain.state.hall&&
+  if(g.phase==='hall'&&!g.paused&&!g.archive&&chain.state.song&&
     (id==='melody'||id.startsWith('gemkey-'))){
     dialogue.clear();audio.stopVoice();hud.silence()
     if(id==='melody')round.start(chain.state.song,audio)
@@ -666,7 +666,12 @@ function action(id:string){
     hud.invalidate()
     if(chain.state.status==='online')void chain.refresh(0)
   }
-  else if (id==='refresh'){round.reset(audio);audio.stopReplies();void chain.openHall()}
+  else if (id==='refresh'||(id==='records'&&g.phase==='hall')){
+    round.reset(audio)
+    audio.stopReplies()
+    if(id==='records')g.archive=false
+    void chain.openHall(id==='refresh'&&chain.state.song?'live':undefined)
+  }
   else if (kind==='page'){
     world.strum()
     audio.stopReplies()
@@ -890,7 +895,7 @@ document.addEventListener('keydown',e=>{
   if(code==='KeyL' || code==='KeyM')action(actions[code])
   else if(g.paused){if(code==='Escape'||code==='Slash')action('resume')}
   else if(!publicBuild&&prefs.stage && digit!==undefined)jump(digit)
-  else if(g.phase==='hall'&&!g.archive&&chain.state.song&&!chain.state.hall&&digit>=1&&digit<=4)action('gemkey-'+(digit-1))
+  else if(g.phase==='hall'&&!g.archive&&chain.state.song&&digit>=1&&digit<=4)action('gemkey-'+(digit-1))
   else if(code==='Slash'||code==='Escape'&&g.phase==='cold')action('settings')
   else if(g.phase==='cold') action('strike')
   else if(g.phase==='mine' && code in arrows){

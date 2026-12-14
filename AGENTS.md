@@ -4,7 +4,11 @@
 
 ## Block melody and team setup on 15 December 2026
 
-Before promotion, the prior Worker passed all 13 Windows sessions and all six recovery checks. The SDK fix below passed 11 of 11 isolated agent tests. For a cold import, avoid running multiple 3D suites at the same time as the full gate. The portable operator demo is separate from the public package and reproduces the recorded notes with no network connection.
+The public game runs source `249adee`, delivery `8a515a1`, release `ca30f6d4650e8317f2a1`. A fresh GitHub clone ran `npm run team`, switched language, played a real block and entered the mine with no credentials or tracked changes. Windows passed 13 browser sessions, 474 steps and all six recovery cases. The [release checks](https://github.com/palmzamak2547/lets-dig-live/actions/runs/49380454888) include 2,345 requests from 20 simulated players over ten minutes without a failure. The first WebKit desktop and phone jobs restored both saves but logged cancelled session and sound status requests. See the run for retries. The SDK fix below passed 11 isolated tests. Avoid running competing 3D suites during a cold verification.
+
+When updating `scripts/launch/resilience.ts`, wait for the final recorded challenge on a failed Hall read. The empty offline list can disappear in one frame. Play the four recorded notes, then verify mining and banking. The separate operator kit contains an offline challenge and a 22.6 second capture. Its QR resolves to the same reference round.
+
+Before enabling a contract, promote the follow-up in `src/chain/index.ts`, `src/main.ts` and `src/ui/panels.ts` so a populated Hall cannot displace a shared song. The ten tests in `npm run test:song` passed. Chrome with a simulated contract page and real Testnet audio challenge passed replay, refresh, records, archive and ordinary re-entry. No funded deployment or receipt yet. Follow [the chain guide](docs/CHAIN.md) when test funds are available and preserve the public pause.
 
 The first gate caught missing Node globals in the team launcher. A later parallel run hit the 15 second setup lock with a 23 second SDK test. The import alone took 10.15 seconds on Windows. Warm the SDK before the setup lock in `server/agent/service.ts`, then reread registration under lock. Keep credit checks, the lock timeout and duplicate creation protection intact.
 

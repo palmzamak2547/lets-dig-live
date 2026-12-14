@@ -8,6 +8,7 @@ import type { D1Database } from '@cloudflare/workers-types'
 import { admit, allowance, count, dayKey, identify, reserve, type Guard } from '../server/edge/guard.ts'
 import { handle, recipe } from '../server/edge/worker.ts'
 import { ChainClient, NETWORK } from '../src/chain/index.ts'
+import { DAILY_CAP } from '../src/chain/protocol.ts'
 import { phrase, recording, verifiedSong } from '../src/chain/song.ts'
 import { assetHeaders } from '../server/edge/headers.ts'
 import { checkForSecrets } from '../scripts/launch/secrets.ts'
@@ -102,6 +103,44 @@ test('Hall block reads have a fixed RPC, no signer and no receipt or spending si
   assert.deepEqual(await (await handle(req(path),env,now)).json(),{status:'offline'})
   assert.equal(sql.prepare('SELECT ref FROM holds').get(),undefined)
   client.stop()
+})
+test('shared block links still play alongside a deployed Hall, without replacing its data',async t=>{
+  const hall={picks:[],dives:[],firsts:[],markers:[],totalPicks:0,totalDives:0,totalFirsts:0,totalMarkers:0,
+    page:0,pages:1,block:recording.block+20,readAt:now,supply:{day:1,cap:DAILY_CAP,remaining:5}}
+  const heads:string[]=[]
+  let offline=false
+  const memory=new Map<string,string>()
+  const methods:string[]=[]
+  const client=new ChainClient(undefined,{getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)},async (key,init)=>{
+    methods.push(init?.method??'')
+    if(offline)throw Error('offline')
+    if(String(key).startsWith('/api/chain/hall?'))
+      return Response.json({status:'online',contract:'0x'+'ab'.repeat(20),hall})
+    heads.push(String(key))
+    return Response.json({network:NETWORK,...recording})
+  })
+  t.after(()=>client.stop())
+  await client.openHall()
+  assert.equal(client.state.hall?.block,hall.block)
+  assert.equal(client.state.song,undefined)
+  assert.deepEqual(heads,[])
+  await client.openHall(recording.block)
+  assert.deepEqual(client.state.song,recording)
+  assert.equal(client.state.observedBlock,recording.block)
+  assert.equal(client.state.hall?.block,hall.block)
+  await client.openHall('live')
+  assert.deepEqual(heads,['/api/chain/head?song='+recording.block,'/api/chain/head'])
+  assert.equal(client.state.status,'online')
+  assert.equal(client.state.lastEtch,undefined)
+  offline=true
+  await client.openHall(recording.block)
+  assert.deepEqual(client.state.song,recording)
+  assert.equal(client.state.observedBlock,undefined)
+  assert.equal(client.state.hall?.cached,true)
+  await client.openHall()
+  assert.equal(client.state.song,undefined)
+  assert.equal(client.state.hall?.block,hall.block)
+  assert.ok(methods.every(m=>m==='GET'))
 })
 test('Block melody can be reproduced offline without trusting a supplied digest',async()=>{
   const proof={network:NETWORK,...recording}

@@ -4,7 +4,9 @@
 
 ## Block melody
 
-Open [the latest challenge](https://lets-dig.palmzamak2547.workers.dev/?song=live) or [the reference round](https://lets-dig.palmzamak2547.workers.dev/?song=37393428) in a fresh tab. Strike the anvil four times. In an existing game, return to camp and open the Hall. A link never cancels an active dive. With no deployed Hall, the first tab turns a block into a memory game. A phone can scan the desktop QR to play the same height. The link carries only the block number.
+Open [the latest challenge](https://lets-dig.palmzamak2547.workers.dev/?song=live) or [the reference round](https://lets-dig.palmzamak2547.workers.dev/?song=37393428) in a fresh tab. Strike the anvil four times. In an existing game, return to camp and open the Hall. A link never cancels an active dive. A phone can scan the desktop QR to play the same height. The link carries only the block number.
+
+With no deployed Hall, the first tab turns a block into a memory game. With a deployed Hall, an ordinary visit opens the records. An explicit song link still opens the challenge. **Picks & records** returns to the contract view. Before enabling a Hall on an older Worker, promote a client containing this switch and verify both links. The fixture in `tests/edge.test.ts` checks this path with a simulated contract response and a cached page.
 
 1. [The server](../server/chain/rpc.ts) checks chain 25925 and the current height. For a replay it requests the chosen block, rejecting future heights. It reads the block hash with `eth_getBlockByNumber`, then uses `eth_call` to pass those 32 bytes to the SHA-256 precompile at address 2. This is a read. No transaction, minted asset, score or fee is involved.
 2. [The client and server](../src/chain/song.ts) each check the digest with Web Crypto. This checks consistency, not independent consensus. Use the block link to compare the hash on KUBScan. A reorganization can change a recent height. A matching hash always plays the same phrase.

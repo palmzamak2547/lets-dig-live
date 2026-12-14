@@ -177,24 +177,28 @@ export class ChainClient {
   retry = () => { void this.refresh(this.page) }
 
   // A chain height is diagnostic only. Never put it in a receipt or persist it as Hall data.
-  async openHall(requested?: number) {
+  async openHall(invite?: number | 'live') {
     if (this.stopped || this.readingHead) return
+    const requested = typeof invite === 'number' ? invite : undefined
+    // A QR invitation selects the instrument even if the Hall already has
+    // records. A normal visit still opens those records without an RPC read.
+    const showSong = () => invite !== undefined || !this.state.hall
     this.state.observedBlock = undefined
     this.state.song = undefined
     this.onChange()
     await this.refresh()
-    if (this.stopped || this.readingHead || this.state.hall) return
+    if (this.stopped || this.readingHead || !showSong()) return
     if (this.state.status === 'offline') {
       this.state.song = recording
       this.onChange()
       return
     }
-    if (this.state.status !== 'disabled') return
+    if (invite === undefined && this.state.status !== 'disabled') return
     this.readingHead = true
     try {
       const result = await this.fetchJSON<{ network: number; block: number }>(requested ? 'head?song=' + requested : 'head')
       const song = await verifiedSong(result).catch(() => undefined)
-      if (!this.stopped && this.state.status === 'disabled' && !this.state.hall &&
+      if (!this.stopped && showSong() &&
         result.network === NETWORK && Number.isSafeInteger(result.block) && result.block > 0 &&
         (!requested || requested === result.block)) {
         this.state.observedBlock = result.block
@@ -203,7 +207,7 @@ export class ChainClient {
     } catch { /* A failed probe leaves the paused Hall and local queue intact. */ }
     finally {
       this.readingHead = false
-      if (!this.stopped && !this.state.hall) {
+      if (!this.stopped && showSong()) {
         if (!this.state.observedBlock) this.state.song = recording
         this.onChange()
       }
