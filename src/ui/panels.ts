@@ -8,6 +8,7 @@ import { photoScene } from './postcard.ts'
 import { available } from '../echo/tools.ts'
 import type { ChainClient, Confirmation } from '../chain/index.ts'
 import { sigil } from '../chain/index.ts'
+import { blockLink } from '../chain/protocol.ts'
 import { MAX_LEVEL, ROWS, SEALS, stratumAt, capacity, echoPeriod, pingReach, tankRate, voiceFloor } from '../core/mine.ts'
 import { FORMS, alloyPercentages, firstWords, nameOf, ORES, stats, sum } from '../core/dna.ts'
 import { MAX_MIX, MIN_MIX, SHADE_ID, SHADE_PRICE, SKILL_GAIN, type DigGame } from '../core/game.ts'
@@ -387,9 +388,15 @@ export function hall({prefs,net,g,wide,heard}:PanelState) {
   const word=supply?t('เหลือ ','')+amount(supply.remaining,supply.cap,t)+t(' วันนี้ตามเวลา UTC',' left today (UTC)'):
     t('ไม่มีข้อมูลโควตา','No quota data')
   const count=(value:number|undefined)=>value!==undefined?'<span>'+value+'</span>':s.status==='checking'?'<span>…</span>':''
-  const empty=(i:boolean)=>'<div class="hall-empty">'+icon(i?'wave':'floor')+'<b>'+
+  const observed=!h && s.status==='disabled' && s.observedBlock
+  const empty=(i:boolean)=>observed && i?
+    '<div class="hall-empty"><b>'+t('อ่านบล็อกจาก KUB Testnet แล้ว','Read from KUB Testnet')+'</b>'+
+    '<a class="block-read" href="'+blockLink(observed)+'" target="_blank" rel="noopener noreferrer">'+
+    t('ดูบล็อก ','View block ')+observed+icon('link')+'</a></div>':
+    '<div class="hall-empty">'+icon(i?'wave':'floor')+'<b>'+
     (!h?s.status==='checking'?t('กำลังเปิดหอเสียง','Opening the Hall'):
-      s.status==='disabled'?(i?t('ยังไม่มีข้อมูลจากเครือข่าย','No chain data available'):t('ขุดต่อได้ตามปกติ','You can keep digging.')):
+      s.status==='disabled'?(i?t('ยังไม่มีข้อมูลจากเครือข่าย','No chain data available'):
+        observed?t('ยังไม่จารึกบนเชน เล่นต่อได้ตามปกติ','Etching is paused. You can keep digging.'):t('ขุดต่อได้ตามปกติ','You can keep digging.')):
       i?t('ยังไม่มีข้อมูลจากเครือข่าย','No chain data available'):t('ยังขุดต่อได้แม้ออฟไลน์','You can still dig offline.'):
       h.page>0?t('หน้านี้ไม่มีรายการ','No entries on this page'):
       alt?i?t('ยังไม่มีใครค้นพบสูตร','No registered alloys yet'):t('ยังไม่มีจุดสิ้นสุดการขุด','No dive markers yet'):

@@ -9,7 +9,8 @@ import { privateKeyToAccount, type PrivateKeyAccount } from 'viem/accounts'
 import { authorize, ChainFault, dailyCap, resolveCharge, usage, type GasDay, type Reservation } from './budget.ts'
 import { NETWORK } from '../../src/chain/protocol.ts'
 
-export const RPC = 'https://rpc-testnet.bitkubchain.io'
+import { RPC } from './rpc.ts'
+export { RPC }
 export { ChainFault } from './budget.ts'
 
 export function signerFromEnv() {

@@ -5,7 +5,7 @@ import { alloyKey, packDNA, unpackDNA } from './codec.ts'
 import { confirmation, forAction, pageFor, pending, restoreJob, revalidate, type Job } from './cache.ts'
 import type { guestFor, GuestStore } from './guest.ts'
 import {
-  address, isAction, MAX_CHECKS,
+  address, isAction, MAX_CHECKS, NETWORK,
   type Action, type Address, type ChainJob, type ChainState, type Landing, type NetworkState, type SignedAction,
 } from './protocol.ts'
 
@@ -31,6 +31,7 @@ const priority = (job: Job) => job.action.kind === 'etch' || job.action.kind ===
 /** One gate for storage, guest identity, retries and all chain interaction. No RPC or secrets in the game. */
 export class ChainClient {
   readonly state: ChainState = { status: 'checking', pending: 0 }
+  private readingHead = false
   private jobs: Job[] = []
   private inspected = new Set<string>()
   private approvals = new WeakMap<Job, Promise<Address | undefined>>()
@@ -173,6 +174,23 @@ export class ChainClient {
   }
 
   retry = () => { void this.refresh(this.page) }
+
+  // A chain height is diagnostic only. Never put it in a receipt or persist it as Hall data.
+  async openHall() {
+    this.state.observedBlock = undefined
+    await this.refresh()
+    if (this.stopped || this.readingHead || this.state.hall || this.state.status !== 'disabled') return
+    this.readingHead = true
+    try {
+      const result = await this.fetchJSON<{ network: number; block: number }>('head')
+      if (!this.stopped && this.state.status === 'disabled' && !this.state.hall &&
+        result.network === NETWORK && Number.isSafeInteger(result.block) && result.block > 0) {
+        this.state.observedBlock = result.block
+        this.onChange()
+      }
+    } catch { /* A failed probe leaves the paused Hall and local queue intact. */ }
+    finally { this.readingHead = false }
+  }
 
   async refresh(page = 0): Promise<void> {
     if (this.stopped) return

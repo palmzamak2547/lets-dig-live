@@ -90,6 +90,7 @@ export type NetworkState = {
   checked?: Record<string, Checked | null>
 }
 export type ChainState = NetworkState & {
+  observedBlock?: number
   address?: Address
   pending: number
   lastEtch?: Confirmation

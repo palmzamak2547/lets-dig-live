@@ -8,6 +8,12 @@ The owner authorized sharing editable source on GitHub. Use [`codex/source`](htt
 
 On the original machine, preserve the local `main` history privately. It contains historical funding references and personal author metadata. Publish only the sanitized development branch. Keep credentials, reports, playtester conversations and local state out of Git. The source audit located 91 earlier Markdown revisions with the operator address and none in the current tree. Check both languages with `npm run verify` before committing. Confirm a fresh clone can run without credentials after changing setup or assets.
 
+## KUB Testnet on 15 December 2026
+
+The initial source handoff passed all 11 verification stages. A clean clone at bfa10bf passed Git object checks, installed from the lockfile, built both mascots and loaded 166 clips in mobile Chrome. Thai camp, English switching and entry to the mine worked without private configuration. Removed the temporary clone and superseded test captures. Keep original output files and private signing state.
+
+Use `npm run kub:check` before deployment. At block 37392818, KUB Testnet returned 118 and 18873 bytes for the two simulated constructors. Balance and local spending limit were zero. No mint or deployment. The Hall read path uses `server/chain/rpc.ts` independently of signing. Manual refresh moved from block 37392891 to 37392894 in the local game. The edge tests verify wrong-network failures and read-only access without a signing key. Keep the relay paused until funded, verified and separately authorized. See [chain setup](docs/CHAIN.md) and [deployment](DEPLOY.md).
+
 ## Player feedback on 14 December 2026
 
 Work started at 13:18 UTC from 0d17cf2. The owner approved updating the same public link with the existing system at no additional cost after checks. Keep the spending pause, zero caps, baked voice, local queue and private credentials. Do not publish any tester identities or screenshots of their conversations.

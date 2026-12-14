@@ -95,6 +95,8 @@ See [the bilingual three-minute script](PITCH.md) for the stage route and networ
 
 ## Put a Hall on KUB Testnet
 
+Run `npm run kub:check` for a read-only network check and the current gas quote. The Hall links to a real KUBScan block even when the game is waiting for test gas. Only a confirmed etch has a transaction receipt.
+
 The public testnet funding address is at the top of the operator report. Keep private credentials in the ignored `.env`. A fresh checkout needs a separate, testnet-only `KUB_DEPLOYER_PRIVATE_KEY` for deployment. Fund only the address controlled by that key. The portable source archive has no keys.
 
 1. Enable the network and set `KUB_DAILY_TKUB_CAP` to an intentional positive daily allowance. Run `npm run deploy`. The contract suite runs first. The deployer checks network 25925, holds half the opening tKUB in reserve and sends legacy transactions. The probe, Hall address, explorer verification and deployment data are handled together. Repeating the command rechecks the existing deployment. Use `npm run deploy -- --fresh` only to pay for a new empty Hall.

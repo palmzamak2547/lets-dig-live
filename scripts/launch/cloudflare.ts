@@ -5,6 +5,7 @@ import { assetConfig, compatibility, database, origin, sha, site } from './manif
 import { checkGate, fetchRelease } from './repository.ts'
 import { upload, type Session } from './upload.ts'
 import { localScan } from './secrets.ts'
+import { deployment } from '../../server/chain/deployment.ts'
 
 const root='work/live/ship'
 async function deploy(){
@@ -41,6 +42,19 @@ async function deploy(){
   const existed=services.find(w=>w.id===site)
   if(!db||('https://'+site+'.'+subdomain+'.workers.dev')!==origin||existed&&!existed.tags?.includes('lets-dig-launch'))
     throw Error('Unexpected live environment')
+  // Keep the three public pins together across promotions. Adding a key or
+  // enabling writes is deliberately outside the release workflow.
+  type Binding = {name:string;type:string;text?:string}
+  const keys=['KUB_HALL','KUB_MINTER','KUB_RESERVE_WEI']
+  const current=existed?(await request<{bindings:Binding[]}>(entry+'/settings')).bindings:[]
+  const pins=current.filter(b=>keys.includes(b.name))
+  if(pins.length){
+    const d=deployment()
+    const expected=[d?.hall.address,d?.relayer,d?.reserveWei]
+    if(!d?.hall.verified||!d.probe.verified||pins.length!==keys.length||
+      !keys.every((name,i)=>pins.some(b=>b.name===name&&b.type==='plain_text'&&b.text===expected[i])))
+      throw Error('Unexpected live environment')
+  }
   const policy=await request<{results:{paused:number;credit_limit:number;gas_limit_gwei:number}[]}[]>('/d1/database/'+db.uuid+'/query','POST',{
     sql:'SELECT paused,credit_limit,gas_limit_gwei FROM policy WHERE id=1'
   })
@@ -55,6 +69,7 @@ async function deploy(){
         {name:'DB',type:'d1',id:db!.uuid},
         ...(existed||jwt?[{name:'ASSETS',type:'assets'}]:[]),
         {name:'GAME_ORIGIN',type:'plain_text',text:origin},{name:'RELEASE_ID',type:'plain_text',text:id},
+        ...pins.map(({name,text})=>({name,type:'plain_text',text})),
         ...(!existed&&!jwt?[{name:'DEVICE_SECRET',type:'secret_text',text:randomBytes(32).toString('hex')}]:[]),
       ],
       ...(jwt?{assets:{jwt,config:assetConfig(Object.keys(archive.map))}}:existed?{keep_assets:true}:{}),

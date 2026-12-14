@@ -1,16 +1,17 @@
+import { chainHead } from '../chain/rpc.ts'
 import { MAX_CHECKS, NETWORK } from '../../src/chain/protocol.ts'
 import { admit, count, dayKey, identify, type Guard } from './guard.ts'
 import { fixed } from './headers.ts'
 import { seek, type MediaAssets } from './media.ts'
 import { seekable } from '../../src/audio/paths.ts'
 import { SIGNATURE_CREDITS, signature, signatureClip, signatureDNA } from './signature.ts'
-import { etchReady, readEtchHall, relayEtch, type EtchEnv } from './etch.ts'
+import { etchReady, hallReady, readEtchHall, relayEtch, type EtchEnv } from './etch.ts'
 
 type Environment = Guard & EtchEnv & MediaAssets & {ELEVENLABS_API_KEY?:string}
 
 const routes = new Map([
   ['/healthz','health'], ['/api/session','sessions'], ['/api/audio/status','audio'],
-  ['/api/agent/status','agent'], ['/api/chain/hall','hall'], ['/api/chain/relay','relay'],
+  ['/api/agent/status','agent'], ['/api/chain/head','head'], ['/api/chain/hall','hall'], ['/api/chain/relay','relay'],
   ['/api/audio/birth','birth'], ['/api/audio/echo','echo'], ['/api/audio/replay','replay']
 ])
 
@@ -96,8 +97,9 @@ export async function handle(req:Request,env:Environment,now=Date.now()){
       creditLimit:mode.credit_limit,gasLimitGwei:mode.gas_limit_gwei,
       audio:canGenerate?'available':'recorded',etching:canEtch?'provisioned':'queued'
     })
+    if(route==='head')return answer(200,await chainHead())
     if(route==='hall'){
-      if(!etchReady(env))return answer(200,{status:'disabled',reason:'reserve'})
+      if(!hallReady(env))return answer(200,{status:'disabled',reason:'reserve'})
       const hall=await readEtchHall(env,url.searchParams)
       return answer(200,!canEtch&&hall.status==='online'?{...hall,status:'disabled',reason:'daily-gas'}:hall)
     }

@@ -262,6 +262,12 @@ test('on isolated Paris Anvil a D1 approval can produce one bounded, signed publ
     assert.equal(state.hall?.picks.length, 1)
     assert.equal(state.hall?.picks[0].owner, guest.address)
     assert.deepEqual(state.hall?.picks[0].name, initial.name)
+    const spectator = { ...env, KUB_DEPLOYER_PRIVATE_KEY: undefined }
+    assert.equal(etchReady(spectator), false)
+    const archive = await readEtchHall(spectator, new URLSearchParams())
+    assert.equal(archive.status, 'disabled')
+    assert.equal(archive.hall?.picks[0].owner, guest.address)
+    assert.deepEqual(await relay(first, spectator), { status: 'retry', reason: 'reserve' })
     scenario = 'tamper'
     assert.notEqual((await relay()).status, 'confirmed')
     scenario = 'reorg'

@@ -268,7 +268,7 @@ function event(e: GameEvent) {
         if(audio.voiceRemaining>1.55){audio.stopVoice(.23);hud.silence()}
         else if(!audio.voiceRemaining)hud.silence()
       }else if(['cold','fire','quench','collapse','geode','return'].includes(e.phase)){audio.stopVoice();hud.silence()}
-      if(e.phase==='hall'&&!g.attract)void chain.refresh()
+      if(e.phase==='hall'&&!g.attract)void chain.openHall()
       break
     case 'fx':
       if(e.id==='ping')dialogue.ping()
@@ -644,7 +644,7 @@ function action(id:string){
     hud.invalidate()
     if(chain.state.status==='online')void chain.refresh(0)
   }
-  else if (id==='refresh')void chain.refresh()
+  else if (id==='refresh')void chain.openHall()
   else if (kind==='page'){
     world.strum()
     audio.stopReplies()

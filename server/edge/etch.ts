@@ -9,6 +9,7 @@ import { address, intent, isAction, MAX_CHECKS, NETWORK, PAGE_SIZE, txLink,
 import { grade, scoreFor, tapScore } from '../../src/core/beat.ts'
 import { hash, isDNA, nameOf, quantize, stats, sum, type DNA } from '../../src/core/dna.ts'
 import { MIN_MIX, MAX_MIX } from '../../src/core/game.ts'
+import { KubRpc } from '../chain/rpc.ts'
 import { dayKey, reserve } from './guard.ts'
 
 export type EtchEnv = {
@@ -19,10 +20,8 @@ export type EtchEnv = {
   KUB_DEPLOYER_PRIVATE_KEY?: string
 }
 
-const endpoint = 'https://rpc-testnet.bitkubchain.io'
 const maxGas = 400_000n
 const maxPrice = 30_000_000_000n
-const maxResponse = 192 * 1024
 const abi = parseAbi([
   'function minter() view returns (address)',
   'function birthOf(uint104) view returns (address guest, uint48 tokenId, uint48 atBlock)',
@@ -58,13 +57,15 @@ function count(raw: unknown) {
   return n
 }
 
-function pins(env: EtchEnv): Pins | undefined {
+function pins(env: EtchEnv, readOnly = false): Pins | undefined {
   const { KUB_HALL: hall, KUB_MINTER: signer, KUB_RESERVE_WEI: floor, KUB_DEPLOYER_PRIVATE_KEY: key } = env
   if (!address(hall) || !isAddress(hall) || !address(signer) || !isAddress(signer) || equal(hall, signer) ||
-    !floor || !/^[1-9]\d{0,77}$/.test(floor) || !key || !/^(?:0x)?[\da-fA-F]{64}$/.test(key) ||
-    /^(?:0x)?0{64}$/.test(key)) return
+    !floor || !/^[1-9]\d{0,77}$/.test(floor)) return
+  if (!readOnly && (!key || !/^(?:0x)?[\da-fA-F]{64}$/.test(key) ||
+    /^(?:0x)?0{64}$/.test(key))) return
   return { hall, signer, reserve: BigInt(floor) }
 }
+export function hallReady(env: EtchEnv) { return !!pins(env, true) }
 export function etchReady(env: EtchEnv) { return !!pins(env) }
 
 // The signed browser intent is a request, never a proof of earned ore.
@@ -114,53 +115,15 @@ function approvedCall(row: Approval, pin: Pins) {
   return { input, reroll }
 }
 
-type Method = 'eth_chainId' | 'eth_blockNumber' | 'eth_call' | 'eth_getBalance' | 'eth_getCode' | 'eth_gasPrice' |
-  'eth_getTransactionCount' | 'eth_estimateGas' | 'eth_sendRawTransaction' | 'eth_getTransactionReceipt' |
-  'eth_getTransactionByHash' | 'eth_getBlockByNumber'
-
-/** One bounded RPC exchange per call. Never retry a transport failure or follow
- * redirects. No endpoint, call target or operator key comes from the request. */
-class Testnet {
-  private sequence = 0
-  constructor(readonly pin: Pins, private deadline: number) {}
-  async request(method: Method, params: unknown[] = []): Promise<unknown> {
-    const id = ++this.sequence
-    const remaining = this.deadline - Date.now()
-    insist(id <= 44 && remaining > 0)
-    const response = await fetch(endpoint, {
-      method: 'POST', redirect: 'error', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', id, method, params }), signal: AbortSignal.timeout(Math.min(4000, remaining)),
-    })
-    const reader = response.body?.getReader()
-    insist(reader)
-    const parts: Uint8Array[] = []
-    let length = 0
-    try {
-      insist(response.ok && Number(response.headers.get('content-length')) <= maxResponse)
-      for (;;) {
-        const { value, done } = await reader.read()
-        if (done) break
-        length += value.byteLength
-        insist(length <= maxResponse)
-        parts.push(value)
-      }
-    } finally { await reader.cancel().catch(() => {}) }
-    const bytes = new Uint8Array(length)
-    let offset = 0
-    for (const part of parts) { bytes.set(part, offset); offset += part.byteLength }
-    const body: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
-    insist(object(body) && body.jsonrpc === '2.0' && body.id === id && Object.hasOwn(body, 'result') && !Object.hasOwn(body, 'error'))
-    return body.result
-  }
+class Testnet extends KubRpc {
+  constructor(readonly pin: Pins, deadline: number) { super(deadline) }
   async view(data: Hex, block: number) {
     const raw = await this.request('eth_call', [{ to: this.pin.hall, data }, toHex(block)])
     insist(typeof raw === 'string' && /^0x(?:[0-9a-f]{2})+$/.test(raw))
     return raw as Hex
   }
   async guard() {
-    insist(NETWORK === 25925 && count(await this.request('eth_chainId')) === NETWORK)
-    const head = count(await this.request('eth_blockNumber'))
-    insist(head > 0)
+    const head = await this.head()
     const data = await this.view(encodeFunctionData({ abi, functionName: 'minter' }), head)
     const owner = decodeFunctionResult({ abi, functionName: 'minter', data })
     insist(equal(owner, this.pin.signer))
@@ -347,7 +310,7 @@ async function snapshot(rpc: Testnet, page: number, block: number, head: number)
 
 export async function readEtchHall(env: EtchEnv, query: URLSearchParams): Promise<NetworkState> {
   try {
-    const pin = pins(env)
+    const pin = pins(env, true)
     if (!pin) return { status: 'disabled', reason: 'reserve' }
     const page = Number(query.get('page') ?? 0), anchor = Number(query.get('anchor') ?? 0)
     const blocks = [...new Set(query.get('check')?.split(',').filter(Boolean).map(Number))]
@@ -385,7 +348,7 @@ export async function readEtchHall(env: EtchEnv, query: URLSearchParams): Promis
       }
     }
     const available = quantity(balance)
-    const ready = available > pin.reserve && pin.reserve * 2n >= available
+    const ready = etchReady(env) && available > pin.reserve && pin.reserve * 2n >= available
     return { contract: pin.hall, hall, canonical, checked, status: ready ? 'online' : 'disabled',
       reason: ready ? undefined : 'reserve' }
   } catch { return { status: 'offline', reason: 'network' } }

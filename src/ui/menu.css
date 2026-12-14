@@ -23,6 +23,8 @@
 .hall-empty{display:grid;place-items:center;align-content:center;min-height:13.49rem;gap:.627rem;padding:.826rem 2.491rem;text-align:center}
 .hall-empty .ic{width:2.43rem;height:2.43rem;color:var(--muted);opacity:.77}
 .hall-empty b{font-size:1.066rem;color:var(--muted);font-weight:600}
+.hall-empty .block-read{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;color:var(--gold);font-weight:700;text-decoration:underline;text-underline-offset:.2em}
+.hall-empty .block-read .ic{width:1rem;height:1rem;color:inherit}
 .hall-foot{padding-top:.362rem}
 .guest b{font-size:1rem;margin-top:.082rem;display:block}
 .pending{color:var(--gold)}

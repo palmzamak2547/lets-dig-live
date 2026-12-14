@@ -1,3 +1,4 @@
+import { chainHead } from './rpc.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { MAX_CHECKS } from '../../src/chain/protocol.ts'
 import { mark } from '../ops.ts'
@@ -78,7 +79,8 @@ export function makeChainApi(resolve: () => Hall | Promise<Hall> = installed) {
       res.end(JSON.stringify(value))
     }
     const url = new URL(req.url ?? '/', 'http://127.0.0.1')
-    const read = req.method === 'GET' && url.pathname === '/api/chain/hall'
+    const head = url.pathname === '/api/chain/head'
+    const read = req.method === 'GET' && (head || url.pathname === '/api/chain/hall')
     const post = req.method === 'POST' && url.pathname === '/api/chain/relay'
     if (!read && !post) return send({ error: 'not-found' }, 404)
     if (!sameOrigin(req)) return send({ error: 'origin' }, 403)
@@ -87,6 +89,10 @@ export function makeChainApi(resolve: () => Hall | Promise<Hall> = installed) {
     }
 
     try {
+      if (head) {
+        if (url.search) return send({ error: 'parameters' }, 400)
+        return send(process.env.LETSDIG_OFFLINE === '1' ? { status: 'offline' } : await chainHead())
+      }
       if (read) {
         const args = parameters(url.searchParams)
         if (!args) return send({ error: 'parameters' }, 400)

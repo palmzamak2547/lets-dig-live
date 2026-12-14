@@ -4,6 +4,7 @@
 .dev.vars
 .dev.vars.*
 .wrangler/
+contracts/deployment.json
 *.pem
 *.key
 node_modules/

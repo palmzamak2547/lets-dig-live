@@ -7,6 +7,7 @@ import { privateKeyToAccount } from 'viem/accounts'
 import type { D1Database } from '@cloudflare/workers-types'
 import { admit, allowance, count, dayKey, identify, reserve, type Guard } from '../server/edge/guard.ts'
 import { handle, recipe } from '../server/edge/worker.ts'
+import { ChainClient, NETWORK } from '../src/chain/index.ts'
 import { assetHeaders } from '../server/edge/headers.ts'
 import { checkForSecrets } from '../scripts/launch/secrets.ts'
 
@@ -41,6 +42,46 @@ function req(path:string,data?:unknown,headers:Record<string,string>={},method=d
 }
 const dna={version:2,seed:10,form:1,grade:2,alloy:[10,6,...Array(10).fill(0)]}
 const birth={lang:'th',dna}
+test('Hall block reads have a fixed RPC, no signer and no receipt or spending side effects',async t=>{
+  const {env,sql}=fixture()
+  t.after(()=>sql.close())
+  let network=NETWORK, height='0x123', invalid=false
+  const methods:string[]=[]
+  t.mock.method(globalThis,'fetch',async(url:string,options:RequestInit)=>{
+    assert.equal(url,'https://rpc-testnet.bitkubchain.io')
+    assert.equal(options.redirect,'error')
+    const {method,params,id}=JSON.parse(String(options.body))
+    assert.deepEqual(params,[])
+    methods.push(method)
+    const result=method==='eth_chainId'?'0x'+network.toString(16):height
+    return Response.json({jsonrpc:'2.0',id:invalid?99:id,result})
+  })
+  const path='/api/chain/head'
+  assert.equal((await handle(req(path+'?block=1'),env,now)).status,400)
+  assert.equal((await handle(req(path,{}),env,now)).status,405)
+  assert.equal((await handle(req(path,undefined,{origin:'https://other.example'}),env,now)).status,403)
+  const client=new ChainClient(undefined,undefined,async key=>handle(req(String(key)),env,now))
+  await client.refresh()
+  assert.deepEqual(methods,[])
+  await client.openHall()
+  assert.deepEqual(methods,['eth_chainId','eth_blockNumber'])
+  assert.equal(client.state.observedBlock,291)
+  assert.equal(client.state.status,'disabled')
+  assert.equal(client.state.lastEtch,undefined)
+  assert.equal(client.state.hall,undefined)
+  network=96
+  await client.openHall()
+  assert.equal(client.state.observedBlock,undefined)
+  assert.deepEqual(methods.slice(2),['eth_chainId'])
+  network=NETWORK
+  for (height of ['0x0','0x01','0x20000000000000','<script>']){
+    assert.deepEqual(await (await handle(req(path),env,now)).json(),{status:'offline'})
+  }
+  invalid=true
+  assert.deepEqual(await (await handle(req(path),env,now)).json(),{status:'offline'})
+  assert.equal(sql.prepare('SELECT ref FROM holds').get(),undefined)
+  client.stop()
+})
 test('real SQL atomically charges the server quote once across connections and caps close at Bangkok midnight', async t=>{
   const {db,sql}=fixture()
   t.after(()=>sql.close())
