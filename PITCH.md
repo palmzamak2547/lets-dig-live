@@ -12,7 +12,7 @@ No public scorecard was established. This running order follows the team's four 
 
 1. Follow [audio operations](docs/AUDIO.md) and [KUB Testnet setup](docs/CHAIN.md). Check one **unassisted** safe return using the actual stage profile's guest at `/?stage=0` if the contract is live. A hidden verification mint cannot fill the Hall. Never seed it with demo entries.
 2. Run `npm run stage`, open [the local stage](http://127.0.0.1:4317/) in Chrome, enter fullscreen with F11 and leave sound muted only until the PA operator is ready. Check voice versus low-air pulse and the full mix on the actual speakers. **L** switches the spoken language and caption order. Use one script column. Leave room for the characters.
-3. Press **0** at the black prompt and give the laptop one second to open the audio device before the first public strike. This silently restarts the assisted save. Check anvil prompt, language, PA levels, power supply and connectivity. Stage idles into a tour after 75 s. Wake it, then press **0** before the first strike. Scene keys can add demo inventory. Stage dives never enter the leaderboard.
+3. Press **0** at the anvil prompt and give the laptop one second to open the audio device before the first public strike. This silently restarts the assisted save. Check anvil prompt, language, PA levels, power supply and connectivity. Stage idles into a tour after 75 s. Wake it, then press **0** before the first strike. Scene keys can add demo inventory. Stage dives never enter the leaderboard.
 
 ## Run of show
 
@@ -45,7 +45,7 @@ If the Hall is empty, the instrument on the left says *On this device*. The two 
 
 ## What the jury can hear
 
-The fixed manifest has **166 ElevenLabs clips** and **zero substitutes**. They play from disk. The run also generated a live Thai birth and its own strike in a separate test. The stage can play all 24 first-word scripts in either language without waiting for a request. The hosted companion stays off.
+The fixed manifest has **166 ElevenLabs clips** and **zero substitutes**. They play from disk. A previous live test generated a Thai birth and its strike. This pass read the same pair from cache. The stage can play all 24 first-word scripts, twelve per language without waiting for a request. The hosted companion stays off.
 
 | Capability | Where and how | Delivered count and path |
 | --- | --- | --- |

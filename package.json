@@ -9,11 +9,7 @@
   "dependencies": {
     "@elevenlabs/client": "1.42.0",
     "@elevenlabs/elevenlabs-js": "2.82.0",
-    "@fontsource/chakra-petch": "5.3.1",
-    "@fontsource/ibm-plex-sans-thai": "5.3.1",
-    "@fontsource/space-grotesk": "5.3.1",
-    "@openzeppelin/contracts": "5.2.0",
-    "dotenv": "18.0.10",
+    "@openzeppelin/contracts": "5.4.0",
     "fflate": "0.8.4",
     "qrcode": "1.5.4",
     "three": "0.187.0",
@@ -23,13 +19,10 @@
     "@eslint/js": "9.39.2",
     "@gltf-transform/core": "4.5.1",
     "@gltf-transform/extensions": "4.5.1",
-    "@gltf-transform/functions": "4.5.1",
     "@types/node": "24.19.5",
     "@types/qrcode": "1.5.6",
     "@types/three": "0.187.0",
-    "@viem/anvil": "0.0.10",
     "eslint": "9.39.2",
-    "globals": "17.15.0",
     "playwright-core": "1.66.0",
     "sharp": "0.35.6",
     "solc": "0.8.28",
@@ -44,6 +37,11 @@
     "@foundry-rs/anvil-linux-amd64": "1.7.1",
     "@foundry-rs/anvil-linux-arm64": "1.7.1",
     "@foundry-rs/anvil-win32-amd64": "1.7.1"
+  },
+  "overrides": {
+    "solc": {
+      "tmp": "0.2.7"
+    }
   },
   "scripts": {
     "motion": "node --import tsx scripts/animation/index.ts",

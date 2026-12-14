@@ -1,0 +1,820 @@
+{
+  "quality": "low",
+  "timing": {
+    "intervals": {
+      "n": 4809,
+      "p50": 12.1,
+      "p95": 13.4,
+      "p99": 17.9,
+      "max": 41.2,
+      "over8": 4448,
+      "over33": 4,
+      "over50": 0
+    },
+    "js": {
+      "n": 4809,
+      "p50": 2.7,
+      "p95": 5,
+      "p99": 6.7,
+      "max": 10.6,
+      "over8": 12,
+      "over33": 0,
+      "over50": 0
+    },
+    "dispatch": {
+      "n": 32,
+      "p50": 0.6,
+      "p95": 5.4,
+      "p99": 6.2,
+      "max": 6.2,
+      "over8": 0,
+      "over33": 0,
+      "over50": 0
+    },
+    "nextCallback": {
+      "n": 32,
+      "p50": 8.1,
+      "p95": 16.2,
+      "p99": 32,
+      "max": 32,
+      "over8": 16,
+      "over33": 0,
+      "over50": 0
+    },
+    "submitted": {
+      "n": 32,
+      "p50": 8.1,
+      "p95": 16,
+      "p99": 32,
+      "max": 32,
+      "over8": 16,
+      "over33": 0,
+      "over50": 0
+    },
+    "eventTiming16msAndUp": {
+      "n": 32,
+      "p50": 32,
+      "p95": 64,
+      "p99": 80,
+      "max": 80,
+      "over8": 32,
+      "over33": 15,
+      "over50": 7
+    },
+    "slowInputHandling": {
+      "n": 32,
+      "p50": 2.5,
+      "p95": 8.7,
+      "p99": 9,
+      "max": 9,
+      "over8": 3,
+      "over33": 0,
+      "over50": 0
+    },
+    "peakHeapMiB": 63.43,
+    "sampledHeapMiB": [
+      51.68,
+      58.81,
+      60.24,
+      63.43,
+      45.45,
+      43.13,
+      39.25,
+      62.76,
+      48,
+      62.58
+    ],
+    "timingOrigin": 5376.600000008941,
+    "input": [
+      {
+        "at": 4.1,
+        "key": "Space",
+        "scene": "cold",
+        "delay": 0.8,
+        "callback": 11
+      },
+      {
+        "at": 631.5,
+        "key": "Space",
+        "scene": "cold",
+        "delay": 0.7,
+        "callback": 6.2
+      },
+      {
+        "at": 1254.9,
+        "key": "Space",
+        "scene": "cold",
+        "delay": 1.4,
+        "callback": 7.3
+      },
+      {
+        "at": 1871.8,
+        "key": "Space",
+        "scene": "cold",
+        "delay": 0.6,
+        "callback": 16.2
+      },
+      {
+        "at": 5194.6,
+        "key": "Space",
+        "scene": "camp",
+        "delay": 0.7,
+        "callback": 12.4
+      },
+      {
+        "at": 7831.9,
+        "key": "KeyQ",
+        "scene": "mine",
+        "delay": 0.3,
+        "callback": 5.6
+      },
+      {
+        "at": 9325.5,
+        "key": "KeyS",
+        "scene": "mine",
+        "delay": 6.2,
+        "callback": 16
+      },
+      {
+        "at": 14777.2,
+        "key": "KeyQ",
+        "scene": "mine",
+        "delay": 0.2,
+        "callback": 5.5
+      },
+      {
+        "at": 16104.8,
+        "key": "Digit5",
+        "scene": "mine",
+        "delay": 0.6,
+        "callback": 13.4
+      },
+      {
+        "at": 19050,
+        "key": "KeyR",
+        "scene": "mine",
+        "delay": 0.6,
+        "callback": 6
+      },
+      {
+        "at": 21176.1,
+        "key": "KeyT",
+        "scene": "camp",
+        "delay": 5.4,
+        "callback": 14.2
+      },
+      {
+        "at": 22569.8,
+        "key": "Space",
+        "scene": "shop",
+        "delay": 0.2,
+        "callback": 5.7
+      },
+      {
+        "at": 23593.4,
+        "key": "KeyU",
+        "scene": "shop",
+        "delay": 0.4,
+        "callback": 7.1
+      },
+      {
+        "at": 24369.2,
+        "key": "Digit7",
+        "scene": "shop",
+        "delay": 3.5,
+        "callback": 15
+      },
+      {
+        "at": 26226.2,
+        "key": "Space",
+        "scene": "forge",
+        "delay": 0.3,
+        "callback": 5.5
+      },
+      {
+        "at": 27579.9,
+        "key": "Space",
+        "scene": "fire",
+        "delay": 0.6,
+        "callback": 12.5
+      },
+      {
+        "at": 28179.9,
+        "key": "Space",
+        "scene": "fire",
+        "delay": 0.5,
+        "callback": 8.6
+      },
+      {
+        "at": 28787.7,
+        "key": "Space",
+        "scene": "fire",
+        "delay": 0.3,
+        "callback": 11.7
+      },
+      {
+        "at": 29384.2,
+        "key": "Space",
+        "scene": "fire",
+        "delay": 0.6,
+        "callback": 3.5
+      },
+      {
+        "at": 34189.9,
+        "key": "Space",
+        "scene": "fire",
+        "delay": 0.6,
+        "callback": 8
+      },
+      {
+        "at": 35386.6,
+        "key": "Space",
+        "scene": "fire",
+        "delay": 4.7,
+        "callback": 10.5
+      },
+      {
+        "at": 35999.3,
+        "key": "Space",
+        "scene": "fire",
+        "delay": 5,
+        "callback": 11.6
+      },
+      {
+        "at": 42105.4,
+        "key": "Digit9",
+        "scene": "birth",
+        "delay": 0.4,
+        "callback": 9.3
+      },
+      {
+        "at": 44372.2,
+        "key": "Space",
+        "scene": "mine",
+        "delay": 0.4,
+        "callback": 4.8
+      },
+      {
+        "at": 44973.4,
+        "key": "Space",
+        "scene": "mine",
+        "delay": 0.9,
+        "callback": 5.9
+      },
+      {
+        "at": 45572.5,
+        "key": "Space",
+        "scene": "mine",
+        "delay": 0.4,
+        "callback": 6.7
+      },
+      {
+        "at": 46172,
+        "key": "Space",
+        "scene": "mine",
+        "delay": 0.8,
+        "callback": 6.3
+      },
+      {
+        "at": 46770.3,
+        "key": "Space",
+        "scene": "mine",
+        "delay": 1.7,
+        "callback": 6.7
+      },
+      {
+        "at": 47365.3,
+        "key": "Space",
+        "scene": "mine",
+        "delay": 0.6,
+        "callback": 32
+      },
+      {
+        "at": 52423.5,
+        "key": "Space",
+        "scene": "vista",
+        "delay": 1.5,
+        "callback": 7.3
+      },
+      {
+        "at": 53740.3,
+        "key": "KeyP",
+        "scene": "camp",
+        "delay": 4.6,
+        "callback": 8.1
+      },
+      {
+        "at": 54810.9,
+        "key": "KeyH",
+        "scene": "birth",
+        "delay": 0.7,
+        "callback": 14.7
+      }
+    ],
+    "paint": [
+      {
+        "at": 4.1,
+        "ms": 48,
+        "name": "keydown",
+        "handler": 7.299999997019768
+      },
+      {
+        "at": 631.5,
+        "ms": 40,
+        "name": "keydown",
+        "handler": 2.2000000029802322
+      },
+      {
+        "at": 1254.9,
+        "ms": 40,
+        "name": "keydown",
+        "handler": 2.800000011920929
+      },
+      {
+        "at": 1871.8,
+        "ms": 64,
+        "name": "keydown",
+        "handler": 9
+      },
+      {
+        "at": 5194.6,
+        "ms": 56,
+        "name": "keydown",
+        "handler": 5.200000002980232
+      },
+      {
+        "at": 7831.9,
+        "ms": 24,
+        "name": "keydown",
+        "handler": 0.800000011920929
+      },
+      {
+        "at": 9325.5,
+        "ms": 32,
+        "name": "keydown",
+        "handler": 2.5
+      },
+      {
+        "at": 14777.2,
+        "ms": 24,
+        "name": "keydown",
+        "handler": 1.4000000059604645
+      },
+      {
+        "at": 16104.8,
+        "ms": 48,
+        "name": "keydown",
+        "handler": 7.299999997019768
+      },
+      {
+        "at": 19050,
+        "ms": 32,
+        "name": "keydown",
+        "handler": 2.0999999940395355
+      },
+      {
+        "at": 21176.1,
+        "ms": 48,
+        "name": "keydown",
+        "handler": 5.5999999940395355
+      },
+      {
+        "at": 22569.8,
+        "ms": 48,
+        "name": "keydown",
+        "handler": 2.699999988079071
+      },
+      {
+        "at": 23593.4,
+        "ms": 24,
+        "name": "keydown",
+        "handler": 3.5
+      },
+      {
+        "at": 24369.2,
+        "ms": 80,
+        "name": "keydown",
+        "handler": 8.400000005960464
+      },
+      {
+        "at": 26226.2,
+        "ms": 56,
+        "name": "keydown",
+        "handler": 2.7000000029802322
+      },
+      {
+        "at": 27579.9,
+        "ms": 32,
+        "name": "keydown",
+        "handler": 1.7000000029802322
+      },
+      {
+        "at": 28179.9,
+        "ms": 32,
+        "name": "keydown",
+        "handler": 0.7999999970197678
+      },
+      {
+        "at": 28787.7,
+        "ms": 40,
+        "name": "keydown",
+        "handler": 1.0999999940395355
+      },
+      {
+        "at": 29384.2,
+        "ms": 16,
+        "name": "keydown",
+        "handler": 0.8999999910593033
+      },
+      {
+        "at": 34189.9,
+        "ms": 24,
+        "name": "keydown",
+        "handler": 2.2999999970197678
+      },
+      {
+        "at": 35386.6,
+        "ms": 32,
+        "name": "keydown",
+        "handler": 1.6000000089406967
+      },
+      {
+        "at": 35999.3,
+        "ms": 24,
+        "name": "keydown",
+        "handler": 2.9000000059604645
+      },
+      {
+        "at": 42105.4,
+        "ms": 56,
+        "name": "keydown",
+        "handler": 3
+      },
+      {
+        "at": 44372.2,
+        "ms": 16,
+        "name": "keydown",
+        "handler": 0.5999999940395355
+      },
+      {
+        "at": 44973.4,
+        "ms": 32,
+        "name": "keydown",
+        "handler": 0.9000000059604645
+      },
+      {
+        "at": 45572.5,
+        "ms": 24,
+        "name": "keydown",
+        "handler": 0.3999999910593033
+      },
+      {
+        "at": 46172,
+        "ms": 16,
+        "name": "keydown",
+        "handler": 0.7999999970197678
+      },
+      {
+        "at": 46770.3,
+        "ms": 24,
+        "name": "keydown",
+        "handler": 0.29999999701976776
+      },
+      {
+        "at": 47365.3,
+        "ms": 64,
+        "name": "keydown",
+        "handler": 4.299999997019768
+      },
+      {
+        "at": 52423.5,
+        "ms": 24,
+        "name": "keydown",
+        "handler": 4
+      },
+      {
+        "at": 53740.3,
+        "ms": 40,
+        "name": "keydown",
+        "handler": 2.2999999970197678
+      },
+      {
+        "at": 54810.9,
+        "ms": 56,
+        "name": "keydown",
+        "handler": 8.700000002980232
+      }
+    ],
+    "compiles": [],
+    "tasks": [],
+    "longAnimationFrames": [],
+    "callbackGaps": [
+      {
+        "at": 26245.8,
+        "ms": 36,
+        "scene": "fire"
+      },
+      {
+        "at": 42123.9,
+        "ms": 36.4,
+        "scene": "mine"
+      }
+    ],
+    "outliers": [
+      {
+        "at": 5213.7,
+        "ms": 36.1,
+        "from": "mine",
+        "scene": "mine",
+        "js": 3.3,
+        "game": 0.1,
+        "draw": 3,
+        "ui": 0.2,
+        "free": 32.8,
+        "queue": 4.7,
+        "cause": "between callbacks"
+      },
+      {
+        "at": 6857.5,
+        "ms": 33.4,
+        "from": "mine",
+        "scene": "mine",
+        "js": 2.6,
+        "game": 0.2,
+        "draw": 2.3,
+        "ui": 0.1,
+        "free": 30.8,
+        "queue": 3.3,
+        "cause": "between callbacks"
+      },
+      {
+        "at": 26241,
+        "ms": 41.2,
+        "from": "fire",
+        "scene": "fire",
+        "js": 2.4,
+        "game": 0,
+        "draw": 2.3,
+        "ui": 0.1,
+        "free": 38.8,
+        "queue": 0.4,
+        "cause": "between callbacks"
+      },
+      {
+        "at": 42121.9,
+        "ms": 38.8,
+        "from": "mine",
+        "scene": "mine",
+        "js": 1.9,
+        "game": 0.1,
+        "draw": 1.8,
+        "ui": 0,
+        "free": 36.9,
+        "queue": 0.4,
+        "cause": "between callbacks"
+      }
+    ]
+  },
+  "target": {
+    "sixty": true,
+    "noHitches": true,
+    "ready": true
+  },
+  "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "browser": "148.0.7778.168",
+  "info": {
+    "width": 1536,
+    "height": 864,
+    "dpr": 1.25,
+    "screen": [
+      1536,
+      864
+    ],
+    "hidden": false,
+    "quality": "low"
+  },
+  "serverInit": 139.4126,
+  "loadMs": 4504,
+  "ready": 4952.5416,
+  "initial": {
+    "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "light": false,
+    "quality": "low",
+    "adjustments": 0,
+    "width": 1920,
+    "height": 1080,
+    "internalHeight": 621,
+    "textures": 22,
+    "geometries": 218,
+    "programs": 42,
+    "shadows": false,
+    "detail": 0,
+    "calls": 84,
+    "triangles": 93008,
+    "ready": true
+  },
+  "warnings": [],
+  "segments": [
+    {
+      "name": "cold & camp",
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "seconds": 5.16,
+      "n": 485,
+      "fps": 94.05,
+      "p50": 12.1,
+      "p95": 15.2,
+      "p99": 18.2,
+      "max": 29.9,
+      "over50": 0,
+      "time": 5.15,
+      "tier": "low",
+      "internal": 621,
+      "calls": 86,
+      "triangles": 94088,
+      "visible": true,
+      "mode": "camp"
+    },
+    {
+      "name": "Echo & sonar",
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "seconds": 4.15,
+      "n": 337,
+      "fps": 81.29,
+      "p50": 12.1,
+      "p95": 14.3,
+      "p99": 31.2,
+      "max": 36.1,
+      "over50": 0,
+      "time": 9.29,
+      "tier": "low",
+      "internal": 621,
+      "calls": 101,
+      "triangles": 136660,
+      "visible": true,
+      "mode": "mine"
+    },
+    {
+      "name": "dig & combat",
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "seconds": 6.77,
+      "n": 560,
+      "fps": 82.72,
+      "p50": 12.1,
+      "p95": 14.1,
+      "p99": 18.4,
+      "max": 28.1,
+      "over50": 0,
+      "time": 16.06,
+      "tier": "low",
+      "internal": 621,
+      "calls": 47,
+      "triangles": 124608,
+      "visible": true,
+      "mode": "mine"
+    },
+    {
+      "name": "low air & lift",
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "seconds": 5.05,
+      "n": 419,
+      "fps": 82.9,
+      "p50": 12.1,
+      "p95": 12.7,
+      "p99": 16.2,
+      "max": 21.3,
+      "over50": 0,
+      "time": 21.12,
+      "tier": "low",
+      "internal": 621,
+      "calls": 120,
+      "triangles": 126938,
+      "visible": true,
+      "mode": "camp"
+    },
+    {
+      "name": "shop",
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "seconds": 3.21,
+      "n": 265,
+      "fps": 82.49,
+      "p50": 12.1,
+      "p95": 13.2,
+      "p99": 21.6,
+      "max": 25.2,
+      "over50": 0,
+      "time": 24.33,
+      "tier": "low",
+      "internal": 621,
+      "calls": 78,
+      "triangles": 113236,
+      "visible": true,
+      "mode": "shop"
+    },
+    {
+      "name": "forge",
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "seconds": 12.27,
+      "n": 1081,
+      "fps": 88.1,
+      "p50": 12.1,
+      "p95": 13.3,
+      "p99": 17.4,
+      "max": 41.2,
+      "over50": 0,
+      "time": 36.6,
+      "tier": "low",
+      "internal": 621,
+      "calls": 81,
+      "triangles": 78806,
+      "visible": true,
+      "mode": "quench"
+    },
+    {
+      "name": "birth",
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "seconds": 5.47,
+      "n": 467,
+      "fps": 85.4,
+      "p50": 12.1,
+      "p95": 12.5,
+      "p99": 13.6,
+      "max": 26.6,
+      "over50": 0,
+      "time": 42.07,
+      "tier": "low",
+      "internal": 621,
+      "calls": 76,
+      "triangles": 78698,
+      "visible": true,
+      "mode": "birth"
+    },
+    {
+      "name": "motherlode",
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "seconds": 5.6,
+      "n": 462,
+      "fps": 82.5,
+      "p50": 12.1,
+      "p95": 13.1,
+      "p99": 17.8,
+      "max": 38.8,
+      "over50": 0,
+      "time": 47.67,
+      "tier": "low",
+      "internal": 621,
+      "calls": 49,
+      "triangles": 105762,
+      "visible": true,
+      "mode": "vista"
+    },
+    {
+      "name": "brass deeps",
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "seconds": 4.72,
+      "n": 392,
+      "fps": 83.02,
+      "p50": 12.1,
+      "p95": 12.6,
+      "p99": 17.8,
+      "max": 19.2,
+      "over50": 0,
+      "time": 52.39,
+      "tier": "low",
+      "internal": 621,
+      "calls": 48,
+      "triangles": 143492,
+      "visible": true,
+      "mode": "vista"
+    },
+    {
+      "name": "Hall",
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "seconds": 4.1,
+      "n": 341,
+      "fps": 83.11,
+      "p50": 12.1,
+      "p95": 13.2,
+      "p99": 17.2,
+      "max": 22,
+      "over50": 0,
+      "time": 56.49,
+      "tier": "low",
+      "internal": 621,
+      "calls": 66,
+      "triangles": 78832,
+      "visible": true,
+      "mode": "hall"
+    }
+  ],
+  "total": {
+    "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "seconds": 56.5,
+    "n": 4809,
+    "fps": 85.11,
+    "p50": 12.1,
+    "p95": 13.4,
+    "p99": 17.9,
+    "max": 41.2,
+    "over50": 0
+  }
+}

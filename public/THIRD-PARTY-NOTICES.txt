@@ -56,9 +56,9 @@ MIT  /  CONTRACT, SERVER AND LOCAL RUNTIME DEPENDENCIES
 These packages are used by the source project or installed with its runtime.
 This list includes dependencies of optional features.
 
-@openzeppelin/contracts 5.2.0
-Copyright (c) 2016-2024 Zeppelin Group Ltd
-https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v5.2.0/LICENSE
+@openzeppelin/contracts 5.4.0
+Copyright (c) 2016-2025 Zeppelin Group Ltd
+https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v5.4.0/LICENSE
 Math.mulDiv credits Remco Bloemen and Uniswap Labs.
 Base64 credits Brecht Devos (Brechtpd) for the original inspiration.
 

@@ -4,18 +4,20 @@
 
 A bilingual 3D mining game made for AI ARCADE ON KUB CHAIN in Bangkok. Take Kubit down a persistent shaft. Ask Echo to sound the rock. Bring back enough singing ore to forge a pick, then decide how much air you can risk to break the Motherlode.
 
+Read the [Thai and English player guide](docs/PLAY.md) for the first dive and how to keep a save when opening the game in LINE.
+
 ## Play here
 
-Use Node 24, npm and Google Chrome. The review and bake tools use FFmpeg and FFprobe on PATH. The local chain tests install a pinned native Anvil binary through npm. Keep optional dependencies enabled.
+Install Node 24, npm, Google Chrome, FFmpeg and FFprobe. Put both media tools on PATH. The first Vite build uses FFmpeg to prepare the four anvil hits for immediate playback. Keep npm optional dependencies enabled for the pinned native Anvil test chain.
 
 ```powershell
 npm install
 npm run dev
 ```
 
-Open [127.0.0.1:4317](http://127.0.0.1:4317/) in Chrome. A new checkout works without an `.env`. For the event use **`npm run stage`**. On Windows, double-click **`Play-Lets-Dig.cmd`** to launch Stage with paid calls disabled. It rebuilds production and enables the PA mix, both caption languages, assisted scene keys and the idle performance. Press F11 for a projector and wait for the anvil prompt. Press Ctrl+C in the server terminal when finished.
+Open [127.0.0.1:4317](http://127.0.0.1:4317/) in Chrome. A new checkout works without an `.env`. For the event use **`npm run stage`**. On Windows, double-click **`Play-Lets-Dig.cmd`** to launch Stage with paid calls disabled. It rebuilds the local game and enables the PA mix, both caption languages, assisted scene keys and the idle performance. Press F11 for a projector and wait for the anvil prompt. Press Ctrl+C in the server terminal when finished.
 
-**The bundled sound is ready to play offline.** All 166 clips come from ElevenLabs, including 59 lines in each language and the possible first words of all twelve ores. The game loads its own recordings on Windows, macOS and Linux. No key is needed for playback. The public Hall still needs a funded deployment. Follow [Audio setup](#audio-setup) for optional fresh generation and [Put a Hall on KUB Testnet](#put-a-hall-on-kub-testnet) for public records.
+**The bundled sound is ready to play offline.** All 166 clips come from ElevenLabs, including 59 lines in each language and the possible first words of all twelve ores. The game loads its own recordings on Windows, macOS and Linux. No key is needed for playback. For a public site run `npm run release` and follow [the deployment guide](DEPLOY.md). Only `dist-public/` is designed for public hosting. The Hall still needs a funded deployment. Follow [Audio setup](#audio-setup) for optional fresh generation and [Put a Hall on KUB Testnet](#put-a-hall-on-kub-testnet) for public records.
 
 ## First lap
 
@@ -51,13 +53,17 @@ The six shades approach differently. A wisp follows you, a hollow moth weaves, a
 
 The **daily mine** uses a common UTC date for terrain, geodes and first-floor regrowth, with a separate tool roll on each device. Everyone starts empty. It changes at 00:00 UTC (07:00 Bangkok). An open run keeps its date until you reload or switch out and back at camp. Daily dives are unassisted. The guest, discovery ledger and global Last Light allowance are shared. Use `?stage=0&daily=1` for today, `?stage=0&daily=0` for Story or `?stage=0&daily=YYYY-MM-DD` to reopen a saved day on this device. A missing or invalid archive returns to Story.
 
-Photo mode freezes the game and sound. It saves a 1920 × 1080 PNG, or 1080 × 1920 in portrait, on the device. A card uses the rendered scene, equipped pick’s sigil and recipe. Only a confirmed etch on that tool adds a transaction QR. Cached receipts are labelled. Nothing is posted.
+Photo mode freezes the game and sound. It saves a 1920 × 1080 PNG, or 1080 × 1920 in portrait, on the device. On a touch screen or inside a frame it shows the print in place. Hold the picture to save it if the app allows it. A card uses the rendered scene, equipped pick’s sigil and recipe. Only a confirmed etch on that tool adds a transaction QR. Cached receipts are labelled. Nothing is posted.
 
 The tuner analyses pitch on this device only. It accepts a steady note within 43 cents of the main ore. No microphone data goes to a recording, the speakers or the server. Leaving the forge, opening another panel, losing focus or finishing the first movement releases it. Headphones help with spill. Declining permission leaves every beat playable by hand.
 
 **Controller.** Use a standard-mapped gamepad. The left stick or D-pad digs. A selects and strikes, B backs out, X pings or auditions, Y ascends. The right trigger also strikes. Use the bumpers to cycle available actions, including the shop and forge. In settings, choose a slider and press left or right. Start pauses, Select switches language, pressing the right stick mutes, and pressing the left stick opens the radio. Use the bumpers and A for local radio requests. Use touch or keyboard for text, microphone consent and wallet entry. If Chrome blocks audio until a click, tap the audio prompt.
 
-**Touch.** Tap the scene or slide the four-way pad to dig. You can ping, strike or return with a second finger. Rotate at any time. On coarse-pointer screens up to 620 CSS pixels on the short edge, Auto uses the low tier with a maximum 1280 × 720 output or portrait equivalent, smaller particle budget and one bloom scale. Menus keep native text resolution. Scroll the recipe independently of the Start forge button. The server remains local by default. A phone needs access to the same static game and server over a secure origin, with its own save and guest.
+**Touch.** Drag the thumb dial to dig, tap to send a ping and use the lift to return. Swap hands in Settings. Rotate at any time. The recipe scrolls independently of the forging lever. A phone needs the same game and server on a secure origin.
+
+**Auto.** Settings shows the current device choice, its reason and recent frame costs. Choose Smoothest, Balanced, Most beautiful or Battery saver. To change one item, open the detailed page. A manual graphics choice that cannot hold 30 fps for ten seconds falls back. Use the accessibility page for captions, scale, contrast, ore cues, reduced motion, flash and shake. The controls page includes hold or toggle and keyboard and controller remapping.
+
+**Take your save with you.** Settings → Save → Get code. Keep the code private. It carries play progress between devices or out of an in-app browser. The original guest key, outstanding relay jobs and ownership of anything on the chain stay with the original guest. Keep that browser profile.
 
 The story and stage keep different local saves. Stage yields and jump keys disqualify dives from the chain. A manual Stage etch can still spend real testnet gas. **0 resets only the Stage game.** The device's guest key, pending chain jobs and receipts survive. The idle tour starts after 75 seconds of inactivity. Press a key to return. Use [story mode](http://127.0.0.1:4317/?stage=0) to record a genuine best dive. Keep the same host, port and Chrome profile. Clearing site data can permanently lose access to the guest identity.
 
@@ -74,8 +80,8 @@ See [the bilingual three-minute script](PITCH.md) for the stage route and networ
 
 The build laptop's generated testnet-only relayer is **`[operator address omitted]`**. Its private key is in the original workspace's ignored `.env` only. The portable source archive has no keys. In a fresh checkout, copy `.env.example` to a new `.env` only if it does not exist and set a testnet-only `KUB_DEPLOYER_PRIVATE_KEY`. Fund **the address controlled by that key** with tKUB. The included address belongs to the original machine.
 
-1. Run `npm run deploy`. The contract suite runs first. The deployer checks network 25925, holds half the opening tKUB in reserve and sends legacy transactions. The probe, Hall address, explorer verification and deployment data are handled together. Repeating the command rechecks the existing deployment. Use `npm run deploy -- --fresh` only to pay for a new empty Hall.
-2. Run `npm run verify:chain` for a hidden test mint or `npm run verify:live` for that mint **and a paid birth when configured**. Check the actual [KUBScan](https://testnet.kubscan.com/) results, restart Stage and rehearse on the deployed address.
+1. Enable the network and set `KUB_DAILY_TKUB_CAP` to an intentional positive daily allowance. Run `npm run deploy`. The contract suite runs first. The deployer checks network 25925, holds half the opening tKUB in reserve and sends legacy transactions. The probe, Hall address, explorer verification and deployment data are handled together. Repeating the command rechecks the existing deployment. Use `npm run deploy -- --fresh` only to pay for a new empty Hall.
+2. Run `npm run verify:chain` for a hidden test mint or `npm run verify:live` for that mint and an audio check. It can spend ElevenLabs credits when the requested sound is missing from the server cache and spending is enabled. Check the actual [KUBScan](https://testnet.kubscan.com/) results, restart Stage and rehearse on the deployed address.
 3. Keep the chain state and public deployment file with the server. See [operator guide](docs/CHAIN.md) for addresses, gas, replay safety, the relay trust model and pending jobs.
 
 On a wide screen, **H** places the selected tool and its notes beside the records. The same DNA drives its model, strike and sigil. An empty Hall can still play your equipped tool, marked **On this device**, outside the list. Playing or inspecting another tool never equips it. Select *Firsts & markers*. The first confirmed Story forge of a proportion earns the discovery across forms and grades. A new name is never a new alloy. Each unassisted landing stores its actual exit coordinates, deepest floor and outcome. The active Hall page puts turquoise lift flags and red collapse flags in the mine. Local collapse markers are gold. A safe personal best, a marker and any ore allocation share one transaction.
@@ -107,35 +113,41 @@ The local test chain is created and destroyed inside the test commands. It never
 | `npm run verify:touch` | Play a touch-only route with a two-finger ping and actual Anvil receipt. Add `-- --landscape`, `-- --small` or `-- --layout` for landscape, smaller phones or extra Stage scenes without a relay |
 | `npm run verify:controls -- --idle --capture` | Settings, accessibility, review UI, license files and a real-time idle tour. Omit `--idle` for the shorter test |
 | `npm run verify:voice` | ElevenLabs browser SDK with a synthetic microphone and an in-memory room, including audio flow in each direction, transcripts, tool calls and shutdown |
-| `npm run verify:performance` | After a build, native fullscreen, visible Chrome on the presentation panel. Logs actual ANGLE renderer, render scale, frame intervals and waits. No software renderer counts. Leave that window in front. Run separately from capture. Add `-- --high` for native 3D, `-- --ultra` for native 3D with multisampling, or `-- --strict` to fail on a scene below 60 fps, a gap over 50 ms or a five-second page start |
+| `npm run verify:performance` | After a build, native fullscreen, visible Chrome on the presentation panel. Logs actual ANGLE renderer, render scale, frame intervals and waits. No software renderer counts. Leave that window in front. Run separately from capture. Add `-- --high` for native 3D, `-- --ultra` for native 3D with a denser contact and bloom pass, or `-- --strict` to fail on a scene below 60 fps, a gap over 50 ms or a five-second page start |
 | `npm run sim` | Seeded players across three timing profiles, grade and recipe analysis. Timing estimates come from bots |
 | `npm run sim:descent` | Full expeditions to floor 36 for 1,800 seeds and three tool preferences. See `scripts/descent.ts` for timing and decision assumptions |
 | `npm run trailer` | Record a local Thai Stage trailer with both caption languages in `work/reel/Lets-Dig-Trailer.mp4`. Requires Chrome, FFmpeg and about 1 GB free. Add `-- --edit-only` to reuse prior takes. |
 | `npm run mascots` | Regenerate optimized GLBs from the four supplied references |
+| `npm run motion` | Retarget and bake 27 clips for each hero. Use [the motion notes](docs/MOTION.md) and [local turntable](http://127.0.0.1:4317/turntable.html) |
+| `npm run reflections` | Refresh the five room maps after changing lighting. See [lighting](docs/LIGHT.md) |
+| `npm run verify:open`, `verify:counter`, `verify:interruptions` | After a local build, delayed assets, handoff, failure screens, first shop and recovery cases |
+| `npm run verify:cabinet`, `verify:language`, `verify:journeys` | Device and manual settings, fifty language changes, five scripted first picks |
+| `npm run test:pressure` | Thirty minutes of hostile simulation |
+| `npm run verify:soak -- --low` | Thirty minutes in one Chrome tab. Add `--window` for visible fullscreen or choose `--ultra` in place of `--low`. Keep other GPU work off the machine |
+| `npm run verify:attack` | With the sound bank and models blocked, verify that all four strikes reach a running Web Audio context. Add `-- --interactive` for the first-contact path |
+| `npm run release`, then `npm run verify:clients` | Check the packaged HTTPS site without Stage and QA controls. The full client matrix needs OpenSSL, Chrome, Edge and the matching Playwright Chromium, Firefox and WebKit engines |
 
-The game requests a high-performance WebGL 2 adapter. The verified path uses Three.js with a 3D scene, dynamic internal resolution and a full-resolution composite and HUD. In Windows 11 go to **Settings → System → Display → Graphics**, add or select Google Chrome, choose **Options → High performance (NVIDIA GeForce RTX 5050 Laptop GPU) → Save**, and restart Chrome if you want to request the discrete GPU. Confirm the renderer from a new benchmark. No system settings were changed during development.
+### Presentation panel on the build laptop
 
-### Projector choice on this laptop
+Choose **Low** for this Intel UHD panel. Chrome 148 used ANGLE Direct3D 11 with a 1536 × 864 CSS viewport at 125% scale and 1920 × 1080 output. These runs span ten scenes and about 56.5 seconds each. The HUD stays at display resolution. With full effects, Ultra resolves contact shading and bloom at one quarter of each dimension. High uses one fifth. Each link has the callback, input, scene, task and memory samples.
 
-Keep **Auto** on the Intel panel. In a visible fullscreen Chrome 148.0.7778.168 window at 125% desktop scaling, the 1536 × 864 CSS viewport produced a 1920 × 1080 canvas. The game composites the scene at panel size and keeps the HUD at full resolution. Auto selected Medium, a 1382 × 778 scene, for the whole sample. High draws at native resolution. Ultra adds multisampling. These are measurements of the laptop panel. Recheck after changing outputs.
+| Tier | Frames | Average fps | p95 | p99 | Worst | Over 33 / 50 ms | Full Stage ready |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Low](docs/benchmarks/low.json) | 4,809 | 85.11 | 13.4 ms | 17.9 ms | 41.2 ms | 4 / 0 | 4.50 s |
+| [Auto](docs/benchmarks/auto.json) | 4,673 | 82.71 | 16.7 ms | 22.8 ms | 52.0 ms | 10 / 1 | 4.56 s |
+| [Ultra](docs/benchmarks/ultra.json) | 3,696 | 65.36 | 24.1 ms | 30.7 ms | 66.0 ms | 26 / 3 | 4.46 s |
 
-| Setting and renderer | Frames | Average fps | 95th percentile | Worst | Over 50 ms | Page to prompt |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Auto](docs/benchmarks/auto.json) · ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11) | 7,235 | 127.96 | 12.3 ms | 46.5 ms | 0 | 2.84 s |
-| [High](docs/benchmarks/high.json) · ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11) | 5,911 | 104.51 | 14.8 ms | 40.6 ms | 0 | 3.48 s |
-| [Ultra](docs/benchmarks/ultra.json) · ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11) | 3,841 | 67.96 | 22.5 ms | 60.1 ms | 4 | 3.29 s |
+Full Stage ready is the page marker with all sounds loaded. The first anvil is playable earlier. Browser automation observed the ready state after 4.95, 5.06 and 4.79 seconds respectively. None of these laps had a 50 ms long task or a shader compilation during play. Some game callbacks exceeded 8 ms and every tier missed the 33 ms maximum frame target. Input to render submission at p99 was 32.0, 23.8 and 19.4 ms. Browser Event Timing through presentation exceeded 50 ms on some presses. There is no physical input or speaker measurement here.
 
-Each run covers ten scenes from the anvil through the Hall. The script times successive animation callbacks without a recorder. It measures page start after the server and Chrome have launched. It rejects a software renderer, a hidden window, a different output size and console errors. All ten scenes met both targets on Auto and High. Ultra fell short during the forge and had four long frames across the lap. Avoid Ultra on this adapter. Earlier builds had intermittent first-use stalls, including one 57.2 ms gap on High. Run `npm run build` and `npm run verify:performance -- --strict` in the room before the show.
-
-Before the expanded audio release, a separate checkout with an empty voice cache and no credentials reached the first playable prompt in **3.96 s** from launching `npm run stage`, including the production build. A second launch took 4.20 s. Dev took 4.64 s with a cold Vite cache. These checks used fresh pages in an open Chrome window, the normal root URL and no test hooks. All four opening strikes, a dive and the first ping worked. The GPU compiles its scene and postprocessing programs together, then draws the key views behind black. After the upgrade, the final offline Chrome test reached the prompt in 3.53 s from page load and loaded 166 clips with zero OS voices. A first launch on different hardware may take longer.
+Check the actual projector with `npm run build` and `npm run verify:performance -- --low --strict`. That command checks 60 fps per scene, no frame over 50 ms and a ready time under five seconds. The [earlier High sample](docs/benchmarks/high.json) predates this pass.
 
 The trailer recorder uses the game canvas and HUD from one isolated Chrome tab. It streams the game's own mix, with no desktop or microphone recording. The two deeper takes start from saves earned by the simulation. All four takes use Stage assists, no deployed contract and no paid calls. The last card reuses the game logo, anvil and chord. The audio runs on the same clock as the action. Review the cuts in `work/reel/edit.json` after a new take. The recorded voice files set spoken timing.
 
 ## Local operation and hosting
 
-`npm run build` writes a static client to `dist/`. `npm start` serves it and the same-origin APIs on loopback. Set `PORT` if 4317 is occupied. A trusted LAN test requires an explicit `npm start -- --lan`. Never expose the development server or share the relayer key. Use the production server and restrict access to the intended audience.
+`npm run build` writes the local rehearsal and test client to `dist/`. Use `npm start` on loopback, or set `PORT` if 4317 is occupied. Keep that client, the development server and the private working directory off the public web.
 
-A single Node 24 VM works on Tencent Cloud or any similar host. Install from the lockfile, build once, and run the production service as an unprivileged user behind an HTTPS reverse proxy. Route the entire origin to Node or serve `dist/` and proxy `/api/` to it. Forward the expected host and use private networking for an explicitly enabled LAN listener. Keep `.env`, `.local/`, server state, the working tree and the deployment configuration out of the static root. Keep a persistent writable disk and a single relay process. Serve the HTML without caching, preserve local asset paths and use HTTPS for the guest identity. The static files alone do not run the relayer, local voices or paid audio. No hosting or account changes were performed.
+For public use, run `npm run release`. Put only `dist-public/` on the static host. Follow [DEPLOY.md](DEPLOY.md) for Caddy, one private Node service, a shared HTTPS origin, immutable media, health, storage and rollback. Keep the hosting environment, ledgers, keys, deployment metadata and the private operations endpoint outside the static root. Both spending caps start at zero. See [operations](docs/OPERATIONS.md). No public host was set up on this machine.
 
 ## If all coding must happen at the event
 
@@ -145,4 +157,4 @@ For a three-hour run use the first 15 minutes for the rubric, keys, fonts, rig c
 
 ## Files
 
-[Pitch](PITCH.md) · [Credits](CREDITS.md) · [Third-party notices](public/THIRD-PARTY-NOTICES.txt) · [Handoff](AGENTS.md) · [Core rules](src/core/) · [World](src/world/) · [Speech and music](src/audio/) · [Client chain boundary](src/chain/) · [Contract](contracts/HallOfEchoes.sol)
+[Player guide](docs/PLAY.md) · [Pitch](PITCH.md) · [Credits](CREDITS.md) · [Third-party notices](public/THIRD-PARTY-NOTICES.txt) · [Handoff](AGENTS.md) · [Core rules](src/core/) · [World](src/world/) · [Speech and music](src/audio/) · [Client chain boundary](src/chain/) · [Contract](contracts/HallOfEchoes.sol)

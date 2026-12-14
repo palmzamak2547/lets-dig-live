@@ -51,11 +51,11 @@ The ledger protects at least half the original balance, rounded up to the next w
 
 The probe, deployment, verification etch and player relay also share a daily gas cap. The journal reserves the full maximum fee before broadcasting. A confirmed or reverted transaction replaces its reservation with the actual fee. An unresolved transaction keeps its hold across midnight. A replaced nonce with no verifiable receipt consumes the full reservation. Usage resets at midnight in Bangkok, separate from the UTC supply reset. A damaged journal or a missing journal for the installed signer pauses new writes. Keep the signer, deployment file and private volume together and see the [operations guide](OPERATIONS.md) for recovery.
 
-At the sample price of 30 gwei below, the probe, deployment and hidden etch total 0.13528578 tKUB before any player writes. A daily allowance of `0.20` tKUB is one example for that setup. Recheck the current quote, gas limits, remaining allowance and half-balance floor before funding or signing.
+At the sample price of 30 gwei below, the probe, deployment and hidden etch total 0.13523406 tKUB before any player writes. A daily allowance of `0.20` tKUB is one example for that setup. Recheck the current quote, gas limits, remaining allowance and half-balance floor before funding or signing.
 
 ## Data and reproducibility
 
-`contracts/HallOfEchoes.sol` uses OpenZeppelin ERC-721 5.2.0. Solidity 0.8.28 compiles for Paris with 200 optimizer runs. The current ABI takes `uint104` for both DNA versions. An older deployment without the new trail, allocation and release views needs a new contract. The original guest identity, offline jobs created before first deployment and v1 sigils stay valid in the game.
+`contracts/HallOfEchoes.sol` uses OpenZeppelin ERC-721 5.4.0. Solidity 0.8.28 compiles for Paris with 200 optimizer runs. The current ABI takes `uint104` for both DNA versions. An older deployment without the new trail, allocation and release views needs a new contract. The original guest identity, offline jobs created before first deployment and v1 sigils stay valid in the game.
 
 | Rules | Canonical key after 0x | Tool forms | Ore positions in ascending ID order |
 | --- | --- | --- | --- |
@@ -68,18 +68,18 @@ From high to low each value contains 4 bits for version, 4 for form, 4 for grade
 
 `npm run test:chain` uses isolated Anvil nodes running Paris. It covers every v1 grade/alloy combination (4,845) and every v2 one- or two-ore mixture across grades and forms (15,030). Local transactions check on-chain JSON and waveform parity for every dominant ore, all forms and a twelve-ore recipe. Other tests cover mixed-version offline queues, the 36th floor, signatures, invalid encodings, wrong-network refusal, transfers, hidden tests, pagination, rankings, lost acknowledgements, reorgs, duplicate submissions, gas reserves and fresh deployment. The Tier B suite also exercises a 14-receipt restore, grant correction, cross-guest partial and exhausted supply, the UTC boundary, competing discoveries after reorganization, receiver refusal and release replay after an ordinary transfer back. Explorer request construction and confirmation parsing are tested offline. Actual public source verification still needs testnet funds.
 
-| Local Anvil sample | Gas used | Cost if 30 gwei, tKUB |
+| Anvil sample · 14 December, after the dependency update | Gas used | Cost if 30 gwei, tKUB |
 | --- | ---: | ---: |
 | Probe | 78,931 | 0.00236793 |
-| Hall deployment | 4,180,738 | 0.12542214 |
-| Hidden twelve-ore etch | 249,857 | 0.00749571 |
+| Hall deployment | 4,180,726 | 0.12542178 |
+| Hidden twelve-ore etch | 248,145 | 0.00744435 |
 | First public v2 etch after smoke | 278,360 | 0.00835080 |
 | World First | 114,371 | 0.00343113 |
 | Safe best with Last Light | 184,147 | 0.00552441 |
-| Signed wallet release | 111,109 | 0.00333327 |
-| **Sample total** | **5,197,513** | **0.15592539** |
+| Signed wallet release | 111,097 | 0.00333291 |
+| **Sample total** | **5,195,777** | **0.15587331** |
 
-Separate dive variants cost 80,823 gas for a subsequent ordinary marker, 81,981 for a lost ending with a partial allocation and 89,787 for a legacy personal best. The Paris build uses 19,437 bytes of creation code and 18,873 bytes at runtime.
+Separate dive variants cost 80,823 gas for a subsequent ordinary marker, 81,969 for a lost ending with a partial allocation and 89,787 for a legacy personal best. The Paris build uses 19,437 bytes of creation code and 18,873 bytes at runtime.
 
 Gas varies by calldata, name length, storage and leaderboard position. The right column applies the observed public gas price to local samples. These figures are estimates only.
 
