@@ -1,3 +1,5 @@
+import { roomBank } from './room-bank.ts'
+import type { Impulses } from './impulse.ts'
 import { clamp } from '../core/dna.ts'
 import { acoustics, chamberAt, type Bus, type Shape, type SoundFrame } from './score.ts'
 
@@ -10,23 +12,10 @@ export type Playing = {
   stop: (fade?: number) => void
 }
 
-/** A room response is a filter. There are no free-running oscillators in the game. */
-function chamber(ctx: AudioContext, seconds: number, dryDelay: number, colour: number) {
-  const length = Math.round(seconds * ctx.sampleRate)
-  const delay = Math.round(dryDelay * ctx.sampleRate)
-  const impulse = ctx.createBuffer(2, length, ctx.sampleRate)
-  let seed = 94537
-  for (let c = 0; c < 2; c++) {
-    const data = impulse.getChannelData(c)
-    let low = 0
-    for (let i = delay; i < length; i++) {
-      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
-      const noise = seed / 2147483648 - 1
-      low += (noise - low) * colour
-      const u = (i - delay) / (length - delay)
-      data[i] = low * Math.min(1, u * 90) * (1 - u) ** 3.8
-    }
-  }
+function chamber(ctx:AudioContext,channels:Impulses[number]){
+  const impulse=ctx.createBuffer(2,channels[0].length,ctx.sampleRate)
+  impulse.getChannelData(0).set(channels[0])
+  impulse.getChannelData(1).set(channels[1])
   const node = ctx.createConvolver()
   node.buffer = impulse
   return node
@@ -86,7 +75,7 @@ export class Graph {
   private recording?: MediaStreamAudioDestinationNode
   private unmute = true
 
-  constructor(ctx: AudioContext) {
+  constructor(ctx: AudioContext,prepared?:Promise<Impulses>) {
     this.ctx = ctx
     this.output = meter(ctx)
     this.voice = meter(ctx)
@@ -172,9 +161,14 @@ export class Graph {
     this.hall = gain(ctx, .22, mix)
     this.cave = gain(ctx, 0, mix)
     this.brass = gain(ctx, 0, mix)
-    send.connect(chamber(ctx, 2.38, .039, .48)).connect(this.hall)
-    send.connect(chamber(ctx, 1.32, .061, .34)).connect(this.cave)
-    send.connect(chamber(ctx, .68, .018, .82)).connect(this.brass)
+    const bank=ctx.sampleRate===48000&&prepared?prepared:roomBank(ctx.sampleRate)
+    void bank.then(([hall,cave,brass])=>{
+      if(ctx.state==='closed')return
+      send.connect(chamber(ctx,hall)).connect(this.hall)
+      send.connect(chamber(ctx,cave)).connect(this.cave)
+      send.connect(chamber(ctx,brass)).connect(this.brass)
+      if(typeof performance!=='undefined')performance.mark('rooms-audible')
+    })
   }
 
   target(param: AudioParam, value: number, seconds = .06) {

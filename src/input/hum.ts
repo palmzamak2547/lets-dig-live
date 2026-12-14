@@ -49,6 +49,7 @@ export class Hum {
   async toggle(g:DigGame){
     if(this.active){this.close();return}
     if(g.phase!=='forge'||g.paused||g.attract||!g.mixTotal||document.hidden)return
+    if(!this.audio.audioInput){this.unavailable();return}
     const ticket=++this.request
     this.pending=true
     document.documentElement.dataset.hum='pending'

@@ -40,7 +40,7 @@ const button=(id:string,label:string,symbol?:Mark,theme='',pressed?:boolean,disa
   (symbol?icon(symbol):'')+'<span>'+label+'</span></button>'
 const describe=(label:string,why:string)=>'<span class="engraving"><b>'+label+'</b>'+(why?'<small>'+why+'</small>':'')+'</span>'
 export const flipMotion=(p:PanelState['prefs'],k:Switch)=>k==='motion'?!p[k]:p[k]
-export function settings({prefs:p,desk:m,notice}:PanelState) {
+export function settings({prefs:p,desk:m,notice,noOutput}:PanelState) {
   if(!m)return ''
   const t=textFor(p.lang),q=m.policy,d=q.device
   const name=m.page==='stage'&&!p.stage?'access':m.page
@@ -110,7 +110,7 @@ export function settings({prefs:p,desk:m,notice}:PanelState) {
       '<label><b>'+label+'</b><input aria-label="'+label+'" data-var="'+k+'" type="range" '+
       (k==='latency'?'min="-220" max="220"':'min="0" max="100"')+' step="1" value="'+v+'"><output>'+v+(k==='latency'?' ms':'%')+'</output></label>'+auto(k)+'</div>'
     return section(t('เสียงและจังหวะ','Sound & timing'),
-      '<div class="mix-label">'+icon('wave')+t('ออโต้ใช้มิกซ์จากโรงหล่อ','Auto uses the foundry mix')+'</div>'+
+      '<div class="mix-label">'+icon('wave')+(noOutput?t('เปิดในเบราว์เซอร์อื่นเพื่อฟังเสียงนะครับ','Open in another browser for sound.'):t('ออโต้ใช้มิกซ์จากโรงหล่อ','Auto uses the foundry mix'))+'</div>'+
       pin('muted',t('ปิดเสียง','Mute sound'),t('แตะอีกครั้งเพื่อเปิดเสียง','Toggle to hear the mix'))+
       buses.map((k,i)=>slider(k,busNames[i],Math.round(p.levels[k]*100))).join('')+
       slider('latency',t('ชดเชย','Offset'),Math.round(p.latency*1000))+

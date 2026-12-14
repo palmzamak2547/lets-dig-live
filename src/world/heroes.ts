@@ -1,4 +1,4 @@
-import { asset } from '../assets.ts'
+import { rigBytes } from './rigs.ts'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { Pick } from '../core/profile.ts'
 import { Batch, PI, T, TAU, box, disposeObject, flat, glow, group, mesh, metal, pipe, ring, rng, shadow, smooth, sphere } from './kit.ts'
@@ -131,7 +131,7 @@ function drawMonitor() {
 }
 
 export async function makeKubit(parent:T.Object3D) {
-  const {scene,animations}=await new GLTFLoader().loadAsync(asset('/models/kubit.glb'))
+  const {scene,animations}=await new GLTFLoader().parseAsync(await rigBytes('kubit'),'')
   const pivot=group(parent)
   const rig=new KubitRig(pivot,scene,animations)
   scene.traverse(o=>{
@@ -342,7 +342,7 @@ export function makeEcho(parent:T.Object3D) {
   grip.visible=false
   const shade=shadow(pivot,0,.019,0,2.06,.995,.67)
   let rig:EchoRig|undefined
-  const ready=new GLTFLoader().loadAsync(asset('/models/echo-motion.glb')).then(({scene,animations})=>{
+  const ready=rigBytes('echo-motion').then(buffer=>new GLTFLoader().parseAsync(buffer,'')).then(({scene,animations})=>{
     rig=new EchoRig(pivot,scene,animations)
   })
   function update(f:HeroFrame,pick?:Pick) {

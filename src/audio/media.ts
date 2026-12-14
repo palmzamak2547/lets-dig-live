@@ -1,0 +1,172 @@
+import { asset } from '../assets.ts'
+import { clamp } from '../core/dna.ts'
+import type { Speaker } from '../core/lines.ts'
+import { firstWave } from './onset.ts'
+import { rooms,type Bus,type SoundFrame } from './score.ts'
+import type { Library } from './library.ts'
+
+type Channel=Bus|'notes'|'heel'
+type Slot={el:HTMLAudioElement;tag:number;bus:Bus;gain:number;id:string}
+const types:Channel[]=['music','ambience','voice','interface','effects','notes','heel']
+
+/** A WebView can expose HTMLMediaElement but neither Web Audio class.
+ * Keep the real recordings, subtitles, the first press and mute. Limit
+ * simultaneous sources and give directions through the visual dial. */
+export class MediaMix {
+  private slots=new Map<Channel,Slot>()
+  private clips=new Map<string,Promise<string|undefined>>()
+  private objects=new Set<string>()
+  private indexes?:Promise<Record<string,string>>
+  private first=''
+  private done=false
+  private unsupported=0
+  private worked=false
+  get silentOnly(){return !this.worked&&this.unsupported===3}
+  private held=false
+  private silent=false
+  private voice?:Speaker
+  private until=0
+  private last=''
+  private tick=0
+  constructor(private lib:Library,private levels:Record<Bus|'master',number>){
+    const wave=firstWave()
+    if(wave)this.first=this.url(wave)
+    for(const name of types){
+      const el=new Audio()
+      el.preload='auto'
+      el.addEventListener('playing',()=>{this.worked=true})
+      el.addEventListener('error',()=>{
+        if(el.error?.code===4&&el.src)this.unsupported|=el.src===this.first?1:2
+      })
+      if('preservesPitch' in el)el.preservesPitch=name==='voice'
+      const slot:Slot={el,bus:name==='notes'||name==='heel'?'effects':name,gain:1,tag:0,id:''}
+      if(name==='effects'||name==='heel')el.src=this.first
+      this.slots.set(name,slot)
+    }
+  }
+  private url(blob:Blob){
+    const url=URL.createObjectURL(blob)
+    this.objects.add(url)
+    return url
+  }
+  get speaking(){return this.remaining?this.voice??null:null}
+  get remaining(){return Math.max(0,(this.until-performance.now())/1000)}
+  get active(){let n=0;for(const slot of this.slots.values())if(!slot.el.paused)n++;return n}
+  async load(){
+    await this.lib.catalog()
+    // The alternate index is deliberately absent in a local primary build.
+    if(!this.done)for(const k of ['anvil','hammer','ui','ping','rock'])void this.get(k)
+  }
+  private async file(id:string){
+    const entry=this.lib.assets.get(id)
+    if(!entry||this.done)return
+    let url=entry.url
+    if(!/^\/audio\/[\w.]+\.(ogg|flac)$/.test(url))return
+    const voice=this.slots.get('voice')!.el
+    const mime=url.endsWith('ogg')?'audio/ogg; codecs="vorbis"':'audio/flac'
+    if(!voice.canPlayType(mime)&&voice.canPlayType('audio/mp4')&&asset('/audio/aac.json')!=='/audio/aac.json'){
+      const index=await (this.indexes??=fetch(asset('/audio/aac.json'),{signal:AbortSignal.timeout(4000),redirect:'error'})
+        .then(r=>r.json()).then(i=>i.files??{}).catch(()=>({})))
+      if(/^\/audio\/[\w.]+\.m4a$/.test(index[url]||''))url=index[url]
+    }
+    const res=await fetch(url,{signal:AbortSignal.timeout(14000),redirect:'error'})
+    if(!res.ok)return
+    const blob=await res.blob()
+    if(this.done||!blob.size||blob.size>12*1024*1024)return
+    return this.url(blob)
+  }
+  private get(id:string){
+    const old=this.clips.get(id)
+    if(old)return old
+    const clip=this.file(id).catch(()=>undefined)
+    this.clips.set(id,clip)
+    void clip.then(url=>{if(!url)this.clips.delete(id)})
+    return clip
+  }
+  private gain(slot:Slot){
+    const weight=slot.bus==='voice'?1:slot.bus==='music'||slot.bus==='ambience'?.32:.62
+    slot.el.volume=clamp(this.levels.master*this.levels[slot.bus]*weight*slot.gain)
+    slot.el.muted=this.silent
+  }
+  volume(mute:boolean){
+    this.silent=mute
+    for(const slot of this.slots.values())this.gain(slot)
+  }
+  private stop(slot:Slot){
+    slot.tag++
+    slot.el.pause()
+    slot.id=''
+  }
+  private fire(slot:Slot,url:string,rate:number,loop:boolean){
+    const el=slot.el
+    if(el.src!==url)el.src=url
+    else el.currentTime=0
+    el.loop=loop
+    el.playbackRate=clamp(rate,.55,1.85)
+    this.gain(slot)
+    void el.play()?.catch(e=>{
+      if(e?.name==='NotSupportedError')this.unsupported|=url===this.first?1:2
+    })
+  }
+  play(name:Channel,id:string,gain=1,rate=1){
+    if(this.held||this.done||this.silentOnly)return
+    const slot=this.slots.get(name)!
+    const loop=name==='music'||name==='ambience'
+    slot.gain=gain
+    if(loop&&slot.id===id){this.gain(slot);return}
+    if(!id){this.stop(slot);return}
+    slot.id=id
+    const tag=++slot.tag
+    const born=performance.now()
+    void this.get(id).then(url=>{
+      if(!url||tag!==slot.tag||this.held||this.done)return
+      if(!loop&&performance.now()-born>(name==='voice'?1250:180))return
+      this.fire(slot,url,rate,loop)
+    })
+  }
+  hit(n:number){
+    if(this.silentOnly)return
+    if(!this.first){this.play('effects','anvil');return}
+    const slot=this.slots.get(this.tick++%2?'heel':'effects')!
+    slot.tag++
+    slot.gain=1
+    this.fire(slot,this.first,[.72,.89,1.05,1.34][Math.min(n,3)],false)
+  }
+  say(id:string,who:Speaker,seconds:number){
+    this.voice=who
+    this.until=performance.now()+1000*seconds
+    this.play('voice',id)
+    return seconds
+  }
+  stopVoice(){
+    this.until=0
+    this.voice=undefined
+    this.stop(this.slots.get('voice')!)
+  }
+  update(frame:SoundFrame){
+    const key=frame.paused?'pause':frame.scene
+    if(this.held||this.last===key)return
+    this.last=key
+    if(frame.paused||frame.scene==='cold'){this.stopAll();this.last=key;return}
+    const r=rooms(frame)
+    this.play('music',r.music,r.amount)
+    this.play('ambience',r.ambience,r.airLevel)
+  }
+  hold(yes:boolean){
+    this.held=yes
+    if(yes)this.stopAll()
+  }
+  stopAll(){
+    this.until=0
+    this.last=''
+    for(const slot of this.slots.values())this.stop(slot)
+  }
+  dispose(){
+    this.done=true
+    this.stopAll()
+    for(const {el} of this.slots.values()){el.removeAttribute('src');el.load()}
+    for(const url of this.objects)URL.revokeObjectURL(url)
+    this.objects.clear()
+    this.clips.clear()
+  }
+}

@@ -91,6 +91,7 @@
     "verify:supply": "node --import tsx scripts/supply.ts",
     "verify:deep": "node --import tsx scripts/deep.ts",
     "verify:voice": "node --import tsx scripts/voice-check.ts",
+    "verify:clients": "node --import tsx scripts/compatibility.ts",
     "verify:journeys": "node --import tsx scripts/journeys.ts",
     "verify:counter": "node --import tsx scripts/counter.ts",
     "verify:soak": "node --import tsx scripts/soak.ts",

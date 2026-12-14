@@ -162,13 +162,15 @@ export class Film {
     // the real targets so Three selects the same colour and lighting paths.
     const r=this.renderer
     r.setRenderTarget(this.target)
-    const materials=r.compileAsync(scene,camera)
+    const prepare=r.extensions.has('KHR_parallel_shader_compile')?
+      (s:T.Scene,c:T.Camera)=>r.compileAsync(s,c):(s:T.Scene,c:T.Camera)=>r.compile(s,c)
+    const materials=prepare(scene,camera)
     this.screen.material=this.blurMat
     r.setRenderTarget(this.blurA)
-    const bloom=r.compileAsync(this.scene,this.camera)
+    const bloom=prepare(this.scene,this.camera)
     this.screen.material=this.finish
     r.setRenderTarget(null)
-    await Promise.all([materials,bloom,r.compileAsync(this.scene,this.camera)])
+    await Promise.all([materials,bloom,prepare(this.scene,this.camera)])
   }
   render(scene:T.Scene,camera:T.PerspectiveCamera) {
     const r=this.renderer

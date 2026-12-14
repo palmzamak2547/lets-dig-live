@@ -42,7 +42,8 @@ export class Library {
   private readonly dna = new Map<string, Born>()
   private readonly requested = new Set<string>()
   private readonly decoded = new Map<string, Promise<Clip | undefined>>()
-  private readonly decoder = new OfflineAudioContext(2, 1, 48_000)
+  private context?: OfflineAudioContext
+  private get decoder(){return this.context??=new OfflineAudioContext(2,1,48_000)}
   private readonly codecs = new Codecs()
   private readonly loading = new Map<string,Promise<void>>()
   private manifest?: Promise<void>
@@ -109,6 +110,8 @@ export class Library {
   }
 
   /** Share an in-flight fetch between a direct action, scene warmup and Stage. */
+  catalog(){return this.manifest??=this.readManifest()}
+
   async ensure(id:string) {
     if(!this.manifest)this.manifest=this.readManifest()
     if(!this.assets.size)await this.manifest
@@ -135,7 +138,11 @@ export class Library {
     finally { this.hitReady() }
     const initial=opening(lang)
     const ids=full ? Array.from(new Set([...initial,...this.assets.keys()])) : initial
-    await this.load(ids,full?18:6)
+    if(full){await this.load(ids,18);return}
+    // Reserve bandwidth for the character rigs, not the longer loops.
+    // All three attack clips are already ready. The short live cues lead.
+    await this.load(ids.filter(id=>!this.assets.get(id)?.loop),3)
+    await this.load(ids.filter(id=>this.assets.get(id)?.loop),2)
   }
 
   preload(full=true,lang:Lang='th') {

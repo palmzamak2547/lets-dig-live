@@ -33,6 +33,18 @@ html,body{width:100%;height:100%;margin:0;background:#000;overflow:hidden}
 @keyframes stamp{0%{transform:scale(.912)}26%{transform:scale(1.042)}52%{transform:scale(.991)}74%{transform:scale(1.004)}100%{transform:none}}
 #boot .filings{position:absolute;inset:auto 0 max(11%,env(safe-area-inset-bottom)) 0;text-align:center;color:#bf965d;font-size:clamp(15px,1.8vmin,19px);pointer-events:none}
 #boot .filings::before{content:'';display:block;height:1px;width:150px;background:#ffc15a;margin:0 auto 10px;transform-origin:0 50%;transform:scaleX(var(--charged,.08))}
+/* Four worn brass notches follow the same downbeat as the forge. */
+#boot [data-streak] .strokes{animation:count-beat var(--pulse) var(--elapsed) infinite}
+@keyframes count-beat{0%,100%{opacity:1}25%,67%{opacity:.47}92%{opacity:.84}}
+@media(prefers-reduced-motion:no-preference){
+ #boot .ringing[data-streak] .soundwave{animation:beat-wave var(--pulse) var(--elapsed) infinite}
+}
+@keyframes beat-wave{0%{opacity:.8;transform:scale(.89)}88%,100%{opacity:0;transform:scale(1.14)}}
+@media(max-height:450px){
+ #boot .die{width:min(55vw,37vh)}
+ #boot .filings{bottom:max(3.4%,env(safe-area-inset-bottom))}
+ #boot .filings::before{margin-bottom:3px}
+}
 #boot .emergency{display:grid;justify-items:start;gap:14px;width:min(84vw,760px);max-height:95dvh;padding:22px;box-sizing:border-box;overflow:auto;pointer-events:auto}
 .emergency video{max-width:100%;max-height:58vh;background:#16120e}
 .emergency button{color:#211509;background:#ffc15a;font:inherit;padding:7px 24px;pointer-events:auto;cursor:pointer}

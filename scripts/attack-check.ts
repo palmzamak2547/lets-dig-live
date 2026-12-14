@@ -7,6 +7,13 @@ const app=await startServer({port:0})
 const browser=await chromium.launch({channel:'chrome',args:['--mute-audio']}).catch(async e=>{await app.close();throw e})
 try{
   const p=await browser.newPage({viewport:{width:360,height:640},isMobile:true,hasTouch:true})
+  const interactive=process.argv.includes('--interactive')
+  const restricted=process.argv.includes('--no-worker')
+  if(restricted)await p.addInitScript("delete window.Worker")
+  if(interactive){
+    const c=await p.context().newCDPSession(p)
+    await c.send('Emulation.setCPUThrottlingRate',{rate:4})
+  }
   const errors:string[]=[]
   p.on('pageerror',e=>errors.push(e.name+' '+e.message.slice(0,84)))
   p.on('console',m=>{if(['warning','error'].includes(m.type()))errors.push(m.text().slice(0,112))})
@@ -53,7 +60,7 @@ try{
     }
     return {...data,device:meter.context.currentTime,state:meter.context.state}
   })
-  await p.goto(app.origin+'/?qa=1',{waitUntil:'domcontentloaded'})
+  await p.goto(app.origin+(interactive?'/?lang=en':'/?qa=1'),{waitUntil:'domcontentloaded'})
   try{
     await p.locator('#first-tap').waitFor()
     for(let i=0;i<4;i++){
@@ -67,6 +74,7 @@ try{
       assert.equal(await p.locator('#first-tap').getAttribute('data-hits'),String(i+1))
       const at=s.gestures[i]
       assert.deepEqual(errors,[])
+      if(i===0)console.log('First tap to Web Audio (ms)',Math.round(s.onsets[0]-at),'context',s.state,'interactive',interactive,'worker blocked',restricted)
       assert.ok(s.onsets.some(t=>t>=at&&t-at<50),'no prompt strike on tap '+(i+1)+' at '+s.device+' seconds, scheduled offsets '+s.starts.join(','))
       if(i===0)assert.ok(s.peak>.03,'the first strike must reach the output')
       assert.equal(s.over,0)
@@ -74,9 +82,9 @@ try{
     const s=await read()
     console.log('First onsets (ms) with the entire sound bank delayed',s.gestures.map(at=>+(s.onsets.find(t=>t>=at)!-at).toFixed(1)),'output peak',s.peak.toFixed(3))
   }finally{allow()}
-  await p.waitForFunction(()=>!!window.__dig)
-  assert.equal(await p.evaluate(()=>window.__dig.view().strikes),4)
-  assert.equal(await p.evaluate(()=>window.__dig.view().phase),'camp')
+  await p.waitForSelector('#hud:not([inert])[data-phase="camp"]',{timeout:32000})
+  await p.waitForFunction(()=>performance.getEntriesByName('rooms-audible').length===1,undefined,{timeout:5800})
+  if(!interactive)assert.equal(await p.evaluate(()=>window.__dig.view().strikes),4)
   const after=await read()
   assert.equal(after.shortBlows,4)
   assert.equal(after.lateBlows,0,'no second attack after the long clips arrive')

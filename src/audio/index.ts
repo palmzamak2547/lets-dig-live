@@ -1,8 +1,10 @@
 import { clamp, firstWordId, firstWords, isDNA, ORES, type DNA } from '../core/dna.ts'
 import { LINES, type Lang, type LineId, type Speaker, type Text } from '../core/lines.ts'
 import { echoWords, type EchoFacts } from './facts.ts'
+import { roomBank } from './room-bank.ts'
 import { Graph, type Playing } from './graph.ts'
 import { controls, deposit, transaction, type Haul } from './interface.ts'
+import { MediaMix } from './media.ts'
 import { openingBuffers } from './onset.ts'
 import { Library, type Clip } from './library.ts'
 import { voiceId } from './loading.ts'
@@ -25,6 +27,8 @@ const localRate = (who: Speaker, lang: Lang) => who === 'kubit' ? (lang === 'th'
 export class Sound {
   private readonly lib = new Library()
   private graph?: Graph
+  private media?: MediaMix
+  private nativeReady?:Promise<void>
   private lang: Lang
   private stage: boolean
   private live: boolean
@@ -44,6 +48,7 @@ export class Sound {
   private next = -1
   private origin = Number.NaN
   private take = 0
+  private ambience?:ReturnType<typeof roomBank>
   private firstMetal?: ReturnType<typeof openingBuffers>
   private coldHits = 0
   private nextImpact = 0
@@ -70,15 +75,33 @@ export class Sound {
     this.stage = stage
     this.live = live
     this.lang = lang
+    if(typeof Audio!=='undefined'&&(typeof AudioContext==='undefined'||typeof OfflineAudioContext==='undefined'))this.media=new MediaMix(this.lib,this.volumes)
   }
 
-  get first() { return this.lib.first }
+  get noOutput(){return !!this.media?.silentOnly}
+  get audioInput(){return !this.media}
+  get first() { return this.nativeReady??this.lib.first }
 
   preload(full = this.stage || !this.live) {
-    // Let the OS open its output device while the prompt is on screen.
-    // No source starts, and the context is resumed only by an input event.
-    if (!this.destroyed) {
-      const graph=this.engine()
+    if(this.media){
+      this.booted=true
+      return this.nativeReady??=this.media.load()
+    }
+    if(!this.graph)this.ambience??=roomBank()
+    // Build the silent routing up front unless this host explicitly
+    // requires a gesture to open an audio context. Never start a source
+    // or resume a suspended context here. Opening the driver in the press
+    // handler can cost hundreds of milliseconds on a slow web view.
+    const host=typeof navigator==='undefined'?undefined:navigator as Navigator&{getAutoplayPolicy?:(kind:'audiocontext')=>string}
+    let wait=false
+    try{wait=!!host&&!host.userActivation?.hasBeenActive&&host.getAutoplayPolicy?.('audiocontext')==='disallowed'}
+    catch{wait=true}
+    if(!this.destroyed&&!wait){
+      let graph:Graph
+      try{graph=this.engine()}catch(err){
+        if(this.native())return this.nativeReady!
+        throw err
+      }
       if(!this.booted&&!this.lib.samples.has('anvil'))this.firstMetal=openingBuffers(graph.ctx)
     }
     this.check()
@@ -93,9 +116,26 @@ export class Sound {
     }
   }
 
+  // Some in-app views expose the constructors but refuse an audio device.
+  // Try the device rate next. Leave the mine playable via HTML media if
+  // both attempts fail, including the first gesture on a resumed save.
+  private output(){
+    try{return new AudioContext({latencyHint:'interactive',sampleRate:48_000})}
+    catch{return new AudioContext({latencyHint:'interactive'})}
+  }
+  private native(){
+    if(typeof Audio==='undefined')return false
+    this.media??=new MediaMix(this.lib,this.volumes)
+    this.media.volume(this.muted)
+    this.nativeReady??=this.media.load()
+    this.ambience=undefined
+    this.booted=true
+    return true
+  }
   private engine() {
     if (!this.graph) {
-      this.graph = new Graph(new AudioContext({ latencyHint: 'interactive', sampleRate: 48_000 }))
+      this.graph = new Graph(this.output(),this.ambience)
+      this.ambience=undefined
       for (const name of Object.keys(this.volumes) as Volume[]) this.graph.volume(name, this.volumes[name])
       this.graph.mute(this.muted)
       this.graph.mix(this.frame, this.stage, false, 1)
@@ -106,8 +146,14 @@ export class Sound {
   /** Call in the gesture itself, before dispatching the first strike. */
   unlock() {
     if (this.destroyed) return
-    const graph = this.engine()
-    this.unlocked = true
+    this.unlocked=true
+    if(this.media){this.media.hold(false);return}
+    let graph:Graph
+    try{graph=this.engine()}catch(err){
+      if(this.native())return
+      throw err
+    }
+    if(!this.firstMetal&&!this.coldHits&&!this.lib.samples.has('anvil'))this.firstMetal=openingBuffers(graph.ctx)
     if (graph.ctx.state === 'suspended') void graph.ctx.resume().catch(() => undefined)
     if(!this.booted)void this.preload()
   }
@@ -117,6 +163,7 @@ export class Sound {
   // pending suspend, even when the player immediately dismisses the preview.
   private held=false
   hold() {
+    this.media?.hold(true)
     this.held=true
     const ctx=this.graph?.ctx
     if(ctx?.state==='running')void ctx.suspend().then(()=>{
@@ -133,19 +180,21 @@ export class Sound {
   companionSpeaking = false
   mute(muted = true) {
     this.muted = muted
+    this.media?.volume(muted)
     this.graph?.mute(muted)
     this.graph?.mix(this.frame, this.stage, !!this.speaking && this.volumes.voice > 0, 1)
   }
 
   volume(bus: Volume, value: number) {
     this.volumes[bus] = clamp(value)
+    this.media?.volume(this.muted)
     this.graph?.volume(bus, value)
   }
 
   /** Values for the real-signal visor and disc animation, captions and tests. */
   get status() {
     return {
-      muted: this.muted, state: this.graph?.ctx.state ?? 'locked', playing:this.graph?.playing??0,
+      muted: this.muted, state: this.graph?.ctx.state ?? (this.media&&this.unlocked?'media':'locked'), playing:this.graph?.playing??this.media?.active??0,
       spoken:this.speaking&&this.voice?{language:this.voiceLang,start:this.voice.sound.start,speaker:this.voice.who}:null,
       loaded: this.lib.samples.size, expected: this.lib.assets.size, localVoices: this.lib.localCount,
       provider: this.lib.enabled, issues: [...this.lib.issues],
@@ -154,6 +203,7 @@ export class Sound {
     }
   }
   get speaking(): Speaker | null {
+    if(this.media)return this.media.speaking
     if (this.companionSpeaking) return 'echo'
     const time = this.graph?.ctx.currentTime
     if (time === undefined || !this.voice) return null
@@ -162,6 +212,7 @@ export class Sound {
   }
   /** Time remaining on the voice channel. Async lines reserve it for at most one second. */
   get voiceRemaining(): number {
+    if(this.media)return this.media.remaining
     if (this.companionSpeaking) return .2
     if (this.voice && this.graph) {
       const { start, duration } = this.voice.sound
@@ -190,6 +241,10 @@ export class Sound {
   }
 
   private play(n: Note, delay = 0, gain = 1, pan = 0, promote = true):Playing|undefined {
+    if(this.media&&this.unlocked&&!this.destroyed){
+      if(n.delay+delay<.12)this.media.play('notes',n.id,gain*n.gain,n.rate)
+      return
+    }
     if (!this.graph || !this.unlocked || this.destroyed) return
     const clip = this.lib.samples.get(n.id)
     if (!clip) {
@@ -238,6 +293,11 @@ export class Sound {
     this.frame = frame
     this.struck = undefined
     this.live = frame.live ?? this.live
+    if(this.media){
+      this.lang=frame.lang??lang
+      if(this.unlocked&&!this.destroyed)this.media.update(frame)
+      return
+    }
     if(!this.stage&&frame.stage&&this.booted)void this.lib.preload(true,this.lang)
     this.stage = frame.stage ?? this.stage
     this.lang = frame.lang ?? this.lang
@@ -287,6 +347,11 @@ export class Sound {
 
   /** Called once per physical command, before dispatch to the game. */
   ui(action:string) {
+    if(this.media&&this.unlocked&&action){
+      const n=controls(action)[0]
+      if(n)this.media.play('interface',n.id,n.gain,n.rate)
+      return
+    }
     if(!this.unlocked||!this.graph||this.destroyed||!action)return
     const now=performance.now()
     if(action.startsWith('slider-')){
@@ -299,13 +364,34 @@ export class Sound {
   }
 
   bank(result:Haul) {
+    if(this.media&&this.unlocked){this.media.play('effects','coin',.7);return}
     if(this.line && ['low','monster','hurt','hard','boss','forgeReady'].includes(this.line))this.stopVoice(.084)
     if(!this.unlocked||!this.graph)return
     this.focusUntil=this.graph.ctx.currentTime+.49
     for(const n of deposit(result))this.play(n)
   }
 
+  practice(streak:number) {
+    if(!this.unlocked)return
+    const tone=streak?(streak-1)%4:0
+    if(this.media){this.media.hit(tone);return}
+    if(!this.graph)return
+    const rate=[.84,1,1.12,1.26][tone]
+    const face=this.lib.samples.get('anvil')?.buffer??this.firstMetal?.face
+    const heel=this.lib.samples.get('hammer')?.buffer??this.firstMetal?.foot
+    if(heel)this.graph.play(heel,'effects',streak?.47:.32,.95,0,0,false,0,{lowpass:4700,release:.21})
+    if(streak&&face)this.graph.play(face,'effects',.39,rate,0,.003,false,0,{highpass:760,hold:.06,release:.36})
+  }
+
   fx(id: Fx, intensity = 1, pan = 0) {
+    if(this.media&&this.unlocked){
+      if(id==='anvil')this.media.hit(this.coldHits++)
+      else {
+        const n=effectNotes(id,this.take++,this.frame)[0]
+        if(n)this.media.play('effects',n.id,n.gain*intensity,n.rate)
+      }
+      return
+    }
     if (!this.unlocked || !this.graph) return
     if(id==='ui' && performance.now()<this.actionUntil)return
     if(id==='ping'&&this.speaking&&this.volumes.voice>0)intensity*=.72
@@ -377,6 +463,7 @@ export class Sound {
   }
 
   ore(index: number, pan = 0, distance = 0, delaySeconds = 0, cover = 0) {
+    if(this.media&&this.unlocked){this.media.play('notes','ore'+index,.67);return}
     if (!this.graph || !Number.isInteger(index) || index < 0 || index >= ORES.length) return
     const at = this.graph.ctx.currentTime + delaySeconds
     this.spray = Math.abs(at - this.sprayTime) < .061 ? this.spray + 1 : 0
@@ -391,6 +478,7 @@ export class Sound {
   }
 
   bearing(index:number,dx:number,distance:number) {
+    if(this.media&&this.unlocked){this.media.play('notes','ore'+index,.78);return}
     if(!this.graph || !this.unlocked || this.frame.scene!=='mine')return
     this.focusUntil=this.graph.ctx.currentTime+.77
     for(const item of bearingNotes(index,dx,distance))this.play(item)
@@ -407,6 +495,7 @@ export class Sound {
 
   /** Always playable immediately. Replay is a local cache-only route, even in the Hall. */
   signature(dna: DNA, liveAllowed = false) {
+    if(this.media&&this.unlocked&&isDNA(dna)){this.media.play('effects','hammer',.6);return}
     if (!this.unlocked || !this.graph || !isDNA(dna)) return
     // One drill or hammer action can hit several tiles. Every vein answers,
     // while the implement itself only sounds once on that frame.
@@ -422,6 +511,7 @@ export class Sound {
   }
 
   listen(dna:DNA) {
+    if(this.media&&this.unlocked){this.chord(dna.alloy);return}
     if(!this.unlocked || !this.graph || this.frame.scene!=='hall')return
     this.stopReplies()
     this.signature(dna)
@@ -449,12 +539,14 @@ export class Sound {
   quench(dna: DNA) {
     if (!this.unlocked || !isDNA(dna)) return
     this.fx('quench')
+    if(this.media)return
     this.lib.prepare(dna, this.lang, this.live && this.frame.scene !== 'hall' ? 'birth' : 'local', true)
   }
 
   birth(dna: DNA) {
     if (!this.unlocked || !isDNA(dna)) return
     this.fx('birth')
+    if(this.media){this.say(firstWordId(dna));return}
     this.signature(dna)
     this.speakSpirit(dna)
   }
@@ -507,6 +599,7 @@ export class Sound {
     if (!this.unlocked || !Object.hasOwn(LINES, id)) return 0
     // Latch the language at dispatch, including while a clip is in flight.
     this.line=id
+    if(this.media)return this.media.say(voiceId(id,this.lang),LINES[id].speaker,this.duration(id))
     const lang=this.lang
     const token = this.speechId
     const speak = () => {
@@ -524,6 +617,7 @@ export class Sound {
 
   async remark(facts: EchoFacts, fallbackLineId: LineId, request = true): Promise<Text | null> {
     if (!this.unlocked || this.frame.scene === 'hall') return null
+    if(this.media){this.say(fallbackLineId);return LINES[fallbackLineId]}
     this.stopVoice()
     const lang=this.lang
     this.waitingUntil = performance.now() / 1000 + 1
@@ -537,6 +631,7 @@ export class Sound {
   }
 
   stopVoice(fade = .032) {
+    this.media?.stopVoice()
     this.speechId++
     this.waitingUntil = 0
     this.line=undefined
@@ -551,6 +646,7 @@ export class Sound {
     this.pending++
     this.stopVoice()
     this.returns.length=0
+    this.media?.stopAll()
     this.graph?.stopAll()
     this.graph?.wake()
     this.room = {}
@@ -568,6 +664,7 @@ export class Sound {
   dispose() {
     this.destroyed = true
     this.reset()
+    this.media?.dispose()
     this.graph?.dispose()
     this.graph = undefined
   }

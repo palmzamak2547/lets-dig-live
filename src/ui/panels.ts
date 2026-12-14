@@ -13,7 +13,7 @@ export { settings } from './cabinet.ts'
 import { cuts, gifts, labels, lodes, region, textFor, traits, type Translate } from './copy.ts'
 import { esc,gem,icon,key,logo,type Mark } from './symbols.ts'
 
-export type PanelState={ g:DigGame; prefs:Settings; net:ChainClient; wide?:boolean; heard?:string; desk?:import('./cabinet.ts').Cabinet; notice?:import('../core/lines.ts').Text }
+export type PanelState={ g:DigGame; prefs:Settings; net:ChainClient; wide?:boolean; heard?:string; noOutput?:boolean; desk?:import('./cabinet.ts').Cabinet; notice?:import('../core/lines.ts').Text }
 const btn=(action:string,text:string,hot='',mark?:Mark,style='',disable=false,title='')=>
   '<button data-do="'+action+'" class="btn '+style+'"'+(disable?' disabled':'')+(title?' aria-label="'+esc(title)+'" title="'+esc(title)+'"':'')+'>'+
   (mark?icon(mark):'')+(text?'<span>'+text+'</span>':'')+(hot?key(hot):'')+'</button>'
@@ -32,7 +32,7 @@ const zoneTabs=(g:DigGame,l:Settings['lang'])=>g.unlocked?'<div class="ore-tabs"
   return '<button data-do="zone-'+i+'" aria-pressed="'+(g.orePage===i)+'">'+z[l]+(n?' <b>'+n+'</b>':'')+'</button>'
 }).join('')+'</div>':''
 const oreGroup=(page:number,fn:(o:typeof ORES[number],i:number)=>string)=>ORES.map((o,i)=>Math.floor(i/4)===page?fn(o,i):'')
-export function top({prefs,g,net}:PanelState){
+export function top({prefs,g,net,noOutput}:PanelState){
   const l=prefs.lang,t=textFor(l)
   if(g.phase==='cold')return '<div class="cold-tools">'+small('language','wave',t('ภาษา','Language'))+small('settings','settings',t('ตั้งค่า','Settings'))+'</div>'
   const status=net.state.status
@@ -47,7 +47,7 @@ export function top({prefs,g,net}:PanelState){
     (photoScene(g)?small('photo','camera',t('ถ่ายรูป (I)','Photo mode (I)')):'')+
     (available(g)?btn('radio',HEROES.echo,'C','echo','contact',false,t('คุยกับเอคโค (C)','Talk to Echo (C)')):'')+
     btn('language',l==='th'?'EN':'ไทย','',undefined,'language',false,t('เปลี่ยนเป็นภาษาอังกฤษ (L)','Switch to Thai (L)'))+
-    small('mute',prefs.muted?'mute':'sound',t('เปิดหรือปิดเสียง (M)','Mute or unmute (M)'))+
+    small('mute',prefs.muted||noOutput?'mute':'sound',noOutput?t('เบราว์เซอร์นี้เล่นเสียงไม่ได้','Audio unavailable in this browser'):t('เปิดหรือปิดเสียง (M)','Mute or unmute (M)'))+
     small('settings','settings',t('ตั้งค่าและวิธีเล่น (Esc)','Settings and controls (Esc)'))+'</div></div>'
 }
 export function cold({g,prefs}:PanelState) {

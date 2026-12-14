@@ -23,7 +23,7 @@ The [166-clip bank](public/audio/manifest.json) was made for this game using Ele
 
 ## Type and software
 
-The self-hosted WOFF2 files are unchanged Thai and Latin subsets from Fontsource 5.3.1. Each family ships with its SIL Open Font License 1.1.
+The self-hosted Thai and Latin subsets come from Fontsource 5.3.1. The Chakra Petch WOFF2 files correct the invalid zero maxZones field for Firefox. All 386 glyphs, advances and positioning tables are unchanged. Each family ships with its SIL Open Font License 1.1.
 
 | Family | Files in [public/fonts](public/fonts/) | Copyright and license |
 | --- | --- | --- |

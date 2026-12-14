@@ -180,7 +180,14 @@ function applyPrefs(persist=true){
 // The score compares adjacent snapshots for scene and clock changes.
 const scores:SoundFrame[]=[{time:0,scene:'cold',air:1},{time:0,scene:'cold',air:1}]
 let scoreSlot=0
+const outputHelp=pair('เบราว์เซอร์นี้เล่นเสียงไม่ได้ ลองเปิดในเบราว์เซอร์อื่นนะครับ','No sound here. Open in another browser for audio.')
 function updateAudio(){
+  if(audio.noOutput&&!data.noOutput&&hud){
+    data.noOutput=true
+    if(!prefs.manual.captions)prefs.captions=true
+    hud.announce(outputHelp,3.6)
+    hud.invalidate()
+  }
   let scene:Scene='surface'
   if(g.phase==='cold')scene='cold'
   else if(g.phase==='vista' && g.age>.87)scene='vista'
@@ -408,6 +415,7 @@ function action(id:string){
     prefs.manual.lang=true
     applyPrefs();return
   }
+  if(id==='mute'&&audio.noOutput){hud.announce(outputHelp,3.6);return}
   if(id==='mute'){prefs.muted=!prefs.muted;prefs.manual.muted=true;applyPrefs();return}
   if(g.paused){
     if(kind==='code'){
@@ -1089,6 +1097,10 @@ async function bootGame(){
     g.coldStrike()
     tapped.push(g.time)
   }
+  // Handoff is not another strike. Retain the elapsed time since the
+  // physical hit so a fresh press on the first frame is not debounced.
+  if(!continuing&&early.times.length&&g.phase==='cold')
+    g.tick(Math.min(.11,(performance.now()-early.times[early.times.length-1])/1000))
   // Sound already landed in the original gesture. Keep the last physical
   // reaction and the title cue without repeating earlier anvil attacks.
   if(!continuing&&early.times.length&&g.strikes){

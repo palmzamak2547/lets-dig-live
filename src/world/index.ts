@@ -52,11 +52,11 @@ export class World {
   private impact=new T.PointLight(0xffba41,0,6,1.7)
   private fog=new T.FogExp2(0x1f1d32,.048)
   private geode=geodeModel(this.scene)
-  private camp=foundry()
+  private camp!:ReturnType<typeof foundry>
   private pot=crucible(this.scene)
-  private mine=cavern()
-  private other=brassDeeps()
-  private silent=stillBell()
+  private mine!:ReturnType<typeof cavern>
+  private other!:ReturnType<typeof brassDeeps>
+  private silent!:ReturnType<typeof stillBell>
   private echo=makeEcho(this.scene)
   private bot!:Awaited<ReturnType<typeof makeKubit>>
   private fx:Motes
@@ -122,16 +122,17 @@ export class World {
   }
   constructor(canvas:HTMLCanvasElement,private prefs:Look,private policy:FramePolicy) {
     this.renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance',stencil:false})
-    const gl=this.renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info')
-    this.rendererName=ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)
+    const gl=this.renderer.getContext()
+    const name=String(gl.getParameter(gl.RENDERER))
+    const ext=/^WebKit WebGL$|^WebGL(?: Renderer)?$/i.test(name)?gl.getExtension('WEBGL_debug_renderer_info'):null
+    this.rendererName=ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : name
     this.policy.device.renderer=this.rendererName
     this.policy.configure()
     this.scene.background=new T.Color(0x142333)
     this.scene.fog=this.fog
     this.shadows=new KeyShadow(this.renderer,this.scene,this.sun)
     this.rim.position.set(-5,4,-5)
-    this.scene.add(this.halo,this.rim,this.sun,this.key,this.fill,this.impact,this.camp.root,this.mine.root,this.other.root,this.silent.root)
-    this.camp.root.visible=this.mine.root.visible=this.other.root.visible=this.silent.root.visible=false
+    this.scene.add(this.halo,this.rim,this.sun,this.key,this.fill,this.impact)
     this.fx=new Motes(this.scene)
     for(let i=0;i<3;i++){
       const m=new T.Mesh(new T.RingGeometry(1-.021/(i+1),1,72),new T.MeshBasicMaterial({color:0xffd462,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
@@ -145,8 +146,24 @@ export class World {
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.active=false})
     canvas.addEventListener('webglcontextrestored',()=>{this.shadows.restore();this.resize();this.active=true})
   }
+  private async places(){
+    // Let the compositor present and accept anvil taps between the large
+    // procedural batches. These never share live visual state with a dive.
+    const breathe=()=>new Promise<void>(r=>setTimeout(r,0))
+    await breathe()
+    this.camp=foundry()
+    await breathe()
+    this.mine=cavern()
+    await breathe()
+    this.other=brassDeeps()
+    await breathe()
+    this.silent=stillBell()
+    this.scene.add(this.camp.root,this.mine.root,this.other.root,this.silent.root)
+    this.camp.root.visible=this.mine.root.visible=this.other.root.visible=this.silent.root.visible=false
+    performance.mark('rooms-built')
+  }
   async load(g:DigGame){
-    const [kubit]=await Promise.all([makeKubit(this.scene),surfaceReady(),this.echo.ready,this.reflections.ready])
+    const [kubit]=await Promise.all([makeKubit(this.scene),surfaceReady(),this.echo.ready,this.reflections.ready,this.places()])
     this.bot=kubit
     this.started=true
     performance.mark('rig-ready')
@@ -184,7 +201,7 @@ export class World {
       }
       this.draw(warm,silent,0,true)
       if (id===1)this.fx.clear()
-      if (id===1 || id===3)await new Promise(requestAnimationFrame)
+      if (id===1 || id===3 || this.mobile)await new Promise(requestAnimationFrame)
     }
     for(const zone of [1,2]){
       warm.p.seals=zone
