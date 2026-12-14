@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { extname,join } from 'node:path'
+import { setTimeout as wait } from 'node:timers/promises'
 import { completeTrack } from '../../src/audio/paths.ts'
 
 type Release={id:string;objects:Record<string,{raw:number;sha256:string}>}
@@ -68,10 +69,32 @@ export async function audit({files,release,check,mode,meter}:Options){
   requireState(pending.status==='retry'&&pending.reason==='reserve','No queue')
   if(!mode){
     await read('/api/audio/status',403,{origin:'https://not-the-game.example'})
+    await read('/api/session',204,{}, {kind:'start'})
     await read('/api/agent/status',200)
     await read('/api/audio/echo',200,{}, {kind:'haul',lang:'en'})
     await read('/api/audio/replay',200,{},recipe)
     for(const missing of ['/api/debug','/ops','/stage','/index.html.map'])await read(missing,404)
+  }
+  let deviceLimit=false,networkLimit=false
+  if(meter){
+    // Fixed no-op availability checks only. Never sign or create a generation.
+    // The first three metered checks above already share this network window.
+    const first=await read(relay,200,{},availability)
+    const header=first.headers.get('set-cookie')??''
+    requireState(header.includes('HttpOnly')&&header.includes('SameSite=Strict')&&header.includes('Secure')&&
+      header.startsWith('__Host-ld='),'Insecure or missing device identifier')
+    const cookie=header.split(';')[0]
+    for(let i=1;i<5;i++)await read(relay,200,{cookie},availability)
+    const blocked=await read(relay,429,{cookie},availability)
+    deviceLimit=blocked.headers.get('retry-after')==='60'&&blocked.json().fallback===true
+    requireState(deviceLimit,'Device allowance')
+    const initial=mode?2:3
+    for(let index=initial+6;index<24;index++)await read(relay,200,{},availability)
+    const last=await read(relay,429,{},availability)
+    networkLimit=last.json().reason==='rate'&&last.headers.get('retry-after')==='60'
+    requireState(networkLimit,'Network allowance')
+  }
+  if(!mode){
     const queue=Object.entries(release.objects)
     const work=async()=>{
       for(;;){
@@ -107,25 +130,6 @@ export async function audit({files,release,check,mode,meter}:Options){
       ranges.push(codec)
     }
   }
-  let deviceLimit=false,networkLimit=false
-  if(meter){
-    // Fixed no-op availability checks only. Never sign or create a generation.
-    // The first three metered checks above already share this network window.
-    const first=await read(relay,200,{},availability)
-    const header=first.headers.get('set-cookie')??''
-    requireState(header.includes('HttpOnly')&&header.includes('SameSite=Strict')&&header.includes('Secure')&&
-      header.startsWith('__Host-ld='),'Insecure or missing device identifier')
-    const cookie=header.split(';')[0]
-    for(let i=1;i<5;i++)await read(relay,200,{cookie},availability)
-    const blocked=await read(relay,429,{cookie},availability)
-    deviceLimit=blocked.headers.get('retry-after')==='60'&&blocked.json().fallback===true
-    requireState(deviceLimit,'Device allowance')
-    const initial=mode?2:3
-    for(let index=initial+6;index<24;index++)await read(relay,200,{},availability)
-    const last=await read(relay,429,{},availability)
-    networkLimit=last.json().reason==='rate'&&last.headers.get('retry-after')==='60'
-    requireState(networkLimit,'Network allowance')
-  }
   const after=await health()
   return {version,verified,bytes,immutable,compressed,ranges,deviceLimit,networkLimit,requests,
     audio:playback.reason,etching:pending.status,before,after,elapsedMs:Date.now()-start}
@@ -133,5 +137,18 @@ export async function audit({files,release,check,mode,meter}:Options){
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
   const release=JSON.parse(readFileSync('release.json','utf8')) as Release
-  console.log('Public verification',JSON.stringify(await audit({files:'cdn',release,meter:true})))
+  if(process.argv.includes('--observe-policy')){
+    // This observer has no credentials. It cannot change policy or approve any charge.
+    const stop=Date.now()+240000
+    for(const mode of ['paused','daily-cap','paused'] as const){
+      for(;;){
+        requireState(Date.now()<stop,'Operator cycle timed out')
+        const state=await fetch(base+'/healthz',{headers:{origin:base},signal:AbortSignal.timeout(12000),redirect:'error'}).then(r=>r.json())
+        requireState(state.id===release.id&&state.ok&&state.creditLimit===0&&state.gasLimitGwei===0,'Policy is outside test scope')
+        if(state.paused===(mode==='paused'))break
+        await wait(4000)
+      }
+      console.log('Public verification',JSON.stringify(await audit({files:'cdn',release,mode})))
+    }
+  }else console.log('Public verification',JSON.stringify(await audit({files:'cdn',release,meter:true})))
 }

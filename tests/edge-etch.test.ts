@@ -352,4 +352,3 @@ test('on isolated Paris Anvil a D1 approval can produce one bounded, signed publ
     }
   })
 })
-

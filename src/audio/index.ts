@@ -1,4 +1,5 @@
 import { clamp, firstWordId, firstWords, isDNA, ORES, type DNA } from '../core/dna.ts'
+import { publicBuild } from '../assets.ts'
 import { LINES, type Lang, type LineId, type Speaker, type Text } from '../core/lines.ts'
 import { echoWords, type EchoFacts } from './facts.ts'
 import { roomBank } from './room-bank.ts'
@@ -20,6 +21,7 @@ export { occlusion } from './spatial.ts'
 type Volume = Bus | 'master'
 type Voice = { sound: Playing, doubles: Playing[], who: Speaker, clip: Clip, text: string }
 type Room = { id: string, playing: Playing }
+type Listening = { started:number, clock?:number, tones:Note[], voices:Playing[] }
 type Options = { stage?: boolean, live?: boolean, lang?: Lang }
 const focus: Partial<Record<Fx, number>> = { ping:1.9, break:2.5, vista:2.3, birth:2.2, quench:2, low:.74 }
 const localRate = (who: Speaker, lang: Lang) => who === 'kubit' ? (lang === 'th' ? 1.24 : 1.12) : who === 'spirit' ? .86 : 1
@@ -66,7 +68,8 @@ export class Sound {
   private sprayTime = -1
   private spray = 0
   private struck?: DNA
-  private returns:{ore:number;voice:Playing}[]=[]
+  private listening?:Listening
+  private unavailable = false
   private destroyed = false
   level = 0
   voiceLevel = 0
@@ -75,14 +78,18 @@ export class Sound {
     this.stage = stage
     this.live = live
     this.lang = lang
-    if(typeof Audio!=='undefined'&&(typeof AudioContext==='undefined'||typeof OfflineAudioContext==='undefined'))this.media=new MediaMix(this.lib,this.volumes)
+    if(typeof AudioContext==='undefined'||typeof OfflineAudioContext==='undefined'){
+      if(typeof Audio!=='undefined')this.media=new MediaMix(this.lib,this.volumes)
+      else { this.unavailable=true; this.nativeReady=Promise.resolve() }
+    }
   }
 
-  get noOutput(){return !!this.media?.silentOnly}
-  get audioInput(){return !this.media}
+  get noOutput(){return this.unavailable||!!this.media?.silentOnly}
+  get audioInput(){return !this.unavailable&&!this.media}
   get first() { return this.nativeReady??this.lib.first }
 
   preload(full = this.stage || !this.live) {
+    if(this.unavailable)return this.nativeReady!
     if(this.media){
       this.booted=true
       return this.nativeReady??=this.media.load()
@@ -104,7 +111,9 @@ export class Sound {
       }
       if(!this.booted&&!this.lib.samples.has('anvil'))this.firstMetal=openingBuffers(graph.ctx)
     }
-    this.check()
+    // Public preload runs before the WebGL probe. Only the playable game
+    // reaches update(), so the recorded fallback never needs an API call.
+    if(!publicBuild||this.stage)this.check()
     this.booted = true
     return this.lib.preload(full,this.lang)
   }
@@ -145,7 +154,7 @@ export class Sound {
 
   /** Call in the gesture itself, before dispatching the first strike. */
   unlock() {
-    if (this.destroyed) return
+    if (this.destroyed||this.unavailable) return
     this.unlocked=true
     if(this.media){this.media.hold(false);return}
     let graph:Graph
@@ -163,6 +172,7 @@ export class Sound {
   // pending suspend, even when the player immediately dismisses the preview.
   private held=false
   hold() {
+    this.stopReplies()
     this.media?.hold(true)
     this.held=true
     const ctx=this.graph?.ctx
@@ -240,7 +250,7 @@ export class Sound {
     return this.lib.duration(id, this.lang) / rate
   }
 
-  private play(n: Note, delay = 0, gain = 1, pan = 0, promote = true):Playing|undefined {
+  private play(n: Note, delay = 0, gain = 1, pan = 0, promote = true, hall?:Listening):Playing|undefined {
     if(this.media&&this.unlocked&&!this.destroyed){
       if(n.delay+delay<.12)this.media.play('notes',n.id,gain*n.gain,n.rate)
       return
@@ -253,16 +263,19 @@ export class Sound {
         const when=this.graph.ctx.currentTime+delay+n.delay
         void this.lib.ensure(n.id).then(()=>{
           if(!this.graph||pending!==this.pending||this.destroyed)return
+          if(hall&&(this.listening!==hall||hall.clock===undefined))return
           const left=when-this.graph.ctx.currentTime
           // A slow request can prime the next tap, never play an old beat.
-          if(left>=-.055)this.play(n,Math.max(0,left)-n.delay,gain,pan,false)
+          if(left>=-.055)this.play(n,Math.max(0,left)-n.delay,gain,pan,false,hall)
         })
       }
       return
     }
     const bus = n.bus ?? this.lib.assets.get(n.id)?.bus ?? 'effects'
     const buffer = n.shape?.steel && this.lib.steel ? this.lib.steel : clip.buffer
-    return this.graph.play(buffer, bus, clamp(n.gain * gain, 0, 1.45), n.rate, n.pan + pan, n.delay + delay, false, 0, n.shape)
+    const voice=this.graph.play(buffer, bus, clamp(n.gain * gain, 0, 1.45), n.rate, n.pan + pan, n.delay + delay, false, 0, n.shape)
+    hall?.voices.push(voice)
+    return voice
   }
 
   private bed(bus: 'ambience' | 'music', id: string, amount: number, reset: boolean) {
@@ -293,9 +306,10 @@ export class Sound {
     this.frame = frame
     this.struck = undefined
     this.live = frame.live ?? this.live
-    if(this.media){
+    if(this.listening && (frame.scene!=='hall'||frame.paused))this.stopReplies()
+    if(this.media||this.unavailable){
       this.lang=frame.lang??lang
-      if(this.unlocked&&!this.destroyed)this.media.update(frame)
+      if(this.unlocked&&!this.destroyed)this.media?.update(frame)
       return
     }
     if(!this.stage&&frame.stage&&this.booted)void this.lib.preload(true,this.lang)
@@ -308,7 +322,6 @@ export class Sound {
     const g = this.graph
     if (!this.unlocked || !g || this.destroyed) return
     if (frame.scene === 'cold' && previous.scene !== 'cold') this.reset()
-    if(this.returns.length && (frame.scene!=='hall'||frame.paused))this.stopReplies()
     if (previous.air > 0 && frame.air <= 0) this.stopVoice()
     if (this.quenching && frame.scene!=='birth' && frame.scene!=='forge') {
       this.quenching = false
@@ -506,34 +519,60 @@ export class Sound {
     const clip = this.lib.signature(dna)
     if (!clip && (liveAllowed || this.frame.scene === 'hall')) this.lib.prepare(dna, this.lang, 'replay', false)
     const mix = this.frame.scene === 'boss' ? .39 : 1
-    if (clip) this.graph.play(clip.buffer, 'effects', .77 * mix)
-    for (const item of strikeRecipe(dna)) this.play(item, 0, mix * (clip ? .45 : 1))
+    const hall=this.listening
+    if (clip) {
+      const voice=this.graph.play(clip.buffer, 'effects', .77 * mix)
+      hall?.voices.push(voice)
+    }
+    for (const item of strikeRecipe(dna)) this.play(item, 0, mix * (clip ? .45 : 1),0,true,hall)
   }
 
   listen(dna:DNA) {
-    if(this.media&&this.unlocked){this.chord(dna.alloy);return}
-    if(!this.unlocked || !this.graph || this.frame.scene!=='hall')return
     this.stopReplies()
+    if(this.destroyed||this.held||this.frame.paused||this.frame.scene!=='hall'||!isDNA(dna))return
+    // Captions belong to the score, including when a sample is still loading
+    // or a browser has denied playback. Keep the same origin for every note.
+    const hall:Listening={started:performance.now(),tones:hallReplies(dna),voices:[]}
+    this.listening=hall
+    if(!this.unlocked)return
+    if(this.media){this.media.replies(hall.tones,hall.started);return}
+    const ctx=this.graph?.ctx
+    // A gesture can resume Web Audio just after this call. Schedule now and
+    // let the clock check retire the voices if the device stays blocked.
+    if(!ctx||ctx.state==='closed')return
+    hall.clock=ctx.currentTime
     this.signature(dna)
-    for(const tone of hallReplies(dna)){
-      const voice=this.play(tone)
-      if(voice)this.returns.push({ore:Number(tone.id.slice(3)),voice})
-    }
+    for(const tone of hall.tones)this.play(tone,0,1,0,true,hall)
   }
 
   get reply(){
-    if(!this.graph || !this.returns.length)return -1
-    const now=this.graph.ctx.currentTime
-    for(let k=this.returns.length-1;k>=0;k--){
-      const {voice,ore}=this.returns[k]
-      if(now>=voice.start)return now-voice.start<.42?ore:-1
+    const hall=this.listening
+    if(!hall)return -1
+    let elapsed=(performance.now()-hall.started)/1000
+    if(hall.clock!==undefined&&this.graph){
+      const played=this.graph.ctx.currentTime-hall.clock
+      // Some browsers report a running device whose clock never starts.
+      // Retire its queued audio so it cannot replay after the captions.
+      if(elapsed-played>.2)this.stopHallAudio(hall)
+      else elapsed=played
+    }
+    for(let k=hall.tones.length-1;k>=0;k--){
+      const {delay,id}=hall.tones[k]
+      if(elapsed>=delay)return elapsed-delay<.42?Number(id.slice(3)):-1
     }
     return -1
   }
 
+  private stopHallAudio(hall:Listening){
+    hall.clock=undefined
+    for(const voice of hall.voices)voice.stop(.025)
+    hall.voices.length=0
+  }
+
   stopReplies(){
-    for(const item of this.returns)item.voice.stop(.025)
-    this.returns.length=0
+    if(this.listening)this.stopHallAudio(this.listening)
+    this.listening=undefined
+    this.media?.stopReplies()
   }
 
   quench(dna: DNA) {
@@ -645,7 +684,7 @@ export class Sound {
     this.companionSpeaking = false
     this.pending++
     this.stopVoice()
-    this.returns.length=0
+    this.listening=undefined
     this.media?.stopAll()
     this.graph?.stopAll()
     this.graph?.wake()

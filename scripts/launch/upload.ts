@@ -32,4 +32,3 @@ export async function upload(account:string, batch:Session, source:Archive, tran
   if(!final)throw Error('Missing asset completion confirmation')
   return {jwt:final,uploaded,total}
 }
-

@@ -68,4 +68,3 @@ export function verifyStatic(release:Release,read:(name:string)=>Uint8Array,chec
   }
   return map
 }
-

@@ -34,12 +34,15 @@ export async function identify(request:Request, secret:string, now:number){
 }
 
 export const allowance = { peer:240, device:45, peerSpend:24, deviceSpend:5 } as const
+// Different isolates can complete the first batch in a different order than
+// their request timestamps. Older arrivals consume the existing window. Only
+// a full minute forward can reset its counters, including after clock rollback.
 export const consume = `INSERT INTO throttle(bucket,start,hits,expensive) VALUES (?1,?2,1,?3)
  ON CONFLICT(bucket) DO UPDATE SET
    start=CASE WHEN start<=?2-60000 THEN ?2 ELSE start END,
    hits=CASE WHEN start<=?2-60000 THEN 1 ELSE hits+1 END,
    expensive=CASE WHEN start<=?2-60000 THEN ?3 ELSE expensive+?3 END
- WHERE start<=?2-60000 OR (start<=?2 AND hits<?4 AND expensive+?3<=?5)
+ WHERE start<=?2-60000 OR (hits<?4 AND expensive+?3<=?5)
  RETURNING hits`
 export const policySQL = `SELECT paused,credit_limit,gas_limit_gwei,
  coalesce(sessions,0) AS sessions,coalesce(errors,0) AS errors,coalesce(credits,0) AS credits,
@@ -84,4 +87,3 @@ export async function reserve(db:D1Database,now:number,ref:string,credits:number
     return result.length===2&&result.every(item=>item.success)&&result[1].results.length===1&&result[1].results[0].ref===ref
   }catch{return false}
 }
-

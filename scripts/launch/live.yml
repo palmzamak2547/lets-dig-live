@@ -4,13 +4,13 @@ on:
     inputs:
       suite:
         type: choice
-        options: [all, browser, chromium, firefox, webkit, phone, load, inapp, connection, delivery]
+        options: [all, browser, chromium, firefox, webkit, phone, load, inapp, connection, delivery, policy]
         required: true
         default: all
 permissions:
   contents: read
 concurrency:
-  group: lets-dig-verification
+  group: lets-dig-verification-${{ inputs.suite == 'policy' && 'switch' || 'players' }}
   cancel-in-progress: false
 jobs:
   release:
@@ -49,11 +49,26 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: node scripts/launch/public-check.ts
+  policy:
+    needs: release
+    if: inputs.suite == 'policy'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Observe the operator pause cycle with both limits zero
+        run: node scripts/launch/public-check.ts --observe-policy
   lap:
     needs: release
     runs-on: ubuntu-24.04
     timeout-minutes: 28
-    if: inputs.suite != 'load' && inputs.suite != 'delivery'
+    if: inputs.suite != 'load' && inputs.suite != 'delivery' && inputs.suite != 'policy'
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -75,6 +90,7 @@ jobs:
       MOZ_WEBRENDER: "1"
       WEBKIT_DISABLE_DMABUF_RENDERER: "1"
       LETSDIG_MEASUREMENTS: results
+      LETSDIG_CHROMIUM_GL: mesa
     steps:
       - name: Choose requested browsers
         id: select
@@ -99,9 +115,23 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           node node_modules/playwright-core/cli.js install --with-deps "$ENGINE"
+          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils libgl1-mesa-dri mesa-utils
       - name: Play on the public origin
         if: steps.select.outputs.on == 'true'
         run: |
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          export PULSE_SINK=foundry
+          pulseaudio -n --daemonize=no --exit-idle-time=-1 --log-level=warning \
+            --load="module-native-protocol-unix" \
+            --load="module-null-sink sink_name=foundry rate=48000 channels=2" &
+          sound=$!
+          trap 'kill "$sound" || true; wait "$sound" || true' EXIT
+          for count in {1..30}; do
+            if pactl list short sinks 2>/dev/null | grep -q foundry; then break; fi
+            sleep 0.1
+          done
+          pactl list short sinks | grep foundry
+          echo "Audio server PID $sound"
           case "$SIZE" in
             connection) flags=(--4g --size phone --lang th);;
             inapp) flags=(--in-app);;
@@ -130,4 +160,3 @@ jobs:
       - name: Record numeric evidence
         if: always()
         run: node proof.mjs work/live/load
-

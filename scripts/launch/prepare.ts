@@ -29,4 +29,3 @@ for(const [name,data] of Object.entries({
   await writeFile(resolve(out,name),data)
 }
 console.log({id:release.id,staticFiles:Object.keys(manifest).length,edgeBytes:server.length,validated:guard.total(),...scan})
-

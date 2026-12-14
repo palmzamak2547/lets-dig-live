@@ -4,7 +4,7 @@ import { forDecoder } from './paths.ts'
 import { clamp } from '../core/dna.ts'
 import type { Speaker } from '../core/lines.ts'
 import { firstWave } from './onset.ts'
-import { rooms,type Bus,type SoundFrame } from './score.ts'
+import { rooms,type Bus,type Note,type SoundFrame } from './score.ts'
 import type { Library } from './library.ts'
 
 type Channel=Bus|'notes'|'heel'
@@ -30,6 +30,7 @@ export class MediaMix {
   private until=0
   private last=''
   private tick=0
+  private replyTimers:ReturnType<typeof setTimeout>[]=[]
   constructor(private lib:Library,private levels:Record<Bus|'master',number>){
     const wave=firstWave()
     if(wave)this.first=this.url(wave)
@@ -60,6 +61,7 @@ export class MediaMix {
     if(!this.done)for(const k of ['anvil','hammer','ui','ping','rock'])void this.get(k)
   }
   private async file(id:string){
+    if(!this.lib.assets.size)await this.lib.catalog()
     const entry=this.lib.assets.get(id)
     if(!entry||this.done)return
     let url=entry.url
@@ -106,9 +108,10 @@ export class MediaMix {
     el.loop=loop
     el.playbackRate=clamp(rate,.55,1.85)
     this.gain(slot)
-    void el.play()?.catch(e=>{
-      if(e?.name==='NotSupportedError')this.unsupported|=url===this.first?1:2
-    })
+    const rejected=(e:unknown)=>{
+      if(e&&typeof e==='object'&&'name' in e&&e.name==='NotSupportedError')this.unsupported|=url===this.first?1:2
+    }
+    try {void el.play()?.catch(rejected)} catch(e){rejected(e)}
   }
   play(name:Channel,id:string,gain=1,rate=1){
     if(this.held||this.done||this.silentOnly)return
@@ -125,6 +128,34 @@ export class MediaMix {
       if(!loop&&performance.now()-born>(name==='voice'?1250:180))return
       this.fire(slot,url,rate,loop)
     })
+  }
+  /** Reuse the idle opening channel for overlapping releases. Resolve files
+   * during the lead-in and schedule from the strike, never the previous note. */
+  replies(tones:Note[],started:number){
+    if(this.held||this.done||this.silentOnly)return
+    this.play('effects','hammer',.6)
+    tones.forEach((tone,i)=>{
+      const channel=i%2?'heel':'notes'
+      const slot=this.slots.get(channel)!
+      const at=started+tone.delay*1000
+      const duration=(tone.shape?.attack??0)+(tone.shape?.hold??0)+(tone.shape?.release??.42)
+      void this.get(tone.id)
+      let tag=-1
+      this.replyTimers.push(setTimeout(()=>{
+        if(performance.now()-at>180)return
+        this.play(channel,tone.id,tone.gain,tone.rate)
+        tag=slot.tag
+      },Math.max(0,Math.round(at-performance.now()))))
+      this.replyTimers.push(setTimeout(()=>{
+        if(tag===slot.tag)this.stop(slot)
+      },Math.max(0,Math.round(at+duration*1000-performance.now()))))
+    })
+  }
+  stopReplies(){
+    if(!this.replyTimers.length)return
+    for(const timer of this.replyTimers)clearTimeout(timer)
+    this.replyTimers.length=0
+    for(const channel of ['effects','notes','heel'] as const)this.stop(this.slots.get(channel)!)
   }
   hit(n:number){
     if(this.silentOnly)return
@@ -159,6 +190,7 @@ export class MediaMix {
     if(yes)this.stopAll()
   }
   stopAll(){
+    this.stopReplies()
     this.until=0
     this.last=''
     for(const slot of this.slots.values())this.stop(slot)

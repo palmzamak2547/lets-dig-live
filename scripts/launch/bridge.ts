@@ -48,4 +48,3 @@ transfer().catch(e=>{
   console.error(e instanceof Error && /^(?:Asset upload HTTP \d{3}|Handshake timeout|Wrong public version|Missing asset completion confirmation|Unverified remote manifest|Full verification is required for these inputs|Commit the verified local revision first)$/.test(e.message)?e.message:'Asset transfer failed safely')
   process.exitCode=1
 })
-

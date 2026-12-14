@@ -91,11 +91,33 @@ test('all API lanes share limits by network and device, including health, cookie
   for(let i=0;i<allowance.device;i++)assert.ok(await admit(db,id,now,false))
   assert.equal(await admit(db,second,now,false),null)
   assert.equal(await admit(db,id,now-1,false),null)
-  for(let i=allowance.device+1;i<=allowance.peer;i++)
+  // The delayed request still counts against its network even though the device was full.
+  const peerHits=()=>sql.prepare('SELECT hits FROM throttle WHERE bucket=?').get(id.peer)?.hits
+  assert.equal(peerHits(),allowance.device+1)
+  for(let i=allowance.device+2;i<=allowance.peer;i++)
     assert.ok(await admit(db,{...id,device:'device-'+i},now,false))
+  assert.equal(peerHits(),allowance.peer)
   assert.equal(await admit(db,{...id,device:'new'},now,false),null)
+  assert.equal(peerHits(),allowance.peer)
   assert.ok(await admit(db,id,now+60000,true))
   assert.equal(sql.prepare('SELECT bucket FROM throttle WHERE bucket LIKE ?').get('%'+hint+'%'),undefined)
+})
+test('out-of-order arrivals still consume the same quota without resetting a shared window',async t=>{
+  const {db,sql}=fixture()
+  t.after(()=>sql.close())
+  const peer='network-group'
+  const arrivals=Array.from({length:20},(_,i)=>({peer,device:'device-'+i}))
+  // A slow first query can be serialized after a later request in another isolate.
+  for(const offset of [370,10,690]){
+    for(const item of arrivals)assert.ok(await admit(db,item,now+offset,false))
+  }
+  const state=()=>sql.prepare('SELECT start,hits,expensive FROM throttle WHERE bucket=?').get(peer)
+  assert.deepEqual(Object.values(state()!),[now+370,60,0])
+  for(let i=0;i<allowance.peerSpend;i++)assert.ok(await admit(db,arrivals[i%20],now+2,true))
+  assert.equal(await admit(db,arrivals[12],now+1,true),null)
+  assert.deepEqual(Object.values(state()!),[now+370,84,24])
+  assert.ok(await admit(db,arrivals[12],now+60370,true))
+  assert.deepEqual(Object.values(state()!),[now+60370,1,1])
 })
 test('production server rejects off-origin callers, client statistics, invalid recipes and nonlocal routing',async t=>{
   const {env,sql}=fixture()
@@ -169,4 +191,3 @@ test('a synthetic key and its derived address fail the build gate without disclo
   assert.match(rules,/no-store/)
   assert.doesNotMatch(rules,/script-src [^;]*(?:'unsafe-inline'|'unsafe-eval')/)
 })
-

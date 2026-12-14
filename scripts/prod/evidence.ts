@@ -21,8 +21,21 @@ export function safeError(error:unknown) {
 }
 
 /** Read only the visible interface, including accessible names and generated content. */
-export async function readScreen(page:Page, label:string, proof:Proof) {
-  const result=await page.evaluate(()=>{
+export async function readScreen(page:Page, label:string, proof:Proof,atFirstFrame=false) {
+  const result=await page.evaluate(async opening=>{
+    // Resolve on the same animation tick that makes the stamp playable.
+    // Do all the usual checks without waiting for several locator retries
+    // while the device starts compiling the 3D programs.
+    const trace=Reflect.get(window,'lapTrace')
+    if(opening){
+      let timer:number|undefined
+      try{
+        const ready=await Promise.race([trace.opening,new Promise<never>((_,reject)=>{
+          timer=window.setTimeout(()=>reject(Error('No visible stamp')),30000)
+        })])
+        if(!ready)return null
+      }finally{window.clearTimeout(timer)}
+    }
     const values=[document.title,document.querySelector<HTMLMetaElement>('meta[name=description]')?.content,document.body.innerText]
     const clipped:string[]=[]
     const sel='[title],[aria-label],[aria-description],[alt],[placeholder],button,li,a,h1,h2,.panel,#speech,.air-meter,.bank'
@@ -45,13 +58,16 @@ export async function readScreen(page:Page, label:string, proof:Proof) {
       if((!scrollX&&(box.left< -2||box.right>innerWidth+2))||(!scrollY&&(box.top< -2||box.bottom>innerHeight+2)))
         clipped.push((el.dataset.do||el.id||el.tagName)+' '+[box.x,box.y,box.width,box.height].map(Math.round).join(','))
     }
-    return {copy:values.filter(Boolean).join('\n'),clipped,
+    return {copy:values.filter(Boolean).join('\n'),clipped,firstFrame:trace?.firstFrame as number|undefined,
       stage:'__dig' in window||!!document.querySelector('.stage-switch,.jumpkeys,.stage-flag,[data-do="tab-stage"]')}
-  })
+  },atFirstFrame)
+  if(!result)return false
+  if(result.firstFrame&&!proof.firstPlayableMs)proof.firstPlayableMs=result.firstFrame
   assertCopy(proof.name+'-'+label+'.rendered',result.copy)
   assert.ok(!result.stage,'Private controls on '+label)
   assert.ok(!result.clipped.length,'Clipped on '+label+' '+result.clipped.join(', '))
   proof.steps.push(label)
+  return true
 }
 
 export async function throttle(page:Page){
@@ -62,6 +78,23 @@ export async function throttle(page:Page){
   await cdp.send('Emulation.setCPUThrottlingRate',{rate:4})
   await cdp.send('Emulation.setHardwareConcurrencyOverride',{hardwareConcurrency:4})
   await page.addInitScript(()=>Object.defineProperty(navigator,'deviceMemory',{value:3}))
+}
+
+/** A wedged renderer must not hold the report open. Its last confirmed
+ * readiness sample and the independent driver time survive even then. */
+export async function failureState(page:Page,proof:Proof,began:number){
+  proof.failedAtMs=Date.now()-began
+  if(page.isClosed()){proof.failureState={closed:true};return}
+  let timer:ReturnType<typeof setTimeout>|undefined
+  try{
+    const snapshot=await Promise.race([
+      page.evaluate(()=>Reflect.get(window,'lapTrace')?.snapshot()).catch(()=>null),
+      new Promise<null>(resolve=>{timer=setTimeout(()=>resolve(null),3500)})
+    ])
+    proof.failureState=snapshot||{unavailable:true}
+    if(snapshot?.firstFrame&&!proof.firstPlayableMs)proof.firstPlayableMs=snapshot.firstFrame
+    if(snapshot?.firstHit&&!proof.firstHitMs)proof.firstHitMs=snapshot.firstHit
+  }finally{clearTimeout(timer)}
 }
 
 export async function observe(page:Page,origin:string,proof:Proof,reload=false){
@@ -103,6 +136,34 @@ export async function observe(page:Page,origin:string,proof:Proof,reload=false){
     const frames=[],rendered=[]
     const data={frames,rendered,peak:0,firstFrame:0,firstHit:0}
     Reflect.set(window,'lapTrace',data)
+    // Report only status codes and counts. No UI strings, addresses,
+    // application storage or media content leave the frame observer.
+    let liveAudio=null,sources=0
+    if(typeof AudioContext!=='undefined'&&typeof AudioBufferSourceNode!=='undefined'){
+      const target=AudioBufferSourceNode.prototype,start=target.start
+      target.start=function(...args){
+        const result=start.apply(this,args)
+        if(this.context instanceof AudioContext){liveAudio=this.context;sources++}
+        return result
+      }
+    }
+    data.clock=()=>({state:liveAudio?.state||'none',ms:Math.round((liveAudio?.currentTime||0)*1000),sources})
+    data.snapshot=()=>{
+      const hud=document.getElementById('hud'),scene=document.getElementById('scene')
+      const phase=hud?.dataset.phase,stamp=document.querySelector('.striker'),signal=window.firstSignal
+      const known=['cold','camp','mine','return','collapse','shop','forge','fire','quench','birth','hall','vista','geode']
+      const names=['first-playable','world-start','world-built','rig-ready','gpu-submitted','gpu-ready','hud-ready','dig-ready']
+      const marks=Object.fromEntries(performance.getEntriesByType('mark')
+        .filter(mark=>names.includes(mark.name)).map(mark=>[mark.name,Math.round(mark.startTime)]))
+      return {
+        atMs:Math.round(performance.now()),marks,hidden:document.hidden,firstFrame:data.firstFrame,firstHit:data.firstHit,
+        phase:known.includes(phase)?phase:null,inert:hud?.inert,stamp:stamp?Number(stamp.dataset.hits):null,
+        modal:!!document.querySelector('.resume-box'),fallback:!!document.querySelector('.emergency'),
+        canvas:scene?[scene.width,scene.height]:null,callbacks:frames.length,draws:rendered.length,
+        lastDrawMs:Math.round(lastDraw),longestMs:Math.round(rendered.reduce((n,v)=>Math.max(n,v),0)),
+        clock:data.clock(),native:!!signal?.native,soundStarted:!!signal?.firstStart,soundRunning:!!signal?.running
+      }
+    }
     // Timestamp the accepted strike on the page. A slow driver can be busy
     // compiling shaders when the controller next asks for the current time.
     addEventListener('pointerdown',()=>{
@@ -115,7 +176,8 @@ export async function observe(page:Page,origin:string,proof:Proof,reload=false){
       change.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-hits']})
       setTimeout(()=>change.disconnect(),10000)
     },{capture:true,once:true})
-    let prev=0,lastDraw=0,started=false
+    let prev=0,lastDraw=0,started=false,announce
+    data.opening=new Promise(resolve=>{announce=resolve})
     // One sample per animation tick with WebGL work on the game's canvas.
     // The renderer has multiple passes. Collapse them into a single frame.
     if(typeof WebGL2RenderingContext!=='undefined'){
@@ -129,8 +191,16 @@ export async function observe(page:Page,origin:string,proof:Proof,reload=false){
       }
     }
     const tick=t=>{
-      if(!data.firstFrame&&document.querySelector('.striker')&&performance.getEntriesByName('first-playable').length)
-        data.firstFrame=Math.round(performance.now())
+      if(announce){
+        const stamp=document.querySelector('.striker')
+        if(document.querySelector('.emergency')){announce(false);announce=null}
+        else if(stamp&&performance.getEntriesByName('first-playable').length&&
+          stamp.getClientRects().length&&getComputedStyle(stamp).visibility==='visible'){
+          data.firstFrame=Math.round(performance.now())
+          announce(true)
+          announce=null
+        }
+      }
       if(!started)started=performance.getEntriesByName('dig-ready').length>0
       if(started){
         if(prev>0)frames.push(t-prev)

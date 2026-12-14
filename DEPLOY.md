@@ -1,120 +1,89 @@
-# Let’s Dig public release
+# Let's Dig production operations
 
-**Build the upload-ready release with one command** from an installed checkout.
+[เล่นเกม](https://lets-dig.palmzamak2547.workers.dev) and [Play in English](https://lets-dig.palmzamak2547.workers.dev/en)
+
+The production game serves Thai at the root and English at `/en`. Cloudflare Workers Static Assets serves the release, with the API at the same origin and a single D1 database called `lets-dig-guard`. Health is available at [the public status endpoint](https://lets-dig.palmzamak2547.workers.dev/healthz). KUB Testnet is the only supported network, chain 25925. On this release etches wait on the player's device. All sound comes from the approved bank. The server holds one secret named `DEVICE_SECRET`. It has no funded signer or ElevenLabs key.
+
+## Immediate stop and counters
+
+In the existing Cloudflare dashboard, open D1, then `lets-dig-guard`, then Console. Run this single statement to prevent **new** reservations for both providers on the next request. An already accepted transaction cannot be reversed.
+
+```sql
+UPDATE policy SET paused = 1 WHERE id = 1;
+```
+
+Keep the switch on while changing keys, funding or release. Returning to the shipped policy is safe at any time.
+
+```sql
+UPDATE policy SET paused = 1, credit_limit = 0, gas_limit_gwei = 0 WHERE id = 1;
+SELECT paused, credit_limit, gas_limit_gwei FROM policy WHERE id = 1;
+```
+
+To change the daily limits, replace the two zeros with authorized whole **credits** and **gwei**, keeping the pause on. One tKUB is 1,000,000,000 gwei. Check the balances, authorized budget, pins and receipts first. Only after explicit authorization to spend, enable scheduling new work with `UPDATE policy SET paused = 0 WHERE id = 1;`. Test with zero limits using `npm run verify:edge -- --cap`. Restore the pause with the single statement above, then run `npm run verify:edge -- --paused`. An off-site operator can start the same workflow with the input `suite=policy`, wait for the observer step, briefly unpause with both caps at zero, then restore the pause. The observer reads all three states. There is no public switch endpoint. Policy changes require no redeployment.
+
+Days turn at midnight in Bangkok. For readable daily counts use the following query. The budget columns include conservative holds. This can overstate the final bill. Keep them across releases, even if a reply was lost.
+
+```sql
+SELECT date(day * 86400, 'unixepoch') AS bangkok_day,
+       sessions, errors, credits, gas_gwei,
+       gas_gwei / 1000000000.0 AS tkub_reserved
+  FROM usage ORDER BY day DESC LIMIT 14;
+SELECT count(*) AS claims FROM holds;
+SELECT count(*) AS approved, count(tx_hash) AS submitted FROM etch_approvals;
+```
+
+The health response includes today's counters, release, network, limits, pause, etching and audio status. A session is an anonymous start, including QA. The error count covers reports that reached the service. Offline events can be missing. For debugging, use the existing Worker real-time tail only. The Worker emits a route category, HTTP status and elapsed milliseconds. No payload, full URL, address, token or cookie belongs in the log. No paid sink, scheduled task or analytics extension is used.
+
+## Publish another release
+
+1. Work in the original checkout. Use Node 24, FFmpeg, FFprobe, Chrome, npm, Git and the existing authenticated GitHub CLI. `npm run ready -- --install --browsers` checks the locked install and downloads only missing browsers. Local development uses `npm run dev`. Run `npm run fast -- src/main.ts` for the inner loop. Keep the current checkout, one dependency tree and one public output. The smaller `work/live/cdn.git` is a bare delivery object store.
+2. Pause spending and leave both limits at zero. Confirm the service name `lets-dig`, the existing D1 binding `DB`, and the production hostname. The checked-in schema lives in `server/edge/schema.sql`. It was initialized once. Review later migrations as forward-compatible changes. Never recreate the daily ledger to deploy a build.
+3. Keep secrets in the local ignored environment or the platform secret store. The private scan needs the local signer and provider references, including the original private audio environment on this machine. `LETSDIG_AUDIO_ENV` can specify its path. A clean local game needs neither. Never put keys in Vite variables. The connected Cloudflare deployment uses the existing authenticated account. The standalone command also works with a private, scoped `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the local ignored environment. It needs access to scripts, the account subdomain, the asset upload and D1 policy queries. Do not commit that file or paste token values into commands.
+4. Run `npm run verify` before committing and check the clock. Commit only reviewed changes. From the clean revision use the following command for a new promotion.
 
 ```sh
-npm run release
+npm run deploy:public
 ```
 
-Use Node 24, npm and FFmpeg on PATH. For a clean checkout, first run `npm ci --include=dev`. The API uses the pinned `tsx` runtime. The build needs the checked-in animation sources, audio masters and licenses. It needs no provider key, signer or deployment token. This handoff stops at the local build. No host token was available.
+The command repeats the complete gate for the deployment, prepares a production bundle, scans private references and checks every release byte. `scripts/launch/repository.ts` pushes only public files and the independent verification kit to [the delivery branch](https://github.com/palmzamak2547/lets-dig-live/tree/codex/live). It downloads that exact Git revision, checks every SHA-256 value, retains old immutable content and passes the release to the [Cloudflare asset uploader](https://developers.cloudflare.com/workers/static-assets/direct-upload/). The Worker publishes first, then the versioned client. Keep preview subdomains off. Never publish the development tree, `dist/`, rehearsal features, local environment, signer data, verification archives or private history. `scripts/launch/bridge.ts` is the alternative one-use, encrypted upload handoff used with the connected Cloudflare service. No operator key passes through the delivery repository.
 
-The command prepares motion, builds the public client, generates or reuses the AAC bank, fingerprints static files and verifies Brotli and gzip against the originals. Publish only **`dist-public/`** as static content. Keep the project, environment files, private caches and `work/` outside the web root. The regular `dist/` includes rehearsal tools.
-
-Check `work/pass2/release/report.json` for the release ID, SHA-256 inventory, cache reuse and encoded sizes. `shellAndIndex` measures the entry dependencies and primary audio index. Measure actual first input on a cold browser separately. The API starts with `npm start -- --public` after setting the environment below.
-
-## One host arrangement
-
-Use a dedicated Linux VM with Caddy 2 as the static host and **one Node process** for the API. Both share the same HTTPS origin. This example assumes an existing unprivileged service user named `letsdig`, a separate deploy user, systemd, Node at `/usr/bin/node`, and Caddy directly receiving client connections. Point the site's DNS name at the VM. Allow public HTTP and HTTPS. Keep port 4317 private.
-
-### Prepare the host once
-
-Run these commands as the deploy user with sudo. Keep releases and the object store on the same filesystem so unchanged assets can share disk blocks.
+5. Check the ID in `/version.json` and `/healthz` against `work/live/ship/plan.json`. Then run the following acceptance checks. The fourth command dispatches an independent check on standard public GitHub runners. It starts the simulator and real browser drivers. Do not overlap runs on the same network.
 
 ```sh
-sudo install -d -m 0755 /srv/letsdig
-sudo install -d -m 0755 -o "$USER" /srv/letsdig/releases /srv/letsdig/objects
-sudo install -d -m 0700 -o "$USER" /srv/letsdig/cache
-sudo install -d -m 0700 -o letsdig /srv/letsdig/state
-sudo install -d -m 0700 /etc/letsdig
-sudoedit /etc/letsdig/runtime.env
-sudo chmod 0600 /etc/letsdig/runtime.env
+npm run verify:edge
+npm run verify:prod
+npm run verify:resilience
+gh workflow run check.yml --repo palmzamak2547/lets-dig-live --ref codex/live -f suite=all
 ```
 
-Start with packaged audio and both spending caps off. Replace `play.example` with the actual lowercase hostname.
+Use `npm run verify:prod -- --4g --capture` for a fresh mobile profile. `npm run verify:prod -- --in-app` emulates the five embedded browser profiles. For a local-only shortcut run `npm run verify:prod -- --local --record` once, then `npm run verify:prod -- --local --from=forge`. Never use a saved jump for live acceptance.
 
-```dotenv
-PORT=4317
-LETSDIG_PUBLIC_ORIGINS=https://play.example
-LETSDIG_OFFLINE=1
-KUB_DAILY_TKUB_CAP=0
-ELEVEN_DAILY_CAP=0
-```
+## Recovery
 
-The allowlist accepts comma-separated HTTPS origins without paths, wildcards or trailing slashes. Caddy overwrites the real client address and scheme and forwards the intended Host. Never forward arbitrary client-supplied proxy headers to Node.
+Pause new work first. Check the delivery commit, the Worker deployment and the version ID together. If the server step alone failed, verify the prior live ID before any retry. For a broken client, restore the last known good source with a reviewed Git revert, rerun the gate, commit the revert and publish forward. This retains immutable files for **both** sets of open tabs. Never force-push a previous branch, clear D1, or delete older objects. Use the dashboard's previous full Worker deployment only in an emergency. It may lack assets used by newer tabs, so follow it promptly with a forward promotion retaining both sets. Recheck status, one pending pick, recovery after closing the tab and the three engines.
 
-### Stage a release
+## Secrets and optional provisioning
 
-Put a clean source checkout in a new `/srv/letsdig/releases/<revision>` directory on the VM, without local settings, caches or keys. From that directory, link the persistent game state and private content cache before building.
+- For the anonymous device cookie, rotate `DEVICE_SECRET` using a fresh high-entropy value of at least 32 bytes under Worker settings as a secret. Publish the secret change and repeat the policy check. Old device cookies will be reissued. Network limits still apply. Do not retain the previous value in logs.
+- If an approved sound budget is introduced later, first check the provider quota and existing local ledger. Keep all local generation and the agent off while using the edge ledger. Never let independent services spend the same quota. Set a restricted replacement `ELEVENLABS_API_KEY` privately in the approved location, revoke the prior credential and test the zero-cap fallback before resuming. Only the fixed sound-effect recipe can incur a new hold of 48 credits. Speech and first words stay local. Replayed effects read a verified cached clip. The provider and deployment are separate credentials.
+- Do not mix live and smoke tools. Confirm the testnet balance and keep at least half of the starting balance for the event. With authorization and sufficient test funds use `npm run deploy` for the local signer and verify both contracts on the explorer. Use `-- --fresh` only for an explicitly approved new Hall when a previous one contains tests. Follow the local [chain instructions](README.md#put-a-hall-on-kub-testnet). No faucet, mainnet or automatic top-up. Funding alone cannot enable relaying.
+- To rotate a signer, stop the old service, reconcile pending receipts, provision a new testnet-only signer locally and deploy a new verified Hall with that minter. Preserve the old contract and records. Pin the verified address as `KUB_HALL`, the actual minter as `KUB_MINTER`, and an integer `KUB_RESERVE_WEI` at least half of the initial balance rounded up. Increase the floor after a top-up. Place the signing key only in the authorized secret store as `KUB_DEPLOYER_PRIVATE_KEY` if a hosted signer is later approved. Keep the deployment script's binding list in sync with these pins before publishing a provisioned profile. Revoke superseded access and do a zero-cap check first. Do not use a second process with the same signer.
+- The optional edge signer only handles privately verified, unassisted etches. Validate the actual run and inventory independently, then use `approvedForge` in `server/edge/etch.ts` for the canonical recipe. Store the lowercase contract, canonical DNA, lowercase guest, verified recipe and expiry in milliseconds in `etch_approvals`. Leave the signing fields null. The browser cannot issue approvals. The server rechecks the signature, recipient, network, minter, name and gas, reserves a unique nonce and records the transaction hash before submission. Each quote allows at most 400,000 gas at 30 gwei. Uncertain receipts remain pinned for private reconciliation. Do not automatically resubmit. Other paid chain actions remain unavailable.
+- Rotate a standalone deployment token in the same private environment, validate the replacement with a read-only account check and revoke its predecessor. For the existing Cloudflare or GitHub connections use their connected account controls. No deployment credential is a client variable or a GitHub workflow secret.
 
-```sh
-umask 022
-ln -s /srv/letsdig/state .local
-mkdir -p work
-ln -s /srv/letsdig/cache work/pass2
-npm ci --include=dev
-npm run release
-```
+## Traffic and cost
 
-The service needs read access to the installed checkout. Ensure both service users can traverse the release directory and Caddy can read the public files. For an already deployed Hall, link the matching public deployment metadata from the private volume to `contracts/deployment.json` in every compatible release. Preserve the same signer and journals.
+Static game files use [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/). Browser transfers are served directly with no metered function in the normal media path. Web Audio fetches the immutable full buffer under `/bank/`. Canonical audio links under `/audio/` additionally serve byte seeks for native playback using the asset binding. Audio manifests, rigs, textures, fonts, scripts and the fallback movie use the CDN. Entry pages and the version marker are never sticky. Compressed scripts and text are negotiated by Cloudflare.
 
-On first installation, adapt the [Caddy site](scripts/release/Caddyfile) and [Node unit](scripts/release/letsdig.service). If this machine serves other sites, merge only the new site block into the existing configuration. The commands below assume a dedicated host.
+Use 12 dynamic calls per ten-minute visit as a planning allowance, including one start, polls and a few Hall interactions. Each request normally writes one network row and one device row. One additional write counts the start. Expiry, retries, errors, native range requests, longer sessions and other projects consume more quota. The shared limits are 240 requests per network and 45 per device per minute, with separate ceilings of 24 and 5 for potentially billable actions. Refusing one category never authorizes a billable action in the other.
 
-```sh
-host=play.example
-sed "s/^play\\.example {/$host {/" scripts/release/Caddyfile > work/Caddyfile
-sudo caddy validate --adapter caddyfile --config "$PWD/work/Caddyfile"
-sudo install -m 0644 work/Caddyfile /etc/caddy/Caddyfile
-sudo install -m 0644 scripts/release/letsdig.service /etc/systemd/system/letsdig.service
-sudo systemctl daemon-reload
-sudo systemctl enable letsdig.service
-```
+| Visits per day | Dynamic calls per day | Normal application writes per day | Estimated incremental cost in 30 days |
+| ---: | ---: | ---: | ---: |
+| 100 | 1,200 | 2,500 | USD 0 |
+| 1,000 | 12,000 | 25,000 | USD 0 |
 
-### Activate and roll back
+This means **USD 0 per 1,000 players** in the current profile, with zero credits and zero tKUB. Estimates assume available included quota, one visit per player, no additional services, and modest retry traffic. The account subscription is private and this is not a bill. Check the account's existing use. The [Workers pricing table](https://developers.cloudflare.com/workers/platform/pricing/) lists 100,000 dynamic requests a day on Free. [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) lists 5 million row reads and 100,000 row writes per day on Free. Public repository checks use [standard GitHub runners](https://docs.github.com/en/billing/concepts/product-billing/github-actions). There is no monitoring, scheduler or image optimization add-on. A future live-generation budget or new signer would change this estimate.
 
-Define this shell function in the deploy session. It publishes immutable files before switching the HTML and Node working directory. Old clients can still finish loading their previous version. Capture the current target before a subsequent release.
+## Local and separate hosts
 
-```sh
-activate_letsdig_release() (
-  set -eu
-  target=$(realpath -- "$1")
-  test "$(dirname -- "$target")" = /srv/letsdig/releases
-  cd "$target/dist-public"
-  grep -q "data-assets='" index.html
-  test -s index.html.br
-  test -s index.html.gz
-  find . -type f ! -name 'index.html*' -exec cp --link --parents --no-clobber --target-directory=/srv/letsdig/objects {} +
-  sudo ln -sfn "$target" /srv/letsdig/next
-  sudo mv -Tf /srv/letsdig/next /srv/letsdig/current
-  sudo systemctl restart letsdig.service
-  curl --fail --retry 8 --retry-connrefused --retry-delay 1 http://127.0.0.1:4317/healthz
-)
-
-previous=$(readlink /srv/letsdig/current || true)
-activate_letsdig_release "$PWD"
-sudo systemctl reload caddy
-```
-
-Check that HTTPS `/healthz` returns `{"ok":true}`, `/ops/` returns 404 externally and the local [operations page](http://127.0.0.1:4317/ops/) loads on the VM. Confirm HTML uses `no-store`, a fingerprinted JS request negotiates Brotli or gzip, and the fallback video accepts byte ranges. On a fresh browser, strike, mine, bank, forge and resume a closed dive. Verify audio in both languages and confirm the visible offline state before enabling providers.
-
-To roll back, run `activate_letsdig_release "$previous"` with the previous verified release directory. Repeat the checks. Keep the current private volume, credit and gas records and outstanding transaction IDs intact. Retain the previous binaries and static objects for active sessions. Pause writes before reverting across incompatible storage or contract versions.
-
-## Optional providers and cost for 1,000 players
-
-Set `LETSDIG_OFFLINE=0` only when provider access is intended. Optional server settings are `ELEVENLABS_API_KEY` with a positive whole-credit `ELEVEN_DAILY_CAP`, and `KUB_DEPLOYER_PRIVATE_KEY` with a positive decimal`KUB_DAILY_TKUB_CAP`. Keep them in the restricted service environment. Live voices require the private voice library. The public host disables live companion sessions. KUB is **Testnet 25925 only**. Follow [chain setup](docs/CHAIN.md) and [operations](docs/OPERATIONS.md). Restart the service after changing settings.
-
-| Workload | Estimated total before caps |
-| --- | ---: |
-| Packaged playback and offline game | 0 fresh credits, 0 tKUB |
-| 1,000 uncached birth effects without a live voice library | 48,000 credits |
-| 1,000 distinct uncached birth effects and generated first phrases | 63,000 to 74,000 Thai or 66,000 to 77,000 English credits |
-| 1,000 ordinary subsequent markers | 2.42469 tKUB |
-| 1,000 World Firsts, safe bests with allocations and voluntary etches | 17.30562 to 17.30634 tKUB |
-| One additional wallet release per player | 3.33291 tKUB |
-
-Gas uses the local Paris samples at 30 gwei. Setup adds about 0.13523 tKUB for one probe, deployment and hidden etch. Actual state, prices and daily supply vary. The server reserves 48 credits per effect. With a live spirit voice configured, a new recipe and language can also trigger voice generation even when a recording exists in the client. Additional generated remarks cost their own text allowance. Hosting and bandwidth depend on the operator’s plan.
-
-The largest controllable savings come from three choices.
-
-1. Keep live speech off and use the recorded first phrases and remarks in both languages. This avoids 15,000 to 29,000 credits per 1,000 generated first phrases alone.
-2. Reuse birth audio by recipe, reject duplicate requests and keep the private cache across releases. Each avoided 1,000 effect generations saves up to 48,000 reserved credits.
-3. Keep etching voluntary and reuse confirmed receipts. Each 1,000 unnecessary public etches avoided saves about 8.3508 tKUB at the sample price.
+The local Node service and test chain remain usable. `npm run release` creates the host-independent `dist-public/` including compressed representations. To review a different operator-managed installation see the [Node hosting guide](docs/NODE-HOST.md). The Node service does not share the D1 ledger. Run it offline while the edge manages any allowance. Keep credentials private and do not run two signers for one account.

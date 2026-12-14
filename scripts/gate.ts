@@ -52,4 +52,3 @@ try {
   console.table(details)
   console.log('Verification seconds',seconds)
 }
-
