@@ -16,7 +16,7 @@ The 118 voice clips, both baked language scripts, the name and first-word genera
 
 - `npm run verify` passed on the revised game. 225 unit tests, 39 local chain tests, 3,000 simulated players with zero failures, 339 scanned source and build files, 38 rendered text checkpoints per language, and an isolated voice test. The browser reports recorded no issues or generation routes. The separate `npm run release` gate passed 15 public text assets. Release ID `7f7de42e6f69b0b16345`.
 - A negative CLI probe detected six intentionally bad files at the expected second line. The suite checks literal and encoded separators, inline CSS, bilingual lists, names and first words. An initial offline SDK fixture timed out on its setup lock. All 24 focused tests and the complete rerun passed with the original lock limits.
-- Reviewed 119 before and after pairs, 60 in the Thai collection and 59 in the English collection. The operator screen is shared. The 115 browser text comparisons showed no new overflow flags. The remaining four pairs cover two exported PNG cards and the two cue-sheet pages. Both language menus, all 238 images and keyboard navigation worked in Chrome. The keyboard controls previously extended off the right side of narrow views. Verified all controls within the viewport at 320, 360 and 390 CSS pixels in both languages. The fallback is a fresh 62-second local playthrough.
+- Reviewed 127 before and after pairs, 64 in the Thai collection and 63 in the English collection. The operator screen is shared. The 123 browser text comparisons showed no new overflow flags. The remaining four pairs cover two exported PNG cards and the two cue-sheet pages. Both language menus, all 254 images and keyboard navigation worked in Chrome. The keyboard controls previously extended off the right side of narrow views. Verified all controls within the viewport at 320, 360 and 390 CSS pixels in both languages. The fallback is a fresh 62-second local playthrough.
 - Evidence in `work/typecheck-copy/` includes `verify2.log`, `public.log`, `views.log`, `summary.json` and the original and revised captures. The scripted lap saves inspectable text under `work/verification/`. The previous delivery evidence and standalone promotional films are historical. The new artifacts are local only. For future copy edits, rerun the full gate and refresh affected pairs.
 
 ### Changes by file
@@ -92,6 +92,14 @@ The 118 voice clips, both baked language scripts, the name and first-word genera
 | `tests/server.test.ts` | Matched the old warning and quota style | Verify the new threshold sentence and count |
 | `src/ui/phone.css` | The longer movement hint pushed the keyboard controls past the narrow viewport | Two aligned rows for keyboard and gamepad without changing touch input |
 | `src/ui/bench.css` | Hardware fields inherited a block layout | Keep measured hardware values in a wrapping group |
+| `outputs/REPORT.md` | Delivery links, release information and metrics shared separators | Grouped links, separate metrics and a dated note distinguishing the current game from historical media |
+| `outputs/Listening/index.html` | Timer, heading, take label and transcript merged | Localized durations and separate text blocks |
+| `outputs/Listening/stage.html` | Combined language title, track count and clip time range | Localized title, track count and spoken time range |
+| `outputs/Heroes/index.html` | Image counter, tab title, alternate text and resolution | Named views and explicit resolution details |
+| `outputs/Before-After/index.html` | Counter, bilingual title, note and alternate text | Independent title, localized counts and plain caption |
+| `outputs/Writing/` | No matched evidence of the writing revision | Local viewer, original and revised images, current video and change log |
+| `outputs/Lets-Dig-Stage.pdf` | Previous cue-sheet copy | Same verified PDF as the revised source |
+| `outputs/Lets-Dig-Source.zip`, `outputs/Lets-Dig-Public.zip`, `outputs/Lets-Dig-History.bundle`, `outputs/SHA256SUMS.txt` | Prior build and checksums | Verified archives and checksums for this revision |
 
 ## Second pass on 14 December 2026
 
