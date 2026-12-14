@@ -133,7 +133,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;vertical-align
 .speech-text span{font-size:1.006rem;color:#d6e3e8}
 #announcement{top:15.31%;font:700 1.15rem/1.37 var(--display);background:#0b1b28ed;border:1px solid var(--border);border-radius:.524rem;color:#fff6df;flex-direction:column;padding:.442rem 1rem;text-align:center}
 #announcement small{color:#c0d6d9;font:500 .944rem/1.47 Plex}
-#announcement.good{color:var(--gold)}
+#announcement.good,#announcement.listening{color:var(--gold)}
 #announcement.bad{color:#ffb491;border-color:#ffa96082}
 #announcement.pinging{color:var(--aqua)}
 #hud[data-phase=camp] #speech{bottom:9.52rem}

@@ -541,7 +541,7 @@ function action(id:string){
     data.heard=packDNA(focus.dna)
     audio.listen(focus.dna)
     world.strum(g.time)
-    hud.announce(pair('กำลังฟัง '+focus.name.th,'Listening to '+focus.name.en),2.07,'good')
+    hud.announce(pair('กำลังฟัง '+focus.name.th,'Listening to '+focus.name.en),2.07,'listening')
     hud.invalidate()
   }
   else if (id==='ping')g.ping()

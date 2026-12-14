@@ -275,7 +275,7 @@ export class Hud {
   private messages() {
     const {g,prefs}=this.data,l=prefs.lang,other=l==='th'?'en':'th'
     if (this.voice && this.voice.expires<=g.time)this.voice=undefined
-    if (this.msg && this.msg.expires<=g.time)this.msg=undefined
+    if (this.msg && (this.msg.expires<=g.time || (this.msg.kind==='listening'&&!this.data.heard)))this.msg=undefined
     const c=this.voice,m=this.msg
     const show=!!c&&(prefs.stage||prefs.captions)&&g.phase!=='cold'
     const ck=show?c:undefined

@@ -28,6 +28,15 @@ function gain(ctx: AudioContext, value = 1, to?: AudioNode) {
   return node
 }
 
+// Keep the filter history stable when a mono line and a stereo bed overlap.
+// Shape a single buffer in its original layout before any spatial panning.
+function eq(ctx: AudioContext, channels = 2) {
+  const filter = ctx.createBiquadFilter()
+  filter.channelCount = channels
+  filter.channelCountMode = 'explicit'
+  return filter
+}
+
 function meter(ctx: AudioContext) {
   const node = ctx.createAnalyser()
   node.fftSize = 512
@@ -102,17 +111,17 @@ export class Graph {
     limiter.connect(soft)
     this.master = gain(ctx, .56, limiter)
     this.hush = gain(ctx, 1, this.master)
-    this.presence = ctx.createBiquadFilter()
+    this.presence = eq(ctx)
     this.presence.type = 'peaking'
     this.presence.frequency.value = 1880
     this.presence.Q.value = .83
     this.presence.connect(this.hush)
-    this.rumble = ctx.createBiquadFilter()
+    this.rumble = eq(ctx)
     this.rumble.type = 'highpass'
     this.rumble.frequency.value = 43
     this.rumble.Q.value = .61
     this.rumble.connect(this.presence)
-    this.lowPass = ctx.createBiquadFilter()
+    this.lowPass = eq(ctx)
     this.lowPass.type = 'lowpass'
     this.lowPass.frequency.value = 19000
     this.lowPass.Q.value = -.86
@@ -131,14 +140,14 @@ export class Graph {
     const mix = this.sceneGate = gain(ctx, 1, stereo)
     this.world = gain(ctx, 1, mix)
     this.duck = gain(ctx, 1, this.world)
-    this.link = ctx.createBiquadFilter()
+    this.link = eq(ctx)
     this.link.type = 'lowpass'
     this.link.frequency.value = 13000
     this.link.Q.value = -.6
     this.crackle = gain(ctx, 1, this.voice.node)
     this.link.connect(this.crackle)
     this.voice.node.connect(mix)
-    this.speechSpace = ctx.createBiquadFilter()
+    this.speechSpace = eq(ctx)
     this.speechSpace.type = 'peaking'
     this.speechSpace.frequency.value = 1730
     this.speechSpace.Q.value = .78
@@ -266,7 +275,7 @@ export class Graph {
       for (const kind of ['highpass', 'lowpass'] as const) {
         const frequency = shape[kind]
         if (!frequency) continue
-        const filter = ctx.createBiquadFilter()
+        const filter = eq(ctx, buffer.numberOfChannels)
         filter.type = kind
         filter.frequency.value = frequency
         filter.Q.value = -1.6

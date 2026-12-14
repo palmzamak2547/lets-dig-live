@@ -40,7 +40,8 @@ export function top({prefs,g,net,noOutput,update}:PanelState){
   const l=prefs.lang,t=textFor(l)
   if(g.phase==='cold')return strikeControls(prefs,false,false,noOutput)
   const status=net.state.status
-  const statusText=status==='online'?t('เชื่อมต่อแล้ว','Online'):status==='checking'?t('กำลังเชื่อมต่อ','Connecting'):t('ออฟไลน์','Offline')
+  const statusText=status==='online'?t('เชื่อมต่อแล้ว','Online'):status==='checking'?t('กำลังเชื่อมต่อ','Connecting'):
+    status==='disabled'?t('ในเครื่อง','Local'):t('ออฟไลน์','Offline')
   const netText='<div class="network '+status+'"><i></i>KUB Testnet <small>'+statusText+'</small></div>'
   const release=update?btn('update',t('อัปเดต','Update'),'','reroll','daily cyan reload',false,
     t('บันทึกแล้วเปิดเกมเวอร์ชันใหม่','Save and reload the new version')):netText
@@ -229,7 +230,10 @@ export function birth({g,prefs,net}:PanelState) {
       pending)+'</b><small>'+
       (job.status==='rejected'?t('ตรวจสอบการเชื่อมต่อ','Check the chain connection'):temporary||
         (deferred?t('เข้าคิวแล้ว เล่นต่อได้เลย','Queued. Keep playing.'):t('ยังไม่ได้รับใบยืนยัน','No receipt yet')))+'</small></div></div>':
-    btn('etch',t('จารึกบน KUB','Etch on KUB'),'E','record','gold full')
+    btn('etch',status==='disabled'?t('เข้าคิวจารึก','Queue etch'):t('จารึกบน KUB','Etch on KUB'),'E','record','gold full')
+  const help=status==='online'?t('จารึกแล้วจะเปลี่ยนชื่อไม่ได้','The name is final once submitted.'):
+    temporary||(status==='disabled'?t('เก็บคิวไว้ในเครื่อง เข้าคิวแล้วเปลี่ยนชื่อไม่ได้','Queuing on this device locks the name.'):
+    t('ออฟไลน์อยู่ เก็บคำขอไว้ในเครื่องได้','Offline requests stay on this device.'))
   const transfer=!receipt?.tokenId?'':move?.receipt?
     '<a class="move-note" href="'+move.receipt.url+'" rel="noreferrer">'+
     (move.receipt.cached?t('สำเนา ','Cached '):'')+t('ย้ายไป ','Sent to ')+address(move.receipt.to)+' '+icon('link')+'</a>':
@@ -247,7 +251,7 @@ export function birth({g,prefs,net}:PanelState) {
       '<div class="stat"><span>'+t('ช่วงจังหวะ','Beat window')+'</span><b>±'+Math.round(d.window*1000)+' ms</b></div>'+
       '<div class="boon">'+icon('star')+'<span><b>'+labels[d.gift][l]+'</b><small>'+gifts[d.gift][l]+'</small></span></div></div>'+
     '<div class="sigil-side panel mini"><div class="sigil">'+sigil(dna)+'</div>'+etch+transfer+
-    (!lock?'<small class="etch-help">'+(status==='online'?t('จารึกแล้วจะเปลี่ยนชื่อไม่ได้','The name is final once submitted.'):temporary||t('ออฟไลน์อยู่ เก็บคำขอไว้ในเครื่องได้','Offline requests stay on this device.'))+'</small>':'')+'</div>'+
+    (!lock?'<small class="etch-help">'+help+'</small>':'')+'</div>'+
     '<button class="replay-pick" aria-label="'+esc(words[l])+'" data-do="sound-pick">'+icon('sound')+t('ฟังเสียง','Hear it')+'</button>'+
     '<nav class="dock">'+(p.length>1?btn('prev','', '←','back','',false,t('ก่อนหน้า','Previous')):'')+
     (!lock?btn('rename',t('สุ่มชื่อ','New name'),'N','reroll'):'')+btn('dive',t('ลงเหมือง','Dive'),'Space','dive',receipt?'':'cyan')+
@@ -269,7 +273,8 @@ export function hall({prefs,net,g,wide,heard}:PanelState) {
   const l=prefs.lang,t=textFor(l),s=net.state,h=s.hall
   const focus=instrument(g.archive,g.pick,h,heard)
   const split=wide && focus
-  const status=h?.cached?t('ออฟไลน์ ใช้สำเนาล่าสุด','Offline with saved data'):s.status==='checking'?t('กำลังเชื่อมต่อ','Connecting'):s.status==='online'?t('อ่านจากบล็อก ','Block ')+(h?.block??''):t('ออฟไลน์','Offline')
+  const status=h?.cached?t('ออฟไลน์ ใช้สำเนาล่าสุด','Offline with saved data'):s.status==='checking'?t('กำลังเชื่อมต่อ','Connecting'):
+    s.status==='online'?t('อ่านจากบล็อก ','Block ')+(h?.block??''):s.status==='disabled'?t('พักการจารึก','Etching paused'):t('ออฟไลน์','Offline')
   const picks=h?.picks.map((p,i)=>'<div class="hall-row'+(focus?.source==='pick'&&focus.row===i?' current':'')+'">'+
     '<button data-do="play-'+i+'"><span class="mark">'+sigil(p.dna)+'</span><span><b>'+esc(p.name[l])+'</b><small>'+fields(address(p.owner),labels[stats(p.dna).trait][l])+'</small></span>'+
     stars(p.dna.grade,l)+icon('play')+'</button><a class="explore" href="'+p.url+'" rel="noreferrer">#'+p.tokenId+' '+icon('link')+'</a></div>').join('')
@@ -290,8 +295,10 @@ export function hall({prefs,net,g,wide,heard}:PanelState) {
   const supply=h?.supply
   const word=supply?t('เหลือ ','')+amount(supply.remaining,supply.cap,t)+t(' วันนี้ตามเวลา UTC',' left today (UTC)'):
     t('ไม่มีข้อมูลโควตา','No quota data')
+  const count=(value:number|undefined)=>value!==undefined?'<span>'+value+'</span>':s.status==='checking'?'<span>…</span>':''
   const empty=(i:boolean)=>'<div class="hall-empty">'+icon(i?'wave':'floor')+'<b>'+
     (!h?s.status==='checking'?t('กำลังเปิดหอเสียง','Opening the Hall'):
+      s.status==='disabled'?(i?t('ยังไม่มีข้อมูลจากเครือข่าย','No chain data available'):t('ขุดต่อได้ตามปกติ','You can keep digging.')):
       i?t('ยังไม่มีข้อมูลจากเครือข่าย','No chain data available'):t('ยังขุดต่อได้แม้ออฟไลน์','You can still dig offline.'):
       h.page>0?t('หน้านี้ไม่มีรายการ','No entries on this page'):
       alt?i?t('ยังไม่มีใครค้นพบสูตร','No registered alloys yet'):t('ยังไม่มีจุดสิ้นสุดการขุด','No dive markers yet'):
@@ -304,9 +311,9 @@ export function hall({prefs,net,g,wide,heard}:PanelState) {
     '<span class="supply">'+gem(11)+fields(t('แสงสุดท้าย','Last Light'),word)+'</span></div>'+
     (!split&&focus?listeningStand(focus,l,!!h?.cached):'')+
     '<div class="hall-grid"><section><h3>'+icon(alt?'star':'pick')+(alt?t('ผู้ค้นพบสูตรคนแรก','World Firsts'):t('อีเต้อที่จารึก','Etched picks'))+
-    '<span>'+(h?alt?h.totalFirsts:h.totalPicks:'…')+'</span></h3>'+((alt?firsts:picks)||empty(true))+'</section>'+
+    count(alt?h?.totalFirsts:h?.totalPicks)+'</h3>'+((alt?firsts:picks)||empty(true))+'</section>'+
     '<section><h3>'+icon(alt?'flag':'floor')+(alt?t('จุดสุดท้ายของการขุด','Dive markers'):t('ผู้ลงลึกที่สุด','Deepest dives'))+
-    '<span>'+(h?alt?h.totalMarkers:h.totalDives:'…')+'</span></h3>'+((alt?markers:dives)||empty(false))+
+    count(alt?h?.totalMarkers:h?.totalDives)+'</h3>'+((alt?markers:dives)||empty(false))+
     '</section></div><div class="hall-foot"><div class="guest"><small>'+t('ที่อยู่ผู้เล่น','Guest address')+'</small><b>'+address(s.address)+'</b></div>'+
     (s.pending?'<span class="pending">'+t('รอยืนยัน ','Pending receipts ')+s.pending+'</span>':'')+
     (h && h.pages>1?'<div class="pager">'+btn('page-down','','','back','',h.page<=0)+'<span>'+amount(h.page+1,h.pages,t)+'</span>'+btn('page-up','','','right','',h.page+1>=h.pages)+'</div>':'')+'</div>'+

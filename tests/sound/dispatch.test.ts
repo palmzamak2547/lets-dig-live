@@ -20,6 +20,8 @@ class Param {
   cancelScheduledValues() {}
 }
 class Node {
+  channelCount = 2
+  channelCountMode = 'max'
   gain = new Param()
   Q = new Param()
   frequency = new Param()
@@ -49,7 +51,8 @@ class Context {
   createBufferSource() { const n=new Node();this.sources.push(n);return n }
   createAnalyser() { return new Node() }
   createGain() { return new Node() }
-  createBiquadFilter() { return new Node() }
+  filters: Node[] = []
+  createBiquadFilter() { const n=new Node();this.filters.push(n);return n }
   createDynamicsCompressor() { return new Node() }
   createWaveShaper() { return new Node() }
   createStereoPanner() { return new Node() }
@@ -232,4 +235,16 @@ test('a pause silences the scene while the settings controls still respect mute,
   graph.mix({...scene,paused:true},false,false,1)
   assert.equal(level('interface'),0)
   graph.dispose()
+})
+
+test('persistent filters hold stereo while shaped mono clips keep their layout before the panner', () => {
+  const mock = new Context()
+  const graph = new Graph(mock as unknown as AudioContext)
+  try {
+    assert.equal(mock.filters.length,5)
+    assert.ok(mock.filters.every(n=>n.channelCount===2&&n.channelCountMode==='explicit'))
+    graph.play({duration:1,numberOfChannels:1} as AudioBuffer,'effects',.2,1,.3,0,false,0,{lowpass:3100})
+    graph.play({duration:1,numberOfChannels:2} as AudioBuffer,'effects',.2,1,0,0,false,0,{highpass:95})
+    assert.deepEqual(mock.filters.slice(5).map(n=>[n.channelCountMode,n.channelCount]),[['explicit',1],['explicit',2]])
+  } finally { graph.dispose() }
 })

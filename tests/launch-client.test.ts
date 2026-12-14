@@ -8,7 +8,7 @@ import { fresh } from '../src/core/profile.ts'
 import { requestLimit } from '../src/network.ts'
 import { sessionCounter } from '../src/session.ts'
 import { localizedShell, linkMeta } from '../src/ui/link.ts'
-import { birth, top } from '../src/ui/panels.ts'
+import { birth, hall, top } from '../src/ui/panels.ts'
 import { defaults } from '../src/ui/settings.ts'
 import { releaseCheck } from '../src/ui/update.ts'
 
@@ -189,4 +189,43 @@ test('updates stay out of active dives and a capped etch shows a queue, not a re
   assert.match(th,/เข้าคิวแล้ว เล่นต่อได้เลย/)
   assert.doesNotMatch(th,/data-qr=/)
   net.stop()
+})
+
+test('the held relay is distinct from a failed connection before and after joining the queue', async t => {
+  const profile=fresh(927)
+  profile.picks.push({dna,reroll:0})
+  profile.equipped=0
+  const g=new DigGame(profile,false)
+  let connected=true
+  const net=new ChainClient(undefined,memory(),async()=>Response.json(connected?
+    {status:'disabled',reason:'reserve'}:{status:'offline',reason:'network'}))
+  t.after(()=>net.stop())
+  await net.refresh()
+  const prefs=defaults(false,'en',true,false)
+  const ui={g,net,prefs}
+  for(const lang of ['th','en'] as const){
+    prefs.lang=lang
+    const th=lang==='th'
+    g.phaseTo('camp')
+    assert.match(top(ui),th?/ในเครื่อง/:/Local/)
+    g.phaseTo('birth')
+    const form=birth(ui)
+    assert.match(form,th?/เข้าคิวจารึก/:/Queue etch/)
+    assert.match(form,th?/เปลี่ยนชื่อไม่ได้/:/locks the name/)
+    g.phaseTo('hall')
+    const page=hall(ui)
+    assert.match(page,th?/พักการจารึก/:/Etching paused/)
+    assert.match(page,th?/ขุดต่อได้ตามปกติ/:/You can keep digging/)
+    assert.doesNotMatch(page+form,/Offline|ออฟไลน์|<span>…<\/span>/)
+  }
+  g.phaseTo('birth')
+  assert.ok(net.etch(dna))
+  await net.refresh()
+  assert.match(birth(ui),/Waiting for test gas/)
+  assert.doesNotMatch(birth(ui),/data-do="etch"|data-do="rename"/)
+  connected=false
+  await net.refresh()
+  g.phaseTo('hall')
+  assert.match(hall(ui),/You can still dig offline/)
+  assert.doesNotMatch(hall(ui),/Etching paused/)
 })
