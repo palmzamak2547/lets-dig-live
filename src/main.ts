@@ -180,7 +180,7 @@ function applyPrefs(persist=true){
 // The score compares adjacent snapshots for scene and clock changes.
 const scores:SoundFrame[]=[{time:0,scene:'cold',air:1},{time:0,scene:'cold',air:1}]
 let scoreSlot=0
-const outputHelp=pair('เบราว์เซอร์นี้เล่นเสียงไม่ได้ ลองเปิดในเบราว์เซอร์อื่นนะครับ','No sound here. Open in another browser for audio.')
+const outputHelp=pair('เปิดเสียงไม่ได้ ลองเล่นในเบราว์เซอร์อื่นดูนะครับ','This browser can’t play audio. Try another one.')
 function updateAudio(){
   if(audio.noOutput&&!data.noOutput&&hud){
     data.noOutput=true

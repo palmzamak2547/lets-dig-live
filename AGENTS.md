@@ -102,6 +102,15 @@
 
 - Gate 10. `npm run verify` passed 214 unit tests, 39 isolated contract checks, 3,000 first picks within 60 s, a 33.3 game-second Stage lap, recovery and the private voice harness. `work/pass2/gate10.log`. Next, time a full lap and three independent half-hour sessions. Keep lights, input, audio and the release entry together for these runs.
 
+- 11:14 ICT · #11 first opening. On the production-style lap at 1080p, the stall always incurred a large gap after submission. A nearly opaque cover made it worse. Low shop maximums in ms with one group isolated, in `work/pass2/trial-*.log`. Shadows removed 68.7, corners 66.3, panel clipping removed 72.3, inner clips removed 22.3, all background images removed 20.6. Five small clipped radial fills were enough. Changing only the sale backgrounds to a tint reached 22.0. The shipped fix preserves the cut edges, original ink and focus ring. See `src/ui/ironwork.css`. No diagnostic sheets are shipped. First comparison of whole-shop maxima in `work/pass2/timing-{3,4}` gives Low 62.8 → 25.2, Ultra 69.3 → 40.4. The browser that cannot play sound gets a shorter prompt after a second listening pass in both languages.
+
+- `work/pass2/timing-4`, 1920×1080 fullscreen Chrome on Intel UHD. Auto shop 78.2 → 19.6 ms. Full-lap Low / Ultra / Auto averages 85.11 / 65.36 / 82.71 fps, p99 17.9 / 30.7 / 22.8 ms, 4 / 26 / 10 intervals over 33 ms. No long tasks or shader compiles in the three samples. Stage initialization 4.50 / 4.46 / 4.56 seconds, through browser detection 4.95 / 4.79 / 5.06 s. Auto missed that stricter five-second target. Keep the initial interactive stamp. Costlier frames persist on transitions. No path eliminated driver and compositor variability.
+
+- Measured the final five shop slots in `work/pass2/tinted.ts` on the real counter. Both edge cells have no background image and the last retains its polygon. Confirmed keys, totals and focus through two sells, two deposits and a language switch. The no-audio message was read aloud in both languages.
+- At 11:17 ICT, `npm run verify:live` failed closed on the default zero credit cap. Verified the exact v2 Thai birth with replay-only mode and both cached entries, then reran the CLI with a process-only one-credit ceiling below the price of either request. Thai phrase and signature resolved with 0 paid calls. No new live generation. In both checks KUB Testnet 25925 returned 0 tKUB for the relayer. No deployment, explorer verification, funding or public etch. No deploy token. Default caps and credential files unchanged. See `work/pass2/live-cache.log` and `live-zero.log`.
+
+- Gate 11 passed at 11:17 ICT. 214 unit and 39 local chain tests, 3,000 first picks, Stage 33.3 s, 166 clips, recovery and voice harness. Preserve this browser build for sustained measurements. `work/pass2/gate11.log`.
+
 ## Run and boundaries
 
 - Bangkok, 14 Dec 2026. Started 01:19:34 ICT (13 Dec 18:19:34 UTC). Spine checkpoint 03:19, final feature freeze 06:34, hard stop 07:19:34 ICT. Six hours from start. Local commits only. Inspect the working tree before changing it.
