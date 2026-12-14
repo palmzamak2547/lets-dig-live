@@ -1,0 +1,22 @@
+[Unit]
+Description=Let's Dig public API
+After=network-online.target
+
+[Service]
+Type=simple
+User=letsdig
+WorkingDirectory=/srv/letsdig/current
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/letsdig/runtime.env
+ExecStart=/usr/bin/node --import tsx server/start.ts --public
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/srv/letsdig/state
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

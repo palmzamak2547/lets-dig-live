@@ -1,3 +1,4 @@
+import { asset } from '../assets.ts'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { Pick } from '../core/profile.ts'
 import { Batch, PI, T, TAU, box, disposeObject, flat, glow, group, mesh, metal, pipe, ring, rng, shadow, smooth, sphere } from './kit.ts'
@@ -130,7 +131,7 @@ function drawMonitor() {
 }
 
 export async function makeKubit(parent:T.Object3D) {
-  const {scene,animations}=await new GLTFLoader().loadAsync('/models/kubit.glb')
+  const {scene,animations}=await new GLTFLoader().loadAsync(asset('/models/kubit.glb'))
   const pivot=group(parent)
   const rig=new KubitRig(pivot,scene,animations)
   scene.traverse(o=>{
@@ -152,6 +153,13 @@ export async function makeKubit(parent:T.Object3D) {
   joint(18).attach(head)
   const monitor=drawMonitor()
   mesh(head,new T.PlaneGeometry(.964,.552),monitor.mat,0,.002,.375)
+  const receivers=group(head)
+  const casing=new Batch()
+  for(const side of [-1,1]){
+    casing.add(box(.048,.181,.241,.018),0x474d56,side*.753,0,.094)
+    for(let i=0;i<3;i++) casing.box(i===1?0xa2e8d5:0x22272c,side*.777,-.041+.041*i,.094,.011,.014,.153)
+  }
+  casing.bake(receivers,'dull')
   const hat=helmet(head,true)
   hat.g.position.set(0,.382,0)
   const lamp=new T.PointLight(0xffd698,1.65,5,1.6)
@@ -171,7 +179,7 @@ export async function makeKubit(parent:T.Object3D) {
   pack.bake(tank,'metal')
   joint(2).attach(tank)
   const contact=shadow(pivot,0,.018,0,1.87,.965)
-  let settle=0,velocity=0
+  let settle=0,velocity=0,servo=0,drift=0
   function update(f:HeroFrame,pick?:Pick) {
     if (pick?.dna!==current) {
       disposeObject(axe)
@@ -179,13 +187,19 @@ export async function makeKubit(parent:T.Object3D) {
       axe=pickaxe(rig.tool,current)
     }
     rig.update(f,current?.form??0,axe.userData.edge)
-    axe.scale.x=rig.side
     const weary=smooth(.35,0,f.air), dt=Math.min(.085,rig.motion.dt)
     const goal=f.motion===false?0:rig.lift*.052-.08*smooth(.29,.53,f.swing)*(1-smooth(.59,.87,f.swing))
     const d=settle-goal, k=velocity+28*d, e=Math.exp(-28*dt)
     settle=goal+(d+k*dt)*e
     velocity=(velocity-28*k*dt)*e
     if (f.preview || f.motion===false) {settle=goal;velocity=0}
+    const step=rig.motion.stride*.021*Math.sin(TAU*rig.motion.phase)
+    const load=goal+step, delta=servo-load, force=drift+19*delta, decay=Math.exp(-19*dt)
+    servo=load+(delta+force*dt)*decay
+    drift=(drift-19*force*dt)*decay
+    if (f.preview || f.motion===false) {servo=load;drift=0}
+    receivers.rotation.z=(servo-load)*.29*rig.side
+    receivers.position.z=servo*.32
     hat.g.rotation.x=settle
     hat.g.rotation.z=.27*settle*rig.side
     hat.halo.material.opacity=.57+f.energy*.37+rig.lift*.18
@@ -211,11 +225,13 @@ function furEgg(body:T.Group) {
   mesh(body,egg,coat)
   // Five translucent shells over the egg. A stable UV noise cutout keeps the fluff anchored when it hops.
   const shells=new T.InstancedMesh(egg,new T.ShaderMaterial({
+    uniforms:{follow:{value:0}},
     vertexShader:`varying vec2 vUv; varying float shell; varying vec3 vNormal;
+    uniform float follow;
     void main(){
       shell=float(gl_InstanceID+1)/5.;
       vUv=uv;vNormal=normalize(normalMatrix*normal);
-      vec3 p=position+normal*(.032*shell);p.y-=shell*shell*.014;
+      vec3 p=position+normal*(.032*shell);p.y-=shell*shell*(.014+.018*follow);
       gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
     }`,
     fragmentShader:`varying vec2 vUv; varying float shell; varying vec3 vNormal;
@@ -230,6 +246,7 @@ function furEgg(body:T.Group) {
   }),5)
   shells.frustumCulled=false
   body.add(shells)
+  return shells.material.uniforms.follow
 }
 
 function glassDisc(body:T.Group,s:number) {
@@ -266,16 +283,17 @@ function glassDisc(body:T.Group,s:number) {
   const halo=glow(root,0x60ebff,1.81,0,0,.184,.29)
   const update=(f:HeroFrame)=>{
     const strength=Math.max(f.energy*.8,f.voice)
-    face.uniforms.t.value=f.t
+    const t=f.motion===false?0:f.t
+    face.uniforms.t.value=t
     face.uniforms.energy.value=strength
     face.uniforms.pulse.value=f.ping
-    root.rotation.y=s*(.93+.1*Math.sin(f.t*2.4)+.12*f.voice)
+    root.rotation.y=s*(.93+.1*Math.sin(t*2.4)+.12*f.voice)
     root.scale.setScalar(1+.09*f.ping+.041*strength)
     halo.material.opacity=.095+.48*f.voice+.7*f.ping
     halos.forEach((o,i)=>{
-      const v=1+.043*Math.sin(f.t*4.2-i*1.51)*(.5+3*strength)+f.ping*.29
+      const v=1+.043*Math.sin(t*4.2-i*1.51)*(.5+3*strength)+f.ping*.29
       o.scale.set(v,v*1.071,1)
-      o.material.opacity=.5+strength*.28+.16*Math.sin(f.t*6-i)
+      o.material.opacity=.5+strength*.28+.16*Math.sin(t*6-i)
     })
   }
   return {lens,update,root}
@@ -284,10 +302,17 @@ function glassDisc(body:T.Group,s:number) {
 export function makeEcho(parent:T.Object3D) {
   const pivot=group(parent), center=group(pivot)
   const body=group(center,0,.972,0)
-  furEgg(body)
+  const coat=furEgg(body)
   const handMat=metal(0xffedd7,.005,.83)
   const ink=metal(0x160f17,.06,.35)
   const eyeLids=group(body)
+  const squint=group(body)
+  const lashes=new Batch()
+  for (const s of [-1,1]) for (const tilt of [-1,1]) {
+    lashes.add(new T.CapsuleGeometry(.024,.16,4,8),0x160f17,s*.138,.112,.612,0,s*.13,tilt*.777)
+  }
+  lashes.bake(squint,'dull')
+  squint.visible=false
   const discs=[glassDisc(body,-1),glassDisc(body,1)]
   const eyes=[-1,1].map(s=>{
     const g=group(eyeLids,s*.138,.112,.588)
@@ -309,22 +334,31 @@ export function makeEcho(parent:T.Object3D) {
     return {g,foot}
   })
   const grip=group(center)
-  const axe=pickaxe(grip)
+  let axe=pickaxe(grip),current:Pick['dna']|undefined
   const tipPoint=new T.Vector3()
   grip.visible=false
   const shade=shadow(pivot,0,.019,0,2.06,.995,.67)
   let rig:EchoRig|undefined
-  const ready=new GLTFLoader().loadAsync('/models/echo-motion.glb').then(({scene,animations})=>{
+  const ready=new GLTFLoader().loadAsync(asset('/models/echo-motion.glb')).then(({scene,animations})=>{
     rig=new EchoRig(pivot,scene,animations)
   })
-  function update(f:HeroFrame) {
+  function update(f:HeroFrame,pick?:Pick) {
     if (!rig) return
+    if (current!==pick?.dna) {
+      disposeObject(axe)
+      current=pick?.dna
+      axe=pickaxe(grip,current)
+    }
     rig.update(f,center,body,arms,grip,axe.userData.edge)
+    coat.value=rig.follow
     const t=f.t, joy=f.cheer || f.ping>.02
     const shut=f.motion!==false && (t+.8+.197*Math.sin(t*1.8))%3.13<.107 || f.hurt>.5
+    const tired=f.preview==='tired'||f.lost>.098
+    squint.visible=f.lost>.42||f.hurt>.086
+    eyeLids.visible=!squint.visible
     const look=f.look??f.facing*.27
     for(let i=0;i<2;i++) {
-      eyes[i].scale.y=shut?.113:joy?.81:1
+      eyes[i].scale.y=shut?.113:tired?.48:joy?.81:1
       eyes[i].position.x=(i?.138:-.138)+look*.016
       discs[i].update(f)
       discs[i].root.rotation.z=(i?1:-1)*(-.12-rig.follow*.094)
@@ -335,6 +369,8 @@ export function makeEcho(parent:T.Object3D) {
     inside.scale.y=.07+2.43*f.voice
     inside.visible=f.voice>.035
     mouth.scale.y=1+f.voice*.52
+    mouth.rotation.z=tired||squint.visible?PI:0
+    mouth.position.y=tired||squint.visible?-.221:-.171
     hat.halo.material.opacity=.5+.27*f.voice
     shade.material.opacity=.67-rig.hop*.96
   }

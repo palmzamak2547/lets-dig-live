@@ -1,3 +1,4 @@
+import { asset,publicBuild } from '../assets.ts'
 import { firstWordId, isDNA, type DNA } from '../core/dna.ts'
 import { LINES, type Lang, type LineId, type Speaker, type Text } from '../core/lines.ts'
 import { recordedRemark, type EchoFacts } from './facts.ts'
@@ -100,7 +101,7 @@ export class Library {
 
   private async readManifest() {
     try {
-      const list = await fetch('/audio/manifest.json', { cache:'no-cache',signal:AbortSignal.timeout(9_000),redirect:'error' })
+      const list = await fetch(asset('/audio/manifest.json'), { cache:publicBuild?'default':'no-cache',signal:AbortSignal.timeout(9_000),redirect:'error' })
       if (!list.ok) throw new Error('manifest')
       const assets = Object.values((await list.json()).assets) as Asset[]
       for (const a of assets) this.assets.set(a.id, a)

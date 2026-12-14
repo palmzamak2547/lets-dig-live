@@ -1,0 +1,37 @@
+# Replace play.example with the DNS name of this dedicated HTTPS site.
+play.example {
+    @blocked path /ops /ops/* /review /review/* /turntable.html /release-input.json *.map *.gz *.br
+    @service path /healthz /api/*
+    @shell path / /index.html
+    @objects not path / /index.html
+    @mesh path *.glb
+    @aac path *.m4a
+
+    route {
+        respond @blocked 404
+        reverse_proxy @service 127.0.0.1:4317 {
+            header_up Host {host}
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-Proto https
+            header_up -Forwarded
+        }
+        root @objects /srv/letsdig/objects
+        root @shell /srv/letsdig/current/dist-public
+        header @shell Cache-Control "no-store"
+        header @objects Cache-Control "public, max-age=31536000, immutable"
+        header @mesh Content-Type model/gltf-binary
+        header @aac Content-Type audio/mp4
+        header {
+            X-Content-Type-Options nosniff
+            X-Frame-Options DENY
+            Referrer-Policy same-origin
+            Cross-Origin-Resource-Policy same-origin
+            Permissions-Policy "camera=(), geolocation=(), microphone=(self), payment=()"
+            Strict-Transport-Security max-age=2592000
+            Content-Security-Policy "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; object-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; connect-src 'self' blob: data:"
+        }
+        file_server {
+            precompressed br gzip
+        }
+    }
+}

@@ -33,6 +33,8 @@ The clip names are case sensitive. Existing state durations and events stay fixe
 
 [Action timing](../src/world/motion/actions.ts) defines the normalized event fractions. The bake samples at 36 Hz or 60 Hz, adds exact event times, closes loops and reduces keys within a rotation and translation tolerance. Playback interpolates at display cadence. [The player](../src/world/motion/player.ts) blends the outgoing pose and velocity into a new action while the gait clock persists. World-space IK pins a planted boot and puts the other glove on the tool. The game supplies the contact clock, facing, air, bag weight and focus.
 
+Kubit passes the shaft across the front of the suit when turning. A new strike can shorten this handover to meet the impact clock. Rapid moves across a full tile use a short bounding step. Echo’s dig brings both mittens to the shaft, while side swings use one hand. The turntable uses the full clip durations so the team can inspect the anticipations that gameplay compresses.
+
 Cached records live under `work/animation/`. The command hashes inputs, code and output bytes, reuses unchanged mesh textures, and replaces individual files atomically. A missing output, cache record or changed digest causes regeneration. The generated GLBs can be rebuilt from a checkout.
 
 ## Motion provenance

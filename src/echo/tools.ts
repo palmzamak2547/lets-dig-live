@@ -71,7 +71,7 @@ function memory(g:DigGame):EchoResult {
         'We ran dry on floor '+h.floor+note+'. Save a breath for the lift this time.')
   }
   const duration=h.seconds===1?'1 second':h.seconds+' seconds'
-  const trip='Last time we reached floor '+h.floor+' in '+duration+'.'
+  const trip='Floor '+h.floor+' in '+duration+' last time.'
   if(!h.count)return say('รอบก่อนถึงชั้น '+h.floor+' ใน '+h.seconds+' วินาที กลับมาตัวเปล่าแต่ปลอดภัยครับ',
     trip+' Empty bag, full lungs.')
   const cargo=' You brought back '+pieces(h.count)+'.'

@@ -1,4 +1,5 @@
 import './ui/menu.css'
+import { publicBuild } from './assets.ts'
 import './ui/input.css'
 import './ui/phone.css'
 import './ui/hum.css'
@@ -16,14 +17,16 @@ import { DigGame, type GameEvent } from './core/game.ts'
 import { Contact } from './core/contact.ts'
 import { Dialogue } from './core/dialogue.ts'
 import { LINES, type LineId } from './core/lines.ts'
-import { profileFor, profileSlot, utcDay } from './core/day.ts'
+import { utcDay } from './core/day.ts'
+import { Recovery,type SaveIssue } from './storage/recovery.ts'
+import { interruption,returning,resumePlate,type Notice } from './ui/returning.ts'
 import { restore } from './core/profile.ts'
 import { Photo } from './ui/photo.ts'
 import { WalletDialog } from './ui/wallet.ts'
 import { Hud, prepareHud } from './ui/hud.ts'
 import { instrument } from './ui/exhibit.ts'
 import type { PanelState } from './ui/panels.ts'
-import { keep, read, settingsKey, buses, type Bus } from './ui/settings.ts'
+import { keep, settingsKey, buses, type Bus } from './ui/settings.ts'
 import { World } from './world/index.ts'
 import { Radio } from './echo/radio.ts'
 import { pair } from './ui/copy.ts'
@@ -32,21 +35,28 @@ import './ui/casting.css'
 import './ui/diving.css'
 import './ui/ironwork.css'
 import './ui/archive.css'
+import './ui/returning.css'
 
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
-const slot=()=>profileSlot(prefs.stage,prefs.day)
-const load=()=>new DigGame(profileFor(read(slot()),prefs.stage?'':prefs.day,seed()),prefs.stage)
+let prepared=false
+let issue:SaveIssue|undefined
+const saves=new Recovery(reason=>{
+  issue=reason
+  if(prepared)reportSave()
+})
+const load=()=>saves.load(prefs.stage,prefs.day,seed())
 let g=load()
 g.latency=prefs.latency
 let hud:Hud
 let world:World
-let prepared=false
+
 let muted=prefs.muted
 let checksum=''
 let lastTime=performance.now()
 let lastUse=lastTime
 let liveMode=!qa
-let lostStorage=false
+let checkpointAt=0
+let restoreGreeting=false
 let tapped:number[]=[]
 const dialogue=new Dialogue()
 const landing=new Contact()
@@ -57,7 +67,7 @@ let held=''
 let repeatAfter=0
 const chain=new ChainClient(()=>{
   if(!hud)return
-  reconcile(g,chain,save)
+  syncClaims()
   wallet.refresh()
   photo.paint()
   hud.invalidate()
@@ -81,17 +91,35 @@ const photo=new Photo(()=>g,chain,prefs,()=>{
   photo.layout()
 })
 const wallet=new WalletDialog(chain,()=>g,prefs,()=>{lastUse=lastTime=performance.now();held=''})
-const radio=new Radio({game:()=>g,prefs,audio,online:!qa,project:(x,y)=>world.project(x,y,.47),
+const radio=new Radio({game:()=>g,prefs,audio,online:!publicBuild&&!qa,project:(x,y)=>world.project(x,y,.47),
   active:()=>{lastUse=performance.now();held='';audio.unlock()},
   refresh:()=>{hud.invalidate();afterInput()},
 })
 
-function save(){
-  if (g.attract || !hud) return
-  if(!keep(slot(),g.p) && !lostStorage) {
-    lostStorage=true
-    hud.announce(pair('บันทึกไม่ได้ ตรวจพื้นที่ในเครื่อง','Save unavailable. Check browser storage.'),5,'bad')
+function reportSave(){
+  if(!issue)return
+  const fault=issue
+  issue=undefined
+  if(fault==='conflict'){
+    pause(true)
+    renderNotice('conflict')
+    return
   }
+  const notice=interruption[fault]
+  if(g.paused){
+    data.notice=notice
+    hud.invalidate()
+  }else hud.announce(notice,5.7,'bad')
+}
+function save(){
+  if(g.attract||!hud||saves.conflict)return false
+  return saves.flush(g)
+}
+function track(){
+  if(prepared&&!g.attract&&!g.paused&&!saves.conflict)saves.track(g)
+}
+function syncClaims(){
+  if(!g.attract&&!saves.conflict&&saves.check())reconcile(g,chain,save)
 }
 function applyPrefs(){
   if(prefs.stage)prefs.captions=true
@@ -126,6 +154,7 @@ function event(e: GameEvent) {
       held=''
       contact=-1
       dialogue.clear()
+      if(e.phase==='camp'&&restoreGreeting)greet()
       // The first vista line is 1.85 s after the fracture. Leave a short
       // warning tail intact, and ease a longer call out under the impact.
       if(e.phase==='vista'){
@@ -168,14 +197,14 @@ function event(e: GameEvent) {
     case 'bank':
       hud.silence()
       audio.bank(e.result)
-      remember(g,e,chain,save)
+      if(saves.check())remember(g,e,chain,save)
       break
     case 'remark':
       dialogue.line(g.time,e.kind==='memory'?'again':e.coins>=20?'rich':'poor',.09,e)
       break
     case 'chord':audio.chord(g.mix);break
     case 'quench':
-      discover(g,chain)
+      if(save()&&!saves.conflict){discover(g,chain);syncClaims()}
       hud.silence()
       audio.quench(g.pick.dna)
       break
@@ -213,7 +242,7 @@ function changeGame(next:DigGame) {
   wallet.close()
   radio.close(true)
   g=data.g=next
-  reconcile(g,chain,save)
+  syncClaims()
   g.latency=prefs.latency
   held=''
   tapped=[]
@@ -258,7 +287,7 @@ function pause(state:boolean) {
   hud.invalidate()
 }
 function jump(n:number){
-  if(!prefs.stage || g.attract || !Number.isInteger(n) || n<0 || n>11)return
+  if(publicBuild || !prefs.stage || g.attract || !Number.isInteger(n) || n<0 || n>11)return
   landing.clear()
   if(g.paused)pause(false)
   hum.close()
@@ -292,18 +321,17 @@ function action(id:string){
     applyPrefs();return
   }
   if(id==='mute'){prefs.muted=!prefs.muted;applyPrefs();return}
-  if(kind==='go'){
+  if(!publicBuild&&kind==='go'){
     if(tail==='H'){pause(false);jump(1);g.hall()}
     else jump(tail==='−'?10:tail==='='?11:index)
     return
   }
   if(kind==='toggle'){
-    if(tail==='stage'){
+    if(!publicBuild&&tail==='stage'){
       save()
       prefs.stage=!prefs.stage
       changeGame(load())
-      g.phaseTo('camp')
-      g.strikes=4
+      if(!saves.resumed){g.phaseTo('camp');g.strikes=4}
       pause(true)
     } else if (tail==='captions'||tail==='motion'||tail==='flash'||tail==='shake'){
       if(tail==='captions'&&prefs.stage)return
@@ -317,8 +345,7 @@ function action(id:string){
     save()
     prefs.day=prefs.day?'':utcDay()
     changeGame(load())
-    g.phaseTo('camp')
-    g.strikes=4
+    if(!saves.resumed){g.phaseTo('camp');g.strikes=4}
     applyPrefs()
     save()
     audio.fx('ui')
@@ -369,7 +396,7 @@ function action(id:string){
   else if (id==='forge')g.forge()
   else if (id==='pick')g.showPick()
   else if (id==='hall'){
-    if(prefs.stage&&!['camp','shop','birth','hall'].includes(g.phase)){jump(1)}
+    if(!publicBuild&&prefs.stage&&!['camp','shop','birth','hall'].includes(g.phase)){jump(1)}
     g.hall()
   }
   else if (g.phase==='hall' && (id==='ping'||id==='sound-pick'||id==='audition-pick'||kind==='play'||kind==='first')){
@@ -437,7 +464,7 @@ function move(code:string) {
   g.dig(x,y)
 }
 function beforeInput(){
-  if(!prepared||wallet.open||photo.busy)return false
+  if(!prepared||wallet.open||photo.busy||modal||document.hidden)return false
   if(document.documentElement.dataset.unlock)delete document.documentElement.dataset.unlock
   audio.unlock()
   if(inactive())return false
@@ -446,6 +473,7 @@ function beforeInput(){
 }
 function afterInput(){
   flush()
+  track()
   hud.draw()
 }
 const menu=new PadMenu()
@@ -465,6 +493,7 @@ const padScene=()=>g.paused?'pause':radio.open?'radio':g.phase
 const padDirs={left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown'}
 function handlePad(c:Control){
   if(!prepared)return
+  if(modal){if(c==='confirm')takeSeat();return}
   if(photo.busy){
     if(c==='back'||c==='pause')photo.close()
     if(c==='language'){action('language');photo.layout()}
@@ -548,6 +577,11 @@ for(const name of ['pointerup','pointercancel','lostpointercapture'] as const)do
 
 document.addEventListener('keydown',e=>{
   if(!prepared || wallet.open || e.altKey || e.ctrlKey || e.metaKey || ['Tab','F5','F11','F12','ShiftLeft','ShiftRight'].includes(e.code))return
+  if(modal){
+    if(!e.repeat&&(e.code==='Space'||e.code==='Enter')){e.preventDefault();takeSeat()}
+    if(e.code==='KeyL'&&!e.repeat){e.preventDefault();action('language');renderNotice(modal)}
+    return
+  }
   if(photo.busy){
     if(e.code==='KeyI'||e.code==='Escape'){e.preventDefault();if(!e.repeat)photo.close()}
     else if(e.code==='KeyL'){e.preventDefault();if(!e.repeat){action('language');photo.layout()}}
@@ -571,7 +605,7 @@ document.addEventListener('keydown',e=>{
   const digit=code.startsWith('Digit')?Number(code.at(-1)):stageDigits[code]
   if(code==='KeyL' || code==='KeyM')action(actions[code])
   else if(g.paused){if(code==='Escape'||code==='Slash')action('resume')}
-  else if(prefs.stage && digit!==undefined)jump(digit)
+  else if(!publicBuild&&prefs.stage && digit!==undefined)jump(digit)
   else if(g.phase==='cold') action('strike')
   else if(g.phase==='mine' && code in arrows){
     move(code)
@@ -594,10 +628,96 @@ document.addEventListener('keydown',e=>{
 })
 document.addEventListener('keyup',e=>{if(e.code==='KeyV')radio.hold(false);if(e.code===held)held=''})
 window.addEventListener('blur',()=>{held='';contact=-1;hum.close();radio.hold(false)})
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){photo.close();hum.close();radio.close(true);wallet.close()}
-  if(document.hidden && !g.attract && !g.paused && ['mine','fire'].includes(g.phase))pause(true)
+let modal:Notice|undefined,notice:HTMLDivElement|undefined
+let graphicsTimer=0
+const canResume=()=>!saves.conflict&&!document.hidden
+function renderNotice(kind:Notice){
+  if(!prepared)return
+  if(saves.conflict)kind='conflict'
+  if(kind==='graphics'||kind==='conflict'){wallet.close();radio.close(true);photo.close()}
+  if(!notice){
+    notice=document.createElement('div')
+    notice.id='retake'
+    notice.setAttribute('role','alertdialog')
+    notice.setAttribute('aria-modal','true')
+    document.body.append(notice)
+    notice.addEventListener('click',e=>{if((e.target as Element).closest('button'))takeSeat()})
+  }
+  modal=kind
+  notice.innerHTML=resumePlate(g,prefs.lang,kind,saves.awayMs)
+  notice.querySelector('button')!.focus({preventScroll:true})
+  document.getElementById('hud')!.inert=true
+  held=''
+  contact=-1
+  lastDraw=0
+  audio.hold()
+}
+function takeSeat(){
+  if(!modal)return
+  if(modal==='conflict'||modal==='graphics'){location.reload();return}
+  if(!canResume())return
+  const greeting=modal==='continue'
+  modal=undefined
+  notice?.remove()
+  notice=undefined
+  document.getElementById('hud')!.inert=false
+  lastTime=lastUse=performance.now()
+  if(navigator.userActivation?.hasBeenActive!==false)audio.release()
+  hud.invalidate()
+  if(greeting&&!g.paused)greet()
+  else audio.ui('resume')
+}
+function greet(){
+  restoreGreeting=false
+  if(g.attract||g.stage||saves.conflict||g.paused||g.phase==='cold'||g.phase==='collapse')return
+  const line=returning(g,saves.awayMs)
+  if(g.phase==='fire'||g.phase==='quench')return
+  hud.say(line,'echo',Math.min(5,Math.max(2.7,line[prefs.lang].length/16)))
+  audio.ui('resume')
+}
+function shelter(){
   lastTime=performance.now()
+  if(!prepared)return
+  held=''
+  contact=-1
+  photo.close()
+  hum.close()
+  radio.close(true)
+  wallet.close()
+  if(!g.attract)save()
+  if(!modal&&!g.paused&&!g.attract&&g.phase!=='cold')renderNotice('back')
+  audio.hold()
+}
+function foreground(){
+  lastTime=performance.now()
+  lastDraw=0
+  if(!prepared||document.hidden||!saves.check())return
+  if(!modal&&navigator.userActivation?.hasBeenActive===true)audio.release()
+  syncClaims()
+  hud.invalidate()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)shelter();else foreground()})
+document.addEventListener('freeze',shelter)
+document.addEventListener('resume',foreground)
+window.addEventListener('pageshow',e=>{if(e.persisted)foreground()})
+window.addEventListener('storage',e=>{
+  if(e.key===null||e.key.startsWith('letsdig.'))saves.check()
+})
+canvas.addEventListener('webglcontextlost',e=>{
+  e.preventDefault()
+  if(!prepared)return
+  save()
+  renderNotice('graphics')
+  clearTimeout(graphicsTimer)
+  graphicsTimer=window.setTimeout(()=>{if(modal==='graphics')notice?.classList.add('retry')},4000)
+})
+canvas.addEventListener('webglcontextrestored',()=>{
+  clearTimeout(graphicsTimer)
+  if(modal==='graphics'){
+    notice?.classList.remove('retry')
+    world.resize()
+    renderNotice('back')
+  }
 })
 const immediateTouch='.mine-keys button[data-do],#hud[data-phase=fire] .dock button[data-do=strike]'
 document.addEventListener('pointerdown',e=>{
@@ -670,9 +790,9 @@ document.addEventListener('input',e=>{
 function advance(now:number) {
   const dt=clamp((now-lastTime)/1000,0,.25)
   if(now>lastTime)lastTime=now
-  if(!g.paused&&!photo.busy){
-    if(g.stage&&!g.attract&&!wallet.open&&now-lastUse>75_000 && !qa)startIdle()
-    if(g.attract)showIdle(dt)
+  if(!g.paused&&!photo.busy&&!modal&&!document.hidden){
+    if(!publicBuild&&g.stage&&!g.attract&&!wallet.open&&now-lastUse>75_000 && !qa)startIdle()
+    if(!publicBuild&&g.attract)showIdle(dt)
     g.tick(dt)
     if(held && g.phase==='mine' && g.time>repeatAfter){
       move(held)
@@ -685,9 +805,10 @@ let lastDraw=0
 const diagnostics={frames:[] as number[],phase:[] as string[],firstFrame:0,ready:0,quality:[] as string[]}
 let pixel:((value:number[])=>void)|undefined
 function frame(){
+  if(!prepared)return
   const now=performance.now()
   readPad(now)
-  if(photo.open){
+  if(photo.open||document.hidden){
     lastTime=now
     lastDraw=0
     requestAnimationFrame(frame)
@@ -700,7 +821,8 @@ function frame(){
   }
   lastDraw=now
   flush()
-  world.draw(g,audio,photo.pending?0:dt)
+  if(now>=checkpointAt){track();checkpointAt=now+257}
+  world.draw(g,audio,photo.pending||modal?0:dt)
   if(photo.pending){
     photo.expose(canvas)
     if(photo.open)audio.hold()
@@ -710,7 +832,7 @@ function frame(){
   if(hum.active)hum.draw()
   if(inputMode==='pad')menu.paint(padScene())
   radio.draw()
-  if (pixel) {
+  if (!publicBuild&&pixel) {
     const gl=world.renderer.getContext(), n=32, buffer=new Uint8Array(n*n*4)
     gl.readPixels(Math.floor(gl.drawingBufferWidth/2-n/2),Math.floor(gl.drawingBufferHeight*.47-n/2),n,n,gl.RGBA,gl.UNSIGNED_BYTE,buffer)
     let peak=0,total=0
@@ -772,18 +894,22 @@ async function bootGame(){
   await Promise.all([prepareHud(data,world,gpuReady),(prefs.stage||qa)?localBank:audio.first])
   performance.mark('hud-ready')
   hud=new Hud(data,world)
-  reconcile(g,chain,save)
+  syncClaims()
   applyPrefs()
-  if(qa)diagnosticsApi()
+  if(!publicBuild&&qa)diagnosticsApi()
   const early=takeOver()
-  for(let i=0;i<early.times.length;i++){
+  const continuing=saves.resumed&&g.phase!=='cold'
+  restoreGreeting=!prefs.stage&&saves.awayMs>0&&g.p.met
+  // A reload takes longer than the anti-repeat window. Honour the first tap.
+  if(saves.resumed&&g.phase==='cold')g.lastStrike=Math.min(g.lastStrike,g.time-.11)
+  for(let i=0;!continuing&&i<early.times.length;i++){
     if(i>0)g.tick((early.times[i]-early.times[i-1])/1000)
     g.coldStrike()
     tapped.push(g.time)
   }
   // Sound already landed in the original gesture. Keep the last physical
   // reaction and the title cue without repeating earlier anvil attacks.
-  if(g.strikes){
+  if(!continuing&&early.times.length&&g.strikes){
     for(const e of g.events){
       if(e.type==='fx'&&e.id==='anvil')continue
       event(e)
@@ -804,11 +930,32 @@ async function bootGame(){
   diagnostics.ready=lastTime
   performance.mark('dig-ready')
   boot.remove()
+  if(issue)reportSave()
+  if(document.hidden)shelter()
+  else if(!saves.conflict&&continuing&&!early.next)renderNotice('continue')
+  else if(!saves.conflict&&restoreGreeting&&g.phase!=='cold')greet()
   requestAnimationFrame(frame)
 }
+let fatal=false
+function suspendOnError(){
+  if(fatal)return
+  fatal=true
+  if(prepared){
+    try{save()}catch{/* Keep the last atomic checkpoint. */}
+    notice?.remove()
+    prepared=false
+  }
+  rescue('play')
+}
+window.addEventListener('error',e=>{if(e.error&&e.target===window)suspendOnError()})
+window.addEventListener('unhandledrejection',e=>{
+  if((e.reason as Error)?.name!=='AbortError')suspendOnError()
+})
 void bootGame().catch(()=>rescue('load'))
-window.addEventListener('pagehide',()=>{
-  photo.close()
+window.addEventListener('pagehide',e=>{
+  shelter()
+  if(e.persisted)return
+  saves.dispose()
   hum.close()
   radio.close(true)
   chain.stop()

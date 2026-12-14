@@ -19,6 +19,25 @@ export function fingerprinted(path: string) {
     /^\/assets\/[^/]+-[A-Za-z0-9_-]{8,16}\.[a-z0-9]+$/.test(path)
 }
 
+export function publicObject(path: string) {
+  return /^\/(?:(?:assets|audio|fonts|models)\/)?[A-Za-z0-9_][A-Za-z0-9_.-]*\.[a-z0-9]+$/.test(path) &&
+    fingerprinted(path) && !!mime[extname(path)] && !path.endsWith('.html')
+}
+
+/** Vite alone produces an intermediate shell without the audio and models.
+ * Refuse that directory before the public listener accepts connections. */
+export function releaseTable(source: string): Record<string, string> {
+  const encoded = source.match(/\sdata-assets='([^']+)'/)?.[1]
+  if (!encoded || /\bdata-stage=["']1["']/.test(source)) throw new Error('Run npm run release first')
+  const table = JSON.parse(encoded) as Record<string, string>
+  const required = ['/audio/manifest.json', '/audio/aac.json', '/models/kubit.glb', '/models/echo-motion.glb', '/lap.mp4']
+  if (!table || !required.every(key => typeof table[key] === 'string' && publicObject(table[key])) ||
+      !Object.values(table).every(path => typeof path === 'string' && publicObject(path))) {
+    throw new Error('Missing public release objects')
+  }
+  return table
+}
+
 type Encoding = 'br' | 'gzip' | 'identity'
 function preferences(header = '') {
   const weights = new Map<string, number>()
@@ -45,12 +64,19 @@ function byteRange(input: string, size: number) {
   if (start < size && start <= end) return { start, end }
 }
 
-export async function staticClient(directory: string, stage: boolean) {
+export async function staticClient(directory: string, stage: boolean, packaged = false) {
   const root = await realpath(directory)
   const inside = (file: string) => file.startsWith(root + sep)
   const indexFile = await realpath(resolve(root, 'index.html'))
   if (!inside(indexFile)) throw new Error('Invalid game directory')
   const index = Buffer.from((await readFile(indexFile, 'utf8')).replace('data-stage="0"', 'data-stage="' + Number(stage) + '"'))
+  if (packaged) {
+    const table = releaseTable(index.toString('utf8'))
+    for (const asset of Object.values(table)) {
+      const file = await realpath(resolve(root, '.' + asset))
+      if (!inside(file) || !(await stat(file)).isFile()) throw new Error('Incomplete public release')
+    }
+  }
   const shells = new Map<Encoding, Buffer>([['identity', index]])
   if (!stage) {
     for (const [name, extension, decode] of [['br', '.br', brotliDecompressSync], ['gzip', '.gz', gunzipSync]] as const) {

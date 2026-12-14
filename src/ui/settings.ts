@@ -1,3 +1,4 @@
+import { publicBuild } from '../assets.ts'
 import { profileSlot, utcDay } from '../core/day.ts'
 import type { Lang } from '../core/lines.ts'
 import type { Look } from '../world/index.ts'
@@ -41,7 +42,8 @@ export function preferences(): Settings {
       Number.isFinite(Date.parse(chosen)) && utcDay(Date.parse(chosen))===chosen && read(profileSlot(false,chosen))
     base.day=chosen==='1'?today:archived?chosen:''
   }
-  if(query.has('stage'))base.stage=query.get('stage')==='1'
+  if(!publicBuild&&query.has('stage'))base.stage=query.get('stage')==='1'
+  if(publicBuild)base.stage=false
   if(query.get('lang')==='en' || query.get('lang')==='th')base.lang=query.get('lang') as Lang
   if (!base.motion)base.shake=false
   if(base.stage)base.captions=true

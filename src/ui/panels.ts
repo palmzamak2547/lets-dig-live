@@ -1,3 +1,4 @@
+import { publicBuild } from '../assets.ts'
 import { strikePrompt } from './seal.ts'
 import { instrument, type Exhibit } from './exhibit.ts'
 import { photoScene } from './postcard.ts'
@@ -13,7 +14,7 @@ import { buses } from './settings.ts'
 import { cuts, gifts, labels, lodes, region, stageKeys, textFor, traits, type Translate } from './copy.ts'
 import { esc,gem,icon,key,logo,type Mark } from './symbols.ts'
 
-export type PanelState={ g:DigGame; prefs:Settings; net:ChainClient; wide?:boolean; heard?:string }
+export type PanelState={ g:DigGame; prefs:Settings; net:ChainClient; wide?:boolean; heard?:string; notice?:import('../core/lines.ts').Text }
 const btn=(action:string,text:string,hot='',mark?:Mark,style='',disable=false,title='')=>
   '<button data-do="'+action+'" class="btn '+style+'"'+(disable?' disabled':'')+(title?' aria-label="'+esc(title)+'" title="'+esc(title)+'"':'')+'>'+
   (mark?icon(mark):'')+(text?'<span>'+text+'</span>':'')+(hot?key(hot):'')+'</button>'
@@ -309,9 +310,9 @@ export function settings({prefs}:PanelState) {
     buses.map((b,i)=>slider(b,items[i],Math.round(prefs.levels[b]*100))).join('')+slider('latency',t('ชดเชย','Latency'),Math.round(prefs.latency*1000),-220,220)+
     '</div><div><h3>'+t('ภาพและการแสดงผล','Picture & show')+'</h3>'+
     toggle('captions',t('คำบรรยาย','Captions'))+toggle('motion',t('การเคลื่อนไหว','Camera motion'))+
-    toggle('flash',t('แสงวาบ','Flashes'))+toggle('shake',t('จอสั่น','Shake'))+toggle('stage','Stage Mode · PA')+
+    toggle('flash',t('แสงวาบ','Flashes'))+toggle('shake',t('จอสั่น','Shake'))+(!publicBuild?toggle('stage',t('โหมดเวที','Stage Mode')):'')+
     '<label class="quality">'+t('กราฟิก','Graphics')+'<select data-var="quality">'+['auto','low','medium','high','ultra'].map(q=>'<option '+(prefs.quality===q?'selected ':'')+'value="'+q+'">'+q.toUpperCase()+'</option>').join('')+'</select></label></div></div>'+
-    (prefs.stage?'<div class="jumpkeys">'+stageKeys.map(([k,th,en])=>'<button data-do="go-'+k+'">'+key(k)+t(th,en)+'</button>').join('')+
+    (!publicBuild&&prefs.stage?'<div class="jumpkeys">'+stageKeys.map(([k,th,en])=>'<button data-do="go-'+k+'">'+key(k)+t(th,en)+'</button>').join('')+
     '</div><p class="hint">'+t('Stage Mode แยกเซฟ เพิ่มผลผลิต และไม่บันทึกสถิติการลงเหมือง','Stage Mode uses its own save, boosts yields and excludes dives from records.')+'</p>':
     '<p class="guide pad-guide">'+t('แกนซ้าย ขุด · A เลือกหรือฟาด · B กลับ · X ส่งเสียง · Y ขึ้นไป · LB / RB เลื่อนเมนู','Stick to dig · A select or strike · B back · X ping · Y ascend · LB / RB cycle menus')+'</p>'+
     '<p class="guide touch-guide">'+t('ลากแป้นทิศเพื่อขุด หรือแตะแผ่นหินที่อยู่ติดกัน','Slide the pad to dig or tap a neighbouring tile.')+'</p>'+

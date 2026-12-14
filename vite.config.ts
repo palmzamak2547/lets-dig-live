@@ -1,3 +1,4 @@
+import { publicAssets } from './scripts/release/vite.ts'
 import { resolve } from 'node:path'
 import { defineConfig, normalizePath } from 'vite'
 
@@ -6,14 +7,17 @@ import { defineConfig, normalizePath } from 'vite'
 const excluded=['work','server','scripts','outputs','tests','contracts','.local','.git']
 const privateFolders=excluded.map(dir=>normalizePath(resolve(dir)).replace(/[()[\]{}!+*?@]/g,'\\$&')+'/**')
 
-export default defineConfig({
+export default defineConfig(({mode})=>({
+  define:{__PUBLIC_GAME__:JSON.stringify(mode==='public')},
+  plugins:[publicAssets()],
   envDir: false,
   build: {
+    outDir:mode==='public'?'dist-public':'dist',
     target:'es2022', assetsInlineLimit:2048, chunkSizeWarningLimit:960,
-    rolldownOptions:{input:{index:resolve('index.html'),turntable:resolve('turntable.html')},output:{ codeSplitting:{ groups:[
+    rolldownOptions:{input:mode==='public'?resolve('index.html'):{index:resolve('index.html'),turntable:resolve('turntable.html')},output:{ codeSplitting:{ groups:[
       {name:'renderer',test:/node_modules[\\/]three[\\/]/},
       {name:'guest-key',test:/node_modules[\\/](viem|@noble|@scure|ox|abitype)[\\/]/},
     ]} } },
   },
   server:{host:'127.0.0.1',fs:{strict:true,deny:['.env','.env.*','*.pem','*.crt','**/.git/**',...privateFolders]}},
-})
+}))

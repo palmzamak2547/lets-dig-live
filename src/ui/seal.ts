@@ -36,9 +36,9 @@ function die(n:number) {
   <circle class="soundwave" cx="110" cy="110" r="90" stroke="#ffc15a" fill="none"/>
   </svg><span class="strokes" aria-hidden="true">${[0,1,2,3].map(i=>'<i'+(i<n?' class="on"':'')+'></i>').join('')}</span>`
 }
-export function strikePrompt(prefs:Pick<Settings,'lang'|'stage'|'motion'>,n:number,loading=false){
+export function strikePrompt(prefs:Pick<Settings,'lang'|'stage'|'motion'>,n:number,loading=false,resuming=false){
   const mode=document.documentElement.dataset.input
-  const hint=n>=4?['ลงเหมือง','Dive']:n>0?['ตีอีกที','Strike again']:
+  const hint=resuming?['เล่นต่อ','Continue']:n>=4?['ลงเหมือง','Dive']:n>0?['ตีอีกที','Strike again']:
     mode==='touch'?['แตะเพื่อตีทั่ง','Tap to strike']:mode==='pad'?['กด A เพื่อตีทั่ง','Press A to strike']:['กดปุ่มไหนก็ได้เพื่อตีทั่ง','Press any key to strike']
   const l=Number(prefs.lang==='en')
   return '<button type="button" '+(loading?'id="first-tap"':'data-do="strike"')+' data-hits="'+n+'" class="striker '+(loading?'receiving':'cold-prompt')+(n&&!loading?' again':'')+(prefs.motion?' ringing':'')+'">'+

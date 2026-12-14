@@ -3,7 +3,7 @@ import type { ViteDevServer } from 'vite'
 import type { chainApi } from './chain/index.ts'
 import { mark, Operations } from './ops.ts'
 import { accessPolicy, limiter, localOperator, sameOrigin, securityHeaders, type Mode } from './policy.ts'
-import { html, staticClient } from './static.ts'
+import { html, publicObject, staticClient } from './static.ts'
 
 export type ListenOptions = {
   stage?: boolean
@@ -27,7 +27,7 @@ export async function createHandler({ mode, stage = false, origins, chain, direc
   const hosted = mode === 'public'
   if (hosted && (stage || vite)) throw new Error('Public service cannot run development or Stage mode')
   const access = accessPolicy(mode, origins)
-  const serve = vite ? undefined : await staticClient(directory ?? (hosted ? 'dist-public' : 'dist'), stage)
+  const serve = vite ? undefined : await staticClient(directory ?? (hosted ? 'dist-public' : 'dist'), stage, hosted && !directory)
   const ops = operations ?? new Operations(hosted ? line => console.info(line) : undefined)
   const { allow } = limiter()
 
@@ -73,6 +73,7 @@ export async function createHandler({ mode, stage = false, origins, chain, direc
         return end(404)
       }
       if (!reading) return end(405)
+      if (hosted && path !== '/' && path !== '/index.html' && !publicObject(path)) return end(404)
       if (path.includes('\\') || path.includes('\0') ||
         /^\/(?:work|server|scripts|outputs|tests|contracts)(?:\/|$)/i.test(path) ||
         /(?:^|\/)\.(?!vite\/)/.test(path) ||

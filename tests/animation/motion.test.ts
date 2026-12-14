@@ -135,6 +135,47 @@ function motionTests(dir:string) {
     }
   })
 
+  test('reversals transfer the shaft and a rapid advance releases each shoe before moving it',async () => {
+    for(const hz of [60,144]) {
+      const {scene,animations}=await load(await io.read(join(dir,'kubit.glb')))
+      const pivot=new Group(),rig=new KubitRig(pivot,scene,animations)
+      const tool=pickaxe(rig.tool)
+      const previous=new Vector3(),current=new Vector3()
+      const soles=rig.footing.boots.map(()=>({planted:false,at:new Vector3()}))
+      let holds=0,free=0,change=0
+      const dt=1/hz
+      for(let k=0;k<hz*3;k++) {
+        const t=k*dt, facing=t>=1&&t<2?-1:1
+        const walking=t>=2
+        if(walking) pivot.position.x+=(1-pivot.position.x)*(1-Math.exp(-19.17*dt))
+        rig.update({...base,t,dt,walk:walking?1:0,facing,phase:'mine',look:facing*.38},0,tool.userData.edge)
+        const tip=rig.tip()
+        if(k>0&&!walking) change=Math.max(change,previous.distanceTo(tip))
+        previous.copy(tip)
+        const lead=rig.side>0?rig.positive:rig.negative
+        const hand=rig.tool.worldToLocal(lead.getWorldPosition(current))
+        assert.ok(Math.hypot(hand.x,hand.z)<.0001&&Math.abs(hand.y)<.413)
+        rig.footing.boots.forEach((b,i)=>{
+          const prior=soles[i]
+          b.ankle.getWorldPosition(current)
+          if(prior.planted&&b.planted) {
+            assert.ok(prior.at.distanceTo(current)<.0007,'stationary shoe slipped')
+            holds++
+          }
+          if(walking&&!b.planted&&current.y>b.sole+.02)free++
+          prior.at.copy(current)
+          prior.planted=b.planted
+        })
+      }
+      assert.ok(change<32/hz,'tool jumped to the other hand')
+      assert.ok(holds>hz*2 && free>4,'expected both a stance and a release')
+      // A second input can interrupt a handover at the strike frame.
+      rig.update({...base,t:3,dt,facing:-1,swing:.54},0,tool.userData.edge)
+      assert.ok(Math.abs(rig.tip().y-.34)<.001)
+      disposeObject(tool)
+    }
+  })
+
   test('forge y/z contact, support grip and drill clearance across forms, seeds and grades',async () => {
     const {scene,animations} = await load(await io.read(join(dir,'kubit.glb')))
     const pivot = new Group()

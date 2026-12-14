@@ -1,3 +1,4 @@
+import { asset } from '../../assets.ts'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { makeEcho, makeKubit } from '../heroes.ts'
 import { group, PI, sat, T } from '../kit.ts'
@@ -208,7 +209,7 @@ function controls() {
 }
 
 async function baked(parent:T.Group,name:Character):Promise<Raw> {
-  const {scene,animations}=await new GLTFLoader().loadAsync('/models/'+name+'.glb')
+  const {scene,animations}=await new GLTFLoader().loadAsync(asset('/models/'+name+'.glb'))
   const bank=new Player(scene,animations,name)
   scene.visible=false
   parent.add(scene)
@@ -279,7 +280,7 @@ async function setup() {
       const f=poseFrame(state,p)
       const form=state.endsWith('Hammer')?2:state.endsWith('Drill')?1:0
       if (left.shell.visible) robot.update(f,form?samples[form]:undefined)
-      if (right.shell.visible) companion.update(f)
+      if (right.shell.visible) companion.update(f,form?samples[form]:undefined)
     }
     renderer.render(scene,camera)
   }

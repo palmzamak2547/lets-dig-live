@@ -5,7 +5,7 @@ import type { Player } from '../../src/world/motion/player.ts'
 import type { KubitRig } from '../../src/world/motion/bot.ts'
 
 /** Reconstruct skinned vertices from rest transforms. Incorrectly attaching
- * Echo's wrist to a disc stretched a 26 mm edge to over one model unit. */
+ * Echo's wrist to a disc stretched a 0.026-unit edge past one model unit. */
 export function checkSkin(root:Root,scene:Group,bank:Player) {
   const mesh=root.listMeshes()[0].listPrimitives()[0]
   const ids=mesh.getAttribute('JOINTS_0')!,weights=mesh.getAttribute('WEIGHTS_0')!

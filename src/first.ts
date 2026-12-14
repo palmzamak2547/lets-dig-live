@@ -1,11 +1,13 @@
 import './ui/emboss.css'
+import { asset,publicBuild } from './assets.ts'
 import { Sound } from './audio/index.ts'
 import { strikePrompt } from './ui/seal.ts'
-import { preferences,buses } from './ui/settings.ts'
+import { profileSlot } from './core/day.ts'
+import { preferences,buses,read } from './ui/settings.ts'
 
 // This entry deliberately has no dependency on Three, the relay or the HUD.
 // The first four gestures are real strikes, even over a slow connection.
-export const qa=import.meta.env.MODE!=='public'&&new URLSearchParams(location.search).get('qa')==='1'
+export const qa=!publicBuild&&new URLSearchParams(location.search).get('qa')==='1'
 export const prefs=preferences()
 export const boot=document.getElementById('boot')!
 export const canvas=document.querySelector<HTMLCanvasElement>('#scene')!
@@ -19,6 +21,18 @@ title()
 audio.mute(prefs.muted)
 for(const bus of buses)audio.volume(bus,prefs.levels[bus])
 
+// Only inspect the optional checkpoint header here. Full validation happens
+// in Recovery once the main module is ready.
+const carry=(()=>{
+ if(prefs.stage)return null
+ try{
+   const s=read(profileSlot(false,prefs.day))
+   if(!s||s.length>1_048_576||!s.includes('"resume"'))return null
+   const f=JSON.parse(s).resume?.[1]?.[3]
+   if(!f)return null
+   return f.phase==='cold'?Math.min(3,Math.max(0,Number(f.values?.strikes||0))):4
+ }catch{return null}
+})()
 const times:number[]=[]
 let next=false
 let last=0
@@ -42,7 +56,7 @@ export function progress(n:number){
 }
 function show(){
  const opened=boot.querySelector('button')
- const markup=strikePrompt(prefs,times.length,true)
+ const markup=strikePrompt(prefs,(carry||0)+times.length,true,carry===4)
  if(opened)opened.outerHTML=markup
  else boot.innerHTML=markup+'<span class="filings" role="status" hidden></span>'
  progressText()
@@ -60,9 +74,12 @@ function hit(e:KeyboardEvent|PointerEvent){
  if(last&&now-last<105)return
  last=now
  audio.unlock()
- if(times.length<4){
+ if(carry===4){
+   next=true
+   audio.ui('resume')
+ }else if(times.length+(carry||0)<4){
    times.push(now)
-   audio.fx('anvil',.68+times.length*.14)
+   audio.fx('anvil',.68+(times.length+(carry||0))*.14)
  }else{
    next=true
    audio.fx('hammer',.62)
@@ -92,7 +109,7 @@ export function rescue(reason:'webgl'|'load'|'play'='load'){
  const message=reason==='webgl'?(th?'เครื่องนี้เปิด WebGL 2 ไม่ได้ ดูรอบเล่นจริงที่นี่ หรือเปิดในเบราว์เซอร์อื่น':'WebGL 2 is unavailable. Watch a recorded lap here or open the game in another browser.'):
    reason==='play'?(th?'เกมหยุดชั่วคราว โหลดใหม่เพื่อกลับไปยังจุดที่บันทึกไว้':'The game stopped. Reload to continue from your save.'):
    (th?'เข้าเหมืองไม่ได้ ลองเช็กเน็ตแล้วเปิดใหม่ ระหว่างนี้ดูรอบเล่นจริงได้เลย':'The mine didn’t load. Check your connection and retry, or watch a recorded lap.')
- boot.innerHTML='<section class="emergency"><p role="alert">'+message+'</p><video controls playsinline preload="metadata" src="/lap.mp4"></video><button type="button">'+(th?'ลองอีกครั้ง':'Try again')+'</button></section>'
+ boot.innerHTML='<section class="emergency"><p role="alert">'+message+'</p><video controls playsinline preload="metadata" src="'+asset('/lap.mp4')+'"></video><button type="button">'+(th?'ลองอีกครั้ง':'Try again')+'</button></section>'
  boot.querySelector('button')!.onclick=()=>location.reload()
 }
 const deadline=window.setTimeout(()=>rescue('load'),30_000)

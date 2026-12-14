@@ -1,3 +1,4 @@
+import { publicBuild } from '../assets.ts'
 import './radio.css'
 import type { Sound } from '../audio/index.ts'
 import { ORES } from '../core/dna.ts'
@@ -38,6 +39,7 @@ export class Radio {
       state:()=>this.open && available(opt.game()) && !document.hidden && opt.online?summary(opt.game()):undefined,
       phase:()=>opt.game().phase,
       connect:async o=>{
+        if(publicBuild)throw new Error('Live conversation unavailable')
         const {openWire}=await import('./wire.ts')
         return openWire(o,opt.audio.voiceIn,on=>{
           if(!o.signal.aborted){
@@ -108,7 +110,7 @@ export class Radio {
     this.el.hidden=false
     this.render()
     const visit=++this.connection
-    if(this.opt.online && typeof navigator.mediaDevices?.getUserMedia==='function'){
+    if(!publicBuild && this.opt.online && typeof navigator.mediaDevices?.getUserMedia==='function'){
       void fetch('/api/agent/status',{cache:'no-store',signal:AbortSignal.timeout(3000)})
         .then(r=>r.ok?r.json():null).then(result=>{
           if(visit!==this.connection || !result?.enabled)return

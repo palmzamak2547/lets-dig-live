@@ -20,7 +20,7 @@ function node(selector:string){
   if(element)targets.set(selector,element)
   return element
 }
-const caption=(s:string)=>esc(s.replace(/[!！]/g,''))
+const caption=(s:string,l:'en'|'th')=>esc(s.replace(/[!！]/g,l==='en'?'.':''))
 const bars=Array.from({length:5},(_,n)=>[0,1,2,3].map(i=>'<i'+(i>=n?' class="off"':'')+'></i>').join(''))
 const put=(selector:string,text: string|number)=>{
   const n=node(selector)
@@ -258,8 +258,8 @@ export class Hud {
       this.caption.hidden=!show
       if (show) {
         const who=c.speaker==='spirit'?textFor(l)('จิตแห่งอีเต้อ','Spirit'):HEROES[c.speaker]
-        this.caption.innerHTML='<div class="speaker '+c.speaker+'">'+icon(c.speaker==='echo'?'echo':c.speaker==='kubit'?'wave':'pick')+who+'</div><div class="speech-text"><b>'+caption(c.text[l])+'</b>'+
-          (prefs.stage?'<span>'+caption(c.text[other])+'</span>':'')+'</div>'
+        this.caption.innerHTML='<div class="speaker '+c.speaker+'">'+icon(c.speaker==='echo'?'echo':c.speaker==='kubit'?'wave':'pick')+who+'</div><div class="speech-text"><b>'+caption(c.text[l],l)+'</b>'+
+          (prefs.stage?'<span>'+caption(c.text[other],other)+'</span>':'')+'</div>'
       } else this.caption.replaceChildren()
       this.main.classList.toggle('says',show)
     }
@@ -280,7 +280,7 @@ export class Hud {
       this.memo=text
       this.alert.hidden=!m
       this.alert.className=m?.kind??''
-      this.alert.innerHTML=m?'<b>'+caption(text)+'</b>'+(prefs.stage?'<small>'+caption(m.text[other])+'</small>':''):''
+      this.alert.innerHTML=m?'<b>'+caption(text,l)+'</b>'+(prefs.stage?'<small>'+caption(m.text[other],other)+'</small>':''):''
     }
   }
   private mine(){
