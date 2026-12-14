@@ -78,7 +78,10 @@ export async function play(page:Page,spec:Case,url:string,proof:Proof,finish:()=
     await page.locator('html[lang="'+language+'"]').waitFor()
   }
   const askEcho=async()=>{
-    await press('#bar [data-do="radio"]','c')
+    if(spec.phone&&!await page.locator('#bar [data-do="radio"]').isVisible()){
+      await openSettings()
+      await press('#options [data-do="radio"]')
+    }else await press('#bar [data-do="radio"]','c')
     const response=page.locator('#radio #response')
     const first=await response.innerText()
     await press('#radio [data-ask="memory"]')
