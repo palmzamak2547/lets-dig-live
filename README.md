@@ -133,15 +133,19 @@ Choose **Low** for this Intel UHD panel. Chrome 148 used ANGLE Direct3D 11 with 
 
 | Tier | Frames | Average fps | p95 | p99 | Worst | Over 33 / 50 ms | Full Stage ready |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Low](docs/benchmarks/low.json) | 4,809 | 85.11 | 13.4 ms | 17.9 ms | 41.2 ms | 4 / 0 | 4.50 s |
-| [Auto](docs/benchmarks/auto.json) | 4,673 | 82.71 | 16.7 ms | 22.8 ms | 52.0 ms | 10 / 1 | 4.56 s |
-| [Ultra](docs/benchmarks/ultra.json) | 3,696 | 65.36 | 24.1 ms | 30.7 ms | 66.0 ms | 26 / 3 | 4.46 s |
+| [Low](docs/benchmarks/low.json) | 4,816 | 85.15 | 13.5 ms | 18.6 ms | 49.6 ms | 6 / 0 | 4.65 s |
+| [Auto](docs/benchmarks/auto.json) | 4,707 | 83.17 | 15.6 ms | 21.8 ms | 64.1 ms | 11 / 4 | 4.75 s |
+| [Ultra](docs/benchmarks/ultra.json) | 3,712 | 65.64 | 23.0 ms | 29.8 ms | 85.8 ms | 17 / 2 | 3.69 s |
 
-Full Stage ready is the page marker with all sounds loaded. The first anvil is playable earlier. Browser automation observed the ready state after 4.95, 5.06 and 4.79 seconds respectively. None of these laps had a 50 ms long task or a shader compilation during play. Some game callbacks exceeded 8 ms and every tier missed the 33 ms maximum frame target. Input to render submission at p99 was 32.0, 23.8 and 19.4 ms. Browser Event Timing through presentation exceeded 50 ms on some presses. There is no physical input or speaker measurement here.
+Full Stage ready is the game marker with all 166 sounds loaded. The first anvil is playable earlier. In Low / Auto / Ultra order, the browser driver observed readiness in 5.03 / 5.01 / 3.83 seconds. The respective long-task counts were 0 / 0 / 0, and shader compilation counts were 0 / 0 / 0. The p99 for input to render submission was 17.7 / 17.7 / 32.7 ms. Browser Event Timing recorded 6 / 9 / 8 events above 50 ms. Some callbacks exceeded 8 ms, and there were 6 / 11 / 17 intervals above 33 ms. There is no physical input or speaker measurement here.
 
 Check the actual projector with `npm run build` and `npm run verify:performance -- --low --strict`. That command checks 60 fps per scene, no frame over 50 ms and a ready time under five seconds. The [earlier High sample](docs/benchmarks/high.json) predates this pass.
 
-The trailer recorder uses the game canvas and HUD from one isolated Chrome tab. It streams the game's own mix, with no desktop or microphone recording. The two deeper takes start from saves earned by the simulation. All four takes use Stage assists, no deployed contract and no paid calls. The last card reuses the game logo, anvil and chord. The audio runs on the same clock as the action. Review the cuts in `work/reel/edit.json` after a new take. The recorded voice files set spoken timing.
+The trailer recorder uses the game canvas and HUD from one isolated Chrome tab. It streams the game's own mix, with no desktop or microphone recording. The two deeper takes start from saves earned by the simulation. All four takes use Stage assists, no deployed contract and no paid calls. The last card reuses the game logo, anvil and chord. Check the opening blows and the first and last word at each cut in `work/reel/edit.json`. The audio bus can arrive earlier than the picture captured by Chrome. The editor accepts per-take corrections in milliseconds. A positive value moves sound later without changing pitch. After recording, this is the edit used for the supplied trailer on this machine. Measure again on another host.
+
+```sh
+node --import tsx --input-type=module -e "import {assemble} from './scripts/film/assemble.ts'; assemble({entry:94,run:64,brass:64,hush:64})"
+```
 
 ## Local operation and hosting
 

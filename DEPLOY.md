@@ -108,7 +108,7 @@ Set `LETSDIG_OFFLINE=0` only when provider access is intended. Optional server s
 | 1,000 uncached birth effects without a live voice library | 48,000 credits |
 | 1,000 distinct uncached birth effects and generated first phrases | 63,000–74,000 Thai or 66,000–77,000 English credits |
 | 1,000 ordinary subsequent markers | 2.42469 tKUB |
-| 1,000 World Firsts, safe bests with allocations and voluntary etches | 17.30634 tKUB |
+| 1,000 World Firsts, safe bests with allocations and voluntary etches | 17.30562–17.30634 tKUB |
 | One additional wallet release per player | 3.33291 tKUB |
 
 Gas uses the local Paris samples at 30 gwei. Setup adds about 0.13523 tKUB for one probe, deployment and hidden etch. Actual state, prices and daily supply vary. The server reserves 48 credits per effect. With a live spirit voice configured, a new recipe and language can also trigger voice generation even when a recording exists in the client. Additional generated remarks cost their own text allowance. Hosting and bandwidth depend on the operator’s plan.

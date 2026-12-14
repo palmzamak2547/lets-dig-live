@@ -42,7 +42,9 @@ The four opening strikes climb in pitch against a long hall reflection. Eight mu
 
 ## Alternate browser codecs
 
-After Vite builds the game, run `node --import tsx scripts/codec.ts dist work/codec` before compressing or publishing the static files. This step uses local FFmpeg and the checksummed masters in `public/audio`. It adds `dist/audio/aac.json` and content-hashed AAC-LC files to the release. Serve the index with revalidation and the `.m4a` files as immutable `audio/mp4`. Keep the cache between builds. The key covers the master, encoder and conversion parameters. Each hit verifies its output hash.
+Use `npm run release` for a public site. It runs the codec step before fingerprinting and precompression. In `dist-public/audio/`, the AAC index, the primary index and their media all have content hashes. Keep the private `work/pass2/ears/aac` cache between releases. The key covers the master, encoder and conversion parameters. Each hit verifies its output hash.
+
+For a local codec check only, run `node --import tsx scripts/codec.ts dist work/codec` after `npm run build`. It adds `dist/audio/aac.json` and the alternate files using local FFmpeg and the checked-in masters. Keep `dist/` on loopback. See the [release guide](../DEPLOY.md) for public routes, types and caching.
 
 The browser checks support for Vorbis and FLAC separately. A failed Web Audio decode can also trigger a switch. A browser that decodes both native formats never requests the AAC index. The optional index adds 14,580 bytes and the 166 alternates occupy 9,008,294 bytes on the host for this bake. A device that needs only AAC one-shots can still use the original FLAC loops.
 
@@ -61,6 +63,10 @@ The fixed files total 574.153 seconds. The loudest individual base file measures
 The second pass reviewed all 59 Thai and 59 English lines by ear against their scripts and transcripts. Four transcript differences warranted another listen. The English pairs sound alike. The Thai readings of the pick and anvil names did not yield a clear alternate word. No replacement takes were ordered. The original transcriptions remain in the bank.
 
 In the paired opening recordings, the 110 ms mono RMS levels of the four desk strikes were −15.6, −13.8, −14.2 and −13.7 dBFS. The phone layout gave −15.6, −14.3, −13.7 and −13.9 dBFS. The first desk strike had previously been 7.4 dB below the fourth. After balancing, the gap was 1.9 dB. These are digital captures. A phone layout does not model a phone speaker.
+
+## Delivered Thai performance
+
+The decoded 176.85 s AAC rehearsal measured −17.5 LUFS and −2.2 dBTP. The stereo MP3 measured −17.5 LUFS and −2.0 dBTP. The intentional drop before the first words stayed below −50 dB for 1.024 s. No decoded frame reached full scale in the two rehearsal files, the trailer, the fallback film or either comparison recording. These are file measurements. Use the operator check above in the room.
 
 ## Earlier full rehearsal · before the second sound pass
 

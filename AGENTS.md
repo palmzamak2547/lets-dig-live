@@ -144,6 +144,80 @@
 
 - Gate 14 at 13:04 ICT passed. 218 unit checks, 39 local contract checks, all 3,000 simulated first forges in 59.37 seconds or less, 33.3 game seconds in Stage, 166 clips and zero OS voices. The local Anvil record, restore, independent dive and isolated voice SDK checks passed. Nothing sent on a public network.
 
+- 13:07 ICT · Replayed the 1920 × 1080 Stage benchmark at 103500e without recording, on the Intel UHD D3D11 adapter. Low / Auto (medium) / Ultra respectively averaged 85.15 / 83.17 / 65.64 fps, frame p99 18.6 / 21.8 / 29.8 ms and input-to-submit p99 17.7 / 17.7 / 32.7 ms. No observed long tasks or late shader compiles. 6 / 11 / 17 intervals exceeded 33 ms, with 16 / 17 / 17 game callbacks over 8 ms. The 85.8 ms Ultra mine interval began with 6.1 ms of measured JS and overlaps a 78.7 ms gap in browser timestamps. No forced layout or blocking task was observed there. Event Timing still exceeds 50 ms on some key presses. See [all interval evidence](outputs/Checks/Performance.md), including why this does not prove physical screen or speaker latency. Do not claim the strict frame, cold Stage or input targets passed.
+
+- 13:13 ICT · [25 image pairs](outputs/Before-After/index.html), three motion studies and two unaltered stereo takes. Chrome 148 at 1920 × 1080 and touch 390 × 844 reached the isolated Hall, restored a queued pick, recovered from collapse and posted a separate unassisted dive, no captured issues. The phone switch for local Stage is below the fold in the scrollable access panel. It is absent from the public edition. Checked the 50 plates and removed their 247 scratch JPEGs including the extra captures (38,159,037 logical bytes).
+- [Listening room](outputs/Listening/index.html) has six pairs in Thai. Both direct takes measured −15.9 LUFS and −2.2 dBTP. Locate the hits by waveform matching, since the recording and game clocks differed by about 160 ms. Use 0.5L + 0.5R explicitly for mono. The unqualified FFmpeg mono conversion raised the analysis signal about 3 dB. The same-duration laptop-band opening, quench and seam-break windows rose 1.1, 1.5 and 1.4 dB RMS respectively. The fast cut to the boss interrupts the spirit line. The podium take lets it finish. Keep [the limitations](outputs/Checks/Listening.md), including two pronunciation checks and no physical PA test.
+
+- 13:29 ICT · [19 views per tier](outputs/Heroes/index.html). 38 different WebP frames decoded at 1920 × 1080. Travelled from saves earned after 9 and 16 dives at each tier, cleared the 8 and 10 strikes and returned with the assisted flag. [Stage performance](outputs/Lets-Dig-Rehearsal.mp4) ran 176.81 s with all 7 beats, a grade-five pick, 2 upgrades, a queued request without QR or receipt and a matching local playback. 23 checkpoints and 13 chapters. No public operation.
+- Found a 42–85 ms audio lead at the opening of the MP4, separate from game input latency. Moving the original mix 64 ms later put all four strikes within 22 ms of the measured first picture change in the delivered take. [Clock and onset checks](outputs/Checks/Recording.json). [19 dialogue moments](outputs/Listening/stage.html) match 18 Thai recordings. The shadow warning matched 84.6% of active 100 ms windows, previously 73.1%. This cannot establish intelligibility.
+- The old 44 s no-WebGL film cut into seven source speech intervals. The first re-edit accumulated 89 ms of drift. Convert to 24 fps before the split and cut 2,000 mono samples per frame at 48 kHz. The new [49.96 s fallback](outputs/Checks/Fallback.md) keeps nine utterances within 1 ms of the intended positions, with no speech-window intersections. The 2,445,049-byte file is shipped with the checkout so offline playback needs no recorder.
+- The preview trailer trimmed the start of the alloy line and kept the last part of two previous lines. Left room for the sale and recipe, replaced the forge take and entered the second fight after the warning. Added source-clock and offset checks in `tests/film.test.ts`. The unchanged shots were reused. Scanning all four sources after the edit found no cut inside a matched active speech interval.
+
+### Cost, speed and working set · 14 December 2026
+
+Local Chrome 148 window, 1920 × 1080, Intel UHD, no capture. Each hardware pair below is Low / Ultra. Initial anvil and full Stage are separate milestones. More in the [frame ledger](outputs/Checks/Performance.md) and the [package and handler data](outputs/Checks/Costs/README.md).
+
+| Metric | fa7f6b6 | Second pass |
+| --- | ---: | ---: |
+| Average fps | 122.44 / 61.38 | 85.15 / 65.64 |
+| Frame p99, ms | 19.5 / 40 | 18.6 / 29.8 |
+| Longest frame, ms | 61.5 / 70.5 | 49.6 / 85.8 |
+| Game frame intervals above 33 ms | 5 / 72 | 6 / 17 |
+| Browser callback gaps above 33 ms | 6 / 67 | 3 / 9 |
+| Input to next animation callback p99, ms | 26.6 / 39.9 | 17.7 / 32.7 |
+| Page to Stage observed by test, ms | 3291 / 3860 | 5026 / 3830 |
+| Peak JS heap sample, MiB | 61.5 / 55.1 | 53.16 / 63.23 |
+| Draw calls across 10 scenes | 42–114 / 44–116 | 47–120 / 56–124 |
+| Entry graph and primary audio index, bytes | 1,504,697 | 250,955 |
+| Same with Brotli accepted, bytes | 1,504,697 | 87,119 |
+| All JS, bytes | 1,699,067 | 1,253,199 |
+| three JS, approximate bytes | 509,347 | 511,041 |
+| src/world JS, approximate bytes | 92,063 | 128,512 |
+| src/ui JS, approximate bytes | 74,304 | 121,066 |
+| src/audio JS, approximate bytes | 39,149 | 77,500 |
+| CSS, bytes | 80,567 | 140,703 |
+| Model files, bytes | 2,315,248 | 1,377,600 |
+| Base audio, bytes | 15,933,612 | 15,933,612 |
+| Additional AAC set, bytes | 0 | 9,008,294 |
+| Fallback playback, bytes | 0 | 2,445,049 |
+| All static files, bytes before sidecars | 20,606,896 | 30,562,493 |
+| Bytes on disk including precompression | 20,606,896 | 33,170,565 |
+| HTML per request p50 / p95, ms | 0.034 / 0.142 | 0.041 / 0.091 |
+| Same JS object per request p50 / p95, ms | 1.106 / 2.337 | 0.897 / 1.929 |
+| Public etch, gas per player | 278,360 | 278,360 |
+| Packaged play per 1,000 players, credits / tKUB | 0 / 0 | 0 / 0 |
+| 1,000 etches alone, tKUB at 30 gwei | 8.3508 | 8.3508 |
+| 1,000 firsts, safe allocations and etches, tKUB | 17.30562 | 17.30562 |
+| 1,000 fresh effects, reserved credits | 48,000 | 48,000 |
+
+The two gap counts use different clocks. At entry, browser animation callbacks had 6 / 67 gaps above 33 ms, while the saved game intervals had 5 / 72. See [the original intervals](outputs/Checks/Costs/Entry.json). For the 32 original input events nearest-rank p99 is the maximum. Memory uses ten scene checkpoints per lap.
+
+The combined example varied from 576,854 to 576,878 gas in the local logs, or 17.30562–17.30634 tKUB per thousand. The table uses the individual before and after samples. With fresh voices as well, reserve 63,000–74,000 Thai or 66,000–77,000 English credits per 1,000 unique misses. Local Paris amounts use a fixed 30 gwei assumption. Content, storage and receipts change the price. GET timings are medians of four local batches without network or remote RPC. Compatibility checks and a single CPU video decoder shared the host during measurement. Treat the timings as approximate. The bundle totals include both codecs. Only one is requested. Per-file compressed sizes and per-module attribution are in the inventories.
+
+Largest ways to cut operator cost, for those example workloads.
+
+1. Keep prerecorded phrases and signature layers as the default. This saves the entire live generation allowance on repeat recipes.
+2. Offer a paid-by-relayer etch only on explicit confirmation. For a group that skips etching this avoids about 8.3508 tKUB per thousand players. The design already keeps ordinary play on the device.
+3. Keep duplicate dives and replayed requests local to the cache, and coalesce best score, landing and ore allocation in the same transaction. Turning off the public record is a further option when the quota runs out. This loses that public record, so show the local state until a receipt arrives.
+
+- 13:40 ICT · Final package `78427dee19504a68836b`. 364 originals, 34 Brotli or gzip variants, 33,170,565 bytes on disk. All 398 paths and digests matched an isolated build with no .env, no previous AAC results and no compression cache. The CC0 licence text uses LF in Git and CRLF in this checkout. The content is the same. The separately emitted room-response worker is 491 bytes and counted once as a unit with its imported impulse calculation. [Rebuild comparison](outputs/Checks/Repeat-release.json) · [Compatibility](outputs/Checks/Compatibility.md).
+- Replayed 20 settings on the final package, including real Chrome 148 and Edge 159 on Windows. Retained three earlier engines with their precise release IDs. LINE-like 360 × 640 on throttled Chrome, 4 Mbit/s, 90 ms and CPU ×4. Anvil ready at 447 ms, tap at 1,370, sound request 1,394, visible strike observed at 1,621, full 3D at 10,541. No physical LINE, Safari or phone test. Finished the first pick. Caddy 2.11.9 and Node on loopback passed 10 checks and the handler probe passed all 412 requests. Two Caddy startup notices came from disabling its admin endpoint and the temporary certificate expiring in a day.
+- Verified the [four local viewers](outputs/Listening/index.html) in Chrome at four sizes down to 320 × 640, including foreground exclusivity of playback and all 19 speech positions. Delivered uncut rehearsal −17.5 LUFS / −2.2 dBTP. Trailer −16.1 / −2.3. Fallback −19.8 / −2.6. No full-scale frame on any of the six decoded tracks. [Film survey](outputs/Checks/Film.json) included 952 samples, no unplanned black frame or near-static run under its threshold. The one dark sample at 85.67 s in the trailer is the fade to the final title, inspected at 10 Hz.
+- Removed five verified raw video intermediates (2,455,641,180 bytes, drive change +2,455,650,304 bytes). Automatic review also blocked removal of `work/pass2/clean/`, the isolated project clone (57,242 files, roughly 638 MB logical, 436 MB not hard-linked). The reason supplied was “blocked by policy”. As with `work/pass2/release/testing/`, leave it out of deliverables and do not retry. No other project was modified.
+
+- 13:53 ICT · Verification only since 13:46:40. [AAC comparison](outputs/Checks/Codec.md) decoded both public formats as 48 kHz stereo and passed channel arrays to the actual `trimAAC` from `src/audio/codecs.ts`. All 166 lengths match, no reconstructed sample reached full scale. Largest absolute RMS difference 0.326 dB overall and 0.077 for speech. Both language medians −16 LUFS. The HTML media path, speaker and PA are outside this check. [Per-clip evidence](outputs/Checks/Codec.csv).
+- Windowed input traces matched each reported Event Timing start to one key press. Open settings, L and Esc while paused in the mine accounted for 122 / 251 slow events in Low, 129 / 488 in Ultra, out of 129 such presses per tier. Esc overlapped 6 / 6 and 9 / 10 long animation frames respectively with a script forcing over 4 ms of layout. Inspect `src/ui/hud.ts` and `src/ui/press.ts` before changing panel retirement. Browser data does not isolate a single DOM operation. [Control counts](outputs/Checks/ControlLatency.csv). The public build passed release checks before freeze. A timing change would need fresh full-device soaks, so the missed latency targets remain open.
+
+- 13:56 ICT · [Live check](outputs/Checks/Live.json) returned 2. Project working folder has a testnet signer and no hosting token. The supplied provider key was passed in process memory only. Daily credit cap zero, sender `[operator address omitted]` still 0 tKUB on network 25925. Version 2 Thai birth and strike available separately from cache with zero paid calls. No deployment, public test etch, funded run or new external account. `PITCH.md` distinguishes the offline launcher from a future connected performance.
+- 14:00 ICT · [Resource table](outputs/Checks/Resources.md). Drive C free 14,498 MiB, memory 5,792 MiB during the fourth soak. Project logical total 4,741.18 MiB before updating final source archives. 110 distinct in-page assets verified against the four interactive pages. 16 landscape comparisons resized, eight phone sets at 390 × 844 and one combined sheet. Timings, RMS readings, bilingual headings, source hashes and 19 voice locations match. Six displayed phrases omit the exclamation mark retained in the recording transcript.
+
+- 14:06 ICT · Headless Ultra, Chrome 148 Intel UHD at 1366 × 768. 1,828.94 s, 43 laps and 2,112 actions. Heap after GC 13.32 → 16.01 MiB, backing 23.81 → 23.81, nodes 1,966 → 1,746, listeners 102 → 100, textures 24, programs 42 and geometries 218 → 224. No errors, duplicate static requests or shader compilations. 125,515 intervals, p99 30.0 ms, max 128.5, 755 above 33 ms. The maximum includes 3.5 ms of measured game JS and overlaps a 121.2 ms callback gap. The browser reported no script during that long animation frame. Submission p99 38 ms, two above 50, game JS p99 8.1 ms. The four long tasks overlapped L, /, Esc, Esc and lasted 51, 54, 56 and 51 ms. Forced layout across the associated scripts was 0, 18, 17 and 27 ms. No claim of an exact cause for all the waiting.
+- Combined [timings](outputs/Checks/Performance.md) cover 2,107 intervals above 33 ms across the seven runs. Four soaks total 7,278.83 s, 172 laps, 8,448 actions and 542,893 frames. All four passed their stability thresholds. All [five long-task windows](outputs/Checks/TaskWindows.json) overlapped the settings sequence in the mine. Keep stability distinct from responsiveness. Next profile focus and style recalculation on that panel on the actual presentation system.
+
+- 14:11 ICT · [Presenter pass](outputs/Checks/Stage-run.json), Chrome 148.0.7778.168 on the full Intel UHD panel. Prompt in 4561 ms, then 176.84 seconds to play back the same named pick. Ordinary Stage keys and pointer only, no QA API. All 24 sampled states including the opening visible with no clipping detected by the bounds check. Both upgrades and a five-star result. Pending etch with no QR, receipt or public rank. Silent browser output for this control pass. The recorded audio is a separate take.
+- Final local gate for this pass. `npm run verify` passed types, lint, 221 units, 39 Anvil contract tests, 3,000 simulations (first forge 41.37, 44.4, 50.99, 59.37 seconds), build, 33.3 s Chrome route, restored queue and isolated voice room. No change to the serving code after public release 78427dee19504a68836b. `npm run release` builds the public site. Check the actual presentation PC, audio path and physical phones before an event. Confirm caps, funding and host access separately. [Delivery report](outputs/REPORT.md) · [Checksums](outputs/SHA256SUMS.txt).
+
 ## Run and boundaries
 
 - Bangkok, 14 Dec 2026. Started 01:19:34 ICT (13 Dec 18:19:34 UTC). Spine checkpoint 03:19, final feature freeze 06:34, hard stop 07:19:34 ICT. Six hours from start. Local commits only. Inspect the working tree before changing it.

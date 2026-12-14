@@ -2,34 +2,40 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync,writeFileSync } from 'node:fs'
 import { here } from './camera.ts'
 
-type Take='run'|'entry'|'brass'|'hush'
+export type Take='run'|'entry'|'brass'|'hush'
 type Cue=Record<string,number>
 type Source={duration:number;marks:Cue;samples:number[][];world:{renderer:string}}
 const from=(id:Take):Source=>JSON.parse(readFileSync(here+'/'+id+'.json','utf8'))
 
-export type Edit={source:Take;start:number;end:number;level?:number;black?:boolean}
-export function timeline(clips:Edit[]){
+export type Edit={source:Take;start:number;end:number;level?:number;black?:boolean;audioDelayMs?:number}
+export function timeline(clips:Edit[],readDuration:(source:Take)=>number=id=>from(id).duration){
   // Cold reset has already opened the device. Keep every cut on a real frame.
   const args:string[]=[]
   const graph:string[]=[]
-  const events:object[]=[]
+  const events=[]
   let pos=0
   for(let i=0;i<clips.length;i++){
     const clip=clips[i],source=here+'/'+clip.source
-    const raw=from(clip.source)
+    const duration=readDuration(clip.source)
     const [fromFrame,toFrame]=[clip.start,clip.end].map(n=>Math.round(n*30))
     const start=fromFrame/30,len=(toFrame-fromFrame)/30
-    if(!Number.isFinite(start)||!Number.isFinite(len)||len<.15||start<0||start+len>raw.duration+.015)throw Error('Invalid cut '+i)
+    if(!Number.isFinite(start)||!Number.isFinite(len)||len<.15||start<0||start+len>duration+.015)throw Error('Invalid cut '+i)
+    // Capture backends can deliver the composited picture after the audio bus.
+    // Move the source seek, keeping the length, pitch and playback rate.
+    const offset=clip.audioDelayMs??0
+    if(!Number.isFinite(offset)||Math.abs(offset)>200)throw Error('Invalid sound offset')
+    const soundFrom=start-offset/1000
+    if(soundFrom<0||soundFrom+len>duration+1e-6)throw Error('Sound outside take '+i)
     const k=i*2
     args.push('-threads','2','-ss',start.toFixed(6),'-t',(len+.1).toFixed(6),'-i',source+'.mp4',
-      '-ss',start.toFixed(6),'-t',(len+.1).toFixed(6),'-i',source+'.webm')
+      '-ss',soundFrom.toFixed(6),'-t',(len+.1).toFixed(6),'-i',source+'.webm')
     const frames=toFrame-fromFrame
     const first=i===0?'fade=t=in:n=6,':''
     const last=clip.black?',fade=t=out:s='+(frames-10)+':n=10':''
     graph.push('['+k+':v]trim=end_frame='+frames+',setpts=PTS-STARTPTS,'+first+'setsar=1'+last+'[v'+i+']')
     graph.push('['+(k+1)+':a]aresample=48000,apad=pad_dur=0.3,atrim=duration='+len.toFixed(6)+',asetpts=PTS-STARTPTS,volume='+(clip.level??1)+
       ',afade=t=in:d=0.012,afade=t=out:st='+Math.max(0,len-.036).toFixed(6)+':d=0.035[a'+i+']')
-    events.push({at:+pos.toFixed(3),source:clip.source,from:start,until:toFrame/30,len,frames})
+    events.push({at:+pos.toFixed(3),source:clip.source,from:start,until:toFrame/30,soundFrom,soundUntil:soundFrom+len,len,frames})
     pos+=len
   }
   return {args,graph,events,duration:pos}

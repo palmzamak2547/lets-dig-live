@@ -2,925 +2,803 @@
   "quality": "ultra",
   "timing": {
     "intervals": {
-      "n": 3696,
-      "p50": 14.7,
-      "p95": 24.1,
-      "p99": 30.7,
-      "max": 66,
-      "over8": 3490,
-      "over33": 26,
-      "over50": 3
+      "n": 3712,
+      "p50": 14.6,
+      "p95": 23,
+      "p99": 29.8,
+      "max": 85.8,
+      "over8": 3527,
+      "over33": 17,
+      "over50": 2
     },
     "js": {
-      "n": 3696,
-      "p50": 2.8,
-      "p95": 5.3,
-      "p99": 7.3,
-      "max": 10.7,
-      "over8": 19,
+      "n": 3712,
+      "p50": 2.6,
+      "p95": 5,
+      "p99": 7.1,
+      "max": 21.6,
+      "over8": 17,
       "over33": 0,
       "over50": 0
     },
     "dispatch": {
       "n": 32,
-      "p50": 0.5,
-      "p95": 5,
-      "p99": 5.4,
-      "max": 5.4,
-      "over8": 0,
+      "p50": 0.4,
+      "p95": 6.7,
+      "p99": 9.7,
+      "max": 9.7,
+      "over8": 1,
       "over33": 0,
       "over50": 0
     },
     "nextCallback": {
       "n": 32,
-      "p50": 8.6,
-      "p95": 18.5,
-      "p99": 19.4,
-      "max": 19.4,
-      "over8": 18,
+      "p50": 10.4,
+      "p95": 25.9,
+      "p99": 32.7,
+      "max": 32.7,
+      "over8": 21,
       "over33": 0,
       "over50": 0
     },
     "submitted": {
       "n": 32,
-      "p50": 8.3,
-      "p95": 18.5,
-      "p99": 19.4,
-      "max": 19.4,
-      "over8": 17,
+      "p50": 10.3,
+      "p95": 25.8,
+      "p99": 32.7,
+      "max": 32.7,
+      "over8": 21,
       "over33": 0,
       "over50": 0
     },
     "eventTiming16msAndUp": {
       "n": 32,
-      "p50": 48,
-      "p95": 80,
-      "p99": 112,
-      "max": 112,
+      "p50": 40,
+      "p95": 96,
+      "p99": 128,
+      "max": 128,
       "over8": 32,
-      "over33": 20,
-      "over50": 15
+      "over33": 22,
+      "over50": 8
     },
     "slowInputHandling": {
       "n": 32,
-      "p50": 2.1,
-      "p95": 6.3,
-      "p99": 6.7,
-      "max": 6.7,
-      "over8": 0,
+      "p50": 1.8,
+      "p95": 6.9,
+      "p99": 9.2,
+      "max": 9.2,
+      "over8": 1,
       "over33": 0,
       "over50": 0
     },
-    "peakHeapMiB": 64.41,
+    "peakHeapMiB": 63.23,
     "sampledHeapMiB": [
-      38.32,
-      41.05,
-      54.84,
-      53.76,
-      39.92,
-      64.41,
-      39.73,
-      39.53,
-      38.64,
-      39.43
+      38.34,
+      41.91,
+      52.22,
+      51.17,
+      63.23,
+      39.26,
+      39.75,
+      39.23,
+      39.88,
+      40.45
     ],
-    "timingOrigin": 5216.600000008941,
+    "timingOrigin": 4255.0999999940395,
     "input": [
       {
-        "at": 3.4,
+        "at": 1.9,
         "key": "Space",
         "scene": "cold",
-        "delay": 1.4,
-        "callback": 10.6
-      },
-      {
-        "at": 620.8,
-        "key": "Space",
-        "scene": "cold",
-        "delay": 0.9,
-        "callback": 9.5
-      },
-      {
-        "at": 1239.3,
-        "key": "Space",
-        "scene": "cold",
-        "delay": 0.9,
-        "callback": 18.5
-      },
-      {
-        "at": 1848,
-        "key": "Space",
-        "scene": "cold",
-        "delay": 0.4,
-        "callback": 19.4
-      },
-      {
-        "at": 5145.8,
-        "key": "Space",
-        "scene": "camp",
-        "delay": 0.3,
-        "callback": 5.6
-      },
-      {
-        "at": 7779.3,
-        "key": "KeyQ",
-        "scene": "mine",
-        "delay": 0.3,
-        "callback": 9.3
-      },
-      {
-        "at": 9287.4,
-        "key": "KeyS",
-        "scene": "mine",
-        "delay": 5.4,
-        "callback": 14.6
-      },
-      {
-        "at": 14731.1,
-        "key": "KeyQ",
-        "scene": "mine",
-        "delay": 0.5,
+        "delay": 0.6,
         "callback": 8.4
       },
       {
-        "at": 16062.6,
-        "key": "Digit5",
-        "scene": "mine",
-        "delay": 3,
-        "callback": 14.2
+        "at": 620.4,
+        "key": "Space",
+        "scene": "cold",
+        "delay": 0.4,
+        "callback": 25.8
       },
       {
-        "at": 19006.2,
+        "at": 1224.9,
+        "key": "Space",
+        "scene": "cold",
+        "delay": 0.3,
+        "callback": 25.9
+      },
+      {
+        "at": 1842.2,
+        "key": "Space",
+        "scene": "cold",
+        "delay": 0.1,
+        "callback": 11.5
+      },
+      {
+        "at": 5140,
+        "key": "Space",
+        "scene": "camp",
+        "delay": 0.2,
+        "callback": 9.6
+      },
+      {
+        "at": 7776,
+        "key": "KeyQ",
+        "scene": "mine",
+        "delay": 0.8,
+        "callback": 10.8
+      },
+      {
+        "at": 9321.2,
+        "key": "KeyS",
+        "scene": "mine",
+        "delay": 9.7,
+        "callback": 19.2
+      },
+      {
+        "at": 14775.8,
+        "key": "KeyQ",
+        "scene": "mine",
+        "delay": 0.1,
+        "callback": 4.2
+      },
+      {
+        "at": 16119.9,
+        "key": "Digit5",
+        "scene": "mine",
+        "delay": 0.7,
+        "callback": 11.1
+      },
+      {
+        "at": 19053.1,
         "key": "KeyR",
         "scene": "mine",
         "delay": 0.3,
-        "callback": 5.6
+        "callback": 11.5
       },
       {
-        "at": 21087.5,
+        "at": 21131.7,
         "key": "KeyT",
         "scene": "camp",
-        "delay": 2.7,
-        "callback": 7.2
+        "delay": 0.1,
+        "callback": 8.7
       },
       {
-        "at": 22472,
+        "at": 22501.3,
         "key": "Space",
         "scene": "shop",
-        "delay": 0.6,
-        "callback": 8
+        "delay": 0.1,
+        "callback": 4.6
       },
       {
-        "at": 23495.6,
+        "at": 23526.7,
         "key": "KeyU",
         "scene": "shop",
-        "delay": 3.1,
-        "callback": 12.2
+        "delay": 0.2,
+        "callback": 6.1
       },
       {
-        "at": 24272.9,
+        "at": 24284.4,
         "key": "Digit7",
         "scene": "shop",
-        "delay": 0.3,
-        "callback": 7.7
-      },
-      {
-        "at": 26113.3,
-        "key": "Space",
-        "scene": "forge",
-        "delay": 3.3,
-        "callback": 12.6
-      },
-      {
-        "at": 27582.1,
-        "key": "Space",
-        "scene": "fire",
-        "delay": 0.3,
-        "callback": 4.9
-      },
-      {
-        "at": 28182.3,
-        "key": "Space",
-        "scene": "fire",
-        "delay": 0.2,
-        "callback": 4
-      },
-      {
-        "at": 28783.1,
-        "key": "Space",
-        "scene": "fire",
-        "delay": 0.3,
-        "callback": 7.9
-      },
-      {
-        "at": 29392.8,
-        "key": "Space",
-        "scene": "fire",
         "delay": 0.3,
         "callback": 7.6
       },
       {
-        "at": 34183.2,
+        "at": 26118.1,
         "key": "Space",
-        "scene": "fire",
-        "delay": 0.5,
-        "callback": 5.1
+        "scene": "forge",
+        "delay": 0.2,
+        "callback": 10.4
       },
       {
-        "at": 35393.6,
+        "at": 27582.5,
         "key": "Space",
         "scene": "fire",
-        "delay": 0.7,
-        "callback": 8.6
+        "delay": 0.4,
+        "callback": 4.9
       },
       {
-        "at": 35989.5,
+        "at": 28180.7,
         "key": "Space",
         "scene": "fire",
         "delay": 0.3,
+        "callback": 4.8
+      },
+      {
+        "at": 28782.2,
+        "key": "Space",
+        "scene": "fire",
+        "delay": 0.4,
+        "callback": 3.2
+      },
+      {
+        "at": 29392.4,
+        "key": "Space",
+        "scene": "fire",
+        "delay": 0.9,
         "callback": 11.2
       },
       {
-        "at": 42106,
-        "key": "Digit9",
-        "scene": "birth",
-        "delay": 0.6,
-        "callback": 15.3
+        "at": 34181.5,
+        "key": "Space",
+        "scene": "fire",
+        "delay": 0.4,
+        "callback": 7
       },
       {
-        "at": 44380.5,
+        "at": 35385.6,
+        "key": "Space",
+        "scene": "fire",
+        "delay": 0.4,
+        "callback": 10.2
+      },
+      {
+        "at": 35980.1,
+        "key": "Space",
+        "scene": "fire",
+        "delay": 0.3,
+        "callback": 11.4
+      },
+      {
+        "at": 42120.7,
+        "key": "Digit9",
+        "scene": "birth",
+        "delay": 1.6,
+        "callback": 32.7
+      },
+      {
+        "at": 44373.5,
+        "key": "Space",
+        "scene": "mine",
+        "delay": 6.7,
+        "callback": 12.7
+      },
+      {
+        "at": 44976,
+        "key": "Space",
+        "scene": "mine",
+        "delay": 0.2,
+        "callback": 9.3
+      },
+      {
+        "at": 45583.5,
         "key": "Space",
         "scene": "mine",
         "delay": 0.3,
         "callback": 7
       },
       {
-        "at": 44964.6,
-        "key": "Space",
-        "scene": "mine",
-        "delay": 0.2,
-        "callback": 7.5
-      },
-      {
-        "at": 45572.8,
-        "key": "Space",
-        "scene": "mine",
-        "delay": 3.2,
-        "callback": 11.4
-      },
-      {
-        "at": 46177.2,
+        "at": 46176.4,
         "key": "Space",
         "scene": "mine",
         "delay": 0.4,
-        "callback": 3.5
+        "callback": 23
       },
       {
-        "at": 46776.8,
+        "at": 46764.6,
         "key": "Space",
         "scene": "mine",
-        "delay": 1.6,
-        "callback": 5.5
+        "delay": 0.4,
+        "callback": 11.2
       },
       {
-        "at": 47363.5,
+        "at": 47372.1,
         "key": "Space",
         "scene": "mine",
-        "delay": 0.1,
-        "callback": 12.5
+        "delay": 2.6,
+        "callback": 16.5
       },
       {
-        "at": 52443,
+        "at": 52471.1,
         "key": "Space",
         "scene": "vista",
-        "delay": 0.6,
-        "callback": 8.3
+        "delay": 0.7,
+        "callback": 7.7
       },
       {
-        "at": 53765.1,
+        "at": 53790.4,
         "key": "KeyP",
         "scene": "camp",
-        "delay": 5,
-        "callback": 11.5
+        "delay": 3.5,
+        "callback": 7.1
       },
       {
-        "at": 54852.4,
+        "at": 54860.9,
         "key": "KeyH",
         "scene": "birth",
         "delay": 0.4,
-        "callback": 14.1
+        "callback": 10.5
       }
     ],
     "paint": [
       {
-        "at": 3.4,
-        "ms": 56,
+        "at": 1.9,
+        "ms": 40,
         "name": "keydown",
-        "handler": 5.200000002980232
+        "handler": 5.5
       },
       {
-        "at": 620.8,
-        "ms": 72,
+        "at": 620.4,
+        "ms": 96,
         "name": "keydown",
-        "handler": 3.2000000029802322
+        "handler": 1.5999999940395355
       },
       {
-        "at": 1239.3,
+        "at": 1224.9,
+        "ms": 88,
+        "name": "keydown",
+        "handler": 1.5999999940395355
+      },
+      {
+        "at": 1842.2,
         "ms": 80,
         "name": "keydown",
-        "handler": 2.3999999910593033
+        "handler": 2.6000000089406967
       },
       {
-        "at": 1848,
-        "ms": 112,
+        "at": 5140,
+        "ms": 56,
         "name": "keydown",
-        "handler": 6.0999999940395355
+        "handler": 3.0999999940395355
       },
       {
-        "at": 5145.8,
-        "ms": 72,
+        "at": 7776,
+        "ms": 40,
         "name": "keydown",
-        "handler": 1.9000000059604645
+        "handler": 2.7000000029802322
       },
       {
-        "at": 7779.3,
+        "at": 9321.2,
+        "ms": 40,
+        "name": "keydown",
+        "handler": 2.7000000029802322
+      },
+      {
+        "at": 14775.8,
+        "ms": 24,
+        "name": "keydown",
+        "handler": 0.8999999910593033
+      },
+      {
+        "at": 16119.9,
+        "ms": 40,
+        "name": "keydown",
+        "handler": 6.899999991059303
+      },
+      {
+        "at": 19053.1,
         "ms": 32,
         "name": "keydown",
-        "handler": 1.1000000089406967
+        "handler": 1.4000000059604645
       },
       {
-        "at": 9287.4,
+        "at": 21131.7,
+        "ms": 40,
+        "name": "keydown",
+        "handler": 1.5
+      },
+      {
+        "at": 22501.3,
+        "ms": 24,
+        "name": "keydown",
+        "handler": 2.5
+      },
+      {
+        "at": 23526.7,
+        "ms": 24,
+        "name": "keydown",
+        "handler": 4.300000011920929
+      },
+      {
+        "at": 24284.4,
+        "ms": 56,
+        "name": "keydown",
+        "handler": 5.5
+      },
+      {
+        "at": 26118.1,
+        "ms": 32,
+        "name": "keydown",
+        "handler": 2.300000011920929
+      },
+      {
+        "at": 27582.5,
+        "ms": 32,
+        "name": "keydown",
+        "handler": 2.300000011920929
+      },
+      {
+        "at": 28180.7,
+        "ms": 48,
+        "name": "keydown",
+        "handler": 0.5999999940395355
+      },
+      {
+        "at": 28782.2,
+        "ms": 24,
+        "name": "keydown",
+        "handler": 1.2999999970197678
+      },
+      {
+        "at": 29392.4,
         "ms": 32,
         "name": "keydown",
         "handler": 1
       },
       {
-        "at": 14731.1,
-        "ms": 32,
+        "at": 34181.5,
+        "ms": 24,
+        "name": "keydown",
+        "handler": 1.7999999970197678
+      },
+      {
+        "at": 35385.6,
+        "ms": 40,
         "name": "keydown",
         "handler": 1.6000000089406967
       },
       {
-        "at": 16062.6,
-        "ms": 56,
-        "name": "keydown",
-        "handler": 5.600000008940697
-      },
-      {
-        "at": 19006.2,
-        "ms": 32,
-        "name": "keydown",
-        "handler": 2.0999999940395355
-      },
-      {
-        "at": 21087.5,
+        "at": 35980.1,
         "ms": 48,
         "name": "keydown",
-        "handler": 2.199999988079071
+        "handler": 0.8999999910593033
       },
       {
-        "at": 22472,
-        "ms": 32,
+        "at": 42120.7,
+        "ms": 128,
         "name": "keydown",
-        "handler": 4.700000002980232
+        "handler": 9.200000002980232
       },
       {
-        "at": 23495.6,
-        "ms": 40,
-        "name": "keydown",
-        "handler": 5.600000008940697
-      },
-      {
-        "at": 24272.9,
-        "ms": 64,
-        "name": "keydown",
-        "handler": 4.700000002980232
-      },
-      {
-        "at": 26113.3,
+        "at": 44373.5,
         "ms": 72,
         "name": "keydown",
-        "handler": 6.299999997019768
+        "handler": 1.8999999910593033
       },
       {
-        "at": 27582.1,
-        "ms": 24,
-        "name": "keydown",
-        "handler": 0.9000000059604645
-      },
-      {
-        "at": 28182.3,
-        "ms": 56,
-        "name": "keydown",
-        "handler": 0.6000000089406967
-      },
-      {
-        "at": 28783.1,
-        "ms": 24,
-        "name": "keydown",
-        "handler": 0.7999999970197678
-      },
-      {
-        "at": 29392.8,
-        "ms": 32,
-        "name": "keydown",
-        "handler": 1.2000000029802322
-      },
-      {
-        "at": 34183.2,
-        "ms": 16,
-        "name": "keydown",
-        "handler": 1.2999999970197678
-      },
-      {
-        "at": 35393.6,
+        "at": 44976,
         "ms": 40,
-        "name": "keydown",
-        "handler": 2.2999999970197678
-      },
-      {
-        "at": 35989.5,
-        "ms": 56,
-        "name": "keydown",
-        "handler": 0.699999988079071
-      },
-      {
-        "at": 42106,
-        "ms": 64,
-        "name": "keydown",
-        "handler": 3
-      },
-      {
-        "at": 44380.5,
-        "ms": 24,
-        "name": "keydown",
-        "handler": 0.5999999940395355
-      },
-      {
-        "at": 44964.6,
-        "ms": 24,
         "name": "keydown",
         "handler": 0.29999999701976776
       },
       {
-        "at": 45572.8,
-        "ms": 56,
+        "at": 45583.5,
+        "ms": 40,
         "name": "keydown",
         "handler": 0.7000000029802322
       },
       {
-        "at": 46177.2,
+        "at": 46176.4,
+        "ms": 40,
+        "name": "keydown",
+        "handler": 0.5
+      },
+      {
+        "at": 46764.6,
+        "ms": 40,
+        "name": "keydown",
+        "handler": 0.5
+      },
+      {
+        "at": 47372.1,
+        "ms": 64,
+        "name": "keydown",
+        "handler": 1.0999999940395355
+      },
+      {
+        "at": 52471.1,
         "ms": 32,
         "name": "keydown",
-        "handler": 0.5
+        "handler": 3.0999999940395355
       },
       {
-        "at": 46776.8,
+        "at": 53790.4,
         "ms": 40,
         "name": "keydown",
-        "handler": 0.5
+        "handler": 1.5
       },
       {
-        "at": 47363.5,
-        "ms": 56,
-        "name": "keydown",
-        "handler": 1.2999999970197678
-      },
-      {
-        "at": 52443,
+        "at": 54860.9,
         "ms": 40,
         "name": "keydown",
-        "handler": 2.0999999940395355
-      },
-      {
-        "at": 53765.1,
-        "ms": 72,
-        "name": "keydown",
-        "handler": 3.1000000089406967
-      },
-      {
-        "at": 54852.4,
-        "ms": 80,
-        "name": "keydown",
-        "handler": 6.700000002980232
+        "handler": 5.100000008940697
       }
     ],
     "compiles": [],
     "tasks": [],
     "longAnimationFrames": [
       {
-        "at": 1901.7,
-        "ms": 58.69999998807907,
+        "at": 32457,
+        "ms": 52.20000000298023,
         "blocking": 0,
-        "render": 1957.8,
-        "layout": 1960.3,
+        "render": 32504.8,
+        "layout": 32508.7,
         "scripts": []
+      },
+      {
+        "at": 42170,
+        "ms": 83.20000000298023,
+        "blocking": 0,
+        "render": 42246.3,
+        "layout": 42251.7,
+        "scripts": [
+          {
+            "by": "FrameRequestCallback",
+            "fn": "Ku",
+            "ms": 5,
+            "forced": 0
+          }
+        ]
       }
     ],
     "callbackGaps": [
       {
-        "at": 123,
-        "ms": 36.3,
+        "at": 365,
+        "ms": 42.3,
         "scene": "cold"
       },
       {
-        "at": 226.1,
-        "ms": 54.6,
-        "scene": "cold"
-      },
-      {
-        "at": 468.4,
+        "at": 437.5,
         "ms": 42.4,
         "scene": "cold"
       },
       {
-        "at": 916.8,
-        "ms": 36.4,
+        "at": 752.7,
+        "ms": 36.3,
         "scene": "cold"
       },
       {
-        "at": 1892.6,
-        "ms": 60.6,
+        "at": 795.1,
+        "ms": 42.4,
+        "scene": "cold"
+      },
+      {
+        "at": 1879.9,
+        "ms": 36.4,
         "scene": "camp"
       },
       {
-        "at": 1953.2,
-        "ms": 42.6,
-        "scene": "camp"
-      },
-      {
-        "at": 5159.2,
-        "ms": 48.6,
-        "scene": "mine"
-      },
-      {
-        "at": 6801.7,
+        "at": 1916.3,
         "ms": 36.3,
-        "scene": "mine"
-      },
-      {
-        "at": 26147.8,
-        "ms": 35.7,
-        "scene": "fire"
-      },
-      {
-        "at": 42129,
-        "ms": 42.3,
-        "scene": "mine"
-      },
-      {
-        "at": 52534.9,
-        "ms": 37,
-        "scene": "return"
-      },
-      {
-        "at": 53765.3,
-        "ms": 42.5,
         "scene": "camp"
       },
       {
-        "at": 54959.2,
-        "ms": 42.5,
-        "scene": "hall"
+        "at": 9692.1,
+        "ms": 42.4,
+        "scene": "mine"
+      },
+      {
+        "at": 42122.4,
+        "ms": 36.6,
+        "scene": "birth"
+      },
+      {
+        "at": 42164.8,
+        "ms": 78.7,
+        "scene": "mine"
       }
     ],
     "outliers": [
       {
-        "at": 123.4,
-        "ms": 42.5,
-        "from": "cold",
-        "scene": "cold",
-        "js": 1.8,
-        "game": 0,
-        "draw": 1.8,
-        "ui": 0,
-        "free": 40.7,
-        "queue": 6.6,
-        "cause": "between callbacks"
-      },
-      {
-        "at": 231.7,
-        "ms": 50.5,
-        "from": "cold",
-        "scene": "cold",
-        "js": 5.8,
-        "game": 0.1,
-        "draw": 5.7,
-        "ui": 0,
-        "free": 44.7,
-        "queue": 1.5,
-        "cause": "between callbacks"
-      },
-      {
-        "at": 474.7,
-        "ms": 42.1,
-        "from": "cold",
-        "scene": "cold",
-        "js": 2.3,
-        "game": 0.2,
-        "draw": 2,
-        "ui": 0.1,
-        "free": 39.8,
-        "queue": 6,
-        "cause": "between callbacks"
-      },
-      {
-        "at": 917.1,
-        "ms": 40,
+        "at": 161.6,
+        "ms": 34.3,
         "from": "cold",
         "scene": "cold",
         "js": 2.5,
+        "game": 0.2,
+        "draw": 2.3,
+        "ui": 0,
+        "free": 31.8,
+        "queue": 6.8,
+        "cause": "between callbacks"
+      },
+      {
+        "at": 365.4,
+        "ms": 45,
+        "from": "cold",
+        "scene": "cold",
+        "js": 1.6,
         "game": 0,
-        "draw": 2.5,
+        "draw": 1.6,
         "ui": 0,
-        "free": 37.5,
-        "queue": 3.9,
+        "free": 43.4,
+        "queue": 3.1,
         "cause": "between callbacks"
       },
       {
-        "at": 1894.3,
-        "ms": 63.7,
-        "from": "camp",
-        "scene": "camp",
-        "js": 6.7,
-        "game": 0.2,
-        "draw": 6.5,
-        "ui": 0,
-        "free": 57,
-        "queue": 4.8,
+        "at": 437.9,
+        "ms": 46.4,
+        "from": "cold",
+        "scene": "cold",
+        "js": 1.7,
+        "game": 0.1,
+        "draw": 1.5,
+        "ui": 0.1,
+        "free": 44.7,
+        "queue": 4.4,
         "cause": "between callbacks"
       },
       {
-        "at": 1958,
-        "ms": 41,
-        "from": "camp",
-        "scene": "camp",
-        "js": 2.3,
-        "game": 0.2,
+        "at": 680.5,
+        "ms": 34.8,
+        "from": "cold",
+        "scene": "cold",
+        "js": 1.5,
+        "game": 0,
+        "draw": 1.5,
+        "ui": 0,
+        "free": 33.3,
+        "queue": 5,
+        "cause": "between callbacks"
+      },
+      {
+        "at": 754.4,
+        "ms": 35.7,
+        "from": "cold",
+        "scene": "cold",
+        "js": 2.7,
+        "game": 0,
+        "draw": 2.7,
+        "ui": 0,
+        "free": 33,
+        "queue": 1.1,
+        "cause": "between callbacks"
+      },
+      {
+        "at": 796.8,
+        "ms": 42.9,
+        "from": "cold",
+        "scene": "cold",
+        "js": 2.2,
+        "game": 0.1,
         "draw": 2.1,
         "ui": 0,
-        "free": 38.7,
-        "queue": 3.2,
-        "cause": "layout and paint window"
-      },
-      {
-        "at": 2111.7,
-        "ms": 44.8,
-        "from": "camp",
-        "scene": "camp",
-        "js": 2.6,
-        "game": 0.2,
-        "draw": 2.4,
-        "ui": 0,
-        "free": 42.2,
-        "queue": 3.3,
+        "free": 40.7,
+        "queue": 2.2,
         "cause": "between callbacks"
       },
       {
-        "at": 3335.4,
-        "ms": 33.5,
-        "from": "camp",
-        "scene": "camp",
-        "js": 3.5,
-        "game": 0.2,
-        "draw": 3.2,
-        "ui": 0.1,
-        "free": 30,
-        "queue": 3.5,
-        "cause": "between callbacks"
-      },
-      {
-        "at": 5148.1,
-        "ms": 66,
-        "from": "mine",
-        "scene": "mine",
-        "js": 3.2,
+        "at": 1280.4,
+        "ms": 34.4,
+        "from": "cold",
+        "scene": "cold",
+        "js": 2.7,
         "game": 0.1,
-        "draw": 3,
-        "ui": 0.1,
-        "free": 62.8,
-        "queue": 6.3,
-        "cause": "between callbacks"
-      },
-      {
-        "at": 5422.1,
-        "ms": 38.6,
-        "from": "mine",
-        "scene": "mine",
-        "js": 4.2,
-        "game": 0.2,
-        "draw": 3.5,
-        "ui": 0.5,
-        "free": 34.4,
+        "draw": 2.6,
+        "ui": 0,
+        "free": 31.7,
         "queue": 4.5,
         "cause": "between callbacks"
       },
       {
-        "at": 6790.2,
-        "ms": 48.3,
-        "from": "mine",
-        "scene": "mine",
-        "js": 3.1,
-        "game": 0.1,
-        "draw": 2.6,
-        "ui": 0.4,
-        "free": 45.2,
-        "queue": 0.5,
-        "cause": "between callbacks"
-      },
-      {
-        "at": 8293.5,
-        "ms": 37.2,
-        "from": "mine",
-        "scene": "mine",
-        "js": 4.9,
-        "game": 1.7,
-        "draw": 3,
-        "ui": 0.2,
-        "free": 32.3,
-        "queue": 1.7,
-        "cause": "between callbacks"
-      },
-      {
-        "at": 10293.1,
-        "ms": 33.9,
-        "from": "mine",
-        "scene": "mine",
-        "js": 3.5,
-        "game": 0.1,
-        "draw": 3.2,
-        "ui": 0.2,
-        "free": 30.4,
-        "queue": 4.2,
-        "cause": "between callbacks"
-      },
-      {
-        "at": 12597.1,
+        "at": 1880.5,
         "ms": 40.5,
-        "from": "mine",
-        "scene": "mine",
-        "js": 6.1,
-        "game": 0.3,
-        "draw": 5.3,
-        "ui": 0.5,
-        "free": 34.4,
-        "queue": 5.6,
-        "cause": "between callbacks"
-      },
-      {
-        "at": 21092.8,
-        "ms": 40.4,
-        "from": "shop",
-        "scene": "shop",
-        "js": 1.9,
+        "from": "camp",
+        "scene": "camp",
+        "js": 3.4,
         "game": 0.1,
-        "draw": 1.8,
+        "draw": 3.3,
         "ui": 0,
-        "free": 38.5,
-        "queue": 4.3,
+        "free": 37.1,
+        "queue": 4.7,
         "cause": "between callbacks"
       },
       {
-        "at": 24293.8,
-        "ms": 36.5,
-        "from": "forge",
-        "scene": "forge",
+        "at": 1921,
+        "ms": 36,
+        "from": "camp",
+        "scene": "camp",
         "js": 2.5,
         "game": 0.1,
         "draw": 2.4,
         "ui": 0,
-        "free": 34,
+        "free": 33.5,
+        "queue": 4.4,
+        "cause": "between callbacks"
+      },
+      {
+        "at": 6795.4,
+        "ms": 36.5,
+        "from": "mine",
+        "scene": "mine",
+        "js": 2.8,
+        "game": 0,
+        "draw": 2.7,
+        "ui": 0.1,
+        "free": 33.7,
+        "queue": 0.3,
+        "cause": "between callbacks"
+      },
+      {
+        "at": 8292.6,
+        "ms": 36.6,
+        "from": "mine",
+        "scene": "mine",
+        "js": 3.8,
+        "game": 1.3,
+        "draw": 2.4,
+        "ui": 0.1,
+        "free": 32.8,
+        "queue": 0.8,
+        "cause": "between callbacks"
+      },
+      {
+        "at": 9695.7,
+        "ms": 41.2,
+        "from": "mine",
+        "scene": "mine",
+        "js": 4.3,
+        "game": 0.3,
+        "draw": 3.8,
+        "ui": 0.2,
+        "free": 36.9,
+        "queue": 2.4,
+        "cause": "between callbacks"
+      },
+      {
+        "at": 15219.5,
+        "ms": 36.8,
+        "from": "mine",
+        "scene": "mine",
+        "js": 2,
+        "game": 0.1,
+        "draw": 1.7,
+        "ui": 0.2,
+        "free": 34.8,
+        "queue": 0.4,
+        "cause": "between callbacks"
+      },
+      {
+        "at": 32445.3,
+        "ms": 59.7,
+        "from": "fire",
+        "scene": "fire",
+        "js": 3.6,
+        "game": 0.1,
+        "draw": 3.4,
+        "ui": 0.1,
+        "free": 56.1,
+        "queue": 30.9,
+        "cause": "late animation callback"
+      },
+      {
+        "at": 42160.7,
+        "ms": 85.8,
+        "from": "mine",
+        "scene": "mine",
+        "js": 6.1,
+        "game": 0.1,
+        "draw": 5.8,
+        "ui": 0.2,
+        "free": 79.7,
+        "queue": 3,
+        "cause": "between callbacks"
+      },
+      {
+        "at": 46573.1,
+        "ms": 35.7,
+        "from": "mine",
+        "scene": "mine",
+        "js": 3.5,
+        "game": 0.1,
+        "draw": 3.3,
+        "ui": 0.1,
+        "free": 32.2,
         "queue": 1.4,
         "cause": "between callbacks"
       },
       {
-        "at": 26150.4,
-        "ms": 33.7,
-        "from": "fire",
-        "scene": "fire",
-        "js": 3,
-        "game": 0.2,
-        "draw": 2.7,
+        "at": 52516.8,
+        "ms": 38.6,
+        "from": "return",
+        "scene": "return",
+        "js": 2.3,
+        "game": 0,
+        "draw": 2.2,
         "ui": 0.1,
-        "free": 30.7,
-        "queue": 0.6,
-        "cause": "between callbacks"
-      },
-      {
-        "at": 27614.4,
-        "ms": 34.3,
-        "from": "fire",
-        "scene": "fire",
-        "js": 2.7,
-        "game": 0.1,
-        "draw": 2.5,
-        "ui": 0.1,
-        "free": 31.6,
-        "queue": 4.6,
-        "cause": "between callbacks"
-      },
-      {
-        "at": 28239,
-        "ms": 37.2,
-        "from": "fire",
-        "scene": "fire",
-        "js": 4.4,
-        "game": 0,
-        "draw": 4.4,
-        "ui": 0,
-        "free": 32.8,
-        "queue": 1.7,
-        "cause": "between callbacks"
-      },
-      {
-        "at": 28814.4,
-        "ms": 36.6,
-        "from": "fire",
-        "scene": "fire",
-        "js": 2.6,
-        "game": 0,
-        "draw": 2.5,
-        "ui": 0.1,
-        "free": 34,
-        "queue": 0.7,
-        "cause": "between callbacks"
-      },
-      {
-        "at": 39935.3,
-        "ms": 36.4,
-        "from": "birth",
-        "scene": "birth",
-        "js": 3.2,
-        "game": 0.1,
-        "draw": 3.1,
-        "ui": 0,
-        "free": 33.2,
-        "queue": 24.6,
-        "cause": "late animation callback"
-      },
-      {
-        "at": 42129.4,
-        "ms": 42.3,
-        "from": "mine",
-        "scene": "mine",
-        "js": 1.7,
-        "game": 0.1,
-        "draw": 1.6,
-        "ui": 0,
-        "free": 40.6,
-        "queue": 0.4,
-        "cause": "between callbacks"
-      },
-      {
-        "at": 45841.4,
-        "ms": 39.7,
-        "from": "mine",
-        "scene": "mine",
-        "js": 4.5,
-        "game": 0.1,
-        "draw": 4.2,
-        "ui": 0.2,
-        "free": 35.2,
-        "queue": 0.7,
-        "cause": "between callbacks"
-      },
-      {
-        "at": 47373.3,
-        "ms": 34.8,
-        "from": "vista",
-        "scene": "vista",
-        "js": 2.7,
-        "game": 0,
-        "draw": 2.7,
-        "ui": 0,
-        "free": 32.1,
-        "queue": 0.4,
-        "cause": "between callbacks"
-      },
-      {
-        "at": 53773.4,
-        "ms": 35,
-        "from": "birth",
-        "scene": "birth",
-        "js": 3.1,
-        "game": 0.2,
-        "draw": 2.9,
-        "ui": 0,
-        "free": 31.9,
-        "queue": 0.6,
-        "cause": "between callbacks"
-      },
-      {
-        "at": 54960,
-        "ms": 42.2,
-        "from": "hall",
-        "scene": "hall",
-        "js": 2.4,
-        "game": 0,
-        "draw": 2.4,
-        "ui": 0,
-        "free": 39.8,
-        "queue": 0.5,
+        "free": 36.3,
+        "queue": 2.8,
         "cause": "between callbacks"
       }
     ]
@@ -943,9 +821,9 @@
     "hidden": false,
     "quality": "ultra"
   },
-  "serverInit": 114.85199999999998,
-  "loadMs": 4459.70000000298,
-  "ready": 4791.300200000001,
+  "serverInit": 116.4787,
+  "loadMs": 3688.7000000029802,
+  "ready": 3829.5420999999997,
   "initial": {
     "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
     "light": false,
@@ -969,14 +847,14 @@
       "name": "cold & camp",
       "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "seconds": 5.11,
-      "n": 328,
-      "fps": 64.13,
-      "p50": 13.5,
-      "p95": 29.1,
-      "p99": 42.5,
-      "max": 63.7,
-      "over50": 2,
-      "time": 5.11,
+      "n": 331,
+      "fps": 64.79,
+      "p50": 13.8,
+      "p95": 29.9,
+      "p99": 40.5,
+      "max": 46.4,
+      "over50": 0,
+      "time": 5.1,
       "tier": "ultra",
       "internal": 1080,
       "calls": 88,
@@ -987,53 +865,53 @@
     {
       "name": "Echo & sonar",
       "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "seconds": 4.15,
-      "n": 265,
-      "fps": 63.92,
-      "p50": 15,
-      "p95": 25.9,
-      "p99": 38.6,
-      "max": 66,
-      "over50": 1,
-      "time": 9.25,
+      "seconds": 4.16,
+      "n": 271,
+      "fps": 65.08,
+      "p50": 15.1,
+      "p95": 21.7,
+      "p99": 30.6,
+      "max": 36.6,
+      "over50": 0,
+      "time": 9.26,
       "tier": "ultra",
       "internal": 1080,
-      "calls": 103,
-      "triangles": 131952,
+      "calls": 124,
+      "triangles": 161438,
       "visible": true,
       "mode": "mine"
     },
     {
       "name": "dig & combat",
       "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "seconds": 6.77,
+      "seconds": 6.79,
       "n": 445,
-      "fps": 65.71,
+      "fps": 65.5,
       "p50": 15.2,
-      "p95": 21,
-      "p99": 25.7,
-      "max": 40.5,
+      "p95": 18.8,
+      "p99": 26.5,
+      "max": 41.2,
       "over50": 0,
-      "time": 16.02,
+      "time": 16.06,
       "tier": "ultra",
       "internal": 1080,
-      "calls": 49,
-      "triangles": 118572,
+      "calls": 56,
+      "triangles": 133688,
       "visible": true,
       "mode": "mine"
     },
     {
       "name": "low air & lift",
       "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "seconds": 5.04,
-      "n": 332,
-      "fps": 65.87,
-      "p50": 15.4,
-      "p95": 18.6,
-      "p99": 22.8,
-      "max": 32.7,
+      "seconds": 5.05,
+      "n": 334,
+      "fps": 66.08,
+      "p50": 15.3,
+      "p95": 18.3,
+      "p99": 19.5,
+      "max": 24.7,
       "over50": 0,
-      "time": 21.06,
+      "time": 21.11,
       "tier": "ultra",
       "internal": 1080,
       "calls": 122,
@@ -1044,53 +922,53 @@
     {
       "name": "shop",
       "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "seconds": 3.17,
-      "n": 209,
-      "fps": 65.83,
-      "p50": 14.3,
-      "p95": 18.4,
-      "p99": 19.3,
-      "max": 40.4,
+      "seconds": 3.14,
+      "n": 208,
+      "fps": 66.25,
+      "p50": 14.7,
+      "p95": 19.4,
+      "p99": 22.3,
+      "max": 31.3,
       "over50": 0,
-      "time": 24.24,
+      "time": 24.25,
       "tier": "ultra",
       "internal": 1080,
-      "calls": 96,
-      "triangles": 123400,
+      "calls": 82,
+      "triangles": 110284,
       "visible": true,
       "mode": "shop"
     },
     {
       "name": "forge",
       "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "seconds": 12.39,
-      "n": 816,
-      "fps": 65.87,
-      "p50": 14.3,
-      "p95": 23.7,
-      "p99": 30.7,
-      "max": 37.2,
-      "over50": 0,
-      "time": 36.63,
+      "seconds": 12.35,
+      "n": 820,
+      "fps": 66.39,
+      "p50": 14.2,
+      "p95": 21.9,
+      "p99": 28.8,
+      "max": 59.7,
+      "over50": 1,
+      "time": 36.6,
       "tier": "ultra",
       "internal": 1080,
-      "calls": 83,
-      "triangles": 78920,
+      "calls": 88,
+      "triangles": 82912,
       "visible": true,
       "mode": "quench"
     },
     {
       "name": "birth",
       "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "seconds": 5.45,
-      "n": 360,
-      "fps": 66,
+      "seconds": 5.47,
+      "n": 363,
+      "fps": 66.4,
       "p50": 14.6,
       "p95": 24.2,
-      "p99": 30.4,
-      "max": 36.4,
+      "p99": 26.6,
+      "max": 29.4,
       "over50": 0,
-      "time": 42.08,
+      "time": 42.07,
       "tier": "ultra",
       "internal": 1080,
       "calls": 83,
@@ -1101,19 +979,19 @@
     {
       "name": "motherlode",
       "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "seconds": 5.58,
-      "n": 362,
-      "fps": 64.85,
+      "seconds": 5.61,
+      "n": 358,
+      "fps": 63.79,
       "p50": 15,
-      "p95": 25.4,
-      "p99": 30.3,
-      "max": 42.3,
-      "over50": 0,
-      "time": 47.66,
+      "p95": 25.9,
+      "p99": 30.1,
+      "max": 85.8,
+      "over50": 1,
+      "time": 47.68,
       "tier": "ultra",
       "internal": 1080,
-      "calls": 51,
-      "triangles": 109818,
+      "calls": 58,
+      "triangles": 128772,
       "visible": true,
       "mode": "vista"
     },
@@ -1123,29 +1001,29 @@
       "seconds": 4.74,
       "n": 313,
       "fps": 66.04,
-      "p50": 14.7,
+      "p50": 15.1,
       "p95": 18.4,
-      "p99": 18.8,
-      "max": 19.3,
+      "p99": 18.7,
+      "max": 19,
       "over50": 0,
-      "time": 52.4,
+      "time": 52.42,
       "tier": "ultra",
       "internal": 1080,
-      "calls": 50,
-      "triangles": 143496,
+      "calls": 57,
+      "triangles": 159428,
       "visible": true,
       "mode": "vista"
     },
     {
       "name": "Hall",
       "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "seconds": 4.14,
-      "n": 266,
-      "fps": 64.26,
-      "p50": 16.1,
-      "p95": 24.1,
-      "p99": 32.6,
-      "max": 42.2,
+      "seconds": 4.12,
+      "n": 269,
+      "fps": 65.28,
+      "p50": 15.2,
+      "p95": 19.1,
+      "p99": 26.7,
+      "max": 38.6,
       "over50": 0,
       "time": 56.54,
       "tier": "ultra",
@@ -1159,12 +1037,12 @@
   "total": {
     "renderer": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A7A8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
     "seconds": 56.55,
-    "n": 3696,
-    "fps": 65.36,
-    "p50": 14.7,
-    "p95": 24.1,
-    "p99": 30.7,
-    "max": 66,
-    "over50": 3
+    "n": 3712,
+    "fps": 65.64,
+    "p50": 14.6,
+    "p95": 23,
+    "p99": 29.8,
+    "max": 85.8,
+    "over50": 2
   }
 }

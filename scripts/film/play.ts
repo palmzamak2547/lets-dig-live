@@ -80,13 +80,16 @@ export async function take(id:'run'|'entry'|'brass'|'hush'){
       await key('Space',2560)
       assert.ok((await state()).coins>0)
       if(entry){await wait(1230);await mark('end');ok=true;return}
+      // The shopkeeper can still be finishing a queued sale after the click.
+      // Leave space for the next shot to start before the first alloy syllable.
+      await wait(1840)
       await mark('forge')
       await key('7',1860)
       await click('add-0')
       await wait(692)
       await click('add-1')
       await page.mouse.move(153,963)
-      await wait(1130)
+      await wait(2220)
       await mark('fire')
       await key('Space')
       await phase('fire')
