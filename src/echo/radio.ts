@@ -59,8 +59,9 @@ export class Radio {
     this.el.addEventListener('click',e=>{
       const b=(e.target as HTMLElement).closest('button')
       if(!b)return
-      b.blur()
+      if(e.detail)b.blur()
       opt.active()
+      opt.audio.ui(b.dataset.close!==undefined?'back':b.dataset.ask?'ask-'+b.dataset.ask:'radio-call')
       if(b.dataset.close!==undefined){this.close();return}
       if(b.dataset.connect!==undefined){
         if(this.live.started)this.live.stop()
@@ -109,6 +110,10 @@ export class Radio {
     if(!available(this.opt.game()))return
     this.el.hidden=false
     this.render()
+    if(this.opt.prefs.motion)this.el.animate?.([
+      {opacity:0,translate:'21vw -16vh',scale:.48},
+      {opacity:.98,translate:'-1.1vw .7vh',scale:1.027,offset:.46},
+      {opacity:1,translate:'0 0',scale:1}],{duration:159})
     const visit=++this.connection
     if(!publicBuild && this.opt.online && typeof navigator.mediaDevices?.getUserMedia==='function'){
       void fetch('/api/agent/status',{cache:'no-store',signal:AbortSignal.timeout(3000)})
@@ -145,10 +150,18 @@ export class Radio {
     const list:EchoAction[]=g.phase==='mine'?['ping','mark','air','memory','alloy']:
       g.phase==='shop'?['memory','alloy','sell']:['memory','air','alloy']
     this.el.setAttribute('aria-label',t('คุยกับเอคโค','Talk to Echo'))
-    this.el.innerHTML='<header>'+icon('echo')+'<b>'+HEROES.echo+'</b><span id="channel"></span><button data-close aria-label="'+t('ปิด','Close')+'">×</button></header>'+
+    const field=this.el.querySelector('input')
+    const focus=!!field&&document.activeElement===field
+    const draft=field?.value
+    this.el.innerHTML='<header>'+icon('echo')+'<b>'+HEROES.echo+'</b><span id="channel"></span><button data-close aria-label="'+t('ปิด','Close')+'">'+icon('close')+'</button></header>'+
       '<div id="response" aria-live="polite"></div><div class="asks">'+list.map(k=>'<button data-ask="'+k+'">'+icon(quick[k][0])+quick[k][1][l]+'</button>').join('')+'</div>'+
       '<form autocomplete="off"><input maxlength="180" spellcheck="false" aria-label="'+t('ถามเอคโค','Ask Echo')+'" placeholder="'+t('พิมพ์ถามเอคโค…','Ask Echo here…')+'"><button type="submit" aria-label="'+t('ส่ง','Send')+'">'+icon('right')+'</button></form>'+
       '<div id="voice-link" hidden><button data-connect></button><button data-ptt hidden>'+key('V')+' <span></span></button></div><footer></footer>'
+    if(draft||focus){
+      const current=this.el.querySelector('input')!
+      current.value=draft??''
+      if(focus)current.focus({preventScroll:true})
+    }
     this.status()
     this.show()
   }

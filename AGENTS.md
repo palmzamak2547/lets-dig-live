@@ -69,6 +69,12 @@
 
 - `npm run verify` passed after the two-column correction. 204 unit and 39 chain cases, all 3,000 simulation clears and first forges under a minute. Chrome Stage 34.2 game seconds and 166 bundled clips. The voice room was isolated. No live spend.
 
+- 09:50 ICT · #24 and #25 have matched images. A phone-only regression reproduced an automatic download, a new-window explorer, no long-press photo, no destination-language control, and no pitch trace. Touchable or embedded browsers now keep an actual PNG inside the page. Desktops retain explicit PNG export. All explorer links stay in the same tab, with a save before departure. On local chain, the transfer form retains the address, consent and edit path and never signs on a language change. Cabinet import requires a valid code and separate confirmation and excludes the guest key.
+- `npm run verify:language` switches 50 times at seeded intervals including active speech, shop, geode, radio, photo, mine, pause, forge, bellows, birth and wallet review. Red showed Back shrinking from 72.625 px to 36 between key and touch, dropping the tap, plus a draft lost on radio rerender. Keep the compact header footprint stable and carry the draft. The original voice start and language persist until the next line. `npm run verify:geodes` covered pitch, match/miss and reload. Both desktop and 360×640 photo tests passed pan, reset, pixel and QR checks through offline reload. The small portrait touch lap found no clipping in 24 captures.
+- Listening highlighted two repeated Thai nouns. New Rainfall and Lightweaver tools use ม่านพิรุณ and ผู้ทอแสง. `tests/engraving.test.ts` confirmed 384 unique names per language. Historical inscriptions pass only with the correct DNA family, English and Thai combination. No network identifiers or signatures changed.
+
+- `work/pass2/gate6.log` passed 25 landscape 640×360 screens with scroll and hit testing, 206 unit and 39 contract tests, 3,000 simulations, a 34.3 s Chrome Stage lap, normal play and the voice double. This closes the ranked visual fixes. Recapture the final grade on the same beats before delivery.
+
 ## Run and boundaries
 
 - Bangkok, 14 Dec 2026. Started 01:19:34 ICT (13 Dec 18:19:34 UTC). Spine checkpoint 03:19, final feature freeze 06:34, hard stop 07:19:34 ICT. Six hours from start. Local commits only. Inspect the working tree before changing it.

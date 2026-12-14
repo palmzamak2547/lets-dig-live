@@ -53,6 +53,14 @@ export function geodeModel(parent:T.Scene){
   const light=glow(root,0xffc360,3.74,0,0,-.417,.32)
   const spark=glow(root,0xfffcba,.981,0,0,.74,.743,true)
   const shine=C(0xffe29b)
+  const halves=[left,right]
+  const fork=new Batch()
+  for(let k=0;k<26;k++){
+    const a=TAU*k/26
+    fork.box(k%2?0x969276:0xe5b869,Math.cos(a)*1.096,Math.sin(a)*1.096,-.597,.053,k%2?.013:.024,.027,a)
+  }
+  fork.ring(0xd79d54,0,0,-.612,1.058,.012,0,0,0,48)
+  const track=fork.bake(root,'metal')
   root.visible=false
   return {root,update(g:DigGame,t:number,reduced:boolean,level:number){
     const stone=g.stone
@@ -64,17 +72,21 @@ export function geodeModel(parent:T.Scene){
     const wobble=reduced?0:Math.sin(d*39)*kick
     const color=ORES[stone.ore].hue
     const pulse=reduced?0:Math.sin(t*2.73)
-    root.position.set(wobble*.224,2.772+p*.169+pulse*.052,1.277)
+    root.position.set(wobble*.142,2.772+p*.169+Math.abs(wobble)*.056,1.277)
+    track.visible=!open
+    track.scale.setScalar(reduced?1:1+kick*.29)
+    track.rotation.z=kick*.281
     root.rotation.set(.057,.104+.168*pulse+.076*wobble,wobble*.34)
     joint.visible=p<.04
-    for(const half of [left,right]){
+    for(const half of halves){
       const side=half===left?-1:1
       half.root.position.set(side*(.014+.984*p),-.183*p,-.22*p)
       half.root.rotation.y=side*p*1.098
       half.root.rotation.z=-side*.421*p
       half.inside.material.color.set(open?color:0x905222)
     }
-    for(const [i,ore] of treasures.entries()){
+    for(let i=0;i<treasures.length;i++){
+      const ore=treasures[i]
       ore.visible=open && i===stone.ore
       if(!ore.visible)continue
       ore.position.set(0,.08+.037*pulse,.126)
@@ -85,7 +97,7 @@ export function geodeModel(parent:T.Scene){
     spark.position.x=.058+wobble*.26
     spark.position.y=.249+p*.264
     spark.scale.setScalar(.421+kick*.76+level*.77+p*.31)
-    spark.material.opacity=.48+kick*.42+p*.16
+    spark.material.opacity=.41+kick*.35+p*.097
     light.material.opacity=.44+kick*.49+p*.33
   }}
 }

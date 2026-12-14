@@ -42,6 +42,7 @@ export class Sound {
   private coldHits = 0
   private nextImpact = 0
   private voice?: Voice
+  private voiceLang:Lang='th'
   private line?: LineId
   private action = ''
   private actionUntil = 0
@@ -136,6 +137,7 @@ export class Sound {
   get status() {
     return {
       state: this.graph?.ctx.state ?? 'locked',
+      spoken:this.speaking&&this.voice?{language:this.voiceLang,start:this.voice.sound.start,speaker:this.voice.who}:null,
       loaded: this.lib.samples.size, expected: this.lib.assets.size, localVoices: this.lib.localCount,
       provider: this.lib.enabled, issues: [...this.lib.issues],
       loops: [...this.lib.assets.values()].filter(a => a.loop).map(a =>
@@ -464,6 +466,7 @@ export class Sound {
         if (bleep) doubles.push(bleep)
       }
     }
+    this.voiceLang=lang
     this.voice = { sound, who: speaker, text, clip, doubles }
     if (this.volumes.voice > 0) g.targetVoiceDuck(this.stage)
   }

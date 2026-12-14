@@ -1,0 +1,63 @@
+/* Four tuned metal keys, each cut to its own waveform. */
+#hud .geode-panel{width:35.62rem}
+#hud .geode-panel .panel-head{margin-bottom:.86rem}
+.geode-panel .panel-head strong{
+  display:inline-flex;gap:.52rem;align-items:center;font:700 1.14rem var(--display);
+  padding:.39rem .53rem;border:1px solid var(--border);background:#12120f;box-shadow:var(--ring)
+}
+.geode-panel .panel-head .eyebrow{font-size:var(--small);letter-spacing:.03em;color:var(--muted)}
+#hud .geode-panel p{color:var(--paper);font-size:var(--read);line-height:1.49}
+.test-chime{display:flex;align-items:center;gap:.93rem}
+.test-chime p small{display:block;color:var(--muted);font-size:var(--label)}
+.etch-wave{display:block;width:83%;height:auto;stroke:currentColor;fill:none;stroke-width:1.73;stroke-linecap:round}
+.test-chime>.etch-wave,.test-chime>i{
+  display:grid;place-items:center;width:6.19rem;height:3.57rem;flex:none;min-width:0;color:var(--aqua);
+  background:repeating-linear-gradient(90deg,transparent 0 .42rem,#74ecc31a .42rem .48rem),#0d1816;
+  border:1px solid var(--border);box-shadow:var(--ring);padding:.28rem
+}
+.test-chime>i .ic{font-size:1.42rem}
+#hud .geode-notes{position:relative;margin:1.13rem 0 1.02rem;gap:.51rem;padding:.52rem;
+ background:#12110e;border-block:1px solid var(--border);box-shadow:var(--ring)}
+#hud .geode-notes button{
+  --chamfer:.34rem;clip-path:var(--cut);gap:.36rem;min-width:0;
+  font-weight:600;position:relative;padding:.81rem .1rem .94rem;border:1px solid var(--brass);border-radius:var(--fillet);
+  background:var(--stud) left .22rem top .22rem/.61rem .61rem no-repeat,
+   var(--stud) right .22rem top .22rem/.61rem .61rem no-repeat,var(--iron-face);box-shadow:var(--bevel),inset 0 -.35rem var(--line)
+}
+.geode-notes .gem{width:2.66rem;height:2.66rem;filter:none}
+#hud .geode-notes small{font-weight:500;line-height:1.4;font-size:var(--small);color:var(--paper);text-wrap:balance}
+#hud .geode-notes b{font:700 1.44rem/1.11 var(--display);color:var(--tint)}
+#hud .geode-notes button[aria-pressed=true]{border-color:var(--tint);box-shadow:inset 0 0 0 2px var(--tint),inset 0 .25rem .5rem #070705;background:#1a2422}
+#hud .geode-notes button[aria-pressed=true]::after{content:"";top:auto;right:34%;left:34%;bottom:.12rem;height:.32rem;background:var(--tint);clip-path:var(--cut)}
+#hud .geode-notes button:active{transform:translateY(.13rem)}
+#hud.motion .geode-notes button[aria-pressed=true] .gem{animation:note-land .282s var(--swing)}
+#hud.motion .test-chime.heard .etch-wave path+path{animation:read-note .45s var(--swing);transform-origin:center}
+@keyframes note-land{0%{transform:translateY(.31rem)}35%{transform:translateY(-.14rem)}75%{transform:translateY(.04rem)}}
+@keyframes read-note{0%{transform:scaleY(.14)}38%{transform:scaleY(1.28)}70%{transform:scaleY(.91)}}
+#hud .geode-panel .pager{align-items:center;font-size:var(--label);color:var(--muted)}
+.geode-panel .geode-award{display:flex;align-items:center;gap:.83rem;margin:.83rem 0;font:700 1.57rem var(--display);
+ color:var(--tint);background:#111310;padding:.64rem .72rem;border-block:1px solid var(--line)}
+.geode-award>.etch-wave{width:6.51rem}
+.geode-award em{margin-left:auto;font-style:normal}
+.geode-award strong{font-size:2.31rem;color:var(--paper)}
+#hud[data-phase=geode] #announcement.pinging{color:var(--aqua);background:var(--plate);border:1px solid var(--brass);box-shadow:var(--ring)}
+@media(orientation:portrait){
+ #hud[data-phase=geode] .geode-panel{width:min(100%,43rem)}
+ .test-chime{gap:.62rem}
+ .test-chime>.etch-wave,.test-chime>i{width:5.31rem}
+ #hud .geode-notes{gap:.31rem;padding:.39rem}
+ #hud .geode-notes button{gap:.25rem;padding:.81rem .07rem .79rem}
+ #hud .geode-notes small{font-size:clamp(11px,2.91vw,17px)}
+ #hud .geode-panel .pager{margin-top:.63rem}
+}
+@media(max-height:689px) and (orientation:portrait),(max-height:560px) and (orientation:landscape){
+ #hud .geode-notes{margin:.53rem 0;padding:.39rem}
+ #hud .geode-panel .panel-head{margin-bottom:.41rem}
+ #hud .geode-notes button{gap:.22rem;padding:.46rem .07rem .59rem}
+ .geode-notes .gem{width:2rem;height:2rem}
+ #hud .geode-panel .pager{margin-top:.48rem}
+ .geode-panel .panel-foot{margin-top:.54rem}
+}
+@media(max-height:560px) and (orientation:landscape){
+ #hud[data-phase=geode] .geode-panel{width:55.11vw}
+}

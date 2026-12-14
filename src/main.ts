@@ -42,6 +42,7 @@ import './ui/ironwork.css'
 import './ui/archive.css'
 import './ui/returning.css'
 import './ui/bench.css'
+import './ui/chime.css'
 
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 let prepared=false
@@ -115,7 +116,8 @@ const photo=new Photo(()=>g,chain,prefs,()=>{
   action('language')
   photo.layout()
 })
-const wallet=new WalletDialog(chain,()=>g,prefs,()=>{lastUse=lastTime=performance.now();held=''})
+const wallet=new WalletDialog(chain,()=>g,prefs,()=>{lastUse=lastTime=performance.now();held=''},
+  ()=>{action('language');hud.draw()},id=>audio.ui(id))
 const radio=new Radio({game:()=>g,prefs,audio,online:!publicBuild&&!qa,project:(x,y)=>world.project(x,y,.47),
   active:()=>{lastUse=performance.now();held='';audio.unlock()},
   refresh:()=>{hud.invalidate();afterInput()},
@@ -555,6 +557,7 @@ function afterInput(){
   flush()
   track()
   hud.draw()
+  if(radio.open)radio.draw()
 }
 const menu=new PadMenu()
 let inputMode:Cabinet['input']=desk.input
@@ -594,6 +597,7 @@ function handlePad(c:Control,repeating=false){
   }
   if(wallet.open){
     if(c==='back')wallet.close()
+    else if(c==='language')wallet.translate()
     return
   }
   setInputMode('pad')
@@ -888,7 +892,13 @@ document.addEventListener('pointerdown',e=>{
   } else if(g.phase==='cold'||g.phase==='fire'||g.phase==='vista')action('strike')
   afterInput()
 })
-document.addEventListener('contextmenu',e=>e.preventDefault())
+document.addEventListener('contextmenu',e=>{
+  if(!(e.target as Element).closest('input,textarea,code,.proof img,a'))e.preventDefault()
+})
+document.addEventListener('click',e=>{
+  const link=(e.target as Element).closest('a[href]')
+  if(link&&prepared){save();audio.ui('link')}
+},true)
 document.addEventListener('click',e=>{
   const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-do]')
   if(!b||b.disabled||inputMode==='touch'&&e.detail>0&&b.matches(immediateTouch)||!beforeInput())return

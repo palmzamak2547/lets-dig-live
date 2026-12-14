@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { player } from './player.ts'
 import sharp from 'sharp'
+import { writeFile } from 'node:fs/promises'
 import QRCode from 'qrcode'
 
 process.env.LETSDIG_OFFLINE='1'
@@ -12,6 +13,9 @@ const p=await player('photo'+(poster?'-poster':'')+(phone?'-phone':''),{...layou
   .catch(async e=>{await chain?.close();throw e})
 const {page,key,state,click,phase,open,wait,dir}=p
 let ok=false
+const unexpected:string[]=[]
+if(phone)page.on('download',()=>unexpected.push('download'))
+page.on('popup',()=>unexpected.push('new window'))
 const control=(action:string)=>page.locator('#photo [data-photo='+action+']')
 const tap=async(action:string)=>phone?control(action).tap():control(action).click()
 async function show(){
@@ -30,11 +34,32 @@ async function save(name:string,url?:string){
   assert.equal(await a.isVisible(),!!url)
   if(url)assert.equal(await a.getAttribute('href'),url)
   const dest=dir+'/'+name+'.png'
-  const result=page.waitForEvent('download')
-  await tap('save')
-  const download=await result
-  assert.match(download.suggestedFilename(),/^Lets-Dig-(Card|Photo)-(th|en)-\d+\.png$/)
-  await download.saveAs(dest)
+  if(phone){
+    await tap('save')
+    const proof=page.locator('#photo .proof img')
+    await proof.waitFor()
+    const encoded=await proof.evaluate(async el=>{
+      const image=el as HTMLImageElement
+      await image.decode()
+      const file=await (await fetch(image.src)).blob()
+      return await new Promise<string>((resolve,reject)=>{
+        const reader=new FileReader()
+        reader.onerror=reject
+        reader.onload=()=>resolve(String(reader.result))
+        reader.readAsDataURL(file)
+      })
+    })
+    assert.match(encoded,/^data:image\/png;base64,/)
+    await writeFile(dest,Buffer.from(encoded.split(',')[1],'base64'))
+    await tap('edit')
+    assert.deepEqual(unexpected,[])
+  }else{
+    const result=page.waitForEvent('download')
+    await tap('save')
+    const download=await result
+    assert.match(download.suggestedFilename(),/^Lets-Dig-(Card|Photo)-(th|en)-\d+\.png$/)
+    await download.saveAs(dest)
+  }
   const {data,info}=await sharp(dest).removeAlpha().raw().toBuffer({resolveWithObject:true})
   const {width:w,height:h,channels}=info
   assert.deepEqual([w,h],phone?[1080,1920]:[1920,1080])
@@ -145,6 +170,7 @@ try{
     assert.equal(await page.locator('#photo').isVisible(),false)
   }
   ok=true
+  assert.deepEqual(unexpected,[])
   console.log(poster?'Fresh Story postcards saved from the production game, disconnected.':
     'Photo, zoom, center, PNG, freeze, resume, original and every QR cell passed including cached reload.')
 }finally{try{await p.close(ok)}finally{await chain?.close()}}

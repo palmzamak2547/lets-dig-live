@@ -173,3 +173,9 @@ html[data-motion=false] :is(#hud,#radio,#wallet-dialog,.photo-ui) *{animation:no
   #hud .cabinet [data-leaf=access] .lang-set{padding:.41rem}
   #hud .cabinet [data-leaf=access] .wide-btn{align-self:center}
 }
+
+/* Switching from a physical keyboard to touch must not shrink Back
+   between pointerdown and the platform click. Keep this row icon-sized. */
+html[data-touch=true] #hud .upper kbd{display:none}
+html[data-touch=true] #hud .upper .back-row .btn{min-width:42px;justify-content:center}
+html[data-touch=true] #hud .upper .back-row .btn .ic{width:1.44em;height:1.44em}

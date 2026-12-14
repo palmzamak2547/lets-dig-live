@@ -82,6 +82,7 @@
     "verify:sonar": "node --import tsx scripts/sonar.ts",
     "verify:hum": "node --import tsx scripts/hum.ts",
     "verify:pad": "node --import tsx scripts/pad-check.ts",
+    "verify:language": "node --import tsx scripts/language.ts",
     "verify:cabinet": "node --import tsx scripts/cabinet.ts",
     "verify:controls": "node --import tsx scripts/controls.ts",
     "verify:geodes": "node --import tsx scripts/geodes.ts",

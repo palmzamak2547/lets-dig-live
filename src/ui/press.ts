@@ -12,7 +12,7 @@ function body(el:HTMLElement){
 function travel(el:HTMLElement,reverse:boolean){
   const mark=anchors.get(el)
   if(!mark||!el.animate)return
-  const right=el.matches('.shop-panel,.forge-panel,.settings')
+  const right=el.matches('.shop-panel,.forge-panel,.geode-panel,.settings')
   const destX=right&&innerWidth>innerHeight?.75:.5
   const destY=right&&innerHeight>innerWidth?.698:el.matches('.camp-label,.birth-title')?.21:.5
   const dx=Math.round(innerWidth*(mark.x-destX)),dy=Math.round(innerHeight*(mark.y-destY))
@@ -54,7 +54,7 @@ const metals=new Map<string,number>()
 export function rollValues(root:HTMLElement,motion:boolean){
   root.querySelectorAll<HTMLElement>('[data-value]').forEach(label=>{
     const id=label.dataset.value!,end=Number(label.textContent)
-    const start=metals.get(id)
+    const start=label.hasAttribute('data-start')?0:metals.get(id)
     metals.set(id,end)
     if(!motion||start===undefined||start===end||!Number.isSafeInteger(end))return
     const born=performance.now()

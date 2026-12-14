@@ -21,8 +21,21 @@ const shot=async(id:string,delay=0)=>{
   const outside=await capture(id,delay)
   const metrics=await page.evaluate(()=>{
     const clipped:string[]=[],occluded:string[]=[],tiny:string[]=[],scroll:string[]=[]
+    // A nested scrolling leaf ends above the fixed foot rail. Exercise each
+    // control at the centre of its own scrollport as well as the initial view.
+    const leaf=document.querySelector<HTMLElement>('.cabinet-scroll')
+    if(leaf){
+      const y=leaf.scrollTop
+      for(const el of leaf.querySelectorAll<HTMLElement>('button:enabled,select:enabled,input:enabled')){
+        el.scrollIntoView({block:'center',behavior:'instant'})
+        const r=el.getBoundingClientRect(),box=leaf.getBoundingClientRect()
+        if(r.top<box.top-1||r.bottom>box.bottom+1||!el.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2)))
+          occluded.push('scroll to '+(el.dataset.do||el.dataset.var))
+      }
+      leaf.scrollTop=y
+    }
     for(const e of document.querySelectorAll<HTMLElement>('#hud .panel,.forge-body,#hud button,#speech,#announcement,.thumbpad,.rhythm,.lesson,.air-meter,.echoLink,.bossbar,.urgent,.depth-badge,.vault,.birth-title,.haul,.camp-label,.mast,#radio,#wallet-dialog[open]')){
-      const rect=e.getBoundingClientRect(),panel=e.parentElement?.closest<HTMLElement>('.panel,.hall-grid>section,.forge-body')
+      const rect=e.getBoundingClientRect(),panel=e.parentElement?.closest<HTMLElement>('.panel,.hall-grid>section,.forge-body,.cabinet-scroll')
       if(!rect.width||getComputedStyle(e).visibility!=='visible')continue
       const label=e.dataset.do||e.id||e.className
       const x=(rect.left+rect.right)/2,y=(rect.top+rect.bottom)/2

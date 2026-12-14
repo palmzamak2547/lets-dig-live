@@ -609,7 +609,12 @@ export class World {
     if(cave)this.mine.update(g,t,this.focal.y,pulse,this.echo.heads,a.level,!motion,ph,!!this.prefs.colour)
     else if(!vista)this.camp.update(t,pulse,this.ding*(this.prefs.flash?1:.18),forge?.28+g.layers*.111:quench?1:0,forge,quench||birth||show)
     this.geode.root.visible=geode
-    if(geode)this.geode.update(g,t,!motion,a.level)
+    if(geode){
+      this.geode.update(g,t,!motion,a.level)
+      this.fill.color.set(g.prize?ORES[g.prize.ore].hue:0x82dec8)
+      this.fill.position.set(.91,3.74,2.39)
+      this.fill.intensity=g.prize?3.86:2.49+sat(1-(g.time-g.rattledAt)/.6)*2.54
+    }
     this.orbit.visible=birth||quench||resonance<2.52
     this.pot.root.visible=phase==='forge'
     this.plinth.visible=birth||quench||show

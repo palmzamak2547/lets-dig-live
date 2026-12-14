@@ -6,6 +6,10 @@ import type { Settings } from './settings.ts'
 import { textFor } from './copy.ts'
 import './wallet.css'
 
+// A soft break keeps the two halves readable on a small display while
+// preserving the exact 42 characters for selection and verification.
+const address=(s:string)=>esc(s.slice(0,22))+'<wbr>'+esc(s.slice(22))
+
 /** Native modal, outside the animated HUD. A background Hall refresh must
  * never replace a destination or turn a review click into a submission. */
 export class WalletDialog {
@@ -16,7 +20,7 @@ export class WalletDialog {
   private hall=''
   private reviewing=false
 
-  constructor(private net:ChainClient,private current:()=>DigGame,private prefs:Settings,private wake:()=>void){
+  constructor(private net:ChainClient,private current:()=>DigGame,private prefs:Settings,private wake:()=>void,private language:()=>void,private sound:(id:string)=>void){
     const d=this.modal
     d.id='wallet-dialog'
     d.setAttribute('aria-labelledby','wallet-title')
@@ -32,7 +36,9 @@ export class WalletDialog {
       this.wake()
       const el=(e.target as HTMLElement).closest('button')
       if(!el||el.disabled)return
+      if(el.dataset.wallet!=='language')this.sound('transfer-'+el.dataset.wallet)
       switch(el.dataset.wallet){
+        case 'language':this.translate();break
         case 'cancel':d.close();break
         case 'edit':this.reviewing=false;this.render();break
         case 'review':{
@@ -52,6 +58,12 @@ export class WalletDialog {
           else d.querySelector<HTMLElement>('[role=alert]')!.hidden=false
           break
         }
+      }
+    })
+    d.addEventListener('keydown',e=>{
+      if(e.code==='KeyL'&&!e.repeat&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&!(e.target instanceof HTMLInputElement&&e.target.type==='text')){
+        e.preventDefault()
+        this.translate()
       }
     })
     d.addEventListener('input',()=>{
@@ -74,7 +86,18 @@ export class WalletDialog {
     this.reviewing=false
     this.render()
     this.modal.showModal()
+    if(this.prefs.motion)this.modal.animate?.([{opacity:0,translate:'13vw 12vh',scale:.43},{opacity:1,translate:'-.4vw -.56vh',scale:1.024,offset:.52},{translate:'0 0',opacity:1,scale:1}],{duration:172})
     this.modal.querySelector<HTMLInputElement>('input')!.focus()
+    this.refresh()
+  }
+  translate(){
+    if(!this.open)return
+    const old=this.modal.querySelector('input')!
+    const confirmed=this.reviewing&&old.checked
+    if(!this.reviewing)this.recipient=old.value
+    this.language()
+    this.render()
+    if(confirmed)this.modal.querySelector('input')!.checked=true
     this.refresh()
   }
   private accepts(to:string){
@@ -95,7 +118,10 @@ export class WalletDialog {
     const ok=this.reviewing?input.checked:this.accepts(input.value.trim())
     d.querySelector<HTMLButtonElement>('.proceed')!.disabled=!ok||!valid
     const error=d.querySelector<HTMLElement>('.bad-address')
-    if(error)error.hidden=!input.value.trim()||ok
+    if(error){
+      error.hidden=!input.value.trim()||ok
+      input.setAttribute('aria-invalid',String(!error.hidden))
+    }
     d.querySelector<HTMLElement>('[role=alert]')!.hidden=valid
   }
   private render(){
@@ -103,16 +129,17 @@ export class WalletDialog {
     const name=nameOf(pick.dna,pick.reroll)[this.prefs.lang]
     const title=r?t('ตรวจสอบก่อนย้าย','Review transfer'):t('ย้ายไปกระเป๋าของฉัน','Move to my wallet')
     const destination=t('ที่อยู่กระเป๋าปลายทาง','Destination address')
-    this.modal.innerHTML='<div class="eyebrow">KUB TESTNET · 25925</div><h2 id="wallet-title">'+title+'</h2>'+
-      '<div class="wallet-tool">'+icon('pick')+' #'+this.token+' · '+esc(name)+'</div>'+
-      '<p>'+t('จากบัญชีผู้เล่นในเครื่อง','From this device’s guest')+'</p><code>'+esc(this.owner)+'</code>'+
-      (r?'<p>'+destination+'</p><code class="wallet-to">'+esc(this.recipient)+'</code>'+
+    this.modal.innerHTML='<header><div><div class="eyebrow">KUB TESTNET · 25925</div><h2 id="wallet-title">'+title+'</h2></div>'+
+      '<button class="btn" data-wallet="language" aria-label="'+t('เปลี่ยนเป็นภาษาอังกฤษ','Switch to Thai')+'">'+t('EN','ไทย')+'</button></header>'+
+      '<div class="wallet-tool">'+icon('pick')+' #'+this.token+' · '+esc(name)+'<i></i>'+icon('wallet')+'</div>'+
+      '<p>'+t('จากกระเป๋าผู้เล่นในเครื่องนี้','From your guest wallet on this device')+'</p><code>'+address(this.owner)+'</code>'+
+      (r?'<p>'+destination+'</p><code class="wallet-to">'+address(this.recipient)+'</code>'+
         '<label class="consent"><input type="checkbox"><span>'+t('ฉันควบคุมกระเป๋านี้และตรวจที่อยู่ครบแล้ว การโอนเรียกคืนไม่ได้',
         'I control this wallet and checked the full address. This transfer cannot be undone.')+'</span></label>':
-        '<label><span>'+destination+'</span><input type="text" aria-label="'+destination+'" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="0x…" value="'+esc(this.recipient)+'"></label>'+
-        '<p class="bad-address" hidden>'+t('ตรวจที่อยู่และตัวพิมพ์ใหญ่เล็ก ต้องเป็นกระเป๋าอื่น','Check all 42 characters and the checksum. Use a different wallet.')+'</p>'+
-        '<small>'+t('กรอกเฉพาะที่อยู่สาธารณะของคุณ ห้ามกรอกรหัสลับหรือคำกู้คืน','Enter your public address only. Never enter a key or recovery words.')+'</small>')+
-      '<p role="alert" hidden>'+t('ตรวจสอบสิทธิ์อีกครั้ง ปิดหน้าต่างนี้แล้วเชื่อมต่อใหม่','Could not verify ownership or connection. Close this dialog and reconnect.')+'</p>'+
+        '<label><span>'+destination+'</span><input type="text" inputmode="text" aria-label="'+destination+'" aria-describedby="address-safety" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="0x…" value="'+esc(this.recipient)+'"></label>'+
+        '<p class="bad-address" hidden>'+t('ตรวจที่อยู่ทั้ง 42 ตัวอีกครั้ง ใช้กระเป๋าของคุณที่ต่างจากกระเป๋าผู้เล่นในเครื่อง','Check all 42 characters. Use your own wallet, separate from this guest address.')+'</p>'+
+        '<small id="address-safety">'+t('กรอกเฉพาะที่อยู่สาธารณะของคุณ ห้ามกรอกรหัสลับหรือคำกู้คืน','Enter your public address only. Never enter a key or recovery words.')+'</small>')+
+      '<p role="alert" hidden>'+t('ยังยืนยันเจ้าของไม่ได้ ปิดหน้านี้แล้วเชื่อมต่อใหม่อีกครั้งครับ','We couldn’t verify the owner. Close this window and reconnect.')+'</p>'+
       '<div class="panel-foot"><button class="btn subtle" data-wallet="cancel">'+t('ยกเลิก','Cancel')+'</button>'+
       (r?'<button class="btn subtle" data-wallet="edit">'+t('แก้ไข','Edit')+'</button>':'')+
       '<button class="btn proceed '+(r?'gold':'cyan')+'" data-wallet="'+(r?'confirm':'review')+'" disabled>'+

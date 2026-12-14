@@ -109,7 +109,9 @@ export function nameOf(d: DNA, reroll = 0): Text {
   const ix = ((roll >>> 5) + (reroll % 32) * 13) & 31
   const [a, b] = roots[dominant][ix >> 3]
   const [c, e] = endings[ix & 7]
-  return { en: a + c, th: e + b }
+  const en=a+c
+  const th=en==='Rainfall'?'ม่านพิรุณ':en==='Lightweaver'?'ผู้ทอแสง':e+b
+  return { en, th }
 }
 export function firstWordId(d: DNA) {
   const { dominant, roll } = stats(d)

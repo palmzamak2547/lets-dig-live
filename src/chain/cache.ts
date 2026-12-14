@@ -112,7 +112,13 @@ export function pageFor(contract: Address, value?: HallPage, cached = true): Hal
     let allowed = false
     for (let i = 0; i < 32; i++) {
       const name = nameOf(pick.dna, i)
-      if (name.en === pick.name?.en && name.th === pick.name?.th) { allowed = true; break }
+      if (name.en !== pick.name?.en) continue
+      // Existing records retain their immutable Thai inscription. Only these
+      // two exact aliases are valid, and only for the same ore and English name.
+      allowed = name.th === pick.name.th ||
+        name.en === 'Rainfall' && pick.name.th === 'สายฝนแห่งสายฝน' ||
+        name.en === 'Lightweaver' && pick.name.th === 'ผู้ทอแสงแห่งแสง'
+      break
     }
     if (!allowed) return
     pick.url = tokenLink(contract, pick.tokenId)
