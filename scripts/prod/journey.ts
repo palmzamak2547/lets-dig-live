@@ -262,11 +262,24 @@ export async function play(page:Page,spec:Case,url:string,proof:Proof,finish:()=
   await press('#options [data-do="resume"]')
   await phase('mine')
   let ore=0
+  const opening:{ore:number;air:number;cost:number;ping:boolean}[]=[]
+  proof.opening=opening
   for(let i=0;i<17;i++){
     await act('strike','Space')
     await wait(352)
-    ore=await page.locator('.haul [id^="ore"]').evaluateAll(els=>els.reduce((n,el)=>n+Number(el.textContent),0))
-    if(ore>=6&&i>=5)break
+    const gauge=await page.evaluate(()=>({
+      ore:[...document.querySelectorAll('.haul [id^="ore"]')].reduce((n,el)=>n+Number(el.textContent),0),
+      air:Number(document.getElementById('air-number')?.textContent),
+      cost:parseInt(document.getElementById('cost')?.textContent??'',10),
+      ping:!!document.querySelector('.mine-keys [data-do="ping"]:enabled')
+    }))
+    assert.ok(gauge.air>0&&Number.isFinite(gauge.cost),'Missing first dive gauges')
+    opening.push(gauge)
+    ore=gauge.ore
+    // A slow touch driver can spend most of the air trying for one more
+    // gem. Read the same reserve as in the deeper dive and repel shades.
+    if(i>=5&&(ore>=6||ore>=4&&gauge.air<=gauge.cost+9))break
+    if(i<16&&gauge.ping)await act('ping','q')
   }
   proof.ore=ore
   assert.ok(ore>=4,'No tradable ore in first bag')
@@ -275,6 +288,7 @@ export async function play(page:Page,spec:Case,url:string,proof:Proof,finish:()=
   await phase('return')
   await snap('return',233)
   await phase('camp')
+  assert.equal(await page.locator('.safe-summary .result.red').count(),0,'Missed the opening lift')
   await page.locator('.safe-summary .result:not(.red)').waitFor()
   await snap('bank',354)
   await askEcho()

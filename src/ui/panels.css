@@ -105,6 +105,7 @@
 .boon small{font-size:.838rem}
 .sigil svg{width:10.442rem;filter:drop-shadow(0 .19rem .788rem #011627);margin-bottom:.734rem}
 .etch-help{display:block;color:var(--muted);font-size:.877rem;margin:.872rem 0 0;line-height:1.354}
+.etch-pending b,.etch-pending small,.etch-help,.boon small{display:block;text-wrap:balance}
 .etch-pending{background:#162939;justify-content:center;text-align:left;padding:.591rem .562rem;border-radius:.52rem;color:var(--gold);font-size:.985rem}
 .replay-pick{position:absolute;color:#fbecd0;text-shadow:.124rem .154rem .178rem #030b15;background:#060d17b3;border:1px solid #f5e1ba44;border-radius:2rem;padding:.491rem .944rem;left:50%;bottom:11.883rem;transform:translateX(-50%);font-weight:600}
 .says .replay-pick{visibility:hidden}

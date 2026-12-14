@@ -16,7 +16,9 @@ import { esc,gem,icon,key,logo,type Mark } from './symbols.ts'
 
 export type PanelState={ g:DigGame; prefs:Settings; net:ChainClient; wide?:boolean; heard?:string; noOutput?:boolean; update?:boolean; desk?:import('./cabinet.ts').Cabinet; notice?:import('../core/lines.ts').Text }
 const btn=(action:string,text:string,hot='',mark?:Mark,style='',disable=false,title='')=>
-  '<button data-do="'+action+'" class="btn '+style+'"'+(disable?' disabled':'')+(title?' aria-label="'+esc(title)+'" title="'+esc(title)+'"':'')+'>'+
+  '<button data-do="'+action+'" class="btn '+style+'"'+(disable?' disabled':'')+
+  (title?' aria-label="'+esc(title)+'" title="'+esc(title)+'"':
+    action==='back'||action==='refresh'?' aria-label="'+esc(text)+'"':'')+'>'+
   (mark?icon(mark):'')+(text?'<span>'+text+'</span>':'')+(hot?key(hot):'')+'</button>'
 const small=(action:string,mark:Mark,title:string,style='')=>btn(action,'','',mark,'icon-btn '+style,false,title)
 const coin=(n:number,purse=false)=>'<b class="coin">'+icon('coin')+(purse?'<span data-value="coins">'+n+'</span>':n)+'</b>'
@@ -266,7 +268,8 @@ function listeningStand(p:Exhibit,l:Settings['lang'],cached:boolean) {
   return '<aside class="listening-stand" data-source="'+p.source+'"><div class="stand-title">'+chapter(source)+
     '<h2>'+esc(p.name[l])+'</h2>'+stars(d.grade,l)+'</div>'+
     '<div class="stand-player"><div class="stand-notes">'+notes+'</div>'+
-    btn(p.source==='device'?'sound-pick':'audition-pick',p.source==='device'?t('ฟังอีเต้อในเครื่อง','Hear local pick'):t('ฟังเสียง','Hear it'),'Q','sound','cyan')+
+    btn(p.source==='device'?'sound-pick':'audition-pick',t('ฟังเสียง','Hear it'),'Q','sound','cyan',false,
+      p.source==='device'?t('ฟังเสียงอีเต้อในเครื่อง','Hear the pick on this device'):'')+
     '</div></aside>'
 }
 export function hall({prefs,net,g,wide,heard}:PanelState) {

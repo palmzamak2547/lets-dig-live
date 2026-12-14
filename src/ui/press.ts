@@ -9,6 +9,18 @@ export function pressAt(x:number,y:number){
 function body(el:HTMLElement){
   return el.querySelector<HTMLElement>('.shop-panel,.forge-panel,.hall.panel,.settings,.geode-panel,.collapse-title,.birth-title,.camp-label')
 }
+// Settings uses almost the entire viewport in portrait. Travel inside the
+// cabinet's own footprint, including the rebound and the return to its hinge.
+// At full travel the scale leaves 42% on each side. Limit translation to 30%
+// so even the rotated corners of a tall sheet fit inside the remaining space.
+export function cabinetPose(x:number,y:number,k:number){
+  const shift=(v:number)=>Math.max(-.30,Math.min(.30,v))
+  return {
+    translate:(shift(x)*100*k)+'% '+(shift(y)*100*k)+'%',
+    rotate:(shift(x)*8*k)+'deg',
+    scale:1-.84*Math.abs(k),
+  }
+}
 function travel(el:HTMLElement,reverse:boolean){
   const mark=anchors.get(el)
   if(!mark||!el.animate)return
@@ -17,7 +29,10 @@ function travel(el:HTMLElement,reverse:boolean){
   const destY=right&&innerHeight>innerWidth?.698:el.matches('.camp-label,.birth-title')?.21:.5
   const dx=Math.round(innerWidth*(mark.x-destX)),dy=Math.round(innerHeight*(mark.y-destY))
   const spin=Math.min(4,Math.max(-4,dx*.015))
-  const frame=(k:number,opacity:number,offset:number)=>({
+  const cabinet=el.matches('.settings')
+  const frame=(k:number,opacity:number,offset:number)=>cabinet?{
+    ...cabinetPose(mark.x-destX,mark.y-.5,k),opacity,offset,
+  }:({
     translate:(dx*k)+'px '+(dy*k)+'px',rotate:(spin*k)+'deg',scale:1-Math.max(-.024,.84*k),opacity,offset,
   })
   return el.animate(reverse?[frame(0,1,0),frame(.09,.8,.41),frame(.81,0,1)]:
