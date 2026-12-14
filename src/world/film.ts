@@ -78,10 +78,11 @@ export class Film {
     this.scene.add(this.screen)
     renderer.toneMapping=T.NeutralToneMapping
   }
-  resize(w:number,h:number,quality:number){
-    this.quality=quality
-    const d=quality===0 ? 5 : 4
-    this.target.samples=quality>=3 ? 2 : 0
+  resize(w:number,h:number,quality:number,detail=Number(quality>0)){
+    this.quality=detail
+    const d=detail===0 ? 5 : 4
+    const samples=quality>=3 ? 2 : 0
+    if(this.target.samples!==samples){this.target.dispose();this.target.samples=samples}
     this.target.setSize(w,h)
     for(const t of [this.blurA,this.blurB])t.setSize(Math.max(2,w/d|0),Math.max(2,h/d|0))
     for(const t of [this.haloA,this.haloB])t.setSize(Math.max(2,w/12|0),Math.max(2,h/12|0))

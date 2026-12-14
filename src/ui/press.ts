@@ -12,7 +12,7 @@ function body(el:HTMLElement){
 function travel(el:HTMLElement,reverse:boolean){
   const mark=anchors.get(el)
   if(!mark||!el.animate)return
-  const right=el.matches('.shop-panel,.forge-panel')
+  const right=el.matches('.shop-panel,.forge-panel,.settings')
   const destX=right&&innerWidth>innerHeight?.75:.5
   const destY=right&&innerHeight>innerWidth?.698:el.matches('.camp-label,.birth-title')?.21:.5
   const dx=Math.round(innerWidth*(mark.x-destX)),dy=Math.round(innerHeight*(mark.y-destY))

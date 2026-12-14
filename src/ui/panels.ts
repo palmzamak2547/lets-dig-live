@@ -1,4 +1,3 @@
-import { publicBuild } from '../assets.ts'
 import { strikePrompt } from './seal.ts'
 import { instrument, type Exhibit } from './exhibit.ts'
 import { photoScene } from './postcard.ts'
@@ -10,11 +9,11 @@ import { FORMS, alloyPercentages, firstWords, nameOf, ORES, stats, sum } from '.
 import { MAX_MIX, MIN_MIX, SHADE_ID, SHADE_PRICE, type DigGame } from '../core/game.ts'
 import { HEROES } from '../core/lines.ts'
 import type { Settings } from './settings.ts'
-import { buses } from './settings.ts'
-import { cuts, gifts, labels, lodes, region, stageKeys, textFor, traits, type Translate } from './copy.ts'
+export { settings } from './cabinet.ts'
+import { cuts, gifts, labels, lodes, region, textFor, traits, type Translate } from './copy.ts'
 import { esc,gem,icon,key,logo,type Mark } from './symbols.ts'
 
-export type PanelState={ g:DigGame; prefs:Settings; net:ChainClient; wide?:boolean; heard?:string; notice?:import('../core/lines.ts').Text }
+export type PanelState={ g:DigGame; prefs:Settings; net:ChainClient; wide?:boolean; heard?:string; desk?:import('./cabinet.ts').Cabinet; notice?:import('../core/lines.ts').Text }
 const btn=(action:string,text:string,hot='',mark?:Mark,style='',disable=false,title='')=>
   '<button data-do="'+action+'" class="btn '+style+'"'+(disable?' disabled':'')+(title?' aria-label="'+esc(title)+'" title="'+esc(title)+'"':'')+'>'+
   (mark?icon(mark):'')+(text?'<span>'+text+'</span>':'')+(hot?key(hot):'')+'</button>'
@@ -35,7 +34,7 @@ const zoneTabs=(g:DigGame,l:Settings['lang'])=>g.unlocked?'<div class="ore-tabs"
 const oreGroup=(page:number,fn:(o:typeof ORES[number],i:number)=>string)=>ORES.map((o,i)=>Math.floor(i/4)===page?fn(o,i):'')
 export function top({prefs,g,net}:PanelState){
   const l=prefs.lang,t=textFor(l)
-  if(g.phase==='cold')return ''
+  if(g.phase==='cold')return '<div class="cold-tools">'+small('language','wave',t('ภาษา','Language'))+small('settings','settings',t('ตั้งค่า','Settings'))+'</div>'
   const status=net.state.status
   const statusText=status==='online'?t('เชื่อมต่อแล้ว','Online'):status==='checking'?t('กำลังเชื่อมต่อ','Connecting'):t('ออฟไลน์','Offline')
   const netText='<div class="network '+status+'"><i></i>KUB Testnet <small>'+statusText+'</small></div>'
@@ -60,8 +59,8 @@ function lightBalance(g:DigGame,t:Translate){
   const last=bank.last
   if(!pending && !last && !g.p.stock[11])return ''
   const words=pending?t('รอยืนยัน '+pending+' ชิ้น',pending+' awaiting allocation'):
-    last?t('ได้รับ '+last.granted+'/'+last.asked+' ชิ้น',last.granted+' of '+last.asked+' granted')+
-      (last.granted<last.asked?t(' · ที่เหลือเป็นผลึกนิทรา',' · Rest in Sleep Quartz'):''):
+    last?t('ได้รับ '+last.granted+' จาก '+last.asked+' ชิ้น',last.granted+' of '+last.asked+' granted')+
+      (last.granted<last.asked?t(' · ที่เหลือเป็นผลึกนิทรา',' · The rest became Sleep Quartz'):''):
     t('ในเครื่อง','Local only')
   return '<div class="daily-grant">'+gem(11)+t('แสงสุดท้าย · ','Last Light · ')+words+'</div>'
 }
@@ -298,25 +297,6 @@ export function hall({prefs,net,g,wide,heard}:PanelState) {
     (s.pending?'<span class="pending">'+t('รอยืนยัน ','Awaiting receipts · ')+s.pending+'</span>':'')+
     (h && h.pages>1?'<div class="pager">'+btn('page-down','','','back','',h.page<=0)+'<span>'+(h.page+1)+' / '+h.pages+'</span>'+btn('page-up','','','right','',h.page+1>=h.pages)+'</div>':'')+'</div>'+
     lastReceipt(net,t)+'</article>'
-}
-export function settings({prefs}:PanelState) {
-  const t=textFor(prefs.lang)
-  const toggle=(name:'motion'|'shake'|'flash'|'stage'|'captions',label:string)=>'<button data-do="toggle-'+name+'" class="toggle" role="switch" aria-checked="'+(prefs[name]?'true':'false')+'"><span>'+label+'</span><i></i></button>'
-  const items=[t('เสียงหลัก','Master'),t('ดนตรี','Music'),t('บรรยากาศ','Ambience'),t('เอฟเฟกต์','Effects'),t('เสียงพูด','Voice'),t('เมนู','Interface')]
-  const slider=(name:string,label:string,value:number,min=0,max=100)=>'<label class="slider"><span>'+label+'</span><input aria-label="'+label+'" data-var="'+name+'" type="range" min="'+min+'" max="'+max+'" step="1" value="'+value+'"><output>'+value+(name==='latency'?' ms':'%')+'</output></label>'
-  return '<div class="veil"></div><article class="panel settings"><div class="panel-head"><h1>'+t('พักเกม','Paused')+(!prefs.stage&&prefs.day?'<small class="cursor-date">'+prefs.day+' UTC</small>':'')+'</h1><div class="tools-static">'+
-    btn('language',prefs.lang==='en'?'ภาษาไทย':'English','L')+btn('resume',t('เล่นต่อ','Resume'),'Esc','play','gold')+'</div></div>'+
-    '<div class="settings-grid"><div><h3>'+t('เสียงและจังหวะ','Sound & timing')+'</h3>'+
-    buses.map((b,i)=>slider(b,items[i],Math.round(prefs.levels[b]*100))).join('')+slider('latency',t('ชดเชย','Latency'),Math.round(prefs.latency*1000),-220,220)+
-    '</div><div><h3>'+t('ภาพและการแสดงผล','Picture & show')+'</h3>'+
-    toggle('captions',t('คำบรรยาย','Captions'))+toggle('motion',t('การเคลื่อนไหว','Camera motion'))+
-    toggle('flash',t('แสงวาบ','Flashes'))+toggle('shake',t('จอสั่น','Shake'))+(!publicBuild?toggle('stage',t('โหมดเวที','Stage Mode')):'')+
-    '<label class="quality">'+t('กราฟิก','Graphics')+'<select data-var="quality">'+['auto','low','medium','high','ultra'].map(q=>'<option '+(prefs.quality===q?'selected ':'')+'value="'+q+'">'+q.toUpperCase()+'</option>').join('')+'</select></label></div></div>'+
-    (!publicBuild&&prefs.stage?'<div class="jumpkeys">'+stageKeys.map(([k,th,en])=>'<button data-do="go-'+k+'">'+key(k)+t(th,en)+'</button>').join('')+
-    '</div><p class="hint">'+t('Stage Mode แยกเซฟ เพิ่มผลผลิต และไม่บันทึกสถิติการลงเหมือง','Stage Mode uses its own save, boosts yields and excludes dives from records.')+'</p>':
-    '<p class="guide pad-guide">'+t('แกนซ้าย ขุด · A เลือกหรือฟาด · B กลับ · X ส่งเสียง · Y ขึ้นไป · LB / RB เลื่อนเมนู','Stick to dig · A select or strike · B back · X ping · Y ascend · LB / RB cycle menus')+'</p>'+
-    '<p class="guide touch-guide">'+t('ลากแป้นทิศเพื่อขุด หรือแตะแผ่นหินที่อยู่ติดกัน','Slide the pad to dig or tap a neighbouring tile.')+'</p>'+
-    '<p class="guide keys-guide">'+key('WASD')+t(' เดินและขุด ',' Move and dig ')+key('Q')+t(' ส่งเสียง ',' Ping ')+key('Space')+t(' ฟาด ',' Strike ')+key('R')+t(' ขึ้นไป ',' Ascend ')+key('F')+t(' ตีอีเต้อ ',' Forge ')+key('M')+t(' ปิดเสียง',' Mute')+'</p>')+'</article>'
 }
 function geode({g,prefs}:PanelState){
   const stone=g.stone

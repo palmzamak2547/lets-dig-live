@@ -2,6 +2,7 @@ import './ui/emboss.css'
 import { asset,publicBuild } from './assets.ts'
 import { Sound } from './audio/index.ts'
 import { strikePrompt } from './ui/seal.ts'
+import { scan } from './ui/scan.ts'
 import { profileSlot } from './core/day.ts'
 import { preferences,buses,read } from './ui/settings.ts'
 
@@ -117,6 +118,8 @@ show()
 window.addEventListener('keydown',hit,{signal:arm.signal})
 window.addEventListener('pointerdown',hit,{signal:arm.signal})
 performance.mark('first-playable')
+const countRefresh=(now:number)=>{if(!scan.tick(now)&&!failed)requestAnimationFrame(countRefresh)}
+requestAnimationFrame(countRefresh)
 export const localBank=audio.preload(prefs.stage||qa).then(()=>performance.mark('audio-bank'))
 const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance',stencil:false})
 if(!gl)rescue('webgl')

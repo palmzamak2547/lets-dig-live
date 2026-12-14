@@ -11,6 +11,7 @@ import { fresh } from '../core/profile.ts'
 import type { World } from '../world/index.ts'
 import { cueText, pair, textFor } from './copy.ts'
 import { icon, key, gem, esc } from './symbols.ts'
+import { meters } from './cabinet.ts'
 import { panel, top, settings, type PanelState } from './panels.ts'
 const targets=new Map<string,HTMLElement>()
 function node(selector:string){
@@ -139,6 +140,8 @@ export class Hud {
   private qrs=new Map<string,string>()
   private lastNote=new Float64Array(ORES.length).fill(-100)
   private menuOpen=false
+  private readAt=0
+  private lastLang=''
   private captionKey=''
   private entry=-1
   private zone=-1
@@ -428,6 +431,31 @@ export class Hud {
     node('#heat-mark').style.bottom=(13+80*heat)+'%'
     node('#heat-mark').style.translate=prefs.motion?'0 '+(.15*Math.cos(b*6.283))+'rem':'none'
   }
+  private settingsPage(animate:boolean){
+    const markup=settings(this.data)
+    if(this.menuOpen&&markup===this.stamps.get('options'))return
+    const scroll=this.overlay.querySelector('.cabinet-scroll')
+    const page=this.overlay.querySelector<HTMLElement>('[data-leaf]')?.dataset.leaf
+    const keep=page===this.data.desk?.page
+    const top=keep&&scroll?scroll.scrollTop:0
+    const active=document.activeElement as HTMLElement|null
+    const focus=active&&this.overlay.contains(active)?active:null
+    const select=focus?.dataset.do?'[data-do="'+focus.dataset.do+'"]':focus?.dataset.var?'[data-var="'+focus.dataset.var+'"]':
+      focus?.id==='journey-code'?'#journey-code':''
+    const caret=focus instanceof HTMLTextAreaElement?[focus.selectionStart,focus.selectionEnd]:null
+    this.overlay.innerHTML=markup
+    this.stamps.set('options',markup)
+    setPlate(this.overlay,animate,!this.menuOpen)
+    const warning=this.data.desk?.confirm
+    const next=this.overlay.querySelector<HTMLElement>(warning?'[data-do="decline"]':select||'[data-do="resume"]')
+    if(next&&(warning||!this.menuOpen||select)){
+      next.focus({preventScroll:true})
+      if(caret&&next instanceof HTMLTextAreaElement)next.setSelectionRange(caret[0],caret[1])
+    }
+    const area=this.overlay.querySelector('.cabinet-scroll')
+    if(area&&top)area.scrollTop=top
+    this.readAt=0
+  }
   draw() {
     const {g,prefs}=this.data
     const change=this.prev!==g.phase || g.zone!==this.zone
@@ -471,14 +499,26 @@ export class Hud {
         if (view.includes('data-qr='))void this.qr()
       }
       if(this.menuOpen&&!g.paused)liftPlate(this.overlay,animate)
-      this.overlay.innerHTML=g.paused?settings(this.data):''
-      if(g.paused)setPlate(this.overlay,animate,!this.menuOpen)
+      if(g.paused)this.settingsPage(animate)
+      else if(this.menuOpen){
+        this.overlay.replaceChildren()
+        this.stamps.delete('options')
+      }
+      if(animate&&this.lastLang&&prefs.lang!==this.lastLang){
+        for(const node of [this.toolbar,this.scene,this.caption,this.overlay])
+          node.animate?.([{opacity:.66},{opacity:1}],{duration:104})
+      }
+      this.lastLang=prefs.lang
       this.menuOpen=g.paused
       this.scene.inert=this.toolbar.inert=g.paused
       this.flags.innerHTML=g.attract?'<b>'+textFor(prefs.lang)('กดปุ่มใดก็ได้เพื่อเริ่ม','Press any key to play')+'</b>':''
       this.prev=g.phase
       this.redraw=false
       this.captionKey=''
+    }
+    if(this.menuOpen&&performance.now()>=this.readAt){
+      meters(this.overlay,this.data)
+      this.readAt=performance.now()+245
     }
     this.messages()
     const newScene=g.time-this.entry

@@ -15,7 +15,7 @@ export class PadReader {
     this.stick=undefined
     this.next=0
   }
-  read(s:Snapshot,now:number,press:(control:Control)=>void){
+  read(s:Snapshot,now:number,press:(control:Control,repeat?:boolean)=>void){
     let mask=0
     for(let i=0;i<16;i++){
       const b=s.buttons[i]
@@ -38,9 +38,10 @@ export class PadReader {
       }
     }
     if(dir&&(this.stick!==dir||now>=this.next)){
-      this.next=now+(this.stick!==dir?327:154)
+      const repeat=this.stick===dir
+      this.next=now+(repeat?154:327)
       this.stick=dir
-      press(dir)
+      press(dir,repeat)
     }
     this.stick=dir
   }
@@ -60,6 +61,8 @@ export class PadMenu {
   private scene=''
   private list(){
     const root=document.getElementById(this.scene==='pause'?'options':this.scene==='radio'?'radio':'panel')
+    const warning=root?.querySelector('.caution')
+    if(warning)return Array.from(warning.querySelectorAll<Option>(select))
     const items=this.scene==='radio'?'button[data-ask]':select
     return Array.from(root?.querySelectorAll<Option>(items)??[]).filter(el=>
       !el.classList.contains('ore-name')&&el.offsetWidth&&el.offsetHeight&&getComputedStyle(el).visibility==='visible')
@@ -136,7 +139,7 @@ export class PadMenu {
   }
 }
 
-export function pollPads(press:(key:Control)=>void){
+export function pollPads(press:(key:Control,repeat?:boolean)=>void){
   const reader=new PadReader()
   let enabled=false,index=-1,blocked=false
   function listen(){

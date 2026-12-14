@@ -207,10 +207,14 @@ export function geology(parent:T.Group) {
   pennant.box(0x07132a,-.093,.303,.029,.066,.065,.033,PI*.25)
   const endings=pool(root,pennant.geom(),ink)
   const safe=C(0x66ffe2),fallen=C(0xff735e)
-  const all:Pool[]=[...rocks,...ores,rimRock,vines,veins,gleam,points,dents,washes,marks,endings]
+  // A slotted assay plate sits just in front of each visible sample. One
+  // instanced batch is enough for all four patterns and every stratum.
+  const notches=pool(root,new Batch().box(0xfff3ce,0,0,0,.039,.134,.015).geom(),ink,WIDTH*27*4)
+  const stamps=pool(root,new Batch().box(0x100f0d,0,0,0,.379,.192,.019).geom(),ink)
+  const all:Pool[]=[stamps,notches,...rocks,...ores,rimRock,vines,veins,gleam,points,dents,washes,marks,endings]
   const color=C(0xffffff),shade=C(0xffffff), white=C(0xffffff), high=C(0xb0fff6), light=C(0x83dafe)
   const tones=ORES.map(o=>C(o.hue))
-  function update(game:DigGame,yCam:number,pulse:number,t:number,portrait:boolean){
+  function update(game:DigGame,yCam:number,pulse:number,t:number,portrait:boolean,colour=false){
     const rows=portrait?12:6
     const limit=game.get(0,game.seal)===SEAL?game.seal:BOTTOM
     const lo=Math.max(1,Math.floor(-yCam)-rows),hi=Math.min(limit-1,Math.ceil(-yCam)+rows)
@@ -267,6 +271,11 @@ export function geology(parent:T.Group) {
         const dy=(((salt>>>14)%79)-39)/363
         veins.put(shade.copy(tones[value]).multiplyScalar(power*.692),x,-j,.019,.719+.288*size,twist*.618)
         ores[value].put(color,x+k,-j+dy,.201,size,twist,.831+(salt>>>22)%41/156)
+        if(colour&&power>.19){
+          const count=value%4
+          stamps.put(white,x+k,-j+dy-.224,.666)
+          for(let i=0;i<=count;i++)notches.put(white,x+k+(2*i-count)*.041,-j+dy-.224,.688)
+        }
         const lightness=((.053+.068*pulse)*(zone===2?dim:1)+.123*visible+.31*hit+.32*wave)
         gleam.put(shade.copy(tones[value]).multiplyScalar(lightness),x+k,-j+dy,.585,1.03+.43*hit+.161*pulse)
         if(wave>.01 || reveal>.3 || (t*.53+index*.29)%3<.21 && zone!==2) {

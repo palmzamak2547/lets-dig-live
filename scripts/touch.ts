@@ -55,6 +55,7 @@ const pressIn=async()=>{
 }
 const jump=async(id:string)=>{
   await click('settings')
+  await click('tab-stage')
   await click('go-'+id)
 }
 const move=async(i:number)=>{

@@ -50,8 +50,6 @@
   .settings .panel-head{justify-content:space-between;gap:1rem}
   .settings .tools-static .btn{min-height:38px}
   .settings .slider{height:3.011rem;font-size:1.067rem}
-  .settings input[type=range]{height:.45rem}
-  .settings input[type=range]::-webkit-slider-thumb{width:1.58rem;height:1.58rem}
   .settings-grid{gap:.99rem;margin:.819rem 0;padding:.843rem 0}
   .settings .toggle,.settings .quality{min-height:3.224rem}
   .settings .toggle i{transform:scale(1.07)}
@@ -259,9 +257,9 @@
   #hud[data-phase=mine] #speech{padding:.39rem .66rem}
   #hud[data-phase=mine] .speech-text{font-size:1.065rem}
   #hud[data-phase=mine] .speaker{font-size:.913rem}
-  html[data-input=touch] .thumbpad{--step:clamp(36px,10.7vh,47px)}
-  html[data-input=touch] .mine-keys button{min-height:39px;gap:.331rem;font-size:1.097rem;padding:.428rem .584rem}
-  html[data-input=touch] .mine-keys .dig-hit{height:clamp(45px,13vh,63px);font-size:1.311rem}
+  html:is([data-input=touch],[data-touch=true]) .thumbpad{--step:clamp(36px,10.7vh,47px)}
+  html:is([data-input=touch],[data-touch=true]) .mine-keys button{min-height:39px;gap:.331rem;font-size:1.097rem;padding:.428rem .584rem}
+  html:is([data-input=touch],[data-touch=true]) .mine-keys .dig-hit{height:clamp(45px,13vh,63px);font-size:1.311rem}
   #hud .shop-panel,#hud .forge-panel,#hud .geode-panel{width:54.08vw;max-width:48rem;max-height:calc(100% - var(--in-t) - var(--in-b));top:50%;right:var(--in-r);animation:none}
   #hud:is([data-phase=shop],[data-phase=forge],[data-phase=geode]) .tools{
     position:absolute;top:0;left:calc(7rem + 2px)
@@ -327,7 +325,7 @@
   #hud[data-phase=vista] #speech{bottom:var(--in-b);max-width:56vw}
 }
 @media(max-width:370px) and (orientation:portrait){
-  html[data-input=touch] .thumbpad{--step:39px}
+  html:is([data-input=touch],[data-touch=true]) .thumbpad{--step:39px}
   .upper .btn,.tools .btn,.tools .btn.language,.tools .btn.icon-btn{min-width:33px;min-height:33px;height:33px;padding:.42rem .479rem}
   .tools .btn.icon-btn{padding:0}
   .tools .contact{padding:0}

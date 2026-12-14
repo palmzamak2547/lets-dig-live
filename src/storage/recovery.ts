@@ -211,6 +211,22 @@ export class Recovery {
     catch { this.notice('unavailable'); return null }
   }
 
+  async checkCode(code:string):Promise<boolean>{
+    const epoch=this.epoch
+    if(!this.game||this.game.attract||this.slot.stage){this.notice('invalid');return false}
+    if(!this.check())return false
+    if(this.game.p.light.pending.length){this.notice('pending');return false}
+    try{
+      const raw=await bounded(unpack(code))
+      if(this.epoch!==epoch)return false
+      readSnapshot(raw,this.slot,true)
+      return true
+    }catch(e){
+      if(this.epoch===epoch)this.notice(e instanceof SlotMismatch?'different-day':'invalid')
+      return false
+    }
+  }
+
   /** Call after the player confirms replacement. The destination slot, Stage
    * controls, pending grants and guest identity cannot come from a code. */
   async importCode(code: string): Promise<DigGame | null> {

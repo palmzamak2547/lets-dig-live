@@ -12,7 +12,7 @@ import { qa,prefs,canvas,audio,localBank,boot,takeOver,rescue,progress } from '.
 import { discover,reconcile,remember } from './records.ts'
 import { ChainClient, packDNA } from './chain/index.ts'
 import { BEAT, calibrate } from './core/beat.ts'
-import { clamp, firstWords, nameOf } from './core/dna.ts'
+import { clamp, firstWords, nameOf, sum } from './core/dna.ts'
 import { DigGame, type GameEvent } from './core/game.ts'
 import { Contact } from './core/contact.ts'
 import { Dialogue } from './core/dialogue.ts'
@@ -26,7 +26,12 @@ import { WalletDialog } from './ui/wallet.ts'
 import { Hud, prepareHud } from './ui/hud.ts'
 import { instrument } from './ui/exhibit.ts'
 import type { PanelState } from './ui/panels.ts'
-import { keep, settingsKey, buses, type Bus } from './ui/settings.ts'
+import { scan } from './ui/scan.ts'
+import { probe,FramePolicy } from './ui/device.ts'
+import { adjust,selectOption,bindKey,progressCode } from './ui/adjust.ts'
+import type { Cabinet } from './ui/cabinet.ts'
+import { prompts } from './ui/symbols.ts'
+import { keep, settingsKey, buses, deviceLang, keyCodes, type Binding, type Bus, type Choice, type Pin } from './ui/settings.ts'
 import { World } from './world/index.ts'
 import { Radio } from './echo/radio.ts'
 import { pair } from './ui/copy.ts'
@@ -36,6 +41,7 @@ import './ui/diving.css'
 import './ui/ironwork.css'
 import './ui/archive.css'
 import './ui/returning.css'
+import './ui/bench.css'
 
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 let prepared=false
@@ -79,7 +85,26 @@ const chain=new ChainClient(()=>{
   checksum=last?.hash??'-'
 })
 const gallery=matchMedia('(min-width: 1024px) and (min-height: 561px) and (min-aspect-ratio: 7/5)')
-const data:PanelState={g,prefs,net:chain,wide:gallery.matches}
+const device=probe(()=>{
+  if(!prepared)return
+  if(!prefs.manual.motion)prefs.motion=!device.reduced
+  if(!prefs.manual.shake)prefs.shake=prefs.motion
+  if(!prefs.manual.flash)prefs.flash=!device.reduced
+  if(!prefs.manual.contrast)prefs.contrast=device.contrast
+  if(!prefs.manual.lang&&!prefs.stage)prefs.lang=deviceLang(navigator.language)
+  if(inputMode==='pad'&&!device.gamepad)setInputMode(device.touch?'touch':'keys')
+  policy.configure()
+  applyPrefs(false)
+})
+const policy=new FramePolicy(device,prefs,()=>{
+  const warning=pair('ภาพกระตุก เลยกลับไปใช้ค่าเดิมให้แล้วครับ','Dropped below 30 fps. Your last settings are back.')
+  if(g.paused)desk.status=warning
+  else hud.announce(warning,4.8,'bad')
+  applyPrefs()
+})
+let forceDraw=true
+const desk:Cabinet={page:'access',details:false,policy,input:device.touch?'touch':'keys',text:'',busy:false,gamepad:false}
+const data:PanelState={g,prefs,net:chain,wide:gallery.matches,desk}
 gallery.addEventListener('change',()=>{data.wide=gallery.matches;hud?.invalidate()})
 const hum=new Hum(audio,prefs,()=>hud.announce(pair('เปิดไมค์ไม่ได้ กดตามจังหวะได้เลย','Mic unavailable. Tap on the beat.'),3,'bad'))
 const photo=new Photo(()=>g,chain,prefs,()=>{
@@ -121,13 +146,33 @@ function track(){
 function syncClaims(){
   if(!g.attract&&!saves.conflict&&saves.check())reconcile(g,chain,save)
 }
-function applyPrefs(){
+function syncDisplay(){
+  const root=document.documentElement
+  root.lang=prefs.lang
+  root.dataset.input=prefs.controls==='auto'?desk.input:prefs.controls
+  root.dataset.touch=String(device.touch&&device.narrow)
+  root.dataset.hand=prefs.hand
+  root.dataset.motion=String(prefs.motion)
+  root.dataset.size=prefs.size==='auto'?(device.narrow?'large':'normal'):prefs.size
+  root.dataset.contrast=String(prefs.contrast)
+  root.dataset.colour=String(prefs.colour)
+  document.title="Let's Dig · "+(prefs.lang==='th'?'ฟังให้ดี แล้วขุดให้ลึก':'Listen before you dig.')
+  prompts(prefs)
+  forceDraw=true
+}
+function calibrateDevice(){
+  if(g.strikes!==4||tapped.length!==4)return
+  device.calibrated=calibrate(tapped)
+  if(!prefs.manual.latency)g.latency=prefs.latency=device.calibrated
+}
+function applyPrefs(persist=true){
+  syncDisplay()
   if(prefs.stage)prefs.captions=true
   g.latency=prefs.latency
   muted=prefs.muted
   audio.mute(muted)
   for(const b of buses)audio.volume(b,prefs.levels[b])
-  keep(settingsKey,prefs)
+  if(persist)keep(settingsKey,prefs)
   hud.invalidate()
 }
 function updateAudio(){
@@ -280,6 +325,14 @@ function inactive(){
   return g.phase!=='cold'
 }
 function pause(state:boolean) {
+  if(!state&&desk.busy)return
+  if(g.paused!==state){
+    desk.page='access'
+    desk.status=desk.bind=desk.confirm=desk.code=undefined
+    data.notice=undefined
+    desk.text=''
+    contact=-1
+  }
   held=''
   g.paused=state
   if(state){hum.close();radio.close(true);audio.stopVoice();hud.silence()}
@@ -310,17 +363,45 @@ function jump(n:number){
   hud.clear()
   audio.reset()
 }
+function lesson(){
+  pause(false)
+  dialogue.clear()
+  audio.stopVoice()
+  const voice:LineId=g.phase==='mine'?g.low?'low':g.hard?'hard':g.atBoss?'boss':g.mob?'monster':
+    sum(g.bag)>=3?'forgeReady':g.lastPing<g.entered?'meet':'ping':
+    g.phase==='fire'?g.listening?'answer':'fire':g.phase==='forge'?'alloy':
+    g.phase==='collapse'?'again':g.phase==='shop'?'shop':g.phase==='birth'?'awaken':'open'
+  updateAudio()
+  speak(voice)
+}
 function action(id:string){
   audio.ui(id==='strike'&&g.phase==='forge'?'fire':id)
   const [kind,tail]=id.split('-')
   const index=Number(tail)
-  if(id==='settings'||id==='resume') {pause(!g.paused);return}
-  if(id==='language'){
+  if(id==='settings'||id==='resume') {
+    if(desk.confirm||desk.bind){desk.confirm=desk.bind=undefined;hud.invalidate()}
+    else pause(!g.paused)
+    return
+  }
+  if(id==='language'||id==='language-choice'){
     prefs.lang=prefs.lang==='en'?'th':'en'
-    document.title="Let's Dig · "+(prefs.lang==='th'?'ฟังให้ดี แล้วขุดให้ลึก':'Listen before you dig.')
+    prefs.manual.lang=true
     applyPrefs();return
   }
-  if(id==='mute'){prefs.muted=!prefs.muted;applyPrefs();return}
+  if(id==='mute'){prefs.muted=!prefs.muted;prefs.manual.muted=true;applyPrefs();return}
+  if(g.paused){
+    if(kind==='code'){
+      void progressCode(desk,data,saves,tail,next=>{
+        changeGame(next)
+        g.paused=true
+        syncClaims()
+      },()=>{hud.invalidate();hud.draw()})
+      return
+    }
+    if(id==='try-beat'){audio.fx('anvil');return}
+    if(id==='lesson'){lesson();return}
+    if(adjust(desk,data,id)){applyPrefs();return}
+  }
   if(!publicBuild&&kind==='go'){
     if(tail==='H'){pause(false);jump(1);g.hall()}
     else jump(tail==='−'?10:tail==='='?11:index)
@@ -333,10 +414,8 @@ function action(id:string){
       changeGame(load())
       if(!saves.resumed){g.phaseTo('camp');g.strikes=4}
       pause(true)
-    } else if (tail==='captions'||tail==='motion'||tail==='flash'||tail==='shake'){
-      if(tail==='captions'&&prefs.stage)return
-      prefs[tail]=!prefs[tail]
-      if(tail==='motion'&&!prefs.motion)prefs.shake=false
+      desk.page='access'
+      if(!prefs.manual.lang)prefs.lang=prefs.stage?'th':deviceLang(navigator.language)
     }
     applyPrefs();return
   }
@@ -373,7 +452,7 @@ function action(id:string){
       const n=g.strikes
       g.coldStrike()
       if(g.strikes>n){tapped.push(g.time);hud.invalidate()}
-      if(g.strikes===4 && !prefs.latency)g.latency=calibrate(tapped)
+      calibrateDevice()
     } else if(g.phase==='camp'||g.phase==='birth')g.dive()
     else if(g.phase==='mine')g.dig()
     else if(g.phase==='geode'){
@@ -464,6 +543,7 @@ function move(code:string) {
   g.dig(x,y)
 }
 function beforeInput(){
+  forceDraw=true
   if(!prepared||wallet.open||photo.busy||modal||document.hidden)return false
   if(document.documentElement.dataset.unlock)delete document.documentElement.dataset.unlock
   audio.unlock()
@@ -477,22 +557,35 @@ function afterInput(){
   hud.draw()
 }
 const menu=new PadMenu()
-let inputMode='keys'
-const touchOnly=matchMedia('(pointer:coarse)')
-function setInputMode(mode:'keys'|'pad'|'touch'){
-  // Keep the touch targets on a small phone with an external keyboard.
-  if(mode==='keys'&&touchOnly.matches&&Math.min(innerWidth,innerHeight)<=620)mode='touch'
+let inputMode:Cabinet['input']=desk.input
+function setInputMode(mode:Cabinet['input']){
   if(mode===inputMode)return
   if(inputMode==='pad')menu.clear()
-  inputMode=mode
-  document.documentElement.dataset.input=mode
+  inputMode=desk.input=mode
+  document.documentElement.dataset.input=prefs.controls==='auto'?mode:prefs.controls
   held=''
 }
-if(touchOnly.matches)setInputMode('touch')
+const bindings=Object.keys(keyCodes) as Binding[]
+const controls=Object.keys(prefs.pad) as Control[]
+function canonical(code:string){
+  let occupied=false
+  for(const k of bindings){
+    if(prefs.keys[k]===code)return keyCodes[k]
+    if(keyCodes[k]===code)occupied=true
+  }
+  return occupied?'':code
+}
 const padScene=()=>g.paused?'pause':radio.open?'radio':g.phase
 const padDirs={left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown'}
-function handlePad(c:Control){
+function handlePad(c:Control,repeating=false){
   if(!prepared)return
+  forceDraw=true
+  if(g.paused&&desk.bind?.device==='pad'){
+    if(!repeating&&bindKey(desk,prefs,c)){audio.ui('bind');applyPrefs();hud.draw()}
+    return
+  }
+  for(const k of controls)if(prefs.pad[k]===c){c=k;break}
+  if(repeating&&(!direction(c)||!g.paused&&g.phase==='mine'&&(prefs.repeat==='toggle'||prefs.repeat==='single')))return
   if(modal){if(c==='confirm')takeSeat();return}
   if(photo.busy){
     if(c==='back'||c==='pause')photo.close()
@@ -524,12 +617,16 @@ function handlePad(c:Control){
   else if(!g.paused&&g.phase==='cold')action('strike')
   else if(!g.paused&&c==='radio')action('radio')
   else if(!g.paused&&g.phase==='mine'){
-    if(direction(c))move(padDirs[c])
+    if(direction(c)){
+      const dir=padDirs[c]
+      if(prefs.repeat==='toggle')latch(dir)
+      else move(dir)
+    }
     else if(c==='ping')action('ping')
     else if(c==='ascend')action('climb')
     else if(c==='strike'||c==='confirm')action('strike')
   }
-  else if(!g.paused&&(g.phase==='fire'||g.phase==='vista')){
+  else if(!g.paused&&(g.phase==='fire'||g.phase==='vista'||g.phase==='collapse')){
     if(c==='strike'||c==='confirm')action('strike')
   }
   else if(!g.paused&&c==='ping'&&g.phase==='hall')action('audition-pick')
@@ -545,13 +642,27 @@ function handlePad(c:Control){
 const readPad=pollPads(handlePad)
 let contact=-1
 let padBox:DOMRect|undefined
+function latch(code:string){
+  if(held===code){held='';return}
+  held=code
+  move(code)
+  repeatAfter=g.time+.314
+}
+let thumb=''
 function moveTouchPad(e:PointerEvent,el:HTMLElement){
   const r=padBox??=el.getBoundingClientRect()
   const dx=(e.clientX-r.left)/r.width-.5
   const dy=(e.clientY-r.top)/r.height-.5
   const d=Math.max(Math.abs(dx),Math.abs(dy))
   const dir=d<.09||d>.74?'':Math.abs(dx)>Math.abs(dy)?dx<0?'ArrowLeft':'ArrowRight':dy<0?'ArrowUp':'ArrowDown'
-  if(held===dir)return
+  if(thumb===dir)return
+  thumb=dir
+  if(prefs.repeat==='toggle'){
+    if(dir)latch(dir)
+    el.dataset.direction=held
+    afterInput()
+    return
+  }
   held=dir
   el.dataset.direction=dir
   if(dir&&g.phase==='mine'&&!g.paused){
@@ -564,10 +675,13 @@ function endTouch(e:PointerEvent){
   if(e.pointerId!==contact)return
   contact=-1
   padBox=undefined
+  thumb=''
+  if(prefs.repeat==='toggle'&&e.type==='pointerup')return
   held=''
   document.querySelector('.thumbpad')?.removeAttribute('data-direction')
 }
-window.addEventListener('resize',()=>{padBox=undefined;held='';contact=-1})
+window.addEventListener('resize',()=>{padBox=undefined;thumb=held='';contact=-1})
+window.addEventListener('gamepaddisconnected',()=>{held='';menu.clear()})
 document.addEventListener('pointermove',e=>{
   if(e.pointerId!==contact)return
   const el=document.querySelector<HTMLElement>('.thumbpad')
@@ -589,7 +703,14 @@ document.addEventListener('keydown',e=>{
     return
   }
   setInputMode('keys')
-  const code=e.code
+  if(e.target instanceof HTMLTextAreaElement&&e.code!=='Escape')return
+  if(g.paused&&desk.bind?.device==='keys'){
+    e.preventDefault()
+    if(!e.repeat&&bindKey(desk,prefs,e.code)){audio.ui('bind');applyPrefs();hud.draw()}
+    return
+  }
+  const code=canonical(e.code)
+  if(!code)return
   if(radio.open){
     lastUse=performance.now()
     if(code==='Escape'){e.preventDefault();radio.close();return}
@@ -597,7 +718,7 @@ document.addEventListener('keydown',e=>{
     if(code==='KeyV'){e.preventDefault();if(!e.repeat)radio.hold(true);return}
   }
   if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) {
-    if(code!=='Escape' && code!=='KeyL' && code!=='KeyM')return
+    if(code!=='Escape' && code!=='Slash' && code!=='KeyL' && code!=='KeyM')return
   }
   if(e.target instanceof HTMLButtonElement&&e.target.matches(':focus-visible')&&['Space','Enter'].includes(code))return
   if(e.repeat){e.preventDefault();return}
@@ -606,11 +727,15 @@ document.addEventListener('keydown',e=>{
   if(code==='KeyL' || code==='KeyM')action(actions[code])
   else if(g.paused){if(code==='Escape'||code==='Slash')action('resume')}
   else if(!publicBuild&&prefs.stage && digit!==undefined)jump(digit)
+  else if(code==='Slash'||code==='Escape'&&g.phase==='cold')action('settings')
   else if(g.phase==='cold') action('strike')
   else if(g.phase==='mine' && code in arrows){
-    move(code)
-    held=code
-    repeatAfter=g.time+.314
+    if(prefs.repeat==='toggle')latch(code)
+    else {
+      move(code)
+      held=prefs.repeat==='single'?'':code
+      repeatAfter=g.time+.314
+    }
   }
   else if(g.phase==='geode' && code==='KeyQ')action('shake')
   else if(g.phase==='geode' && g.stone && digit>=1&&digit<=4)g.guessNote(g.stone.zone*4+digit-1)
@@ -626,7 +751,7 @@ document.addEventListener('keydown',e=>{
   e.preventDefault()
   afterInput()
 })
-document.addEventListener('keyup',e=>{if(e.code==='KeyV')radio.hold(false);if(e.code===held)held=''})
+document.addEventListener('keyup',e=>{if(e.code==='KeyV')radio.hold(false);if(prefs.repeat!=='toggle'&&canonical(e.code)===held)held=''})
 window.addEventListener('blur',()=>{held='';contact=-1;hum.close();radio.hold(false)})
 let modal:Notice|undefined,notice:HTMLDivElement|undefined
 let graphicsTimer=0
@@ -676,6 +801,7 @@ function greet(){
   audio.ui('resume')
 }
 function shelter(){
+  policy.clear()
   lastTime=performance.now()
   if(!prepared)return
   held=''
@@ -689,6 +815,7 @@ function shelter(){
   audio.hold()
 }
 function foreground(){
+  policy.clear()
   lastTime=performance.now()
   lastDraw=0
   if(!prepared||document.hidden||!saves.check())return
@@ -731,6 +858,7 @@ document.addEventListener('pointerdown',e=>{
     e.preventDefault()
     if(contact<0){
       contact=e.pointerId
+      thumb=''
       pad.setPointerCapture(contact)
       padBox=pad.getBoundingClientRect()
       if(Math.abs((e.clientX-padBox.left)/padBox.width-.5)<.09&&Math.abs((e.clientY-padBox.top)/padBox.height-.5)<.09){
@@ -770,13 +898,21 @@ document.addEventListener('click',e=>{
 })
 document.addEventListener('input',e=>{
   const el=e.target
-  if (el instanceof HTMLSelectElement && el.dataset.var==='quality') {
-    prefs.quality=el.value as typeof prefs.quality
-    keep(settingsKey,prefs)
+  if(!g.paused)return
+  if(el instanceof HTMLTextAreaElement&&el.id==='journey-code'){desk.text=el.value;return}
+  if(el instanceof HTMLSelectElement&&el.dataset.var){
+    const field=el.dataset.var as Choice
+    selectOption(desk,prefs,field,el.value)
+    audio.ui('toggle-'+field)
+    applyPrefs()
+    hud.draw()
+    return
   }
   if(!(el instanceof HTMLInputElement)||!el.dataset.var)return
   const field=el.dataset.var!, value=el.valueAsNumber
   audio.ui('slider-'+field+'-'+(field==='latency'?Math.round((value+220)/4.4):value))
+  prefs.manual[field as Pin]=true
+  el.closest('.gain')?.querySelector('.auto-notch')?.setAttribute('aria-pressed','false')
   const out=el.parentElement?.querySelector('output')
   if(field==='latency')g.latency=prefs.latency=value/1000
   else if (buses.includes(field as Bus)) {
@@ -794,7 +930,8 @@ function advance(now:number) {
     if(!publicBuild&&g.stage&&!g.attract&&!wallet.open&&now-lastUse>75_000 && !qa)startIdle()
     if(!publicBuild&&g.attract)showIdle(dt)
     g.tick(dt)
-    if(held && g.phase==='mine' && g.time>repeatAfter){
+    if(held&&g.phase!=='mine')held=''
+    if(held && prefs.repeat!=='single' && g.phase==='mine' && g.time>repeatAfter){
       move(held)
       repeatAfter=g.time+.322
     }
@@ -814,6 +951,10 @@ function frame(){
     requestAnimationFrame(frame)
     return
   }
+  if(scan.fps&&scan.fps!==device.refresh)device.refresh=scan.fps
+  if(!policy.tick(now,forceDraw||photo.pending)){requestAnimationFrame(frame);return}
+  forceDraw=false
+  policy.sample(now,!modal&&(g.paused||g.phase!=='cold'||g.strikes>0))
   const dt=advance(now)
   if(qa && lastDraw && !document.hidden){
     diagnostics.frames.push(now-lastDraw)
@@ -858,6 +999,7 @@ function diagnosticsApi(){
       landmarkCount:g.landmarks.length,light:g.p.light,geodes:g.p.geodes.length,stones:g.stones.length,geode:g.stone,prize:g.prize,guess:g.guess,
       marks:g.p.marks,boss:g.bossHits,needed:g.needed,zone:g.zone,seals:g.p.seals,form:g.form,orePage:g.orePage,power:g.tool.power,opened:g.p.opened,firstForge:g.firstForgeAt,dna:g.pick?packDNA(g.pick.dna):'',
       name:g.pick?nameOf(g.pick.dna,g.pick.reroll):null,job:g.pick?chain.getEtch(g.pick.dna):null,
+      display:{...device,mode:desk.input,fps:policy.fps,target:policy.limit,scale:policy.scale,shade:policy.shadow,fx:policy.effects,trial:policy.seconds},
       network:chain.state,world:world.info,audio:audio.status,beat:BEAT,latency:g.latency,boot:diagnostics.ready,
     }),
     clock:()=>audio.inputContext.currentTime,
@@ -883,7 +1025,9 @@ function diagnosticsApi(){
 async function bootGame(){
   progress(1)
   performance.mark('world-start')
-  world=new World(canvas,prefs)
+  device.refresh=scan.fps
+  policy.configure()
+  world=new World(canvas,prefs,policy)
   performance.mark('world-built')
   chain.start()
   const fonts=Promise.all(['700 26px Chakra','500 19px Plex','600 20px Plex','700 23px Plex'].map(f=>document.fonts.load(f,'ลงเหมือง Dig')))
@@ -916,7 +1060,7 @@ async function bootGame(){
     }
     g.events.length=0
     world.event({type:'fx',id:'anvil',power:.68+g.strikes*.14,pan:0},g,audio.level,false)
-    if(g.strikes===4&&!prefs.latency)g.latency=calibrate(tapped)
+    calibrateDevice()
     if(early.next)g.dive()
     flush()
   }

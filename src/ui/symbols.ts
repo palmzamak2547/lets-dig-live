@@ -1,3 +1,5 @@
+import { keyCodes,padButtons,type Settings,type Binding } from './settings.ts'
+import type { Control } from '../input/pad.ts'
 import { ORES } from '../core/dna.ts'
 
 /** Original interface marks. The same silhouettes appear in ore, bag, forge and Hall. */
@@ -59,11 +61,29 @@ const ores=[
   '<path fill="#22bbef" d="M23 2 9 6 2 16l5 10 12 4 9-5-12-4-3-9z"/><path fill="#a7f8ff" d="M23 2 9 6l-7 10 6 6 5-10Z"/><path fill="white" d="m22 8 4 6-4 6-4-6z"/>',
   '<circle cx="16" cy="16" r="10" fill="none" stroke="#ffd470"/><path fill="#ffe587" d="m16 0 3 11 8-6-5 9 10 2-10 2 5 9-8-6-3 11-3-11-8 6 5-9-10-2 10-2-5-9 8 6z"/><path fill="#fffbe8" d="m16 2 2 12 12 2-12 2-2 12-2-12-12-2 12-2z"/>',
 ]
+// The assay marks carry the same 1–4 count on the bank, buttons and rock.
+const assay=Array.from({length:4},(_,k)=>{
+  let path=''
+  for(let i=0;i<=k;i++)path+='M'+(15+(2*i-k)*3)+' 22h2v8h-2Z'
+  return '<g class="assay"><path fill="#151716" d="M3 20h26v12H3Z"/><path fill="#fff1d0" d="'+path+'"/></g>'
+})
 export function gem(i:number){
-  return '<svg viewBox="0 0 32 32" class="gem" aria-hidden="true" style="--tint:'+ORES[i].hue+'">'+ores[i]+'</svg>'
+  return '<svg viewBox="0 0 32 32" class="gem" aria-hidden="true" style="--tint:'+ORES[i].hue+'">'+ores[i]+assay[i%4]+'</svg>'
 }
-const faces:Record<string,string>={Q:'X',R:'Y',Space:'A',Esc:'B'}
-export const key = (k:string) => '<kbd'+(faces[k]?' data-face="'+faces[k]+'"':'')+'>'+k+'</kbd>'
+const faces:Record<string,Control>={Q:'ping',R:'ascend',Space:'confirm',Esc:'back',C:'radio',L:'language',M:'mute','/':'pause'}
+const names:Record<string,string>={}
+let controls:Settings['pad']|undefined
+export const codeTitle=(s:string)=>s.replace(/^Key|^Digit/,'').replace(/^Arrow/,'').replace(/^Slash$/,'/').replace('BracketLeft','[').replace('BracketRight',']')
+export function prompts(p:Settings){
+  controls=p.pad
+  for(const k of Object.keys(keyCodes) as Binding[])names[codeTitle(keyCodes[k])]=codeTitle(p.keys[k])
+  document.documentElement.style.setProperty('--prev','"'+padButtons[p.pad.prev]+'"')
+  document.documentElement.style.setProperty('--next','"'+padButtons[p.pad.next]+'"')
+}
+export function key(k:string){
+  const b=faces[k],face=b?padButtons[controls?.[b]??b]:''
+  return '<kbd'+(face?' data-face="'+face+'"':'')+'>'+esc(names[k]??k)+'</kbd>'
+}
 export const esc=(s:string)=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 
 export function logo(){

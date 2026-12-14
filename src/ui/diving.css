@@ -67,7 +67,7 @@
 #hud.motion:not(.low) [data-guide]{animation:cue-key 2s infinite}
 @keyframes cue-key{0%,52%,100%{translate:0 0}62%{translate:0 2px}73%{translate:0 -3px}82%{translate:0 1px}90%{translate:0 -.5px}}
 /* The spindle can also be tapped to hit without changing direction. */
-html[data-input=touch] #hud .thumbpad{
+html:is([data-input=touch],[data-touch=true]) #hud .thumbpad{
   background:radial-gradient(circle at 50% 50%,#050a09 31%,#20221de8 32% 61%,#191812f0 62% 67%,#d09a50 68%,#775335 69%,#120e09 70%);
   border:1px solid #14120b;box-shadow:inset 0 0 0 4px #c39259a3,0 4px 0 #15130ed1;
 }
@@ -79,7 +79,7 @@ html[data-input=touch] #hud .thumbpad{
 .thumbpad[data-direction=ArrowDown] .spindle{transform:translateY(23%)}
 .thumbpad[data-direction=ArrowRight] .spindle{transform:translateX(23%)}
 .thumbpad[data-direction=ArrowLeft] .spindle{transform:translateX(-23%)}
-html[data-input=touch] #hud .mine-keys .dig-hit{background:var(--key);box-shadow:inset 0 -4px #96501d;color:#291907;text-shadow:none}
+html:is([data-input=touch],[data-touch=true]) #hud .mine-keys .dig-hit{background:var(--key);box-shadow:inset 0 -4px #96501d;color:#291907;text-shadow:none}
 @media(max-width:1023px) and (orientation:portrait){
   #hud .air-meter{width:calc(100% - var(--in-l) - var(--in-r) - .6rem);padding-right:10.3rem;padding-left:4.85rem;height:4.73rem;top:calc(var(--in-t) + 48px)}
   #hud .dial{width:5.272rem}
@@ -98,16 +98,16 @@ html[data-input=touch] #hud .mine-keys .dig-hit{background:var(--key);box-shadow
   #hud .depth-badge .place{font-size:.96rem}
   #hud .tools .stage-flag{border:0;font-size:.8rem}
   #hud .rhythm-track{width:min(63vw,20rem)}
-  html[data-input=touch] #hud .thumbpad{--step:clamp(40px,11.31vw,56px)}
-  html[data-input=touch]:not([data-hand=both]) #hud .mine-keys{
+  html:is([data-input=touch],[data-touch=true]) #hud .thumbpad{--step:clamp(40px,11.31vw,56px)}
+  html:is([data-input=touch],[data-touch=true]):not([data-hand=both]) #hud .mine-keys{
     right:calc(max(2.65vw,env(safe-area-inset-right)) + clamp(120px,33.93vw,168px) + 2.5vw);left:auto;
     width:min(187px,55vw);gap:.47rem;grid-template-columns:1fr 1fr
   }
-  html[data-input=touch]:not([data-hand=both]) #hud .thumbpad{left:auto;right:max(2.65vw,env(safe-area-inset-right))}
-  html[data-input=touch][data-hand=left] #hud .thumbpad{right:auto;left:max(2.65vw,env(safe-area-inset-left))}
-  html[data-input=touch][data-hand=left] #hud .mine-keys{right:auto;left:calc(max(2.65vw,env(safe-area-inset-left)) + clamp(120px,33.93vw,168px) + 2.5vw)}
-  html[data-input=touch] #hud .mine-keys button{padding-inline:.36rem;gap:4px;font-size:clamp(13px,3.48vw,19px);min-height:48px}
-  html[data-input=touch] #hud .mine-keys .dig-hit{font-size:1.357rem;height:clamp(59px,15.2vw,84px)}
+  html:is([data-input=touch],[data-touch=true]):not([data-hand=both]) #hud .thumbpad{left:auto;right:max(2.65vw,env(safe-area-inset-right))}
+  html:is([data-input=touch],[data-touch=true])[data-hand=left] #hud .thumbpad{right:auto;left:max(2.65vw,env(safe-area-inset-left))}
+  html:is([data-input=touch],[data-touch=true])[data-hand=left] #hud .mine-keys{right:auto;left:calc(max(2.65vw,env(safe-area-inset-left)) + clamp(120px,33.93vw,168px) + 2.5vw)}
+  html:is([data-input=touch],[data-touch=true]) #hud .mine-keys button{padding-inline:.36rem;gap:4px;font-size:clamp(13px,3.48vw,19px);min-height:48px}
+  html:is([data-input=touch],[data-touch=true]) #hud .mine-keys .dig-hit{font-size:1.357rem;height:clamp(59px,15.2vw,84px)}
   #hud[data-phase=mine] .speech-text{font-size:clamp(14px,1.136rem,21px)}
   #hud .bossbar,.urgent{font-size:1.044rem}
 }
@@ -116,8 +116,8 @@ html[data-input=touch] #hud .mine-keys .dig-hit{background:var(--key);box-shadow
   #hud .depth-badge .place small{display:none}
   #hud .echoLink{width:7.7rem}
   #hud .air-meter{padding-right:8.9rem}
-  html[data-input=touch] #hud .mine-keys .btn>.ic{width:1.2em}
-  html[data-input=touch] #hud .mine-keys .btn span{letter-spacing:0}
+  html:is([data-input=touch],[data-touch=true]) #hud .mine-keys .btn>.ic{width:1.2em}
+  html:is([data-input=touch],[data-touch=true]) #hud .mine-keys .btn span{letter-spacing:0}
 }
 @media(max-width:1023px) and (orientation:landscape){
   #hud .echoLink{display:flex}

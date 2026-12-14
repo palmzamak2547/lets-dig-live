@@ -1,6 +1,7 @@
 import { T, C, V, TAU, gradientTexture,rng,sat } from './kit.ts'
 
 export class Motes {
+  budget=1
   private root=new T.Group()
   private dust:T.Points<T.BufferGeometry,T.ShaderMaterial>
   private fire:T.InstancedMesh
@@ -77,6 +78,7 @@ export class Motes {
     }
   }
   burst(x:number,y:number,z:number,hue:T.ColorRepresentation,count:number,force:number,stone=false) {
+    count=Math.ceil(count*this.budget)
     for(let i=0;i<count;i++) {
       const a=this.sparks[this.next++%this.sparks.length], rand=this.rand
       const angle=TAU*rand(),power=.27+rand()*.84
@@ -91,6 +93,7 @@ export class Motes {
     }
   }
   silt(x:number,y:number,z:number,hue:T.ColorRepresentation,count:number,hot=false){
+    count=Math.ceil(count*this.budget)
     for(let i=0;i<count;i++){
       const s=this.vapour[this.mist++%this.vapour.length],r=this.rand
       const side=i%2?1:-1

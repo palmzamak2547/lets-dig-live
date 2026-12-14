@@ -9,7 +9,9 @@ import { brassDeeps, cavern, SHOP_X } from './cavern.ts'
 import { stillBell } from './deep.ts'
 import { awakening } from './awakening.ts'
 import { surfaceReady } from './stone.ts'
+import { Reflections } from './reflections.ts'
 import { Film } from './film.ts'
+import { tierNames,type FramePolicy } from '../ui/device.ts'
 import { crucible } from './crucible.ts'
 import { foundry } from './foundry.ts'
 import { geodeModel } from './geode.ts'
@@ -19,11 +21,8 @@ import { Motes } from './motes.ts'
 import { pickaxe } from './tools.ts'
 
 export type Quality = 'auto' | 'low' | 'medium' | 'high' | 'ultra'
-export type Look = { motion: boolean; flash: boolean; shake: boolean; quality:Quality }
+export type Look = { motion: boolean; flash: boolean; shake: boolean; quality:Quality; colour?:boolean }
 export type Meter = { starting?:boolean; level:number; voiceLevel:number; speaking:Speaker|null }
-// High preserves the panel resolution. Ultra adds multisampling in Film.
-const scaleFor = [.575,.72,1,1]
-const tierNames = ['low','medium','high','ultra']
 const GOLD=0xffb448
 // At this point in a normal swing the teeth have reached the steel.
 const ANVIL_CONTACT=.056
@@ -34,6 +33,7 @@ export class World {
   readonly renderer:T.WebGLRenderer
   readonly scene=new T.Scene()
   readonly camera=new T.PerspectiveCamera(34,16/9,.08,130)
+  private reflections=new Reflections(this.scene)
   private film:Film
   private halo=new T.HemisphereLight(0xeafaff,0xd69b69,1.34)
   private sun=new T.DirectionalLight(0xffdfb1,1.96)
@@ -79,17 +79,13 @@ export class World {
   private eye=V(0,3.5,12.8)
   private look=V()
   private desired=V()
-  private previousQuality:Quality='auto'
-  private tier=2
+  private qualityScale=0
+  private qualityTier=-1
+  private qualityFx=-1
   private width=0
   private height=0
-  private avg=14
-  private frames=0
-  private adaptAfter=3
-  private adjusted=0
   private rendererName=''
   private started=false
-  private autoCeiling=1
   private blackElapsed=0
   private sparkClock=0
   private crumbs:Extract<GameEvent,{type:'impact'}>[]=[]
@@ -102,21 +98,22 @@ export class World {
   private mouse=new T.Vector2()
   private ref=V()
   private glHeight=0
-  private readonly mobile=matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<=620
+  private get mobile(){return this.policy.device.narrow&&this.policy.device.touch}
   private portrait=false
   private shiftX=0
   private shiftY=0
   projection={x:0,y:0,cell:0}
   get info(){
-    return {renderer:this.rendererName,light:this.mobile,quality:tierNames[this.tier],adjustments:this.adjusted,
+    return {renderer:this.rendererName,light:this.mobile,quality:tierNames[this.policy.tier],adjustments:this.policy.changes,
       width:this.renderer.domElement.width,height:this.renderer.domElement.height,internalHeight:this.glHeight,
       calls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,ready:this.started}
   }
-  constructor(canvas:HTMLCanvasElement,private prefs:Look) {
+  constructor(canvas:HTMLCanvasElement,private prefs:Look,private policy:FramePolicy) {
     this.renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance',stencil:false})
     const gl=this.renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info')
     this.rendererName=ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)
-    this.tier=this.autoCeiling=this.mobile?0:/nvidia|radeon rx|apple m/i.test(this.rendererName)?3:1
+    this.policy.device.renderer=this.rendererName
+    this.policy.configure()
     this.scene.background=new T.Color(0x142333)
     this.scene.fog=this.fog
     this.sun.position.set(5,9,6)
@@ -137,7 +134,7 @@ export class World {
     canvas.addEventListener('webglcontextrestored',()=>{this.resize();this.active=true})
   }
   async load(g:DigGame){
-    const [kubit]=await Promise.all([makeKubit(this.scene),surfaceReady(),this.echo.ready])
+    const [kubit]=await Promise.all([makeKubit(this.scene),surfaceReady(),this.echo.ready,this.reflections.ready])
     this.bot=kubit
     this.started=true
     performance.mark('rig-ready')
@@ -217,36 +214,23 @@ export class World {
     const scale=light ? Math.min(devicePixelRatio,1280/Math.max(this.width,this.height),720/Math.min(this.width,this.height)):
       Math.min(devicePixelRatio,1920/this.width,1080/this.height)
     const w=Math.max(4,Math.round(this.width*scale)),h=Math.max(4,Math.round(this.height*scale))
-    this.glHeight=Math.round(h*scaleFor[this.tier])
-    this.renderer.setSize(w,h,false)
+    this.qualityScale=this.policy.scale
+    this.qualityTier=this.policy.tier
+    this.qualityFx=this.policy.effects
+    this.glHeight=Math.round(h*this.qualityScale)
+    if(this.renderer.domElement.width!==w||this.renderer.domElement.height!==h)this.renderer.setSize(w,h,false)
     this.camera.aspect=this.width/this.height
     this.shiftX=this.shiftY=0
     this.camera.clearViewOffset()
     this.camera.fov=this.portrait?clamp(2*Math.atan(.268/this.camera.aspect)*180/Math.PI,45.9,72):
       34*Math.max(1,Math.min(1.35,1.6/this.camera.aspect))
     this.camera.updateProjectionMatrix()
-    this.film.resize(Math.round(w*scaleFor[this.tier]),this.glHeight,this.tier)
+    this.film.resize(Math.round(w*this.qualityScale),this.glHeight,this.qualityTier,this.qualityFx)
   }
-  private quality(dt:number,eligible:boolean) {
-    if (this.previousQuality!==this.prefs.quality) {
-      this.previousQuality=this.prefs.quality
-      this.tier=this.prefs.quality==='auto'?this.autoCeiling:tierNames.indexOf(this.prefs.quality)
-      this.resize()
-    }
-    if (this.prefs.quality!=='auto' || dt<=0 || dt>.15 || !eligible || document.hidden) return
-    this.avg+=.071*(dt*1000-this.avg)
-    this.frames++
-    if (this.t<this.adaptAfter || this.frames<90) return
-    const delta=this.avg>18.58 && this.tier>0 ? -1 :
-      this.avg<11.8 && this.tier<this.autoCeiling && this.frames>375 ? 1 : 0
-    if(delta){
-      this.tier+=delta
-      this.adjusted++
-      this.frames=0
-      this.avg=16
-      this.adaptAfter=this.t+(delta>0?9:4)
-      this.resize()
-    }
+  private configureQuality(){
+    const q=this.policy
+    if(this.qualityScale!==q.scale||this.qualityTier!==q.tier||this.qualityFx!==q.effects)this.resize()
+    this.fx.budget=q.effects===0?.46:1
   }
   project(x:number,y:number,z:number){
     const v=this.ref.set(x,y,z).project(this.camera)
@@ -416,7 +400,7 @@ export class World {
       }
       return
     }
-    this.quality(dt,!cold && !g.paused && !cut)
+    this.configureQuality()
     const td=g.paused?0:dt
     this.freeze=Math.max(0,this.freeze-td)
     this.t+=this.freeze>0 && motion ? td*.14:td
@@ -464,6 +448,7 @@ export class World {
       this.hit(-.69,forge?1.994:1.86,.63,GOLD,forge?.762:1.31)
     }
     this.stageLights(g,cave,shop,vista,air,pulse,lowered)
+    this.reflections.use(shop?'stall':vista?(g.zone===0?'brass':'hush'):!cave?'foundry':layer===0?'crystal':layer===1?'brass':'hush',cave?Math.min(1,.3+air):1)
     const kick=(motion?this.punch*.174:0)
     const target=this.look,pos=this.desired
     const shot=motion?sat(g.cinematic/2):0
@@ -621,7 +606,7 @@ export class World {
       this.fx.burst(tip.x,tip.y,tip.z,0x6ffae5,motion?16:4,1.683+a.level,true)
     }
     this.echoImpact=echoHits
-    if(cave)this.mine.update(g,t,this.focal.y,pulse,this.echo.heads,a.level,!motion,ph)
+    if(cave)this.mine.update(g,t,this.focal.y,pulse,this.echo.heads,a.level,!motion,ph,!!this.prefs.colour)
     else if(!vista)this.camp.update(t,pulse,this.ding*(this.prefs.flash?1:.18),forge?.28+g.layers*.111:quench?1:0,forge,quench||birth||show)
     this.geode.root.visible=geode
     if(geode)this.geode.update(g,t,!motion,a.level)
@@ -663,7 +648,7 @@ export class World {
     this.projection.x=aim.x
     this.projection.y=aim.y
     this.projection.cell=Math.abs((enemy?this.project(enemy.x+1,-enemy.y+.118,1.41):this.project(g.x+g.dir.x+1,-g.y-g.dir.y,.4)).x-aim.x)
-    this.fx.update(t,td,this.focal.y,cave,this.width,a.level,!motion||this.mobile)
+    this.fx.update(t,td,this.focal.y,cave,this.width,a.level,!motion||this.mobile||this.qualityFx===0)
     const film=this.film.params
     const highlight=cold?this.project(0,1.8,.3):cave?this.project(g.x,-g.y,.48):this.project(0,birth||show?2.8:1.82,.4)
     film.center.value.set(highlight.x/this.width,1-highlight.y/this.height)

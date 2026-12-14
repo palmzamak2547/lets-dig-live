@@ -61,6 +61,7 @@ try{
   assert.equal((await state()).lang,'en')
   await press(9)
   assert.equal((await state()).paused,true)
+  await execute('tab-sound')
   await choose('master')
   await press(14)
   assert.equal(await page.locator('[data-var=master]').inputValue(),'95')
