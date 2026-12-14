@@ -9,7 +9,7 @@ type Buttons={
 }
 
 /** No stage jumps. Read the air gauge and lighted reticle for the first seal,
- * then take a second dive far enough to show recovery after a failed ascent. */
+ * then take a second dive far enough to show recovery after exhausting air underground. */
 export async function deep(page:Page,phone:boolean,proof:Proof,{act,phase,snap}:Buttons){
   const wait=(ms:number)=>page.waitForTimeout(ms)
   let open=false,seen=false
@@ -88,10 +88,6 @@ export async function deep(page:Page,phone:boolean,proof:Proof,{act,phase,snap}:
     if(gauge.low&&!warned){
       warned=true
       await snap('low')
-    }
-    if(gauge.air<gauge.cost){
-      await act('climb','r')
-      break
     }
     if(phone)await page.touchscreen.tap(mark.x+mark.width*.5,mark.y+mark.height*.5)
     else await page.keyboard.press('Space')
