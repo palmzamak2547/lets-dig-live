@@ -41,11 +41,12 @@ export function chain(b:Batch,x:number,y:number,z:number,len:number,size=.19) {
   for(let i=0;i<Math.ceil(len/size);i++) b.add(shape,0x2a2626,x,y+i*size,z,0,(i%2?.97:.1))
 }
 
+const profile=[[.03,1.535],[.29,1.535],[.36,1.49],[.45,1.33],[.49,1.18],[.52,1.1],[.57,.66],[.67,.39],[.78,.236],[1,.084],[1,0],[.908,-.032],[.847,.08],[.695,.211],[.554,.41],[.44,.69],[.417,1.07],[.236,1.35],[0,1.351]]
+const mouldings=[[.033,.998,.036],[.135,.93,.016],[.26,.772,.019],[.398,.683,.012],[.687,.575,.018],[1.15,.512,.035],[1.44,.389,.016]]
 export function bell(b:Batch,l:Batch,x:number,y:number,z:number,r:number,body=0x654332,rim=0xb66a32,light=0xffb049,detail=false) {
-  const profile=[[.03,1.535],[.29,1.535],[.36,1.49],[.45,1.33],[.49,1.18],[.52,1.1],[.57,.66],[.67,.39],[.78,.236],[1,.084],[1,0],[.908,-.032],[.847,.08],[.695,.211],[.554,.41],[.44,.69],[.417,1.07],[.236,1.35],[0,1.351]]
   const shape=new T.LatheGeometry(profile.map(([xx,yy])=>new T.Vector2(xx,yy)),detail?64:26)
   b.add(shape,body,x,y,z,0,0,0,r,r,r)
-  for (const [height,radius,thickness] of [[.033,.998,.036],[.135,.93,.016],[.26,.772,.019],[.398,.683,.012],[.687,.575,.018],[1.15,.512,.035],[1.44,.389,.016]]) {
+  for (const [height,radius,thickness] of mouldings) {
     b.ring(rim,x,y+height*r,z,r*radius,r*thickness,PI/2,0,0,detail?64:26)
   }
   b.cyl(rim,x,y+1.57*r,z,r*.325,.1*r)
@@ -69,13 +70,31 @@ function grandBell(parent:T.Object3D) {
   shell.rotation.set(-.107,0,-.098)
   const b=new Batch(), l=new Batch()
   bell(b,l,0,0,0,6.7,0x77462c,0xc48245,0xffbf66,true)
-  // Jagged fissures follow the lip up into the bell's curved shoulder.
-  const crack = [[1.04,-.07,6.68],[1.14,.44,6.63],[.684,.736,6.29],[1.326,1.13,5.747],[1.121,1.64,5.121],[1.75,2.16,4.57],[1.56,2.76,4.26],[1.833,3.27,3.912],[1.76,3.806,3.673],[2.12,4.51,3.256],[1.8,5.39,3.226]]
-  for(let i=1;i<crack.length;i++) {
-    const p=crack[i-1], q=crack[i]
-    b.beam(0x120e11,p,q,.123-i*.007,.105-i*.007,6)
-    l.beam(0xffc16d,[p[0],p[1],p[2]+.113-i*.004],[q[0],q[1],q[2]+.113-i*.004],.052-i*.004,.047-i*.004,5)
+  // Trace the outer wall and its raised rings. Taper from a chip at the
+  // lip into fine, unlit hairlines, keeping the light on the bronze.
+  const surface=(x:number,y:number)=>{
+    const h=y/6.7,i=profile.findIndex(([,v])=>v<=h)
+    const [a,top]=profile[i-1],[c,bottom]=profile[i]
+    let radius=a+(c-a)*(top-h)/(top-bottom)
+    for(const [mid,r,t] of mouldings){
+      if(Math.abs(h-mid)<t)radius=Math.max(radius,r+Math.sqrt(t*t-(mid-h)**2))
+    }
+    return [x,y,Math.sqrt((6.7*radius)**2-x*x)+.012]
   }
+  function fissure(points:number[][],thick:number){
+    let p=surface(points[0][0],points[0][1])
+    for(let i=1;i<points.length;i++){
+      const [x,y]=points[i-1],[u,v]=points[i],steps=Math.ceil((v-y)/.046)
+      for(let j=1;j<=steps;j++){
+        const t=j/steps,q=surface(x+(u-x)*t,y+(v-y)*t)
+        const w=thick*(1-.86*(i-1+t)/(points.length-1))
+        b.beam(0x291615,p,q,w,w,4)
+        p=q
+      }
+    }
+  }
+  fissure([[1.18,0],[1.25,.31],[1.12,.42],[1.11,.68],[.92,.86],[.99,1.01],[.84,1.34],[.9,1.44],[.73,1.79],[.76,1.94],[.63,2.33]],.047)
+  fissure([[.99,1.01],[1.16,1.24],[1.24,1.29],[1.29,1.54]],.024)
   mesh(shell,b.geom(),mineralMaterial(false))
   l.bake(shell,'unlit')
   const clapper=group(shell,0,3.76,0),weight=new Batch(),trim=new Batch()

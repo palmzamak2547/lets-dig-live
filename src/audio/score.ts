@@ -9,6 +9,9 @@ export type SoundFrame = {
   time: number
   scene: Scene
   air: number
+  ascending?: boolean
+  homeSong?: boolean
+  combo?: number
   depth?: number
   listening?: boolean
   threat?: number
@@ -216,7 +219,7 @@ const pockets = [
 export function sequence(frame: SoundFrame, step: number): Note[] {
   const { scene, bag = [] } = frame
   const notes: Note[] = []
-  if (frame.paused || frame.air <= 0 || ['birth','cold','vista'].includes(scene)) return notes
+  if (frame.paused || frame.ascending || frame.air <= 0 || ['birth','cold','vista'].includes(scene)) return notes
   const beat = Math.floor(step / 2)
   const on = step % 2 === 0
   const zone = chamberAt(frame.depth)
@@ -464,6 +467,25 @@ function fallingMass(zone:0|1|2):Note[] {
   ]
 }
 
+// Land on a C chord at the foundry. With a singing haul the first three
+// minerals supply the instruments, tuned to the notes of the return.
+function homeward(frame?:SoundFrame) {
+  const zone=chamberAt(frame?.depth)
+  const ore=frame?.bag?.flatMap((n,i)=>n>0&&i<ORES.length?[i]:[]).slice(0,3)
+  const secret=frame?.homeSong&&ore?.length===3
+  // Give the high G to the highest sample. Even the three lowest
+  // minerals can now reach the top note within the two-octave limit.
+  const voices=secret?ore.sort((a,b)=>ORES[a].pitch-ORES[b].pitch):[[0,1,2],[5,4,6],[8,9,10]][zone]
+  const line=secret?[0,4,7,12,16,19,12]:[[0,7,12],[-3,4,12],[-7,3,12]][zone]
+  const times=secret?[.06,.21,.36,.51,.66,.96,1.11]:[.12,.42,.72]
+  return line.map((key,i)=>{
+    const id=voices[i%3]
+    const n=note('ore'+id,i===line.length-1?.37:.29,pitch(key-ORES[id].pitch),[-.28,.25,0][i%3],times[i],'music')
+    n.shape={attack:.008,hold:.087,release:i===line.length-1?1.24:.44}
+    return n
+  })
+}
+
 export function effectNotes(id: Fx, take = 0, frame?: SoundFrame): Note[] {
   const n = note
   const colour = pitch([0, 2, -2, 1, -1, 3][Math.abs(take) % 6])
@@ -585,7 +607,7 @@ export function effectNotes(id: Fx, take = 0, frame?: SoundFrame): Note[] {
       layer('hurt',.38,.68,.18,0,{lowpass:505,release:.73}),
     ]
     case 'collapse': return [n('rock',.68,.56), n('hurt',.61,.67), n('bass',.38,.55)]
-    case 'return': return [n('whoosh',.66,1.24), n('ore0',.37,2,0,.22), n('ore2',.36,2,0,.37)]
+    case 'return': return [n('whoosh',.49,1.24),...homeward(frame)]
     case 'trade': return [n('coin',.83,colour), n('tick',.57,.68,-.14,.25)]
     case 'upgrade': return [n('coin',.82), n('ore1',.51,2,0,.155), n('ore2',.42,2,.15,.28)]
     case 'bellows': return [n('breath',.47,1.83), n('beat',.56,.79)]

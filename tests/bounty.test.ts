@@ -49,12 +49,17 @@ for(const perfect of [false,true])test(perfect
     assert.equal(g.shadow,loot)
     assert.equal(g.air,full?g.cap:remaining+air)
     assert.equal(g.low,false)
-    assert.deepEqual(g.events.filter(e=>e.type==='bounty'),[{type:'bounty',air,ore,loot}])
+    assert.deepEqual(g.events.filter(e=>e.type==='bounty'),[{type:'bounty',air,ore,loot,core:zone}])
+    const expected=[0,0,0]
+    expected[zone]=loot
+    assert.deepEqual(g.carriedCores,expected)
     assert.deepEqual(g.bag,bag)
     assert.deepEqual(g.gems,blank())
     g.climb()
     g.tick(CLIMB+.01)
     assert.equal(g.p.shadows,loot)
+    assert.deepEqual(g.storedCores,expected)
+    assert.deepEqual(g.carriedCores,[0,0,0])
     assert.deepEqual(g.p.stock,bag)
   }
 })

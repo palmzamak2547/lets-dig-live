@@ -1,0 +1,102 @@
+/* Keep the practice tab next to the actual calibrated rail. */
+.beat-rail{display:flex;align-items:center;gap:4px;width:100%}
+#hud .beat-rail .pulse-line{flex:1}
+@media(orientation:portrait) and (max-height:690px){
+  #hud .beat-rail:has(.practice-key:not([hidden])){height:1.95em}
+  #hud .practice-key{transform:translateY(-5px)}
+}
+#hud .practice-key{
+  --chamfer:.35em;clip-path:var(--cut);padding-inline:.6em;min-height:max(36px,2.28em);
+  border:1px solid var(--aqua);color:var(--aqua);background:var(--iron-face);
+  box-shadow:var(--bevel);font:700 1em/1.2 var(--display);touch-action:manipulation;
+}
+#hud .practice-key:hover{background:#155246;color:var(--paper)}
+#hud .rhythm:has(.practice-key:not([hidden])){width:clamp(290px,22rem,400px)}
+#hud .beat-rail:has(.practice-key:not([hidden])) .pulse-line{clip-path:none}
+#hud .rhythm:has([data-step="2"]) .rhythm-track::before,
+#beat-coach .rhythm-track::before{
+  content:"";position:absolute;bottom:.9em;left:50%;transform:translateX(-50%);pointer-events:none;
+  width:1.28em;height:1.4em;background:var(--key);
+  clip-path:polygon(32% 0,68% 0,68% 44%,100% 44%,50% 100%,0 44%,32% 44%);
+}
+#hud #beat-help:is([data-step="1"],[data-step="2"],[data-step="3"])::before{
+  content:attr(data-step);display:inline-grid;place-items:center;color:#19201b;background:var(--gold);
+  font:700 .94em/1 var(--display);margin-right:.46em;width:1.23em;height:1.23em;--chamfer:.18em;clip-path:var(--cut)
+}
+/* Use the arrow in place of the icon so the button stays put. */
+#hud .mine-keys button[data-guide],#hud[data-phase=fire]:not([data-score="1"]) .dock [data-do=strike]{
+  outline:2px solid #fff5c0;outline-offset:-4px;animation:none;
+}
+#hud .mine-keys button[data-guide]>.ic,#hud[data-phase=fire]:not([data-score="1"]) .dock [data-do=strike]>.ic{display:none}
+#hud .mine-keys button[data-guide]::before,#hud[data-phase=fire]:not([data-score="1"]) .dock [data-do=strike]::before,
+#hud .hammer-track .now::before,#hud .hammer-track .now::after{
+  content:"";display:block;width:1.17em;height:1em;background:currentColor;
+  clip-path:polygon(0 30%,53% 30%,53% 0,100% 50%,53% 100%,53% 70%,0 70%);
+}
+#hud .hammer-track .now::before,#hud .hammer-track .now::after{position:absolute;right:122%;background:var(--music);width:.92em}
+#hud .hammer-track .now::after{left:122%;transform:rotate(180deg)}
+@media(orientation:landscape) and (max-height:560px){
+  #hud .practice-key{min-height:31px}
+  #hud .rhythm:has(.practice-key:not([hidden])){width:min(276px,57vw)}
+}
+@media(orientation:landscape) and (max-width:700px){
+  #hud .rhythm:has(.practice-key:not([hidden])){width:min(245px,43vw);left:47%}
+  #hud .beat-rail:has(.practice-key:not([hidden])) .pulse-line{padding-inline:.5em;gap:.4em}
+  #hud .beat-rail:has(.practice-key:not([hidden])) .rhythm-track{--run:36px}
+}
+
+#beat-coach{
+  width:min(94vw,27em);max-width:none;max-height:96dvh;overflow:auto;
+  padding:.45em;background:#110f0c;border:1px solid var(--brass);color:var(--paper);
+  --chamfer:.68em;clip-path:var(--cut);box-shadow:var(--ring);touch-action:pan-y;
+  font:500 clamp(14px,1.08rem,20px)/1.44 Plex,sans-serif;text-align:center;
+}
+#beat-coach::backdrop{background:radial-gradient(ellipse,#0317159e,#030a0dec)}
+#beat-coach article{
+  padding:1.1em 1.32em 1.32em;
+  background:var(--stud) left .14em top .14em/1em 1em no-repeat,var(--stud) right .14em top .14em/1em 1em no-repeat,
+    var(--stud) left .14em bottom .14em/1em 1em no-repeat,var(--stud) right .14em bottom .14em/1em 1em no-repeat,var(--plate);
+  border:1px solid var(--border);
+}
+#beat-coach header,#beat-coach nav,#beat-coach header span,#beat-coach .practice-score,#beat-coach .practice-score div{
+  display:flex;align-items:center;gap:.49em;
+}
+#beat-coach header{font:700 .96em/1.45 var(--display);padding-bottom:.66em;border-bottom:1px solid var(--border);color:var(--aqua)}
+#beat-coach header span{margin-left:auto;color:var(--paper)}
+#beat-coach h2{margin:.48em 0 .2em;color:var(--gold);font-size:1.63em}
+#beat-coach p{min-height:2.9em;text-wrap:balance}
+#beat-coach .practice-dial{
+  margin-top:.85em;display:grid;place-items:center;height:5.35em;
+  background:repeating-linear-gradient(90deg,#e8b85b70 0 1px,transparent 1px 5%) center 94%/90% .4em no-repeat,
+    radial-gradient(ellipse at bottom,#14332c,#091516 88%);
+  box-shadow:var(--ring);border:1px solid var(--brass);clip-path:var(--cut);
+}
+#beat-coach .rhythm-track{margin-top:1.12em;width:92%;height:2px;background:linear-gradient(90deg,transparent,#a7f9ed8a 20% 80%,transparent)}
+#beat-coach .rhythm-track i{height:1.65em;width:.35em;background:#9affe9;transform:translate3d(calc(-50% + var(--sign,1)*var(--travel)*min(8em,29vw)),-50%,0) skewX(-13deg)}
+#beat-coach .rhythm-track i:first-child{--sign:-1}
+#beat-coach .rhythm-track span{width:1.12em;height:1.12em;border-color:var(--gold)}
+#beat-coach.pulse .rhythm-track span{background:var(--gold);border-color:var(--paper)}
+#beat-coach .practice-score{justify-content:center;min-height:3.55em;gap:1em;font:700 1.04em/1.44 var(--display)}
+#beat-coach .practice-score i{height:.72em;width:.72em;border:1px solid var(--brass);transform:rotate(45deg);background:#0c1110}
+#beat-coach .practice-score i.lit{border-color:var(--aqua);background:var(--aqua)}
+#beat-coach:is([data-result="early"],[data-result="late"]) strong{color:var(--gold)}
+#beat-coach:is([data-result="done"],[data-result="hit"]) strong{color:var(--aqua)}
+#beat-coach nav{gap:.82em}
+#beat-coach .btn{min-height:46px;flex:1;padding:.52em;gap:.38em;font-size:1.05em}
+#beat-coach .btn.gold{flex:1.7}
+#beat-coach kbd{font-size:.82em;min-height:1.7em}
+html:not([data-input=keys]) #beat-coach kbd{display:none}
+html[data-motion=false] #beat-coach .rhythm-track i{transform:translate(calc(-50% + var(--sign,1)*4em),-50%)}
+html[data-motion=false] #beat-coach.pulse .rhythm-track i{opacity:0}
+html[data-flash=false] #beat-coach .rhythm-track *{box-shadow:none}
+@media(max-height:440px){
+  #beat-coach article{padding:.58em 1.12em .8em}
+  #beat-coach header{padding-bottom:.31em}
+  #beat-coach h2{font-size:1.36em;margin:.22em 0 .1em}
+  #beat-coach .practice-dial{margin-top:.33em;height:4.5em}
+  #beat-coach .practice-score{min-height:2.78em}
+}
+@media(max-width:360px){
+  #beat-coach article{padding-inline:.9em}
+  #beat-coach header{font-size:.89em}
+}

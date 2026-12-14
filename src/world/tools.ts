@@ -1,3 +1,4 @@
+import { mountAura } from './aura.ts'
 import { ORES, hash, stats, type DNA } from '../core/dna.ts'
 import { Batch,C,PI,T,TAU,box,cyl,group,polygon,sphere } from './kit.ts'
 
@@ -8,7 +9,7 @@ export function presentTool(plinth:T.Group,item:T.Group,spin:number,grow:number,
 }
 
 /** Origin is the grip. The head is a separate forged profile for each imprint. */
-export function pickaxe(parent:T.Object3D, dna?:DNA) {
+export function pickaxe(parent:T.Object3D, dna?:DNA,display=false) {
   const mount = group(parent), steel=new Batch(), fire=new Batch(), fittings=new Batch()
   const spec = dna ? stats(dna) : null
   const gold = dna ? [0xad917b,0xfbb551,0xf9c060,0xffda83,0xffe8a8][dna.grade-1] : 0xf2ad50
@@ -95,5 +96,6 @@ export function pickaxe(parent:T.Object3D, dna?:DNA) {
   mount.userData.forgeEdge=rim
   fittings.bake(mount,'metal').castShadow=true
   fire.bake(mount,'unlit')
+  if (dna) mountAura(mount,dna,h,display)
   return mount
 }

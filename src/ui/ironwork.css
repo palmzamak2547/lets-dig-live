@@ -70,6 +70,21 @@
 #hud .skill-buy .coin{background:none;color:inherit;padding:0}
 #hud .skill-buy:disabled{opacity:1;background:#141616;color:#c7bba7;filter:none}
 #hud .skill-buy.mastered{color:var(--aqua)}
+#hud .skills-panel .skill-buy>span{flex-direction:column;gap:.14em;line-height:1.29}
+#hud .skill-buy .core-cost{display:flex;gap:.46em}
+#hud .skill-buy .short{color:#ffac94;text-decoration:underline;text-underline-offset:.15em}
+#hud .core-purse{display:grid;grid-template-columns:repeat(3,1fr);background:#0c1113a3;padding:.52rem 0;text-align:center}
+#hud .core-purse>div+div{border-left:1px solid var(--border)}
+#hud .core-purse b{display:flex;align-items:center;justify-content:center;gap:.26em;flex-wrap:wrap;line-height:1.32}
+#hud .core-purse em{font:700 1.17rem var(--display);color:var(--aqua)}
+#hud .core-purse small{font-size:.92rem;color:var(--muted)}
+#hud .skills-panel .counter-slip{text-align:center}
+#hud .core-sale small{white-space:normal;line-height:1.25}
+@media(max-width:390px){
+  #hud .core-purse b{font-size:.94rem;gap:.16em}
+  #hud .skill-buy .core-cost{gap:.27em}
+  #hud .skill-row .skill-buy b{gap:.13em}
+}
 #hud .skills-panel .panel-foot small{max-width:52%;text-align:right;color:var(--muted)}
 #hud .skills-panel .panel-foot button{min-height:42px}
 @media (orientation:portrait) and (max-height:610px){

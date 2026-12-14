@@ -3,6 +3,7 @@ import { FORMS, ORES } from '../core/dna.ts'
 import { DigGame, MAX_MIX, MIN_MIX, type Monster, type Phase, type Vec } from '../core/game.ts'
 import { contents, isGeode, type Opened } from '../core/geode.ts'
 import { LINES } from '../core/lines.ts'
+import { emptyDeep, validDeep } from '../core/cores.ts'
 import { at, BOTTOM, EMPTY, ledge, LODE_HITS, newShaft, RIDGE, ROWS, RUBBLE, SEAL, SEALS, SIDE, tile, WIDTH } from '../core/mine.ts'
 import { validCounts } from '../core/profile.ts'
 import { SHADES } from '../core/shades.ts'
@@ -73,6 +74,7 @@ export function capture(g: DigGame) {
     values: select(g, values), flags: select(g, flags), counters: select(r, counters), combo:g.combo,
     forgeCoins:g.phase==='quench'?g.forgeCoins:0,
     phase: g.phase, from: g.from, dir: vector(g.dir), lastSwing: vector(g.lastSwing), pingOrigin: vector(g.pingOrigin),
+    deepCores: [...g.deepCores] as const, bossWave:g.bossWave&&{...g.bossWave},
     bag: [...g.bag], gems: [...g.gems], mix: [...g.mix], heat: heat(g.heat), firedReply: r.firedReply, forgePreview:g.forgePreview,
     stones: [...g.stones], prize: g.prize && { cell: g.prize.cell, bonus: g.prize.bonus },
     mob: g.mob && monster(g.mob), taught: [...r.taught],
@@ -168,6 +170,9 @@ export function resume(g: DigGame, frame: Frame) {
   ensure(frame.phase !== 'cold' || whole(v.strikes, 1, 3))
   ensure(coordinate(v.x, v.y) && whole(v.deepest, v.y, BOTTOM - 1) && (v.facing === -1 || v.facing === 1))
   ensure(within(v.air, 0, g.cap) && whole(v.shadow, 0, end) && whole(v.bossHits, 0, LODE_HITS[2]))
+  const deep=frame.deepCores===undefined?emptyDeep():frame.deepCores
+  ensure(validDeep(deep,v.shadow))
+  g.deepCores=[...deep]
   ensure(whole(v.orePage, 0, g.unlocked) && whole(v.form, 0, FORMS.length - 1))
   ensure(whole(v.stoneIndex, 0, end) && whole(v.guess, -1, ORES.length - 1) && whole(v.sampled, -1, ORES.length - 1))
   ensure(whole(v.helped, 0, end) && whole(v.forgeNonce, 0, Number.MAX_SAFE_INTEGER))
@@ -207,6 +212,15 @@ export function resume(g: DigGame, frame: Frame) {
   g.forgePreview=frame.forgePreview===true
   if(g.forgePreview)ensure(g.phase==='fire'&&!g.p.tuned&&!g.heat.played&&!r.firedReply&&g.heat.results.every(n=>n===-1))
   restorePit(g, frame)
+  const wave=frame.bossWave
+  if(wave!=null){
+    ensure(g.phase==='mine' && g.bossKnown && whole(wave.x,-SIDE,SIDE) &&
+      within(wave.start,0,g.time) && g.time-wave.start<=g.waveDuration &&
+      whole(wave.hits,1,g.needed-2) && wave.hits%3===1 &&
+      whole(g.bossHits,wave.hits,wave.hits+(g.zone?1:0)))
+    g.bossWave={x:wave.x,start:wave.start,hits:wave.hits}
+  }
+  if(g.atBoss)g.dir={x:0,y:1}
 
   ensure(Array.isArray(frame.taught) && frame.taught.length <= 256 &&
     frame.taught.every(id => typeof id === 'string' && Object.hasOwn(LINES, id)))

@@ -88,6 +88,28 @@ function gate() {
 }
 const scene = {scene:'cold', air:1, time:0} as const
 
+test('boarding replaces queued low-air effects with one musical answer',async t=>{
+  prepare(t)
+  const sound=new Sound()
+  await sound.preload(true)
+  sound.unlock()
+  const ctx=sound.inputContext as unknown as Context
+  sound.update({...scene,scene:'mine',air:.07,time:.54})
+  const alarms=ctx.sources.filter(n=>n.buffer?.id==='low'&&n.started>ctx.currentTime)
+  assert.equal(alarms.length,2)
+  ctx.currentTime+=.01
+  const lift={...scene,scene:'surface' as const,ascending:true,homeSong:true,bag:[1,1,1],time:.55}
+  sound.update(lift)
+  assert.ok(alarms.every(n=>n.stopped))
+  const first=ctx.sources.length
+  sound.fx('return')
+  ctx.currentTime+=.03
+  sound.update({...lift,time:.58})
+  assert.deepEqual(ctx.sources.slice(first).map(n=>n.buffer?.id),
+    ['whoosh','ore0','ore1','ore2','ore0','ore1','ore2','ore0'])
+  sound.dispose()
+})
+
 test('the preview, new count-in and mine each schedule on their own grid',async t=>{
   prepare(t)
   const audio=new Sound()

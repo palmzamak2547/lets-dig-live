@@ -35,15 +35,16 @@ function stall(parent:T.Group) {
     glow(root,0xffb940,1.442,ix,1.262,.552,.71)
     b.add(cyl(.297,.262,.529,10),0x735039,s*1.15,.361,.139)
     for (const y of [.174,.563])trim.cyl(iron,1.15*s,y,.139,.31,.064,10)
-    b.add(box(.7,.533,.512,.023),0x875438,s*.989,.35,.537)
-    b.box(copper,s*.989,.617,.537,.847,.061,.652)
-    trim.box(gold,s*.989,.55,.806,.673,.058,.027)
+    // Leave a clear lane for Echo's hands, including the welcome wave.
+    b.add(box(.47,.533,.512,.023),0x875438,s*1.181,.35,.537)
+    b.box(copper,s*1.181,.617,.537,.552,.061,.652)
+    trim.box(gold,s*1.181,.55,.806,.45,.058,.027)
     for(let i=0;i<3;i++) {
-      const pos=s*(.743+i*.232)
-      const h=.23+(i%2)*.145
-      b.cyl(iron,pos,.649,.627,.086,.088,8)
-      l.cyl([0x56f2df,0xf4c354,0xa299ff][i],pos,.683+h*.5,.628,.082,h,10)
-      trim.cyl(gold,pos,.686+h,.628,.076,.06,10)
+      const pos=s*(1.043+i*.153)
+      const h=.207+(i%2)*.114
+      b.cyl(iron,pos,.649,.627,.064,.088,8)
+      l.cyl([0x56f2df,0xf4c354,0xa299ff][i],pos,.683+h*.5,.628,.061,h,10)
+      trim.cyl(gold,pos,.686+h,.628,.057,.06,10)
     }
     for(let i=0;i<4;i++) l.add(crystal((i+(s===1?1:0))%4),0xffffff,s*(.437+i*.239),1.882,-.726,0,.3,-.2+i*.12,.47,.47,.47)
   }

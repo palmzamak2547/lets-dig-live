@@ -7,7 +7,7 @@ export type HeroFrame = {
   t:number; air:number; voice:number; energy:number; ping:number; walk:number; swing:number
   hurt:number; facing:number; cheer:boolean; lost:number; twoHands:boolean; forge:boolean; billet:boolean; aimDown:boolean
   dt?:number; phase?:Phase; age?:number; motion?:boolean; carrying?:number; look?:number
-  falling?:boolean; landing?:number; preview?:State; progress?:number
+  falling?:boolean; landing?:number; preview?:State; progress?:number; aimUp?:boolean
 }
 const sat = (x:number) => Math.max(0,Math.min(x,1))
 const rise = (n:number) => sat(n)**2*(3-2*sat(n))

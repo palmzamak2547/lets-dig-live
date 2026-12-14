@@ -13,6 +13,9 @@
 #hud .cabinet .panel-head h1{display:flex;align-items:center;gap:.56rem;font-size:1.98rem}
 .cabinet h1 .ic{width:1em;height:1em;color:var(--gold)}
 .cabinet .tools-static{display:flex;align-items:center;gap:.52rem}
+.mobile-tools,html[data-touch=true] #bar .tools :is([data-do=radio],[data-do=photo]){display:none}
+html[data-touch=true] #options .mobile-tools{display:flex;gap:.5rem;padding:.48rem .18rem;scroll-snap-align:start}
+html[data-touch=true] #options .mobile-tools .btn{flex:1;min-height:44px;min-width:0;color:var(--aqua);font-size:clamp(13px,3.5vw,16px);padding-inline:.4em}
 #hud .cabinet .btn{min-width:0;min-height:2.63rem;line-height:1.34;font-size:var(--label);padding:.39rem .75rem;justify-content:center;gap:.44rem}
 .cabinet .cap{display:flex;gap:.24rem;flex:none;padding:.81rem .27rem .78rem;border-bottom:1px solid var(--border)}
 #hud .cabinet .cap .btn{flex:1;padding:.38rem .18rem;gap:.395rem;font-size:1rem;--chamfer:.245rem}

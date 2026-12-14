@@ -9,7 +9,7 @@ import { HEROES, type Speaker, type Text } from '../core/lines.ts'
 import { CLIMB, COMBO_STEP, DigGame, type GameEvent, type Phase } from '../core/game.ts'
 import { fresh } from '../core/profile.ts'
 import type { World } from '../world/index.ts'
-import { cueText, labels, pair, textFor } from './copy.ts'
+import { coreNames, cueText, labels, pair, textFor } from './copy.ts'
 import { icon, key, gem, esc } from './symbols.ts'
 import { meters } from './cabinet.ts'
 import { panel, top, settings, type PanelState } from './panels.ts'
@@ -241,13 +241,14 @@ export class Hud {
         this.announce(cueText(e.n).trade,2.45,'profit')
         return
       }
-      const importance=['perfect','upgrade','kill','flawless','stunned','saved'].includes(e.id)
+      const importance=['perfect','upgrade','kill','flawless','stunned','saved','vent'].includes(e.id)
       if(e.id!=='low' && e.id!=='lost' && e.id!=='saved')this.announce(cueText(e.n,g.nextLink?.[0])[e.id],emergency?2.35:importance?1.46:1.14,emergency?'bad':importance?'good':'')
     }
     if(e.type==='bounty'){
       const air=Math.floor(e.air*10)/10
-      const cores=e.loot+(e.loot===1?' core':' cores')
-      this.announce(pair('แก่นเงา '+e.loot+(air?' เติมลม '+air:'')+(e.ore>=0?' ได้'+ORES[e.ore].th:''),
+      const name=coreNames[e.core]
+      const cores=e.loot+' '+name.en+(e.loot===1?'':'s')
+      this.announce(pair(name.th+' '+e.loot+(air?' เติมลม '+air:'')+(e.ore>=0?' ได้'+ORES[e.ore].th:''),
         cores+(air?(e.ore>=0?', ':' and ')+air+' air':'')+(e.ore>=0?' and '+ORES[e.ore].en:'')),2.24,'good')
     }
     if(e.type==='geode'){
@@ -368,11 +369,11 @@ export class Hud {
     put('#row',digit(g.floor)+t(' จาก ',' of ')+FLOORS)
     for(let i=g.zone*4;i<(g.zone+1)*4;i++)put(oreLabels[i],g.bag[i])
     if(g.zone){
-      let earlier=0
+      let earlier=g.shadow-g.carriedCores[g.zone]
       for(let i=0;i<4*g.zone;i++)earlier+=g.bag[i]
       put('#earlier',earlier)
     }
-    put('#drop',g.shadow)
+    put('#drop',g.carriedCores[g.zone])
     put('#geode-count',g.stones.length)
     const bag=node('#geode-bag')
     if(bag.hidden===!!g.stones.length)bag.hidden=!g.stones.length
@@ -399,6 +400,22 @@ export class Hud {
     if(g.phase!=='mine')return
     const r=this.world.projection
     const aim=node('#aim')
+    const wave=g.bossWave, targetMark=node('#wave-mark')
+    targetMark.hidden=!wave
+    boss.classList.toggle('charging',!!wave)
+    if(wave){
+      const point=this.world.project(wave.x,-g.seal+.39,.4)
+      targetMark.style.transform='translate3d('+point.x+'px,'+point.y+'px,0) translate(-50%,-50%) scale('+r.cell/96+')'
+      targetMark.style.setProperty('--charge',String(Math.min(1,(g.time-wave.start)/g.waveDuration)))
+    }
+    const tip=node('#reach-tip')
+    if(tip.hidden===g.outOfReach)tip.hidden=!g.outOfReach
+    aim.classList.toggle('unreachable',g.outOfReach)
+    if(g.outOfReach){
+      const x=Math.max(59,Math.min(innerWidth-59,r.x))
+      const y=g.atBoss?innerHeight*.48:r.y
+      tip.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0) translate(-50%,-50%)'
+    }
     aim.style.transform='translate3d('+r.x.toFixed(1)+'px,'+r.y.toFixed(1)+'px,0) translate(-50%,-50%) scale('+Math.max(.04,r.cell*.94/96).toFixed(4)+')'
     aim.style.setProperty('--power',pulse.toFixed(2))
     aim.style.setProperty('--expand',(1.5-.68*pulse).toFixed(2))
@@ -422,12 +439,26 @@ export class Hud {
       : recent&&!g.hard&&Math.abs(error)>g.hitWindow
         ? error<0?t('เร็วไป รออีกนิด','Early. Wait a little.'):t('ช้าไป กดเร็วขึ้นนิด','Late. Tap a little sooner.')
         : !g.p.dives&&g.y<5&&!g.mob?t('กดขุดเมื่อขีดแตะเพชร','Tap Dig as the bars meet'):''
-    const sealHint=g.zone>0&&g.bossHits<2?t('ตีตรงจังหวะติดกัน 2 ครั้ง','Hit two beats in a row'):t('ตีทีละครั้งตามจังหวะ','One hit per beat')
+    const result=g.bossReply&&g.time-g.bossReply.at<.84?g.bossReply:null
+    const sealHint=wave?wave.x!==g.x?t('พ้นเป้าแล้ว ตีลงต่อ','Clear! Keep striking'):
+      t('หลบข้าง หรือตีตรงจังหวะ '+g.countersLeft+' ครั้ง','Dodge or hit '+g.countersLeft+' on beat'):
+      result?result.result==='hurt'?t('โดนบอสตี เสียอากาศ ','Boss hit! Air −')+Number(result.cost.toFixed(2)):
+        result.result==='counter'?t('ตีสวนสำเร็จ!','Countered!'):t('หลบได้!','Dodged!'):
+      g.zone>0&&g.bossHits<2?t('ตีลงให้ตรงจังหวะ 2 ครั้ง','Strike down on two beats'):t('ตีลงทีละครั้งตามจังหวะ','Strike down once per beat')
     rhythm.classList.toggle('earned',reward)
     const bend=g.bend
     if(rhythm.dataset.bend!==String(bend))rhythm.dataset.bend=String(bend)
     const turn=bend<0?t('← เลี้ยวซ้ายหาทางลง','← Go left to descend'):t('เลี้ยวขวาหาทางลง →','Go right to descend →')
-    put('#beat-help',low?timing:g.atBoss?sealHint:bend?turn:g.targeting&&!streak?t('ฟาดตรงจังหวะได้แร่เพิ่ม','Finish on beat for ore'):timing)
+    const intro=!g.p.dives&&!g.pick&&!low&&!g.mob&&!g.atBoss&&!g.hard
+    const ore=intro?sum(g.bag):0
+    const scan=intro&&!g.y&&g.lastPing<0&&g.lastStrike<0
+    const home=intro&&ore>=3&&!recent
+    const step=scan?'1':home?'3':intro&&g.y<5&&!recent&&!bend?'2':''
+    const help=node('#beat-help')
+    if(help.dataset.step!==step)help.dataset.step=step
+    put('#beat-help',scan?t('กดส่งเสียงเพื่อหาแร่','Use Ping to find ore'):
+      home?t('ได้แร่ครบแล้ว กดกลับค่าย','Ore ready! Press Ascend'):
+      g.atBoss&&(wave||result)?sealHint:low?timing:g.atBoss?sealHint:bend?turn:g.targeting&&!streak?t('ฟาดตรงจังหวะได้แร่เพิ่ม','Finish on beat for ore'):timing)
     const cool=Math.ceil(g.cooldown)
     const ping=node('[data-do="ping"]') as HTMLButtonElement
     const leap=node('.mine-keys [data-do="jump"]') as HTMLButtonElement
@@ -436,6 +467,11 @@ export class Hud {
     if(ping.disabled!==!!cool)ping.disabled=!!cool
     put('[data-do="ping"] span',cool?t('รอ ','Wait ')+cool+'s':t('ส่งเสียง','Ping'))
     const lesson=node('#lesson'), targetVein=g.bearing
+    const practice=rhythm.querySelector<HTMLButtonElement>('.practice-key')
+    if(practice){
+      const show=intro&&g.y<5&&ore<3
+      if(practice.hidden===show)practice.hidden=!show
+    }
     let html=''
     const idle=g.time-Math.max(g.entered,g.lastStrike,g.lastStep,g.lastPing)>1.64
     if (g.hard) html=key('R')+t(' กลับไปตีใหม่ ต้องใช้แรงขุด '+g.resistance,' Forge a tool with '+g.resistance+' power')
@@ -452,7 +488,7 @@ export class Hud {
       html=gem(targetVein.i)+o[l]+' <strong>'+o.note+'</strong>'+
         (dx?' '+(dx<0?'←':'→')+Math.abs(dx):'')+(dy?' '+(dy<0?'↑':'↓')+Math.abs(dy):'')
     }
-    else if(idle&&!g.pick && sum(g.bag)>=3 && g.y>=4)html=key('R')+t(' เก็บแร่ไปตีอีเต้อ',' Bank this haul to forge')
+    else if(idle&&!g.pick && sum(g.bag)>=3 && (intro||g.y>=4))html=key('R')+t(' เก็บแร่ไปตีอีเต้อ',' Bank this haul to forge')
     else if (idle && g.p.dives===0 && g.y===0)html=g.lastPing<0?key('Q')+t(' ให้เอคโคหาแร่',' Ask Echo to ping'):key('Space')+t(' ขุดลงไป',' Dig down')
     else if (idle&&!g.pick&&g.y>0&&sum(g.bag)<3)html=t('เก็บแร่อีก '+(3-sum(g.bag))+' ชิ้นเพื่อตีอีเต้อ','Mine '+(3-sum(g.bag))+' more ore for your pick')
     else if (idle&&!g.atBoss&&g.y>=6&&g.p.dives<=2)html=t('เจาะแร่ด้านข้าง ได้เพิ่ม 1 ชิ้น','Mine a side vein for 1 extra ore')
@@ -461,8 +497,8 @@ export class Hud {
     // useful even after the last hint has disappeared.
     const guide=low?'climb':!idle?'':g.hard?'climb':
       g.mob?g.targeting?'strike':!cool?'ping':'':
-      !g.pick&&sum(g.bag)>=3&&g.y>=4?'climb':
-      !g.p.dives&&!g.y?g.lastPing<0?'ping':'strike':
+      home||!g.pick&&sum(g.bag)>=3&&g.y>=4?'climb':
+      scan?'ping':intro&&g.y<5&&!bend?'strike':
       g.atBoss?'strike':''
     if(guide!==this.stamps.get('guide')){
       this.scene.querySelector('[data-guide]')?.removeAttribute('data-guide')

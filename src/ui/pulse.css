@@ -78,7 +78,7 @@
   #hud[data-phase=mine] :is(#speech,.lesson){bottom:calc(var(--in-b) + .85rem)}
 }
 @media (orientation:portrait) and (max-height:690px){
-  #hud .rhythm{top:59.5%;font-size:12px}
+  #hud .rhythm{top:60.75%;font-size:12px}
   #hud .pulse-line{height:1.95em}
   #hud[data-phase=mine] :is(#speech,.lesson){bottom:calc(var(--in-b) + 129px)}
 }
@@ -93,8 +93,28 @@
   #hud[data-phase=mine].boss .rhythm{top:58%}
   #hud .rhythm:has(#beat-help:empty){top:57.5%}
 }
+/* Keep the impact column clear even when the air alarm and the boss overlap. */
+@media(orientation:landscape) and (max-height:560px){
+  #hud.boss #urgent{
+    left:var(--in-l);top:calc(var(--in-t) + 7.6rem);transform:none;
+    width:max-content;max-width:25vw;white-space:normal;line-height:1.25;gap:.35rem;padding:.4em .5em
+  }
+}
+@media(orientation:landscape) and (max-width:700px){
+  #hud.boss #bossbar{max-width:33vw;gap:.4em;font-size:11px;padding:.28rem .44rem;white-space:nowrap}
+  #hud.boss #bossbar div{display:none}
+}
 @media(max-height:360px) and (orientation:landscape){
-  #hud.says .rhythm #beat-help{display:none}
+  #hud.says:not(.boss) .rhythm #beat-help{display:none}
+  #hud.boss #beat-help{font-size:11px}
+}
+@media(orientation:portrait) and (max-height:710px){
+  #hud.boss #bossbar{padding-block:.22rem;top:calc(var(--in-t) + 52px + 7.25rem)}
+  #hud.boss #urgent{
+    left:var(--in-l);top:calc(var(--in-t) + 57px + 9.7rem);transform:none;
+    width:29vw;white-space:normal;line-height:1.3;gap:.25rem;padding:.35em .5em
+  }
+  #hud.boss #urgent .ic{display:none}
 }
 html[data-motion=false] #hud .rhythm-track i{transform:translate(-50%,-50%);opacity:0}
 html[data-motion=false] #hud .rhythm:not(.pulse) .rhythm-track i:first-child{transform:translate(-3em,-50%);opacity:1}

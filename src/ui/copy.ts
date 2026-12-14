@@ -28,6 +28,7 @@ export const labels={
   pulse:pair('จับจังหวะ','Long pulse'),
 }
 export const region=[labels.chime,labels.deeps,labels.hush]
+export const coreNames=[pair('แก่นเงา','Shade core'),pair('แก่นทองเหลือง','Brass core'),pair('แก่นเงียบ','Hush core')]
 export const lodes=[pair('นกฮูกทับทิม','Ruby Owl'),pair('กระทิงทองเหลือง','Brass Bull'),pair('เนตรแห่งความเงียบ','Silent Eye')]
 export const cuts=[
   pair('ขุดทีละช่อง','Mines one tile'),
@@ -55,6 +56,7 @@ export function cueText(n:number,neededOre?:number):Record<Cue,Text>{
   return {
     depth:pair('ลึกลงไปอีก','Deeper still'),miss:pair('พลาดจังหวะ','Off beat'),
     full:pair('เบ้าหลอมเต็มแล้ว','Crucible full'),
+    vent:pair('โพรงอากาศ +'+th,'Air pocket +'+en),
     reserve:pair('เก็บไว้ตีอีเต้อและอัปเกรดแล้ว','Reserved for forging and upgrades'),
     short:shortage,
     gained:pair('ได้แร่เพิ่ม','Ore found'),ready:pair('พร้อมแล้ว','Ready'),

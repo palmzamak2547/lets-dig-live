@@ -101,6 +101,13 @@ export function guardianMasks(heart:T.Group){
     armour.material.emissive.set(colors[z]).multiplyScalar(.047+.062*charge)
     gaze.scale.y=.105+awake*(.796+.099*heat-.376*strike)
     gaze.material.color.setScalar(.123+awake*(.68+.215*heat+.129*charge+.31*strike))
+    if(g.bossWave){
+      const power=still?.6:smooth(0,g.waveDuration,g.time-g.bossWave.start)
+      mask.position.z+=.19*power
+      mask.rotation.x-=.15*power
+      gaze.material.color.setRGB(2,.25+.6*(1-power),.09)
+      armour.material.emissive.setRGB(.21+.31*power,.032,.014)
+    }
   }
 }
 

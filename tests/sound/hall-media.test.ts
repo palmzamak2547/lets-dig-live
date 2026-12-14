@@ -32,16 +32,19 @@ function timeline(t:TestContext){
 async function native(t:TestContext,mode:'normal'|'blocked'|'unsupported'|'direct'='normal',wait?:Promise<void>){
   const tick=timeline(t)
   const plays:{id:string;loop:boolean;at:number}[]=[]
+  const muted:string[]=[]
   const requested:string[]=[]
   class Element extends EventTarget {
     src=''
     paused=true
+    muted=false
     loop=false
     canPlayType(type:string){return mode==='direct'&&type.startsWith('audio/ogg')?'':'probably'}
     play(){
       if(mode==='blocked')return Promise.reject(new DOMException('denied','NotAllowedError'))
       if(mode==='unsupported')return Promise.reject(new DOMException('no device','NotSupportedError'))
       plays.push({id:mode==='direct'?this.src:this.src.slice(5),loop:this.loop,at:performance.now()})
+      if(this.muted)muted.push(this.src.slice(5))
       this.paused=false
       this.dispatchEvent(new Event('playing'))
       return Promise.resolve()
@@ -70,7 +73,7 @@ async function native(t:TestContext,mode:'normal'|'blocked'|'unsupported'|'direc
   await sound.preload()
   sound.unlock()
   sound.update(hall)
-  return {sound,tick,plays,requested}
+  return {sound,tick,plays,requested,muted}
 }
 
 test('native playback uses a separate click for each fast forge beat',async t=>{
@@ -80,6 +83,31 @@ test('native playback uses a separate click for each fast forge beat',async t=>{
     await tick(20)
   }
   assert.deepEqual(plays.filter(p=>p.id==='beat').map(p=>p.at),[260,740,1220])
+  sound.dispose()
+})
+
+test('a native player changes regions, leaves room for the ping and sings the haul only once',async t=>{
+  const {sound,tick,plays,muted}=await native(t)
+  const mine={...hall,scene:'mine' as const}
+  sound.volume('music',0)
+  sound.update(mine)
+  await tick(0)
+  sound.volume('music',1)
+  sound.update({...mine,depth:7,time:2.4})
+  await tick(0)
+  sound.update({...mine,depth:7,time:3.3,listening:true})
+  await tick(0)
+  assert.deepEqual(plays.map(p=>p.id),['ore0','ore5'])
+  assert.deepEqual(muted,['ore0'])
+  const lift={...hall,scene:'surface' as const,ascending:true,homeSong:true,bag:[1,1,1],time:3.5}
+  sound.update(lift)
+  sound.fx('return')
+  await tick(0)
+  for(let ms=10;ms<=1300;ms+=10){
+    sound.update({...lift,time:lift.time+ms/1000})
+    await tick(10)
+  }
+  assert.deepEqual(plays.slice(2).map(p=>p.id),['ore0','ore1','ore2','ore0','ore1','ore2','ore0'])
   sound.dispose()
 })
 

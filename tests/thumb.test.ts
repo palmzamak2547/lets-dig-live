@@ -43,7 +43,13 @@ test('a quick turn immediately aims the next hit without allowing an extra step'
 test('the journal follows the current save and never reveals the destination early',()=>{
   const p=fresh(123)
   assert.equal(lastPage(p),0)
-  assert.doesNotMatch(journalKey(p,'en',true),/dinner/)
+  assert.match(entry(p,'th').text,/สามที.*สองที/)
+  assert.match(entry(p,'en').text,/three times.*twice/)
+  assert.doesNotMatch(JSON.stringify(entry(p,'en')),/dinner/)
+  assert.match(entry(p,'th',5).end,/แม่เคาะตอบสองที/)
+  for(const [page,floor] of [[2,6],[3,20],[4,36]]){
+    for(const lang of ['th','en'] as const)assert.ok(entry(p,lang,page).lead.includes(String(floor)))
+  }
   p.dives=1
   assert.equal(lastPage(p),1)
   p.picks.push({dna:{version:1,grade:1,form:0,alloy:[16,0,0,0],seed:123},reroll:1})

@@ -2,7 +2,7 @@
 
 ## ฟังให้ดี แล้วขุดให้ลึก
 
-ทุกคืนที่เลิกกะ พ่อจะเคาะท่อส่งลมสามครั้ง แล้วรอฟังเสียงตอบจากบ้าน คืนนี้มีแต่ความเงียบ แตะหนังสือใต้ชื่อเกมเพื่อเปิดบันทึกคนเหมืองทั้งหกตอน เรื่องจะค่อย ๆ เปิดตามการกลับค่าย อีเต้อเล่มแรก และผนึกที่เปิดได้
+คุณเป็นคนขุดแร่ที่ต้องกลับบ้านในเมืองใต้เหมือง ปกติคุณเคาะท่อสามทีแล้วแม่จะเคาะตอบสองที วันนี้ระฆังร้าว ผนึกหินสามชั้นปิดทางกลับบ้าน และแม่เงียบไป ขุดตามจังหวะกับเอคโคเพื่อเปิดทางกลับเมือง แตะหนังสือที่ค่ายเพื่ออ่านบันทึก 6 ตอนที่ค่อย ๆ เปิดเมื่อกลับค่าย ตีอีเต้อเล่มแรก และเปิดผนึกแต่ละชั้น
 
 แตะทั่งสี่ครั้ง แล้วแตะอีกทีเพื่อลงเหมือง ถ้าใช้คีย์บอร์ด กดสเปซบาร์ได้เลย
 
@@ -16,17 +16,31 @@
 
 แตะกระโดด กด J หรือกด RB แล้วบังคับซ้ายขวาตอนลอยขึ้นเพื่อข้ามช่องหรือขึ้นขอบสูงหนึ่งช่อง ต้องมีที่ว่างเหนือหัว กระโดดหลบเงาตอนมันพุ่งได้ด้วย
 
-ปราบเงาเพื่อเก็บแก่นเงาและเติมอากาศ ถ้าฟาดครั้งสุดท้ายตรงจังหวะจะได้แร่เพิ่มอีกชิ้น ผู้เฝ้าผนึกชั้น 6 ชั้น 20 และชั้น 36 ให้แร่ 3 ชิ้น ในนี้มีแร่ไร้ตำหนิ 1 ชิ้น แสงสุดท้ายจากผู้เฝ้าผนึกได้ครั้งเดียว
+ปราบเงาเพื่อเก็บแก่นประจำเขตและเติมอากาศ ถ้าฟาดครั้งสุดท้ายตรงจังหวะจะได้แร่เพิ่มอีกชิ้น ผู้เฝ้าผนึกชั้น 6 ชั้น 20 และชั้น 36 ให้แร่ 3 ชิ้น ในนี้มีแร่ไร้ตำหนิ 1 ชิ้น แสงสุดท้ายจากผู้เฝ้าผนึกได้ครั้งเดียว
 
-หลังแนวหินคาดทองแรก หินจะแข็งขึ้น เปิดร้านค้าแล้วแตะสกิลติดตัว ใช้ทั้งเหรียญและแก่นเงาฝึกได้อย่างละ 3 ระดับ แรงสะเทือนเพิ่มแรงขุดตรงจังหวะระดับละ 12% เกราะเงาลดอากาศที่เสียเมื่อถูกโจมตีระดับละ 15% สูดลึกเติมอากาศเพิ่มระดับละ 2 หน่วยเมื่อปราบเงา
+หลังแนวหินคาดทองแรก หินจะแข็งขึ้น เปิดร้านค้าแล้วแตะสกิลติดตัว ใช้ทั้งเหรียญและแก่นฝึกได้อย่างละ 3 ระดับ แรงสะเทือนเพิ่มแรงขุดตรงจังหวะระดับละ 12% เกราะเงาลดอากาศที่เสียเมื่อถูกโจมตีระดับละ 15% สูดลึกเติมอากาศเพิ่มระดับละ 2 หน่วยเมื่อปราบเงา
 
-แต่ละสกิลเริ่มที่ 95 เหรียญกับแก่นเงา 1 ชิ้น ระดับสองใช้ 380 เหรียญกับ 3 ชิ้น ระดับสามใช้ 1240 เหรียญกับ 6 ชิ้น ปุ่มขายส่วนที่เหลือจะกันแก่นเงาไว้สำหรับระดับถัดไปของแต่ละสกิล ถ้าอยากขายแก่นเอง ให้แตะที่แก่นเงาเพื่อขายทีละชิ้น
+มอนสเตอร์ชั้น 1 ถึง 6 ให้แก่นเงา ชั้น 7 ถึง 20 ให้แก่นทองเหลือง ชั้น 21 ถึง 36 ให้แก่นเงียบ แก่นเดิมในเซฟนับเป็นแก่นเงา
 
-กลับค่ายให้ทันเพื่อจำชั้นที่ลึกที่สุด เมื่อมีอีเต้อและลงลึกพอ แตะปุ่มเริ่มชั้นที่ค่ายเพื่อสลับระหว่างปากเหมืองกับลิฟต์ ลิฟต์จะจอดก่อนชั้นที่เคยกลับมาได้หนึ่งชั้น และจะหยุดก่อนเจอหินที่อีเต้อเจาะไม่ได้
+ขั้นแรกใช้ 95 เหรียญกับแก่นเงา 1 ชิ้น ขั้นสองใช้ 380 เหรียญ แก่นเงา 1 ชิ้น และแก่นทองเหลือง 2 ชิ้น ขั้นสามใช้ 1240 เหรียญ แก่นเงา 1 ชิ้น แก่นทองเหลือง 2 ชิ้น และแก่นเงียบ 3 ชิ้น ตัวเลขที่ขีดเส้นใต้แปลว่ามีไม่พอ ปุ่มขายส่วนที่เหลือจะกันแก่นไว้ให้ครบทุกขั้นที่ยังไม่ได้ฝึก หากต้องการขายเอง ให้เลือกเขตในร้านแล้วแตะที่แก่นเพื่อขายทีละชิ้น
+
+ที่ค่าย แตะชื่อเขตข้างสมุดบันทึกเพื่อเลือกที่เริ่มรอบใหม่ ข้ามได้เฉพาะต้นเขตที่เปิดผนึกแล้วและอีเต้อแรงพอ ถ้ำผลึกกังวานเริ่มชั้น 1 นครทองเหลืองชั้น 7 และห้วงไร้เสียงชั้น 21 ถ้าไม่เลือกจะไปที่ต้นเขตลึกที่สุดที่เข้าได้ เมื่อโหลดรอบที่ยังไม่จบจะอยู่ที่เดิม
+
+อัปถังหนึ่งครั้งเพื่อเก็บลมจากโพรงทุก 2 ชั้นที่ลงถึงเป็นครั้งแรกในรอบนั้น ถังระดับ 1 ถึง 3 รับได้ 26, 27 และ 28 หน่วย ถังเต็มขั้นรับได้ 51 หน่วย ในห้วงไร้เสียงรับได้ 84 หน่วย เติมได้ไม่เกินความจุถัง
+
+กด W หรือดันขึ้นเพื่อขุดก้อนที่ติดเหนือหัว ถ้าเห็นว่า “ขุดไม่ถึง” ให้ขยับหามุมใหม่ กด J หรือแตะกระโดดเพื่อขึ้นขอบหิน เมื่อยืนเหนือผู้เฝ้าผนึก ใช้ A กับ D เดินไปด้านข้าง กด S หรือ Space ตีลงตามจังหวะ
+
+เมื่อเห็นแถบแดงใต้เท้า ให้เดินออกด้านข้างก่อนแถบเต็ม หรือกดตีสวนให้ตรงจังหวะอีก 1 ครั้งที่ชั้น 6 และ 2 ครั้งที่ชั้น 20 กับ 36 ถ้ายืนรับจะเสียอากาศพื้นฐาน 2, 3 และ 4 หน่วยตามลำดับ ถังที่อัปแล้วและสกิลป้องกันช่วยลดได้
+
+บนมือถือ แตะรูปเฟืองแล้วเข้าแท็บเข้าถึงเพื่อคุยกับเอคโคหรือถ่ายรูปในฉากที่ใช้ได้
+
+ทำตามลูกศรในเหมืองครั้งแรก แตะฝึกฟรีใต้เกจหรือเปิดการตั้งค่าแล้วเลือกควบคุมและฝึกขุดตามจังหวะฟรี ระหว่างฝึกเวลาในเหมืองหยุดนิ่ง ลองกดเมื่อขีดมาชนเพชรให้ได้ 2 ครั้ง จะข้ามหรือซ้อมซ้ำก็ได้
 
 เก็บแร่ไว้สามก้อน ที่เหลือค่อยขายให้เอคโค ที่ทั่ง ตัวเลขใต้แร่แต่ละชนิดบอกว่าถ้าใส่อีกหนึ่งก้อน อีเต้อขั้นหนึ่งจะเปลี่ยนอย่างไร ลองฟังดูว่าแร่สามก้อนนี้ให้เสียงแบบไหน ครั้งแรกดูตัวอย่างได้นานเท่าที่ต้องการ กดพร้อมแล้วค่อยสูบลมตามไฟสี่ครั้ง ฟังสามเสียง แล้วตีตามแสงโดยเว้นช่องว่าง พลาดไปบ้างก็ยังได้อีเต้อนะ
 
 ตีเป๊ะได้ 2 แต้มกับโบนัส 1 เหรียญ ใกล้จังหวะได้ 1 แต้ม พลาดได้ 0 แต้ม ทุก 3 แต้มเพิ่ม 1 ขั้น สูงสุดขั้น 4 ถ้าใช้แร่ไร้ตำหนิจะถึงขั้น 5 ได้ แต่ละขั้นเพิ่มแรงขุด 0.23 และเพิ่มโอกาสได้แร่พิเศษ 1.9 จุดเปอร์เซ็นต์ เหรียญเข้ากระเป๋าตอนชุบคม สูงสุด 7 เหรียญ ตีด่วนได้ขั้น 2 ไม่มีโบนัสเหรียญ
+
+ตีถึงขั้น 3 ขึ้นไปมีโอกาสได้ออร่า ระดับน้อย 8% กลาง 2% และมาก 0.5% อีก 89.5% ไม่มีออร่า แสงนี้ติดตัวอีเต้อโดยไม่เพิ่มแรงขุด สุ่มชื่อใหม่ไม่เปลี่ยนแสงเดิม
 
 ถ้าอยากลองใช้เสียง แตะปุ่มฮัมที่หน้าผสมแร่แล้วฮัมโน้ตที่ขึ้นให้ตรงเสียง ค้างไว้เพื่อสูบลมสี่ครั้งแรก ใช้คะแนนเดียวกับการกด จากนั้นฟังและกดตีตอบสามครั้ง ไมค์ทำงานในเครื่องเท่านั้น
 
@@ -40,7 +54,7 @@
 
 ## Listen before you dig.
 
-At the end of every shift, Dad knocked three times on the air pipe and waited for an answer from home. Tonight the bells are silent. Open the book below the title in camp. Six journal entries follow your first return, your first pick and each broken seal.
+You work in the mine above your hometown. Each evening you tap the pipe three times and Mum taps twice back. Today the bell cracked. Three stone seals block the way home and Mum has gone quiet. Dig in time with Echo to open a path to town. Open the book at camp. Six entries follow your first return, first pick and each broken seal.
 
 Strike the anvil four times, then tap once more to dive. On a keyboard, use the space bar.
 
@@ -58,9 +72,21 @@ Defeating a shade gives you cores and air. Finish on the beat for an extra ore. 
 
 Rock gets tougher past the first gold stripe. Choose Passives at the stall. Each skill has three ranks. Resonance adds 12% mining power per rank on timed strikes. Shade guard cuts air lost to attacks by 15% per rank. Deep breath restores two more units of air per rank when you defeat a shade.
 
-Each skill costs 95 coins and one core to learn. The second rank costs 380 coins and three cores. The third costs 1240 coins and six cores. Sell surplus keeps cores for the next rank of each skill. Tap a core to sell just one.
+Shades on floors 1 to 6 drop Shade cores, floors 7 to 20 give Brass cores and floors 21 to 36 give Hush cores. Older saves keep all previous cores as Shade cores.
 
-Return safely to save your depth. Once you have a pick and enough depth, use Start on at camp to switch between the surface and the lift. The lift stops one floor before your deepest safe return and above any rock your pick cannot break.
+Rank one costs 95 coins and one Shade core. Rank two costs 380 coins, one Shade core and two Brass cores. Rank three costs 1240 coins, one Shade core, two Brass cores and three Hush cores. An underlined price means you need more of that resource. Sell surplus keeps every core needed for unfinished skills. Choose a region in the shop to sell individual cores.
+
+At camp, choose the biome beside the journal. New dives start only at biome entrances. Chime Caverns starts on floor 1, the Brass Deeps on 7 and the Hush on 21. Open the seal and equip a strong enough pick. The deepest available entrance is the default. Loading a dive in progress keeps you where you left off.
+
+Upgrade the tank to capture air every two new floors, once per pocket each trip. The first three upgrades refill up to 26, 27 and 28 air. A maxed tank captures 51 air, or 84 in the Hush. The tank cannot overfill.
+
+Press W or steer up to mine directly overhead. If the rock is out of reach, reposition or jump onto a ledge with J or Jump. On the guardian platform, use A and D to sidestep, then press S or Space on the beat to strike down.
+
+When a red stripe appears underfoot, move sideways before it fills or counter with another on-beat strike on floor 6 and two on floors 20 and 36. A hit costs 2, 3 or 4 air respectively before tank and Shade guard reductions.
+
+On small touch screens, open Settings and choose Access to talk to Echo or use Photo mode where available.
+
+Follow the pointers on your first dive. Try free practice beside the beat meter or under Controls in Settings. The mine clock stops while you practice. Tap Dig twice as the bars meet the diamond on different beats. Skip or repeat whenever you like.
 
 Keep three pieces of ore and sell the rest to Echo. Each row at the forge shows how one more piece would change a grade I tool. At the anvil, listen to how those three pieces sound together. Watch the first demonstration for as long as you like. When ready, start the round. Pump on four lights. Listen for three notes, then tap the lit notes and skip the gap. You still get a pick if you miss a beat.
 
@@ -71,6 +97,8 @@ Progress saves on this device. If you opened the game inside another app, go to 
 Keep the code private. It carries your progress. Items recorded on the chain stay with their owner. Play without connecting a wallet. A queued request still needs confirmation from the chain.
 
 A perfect hit earns 2 points and 1 coin. A close hit earns 1 point. A miss earns zero. Every 3 points add a grade up to IV, or V with flawless ore. Each grade adds 0.23 power and raises your extra ore chance by 1.9 percentage points. Collect up to 7 coins at quenching. A quick forge gives grade II without the coin bonus.
+
+At grade III or higher, the tool can have a faint aura (8%), a bright aura (2%) or a radiant aura (0.5%). The remaining 89.5% have no aura. This glow is cosmetic and stays with the tool even after a name change.
 
 To try voice control, tap Hum on the recipe screen and hold the indicated note in tune. It pumps the first four beats for the same score as tapping. Then listen and tap the three replies. Microphone input stays on the device.
 

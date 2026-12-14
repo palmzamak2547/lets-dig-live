@@ -1,19 +1,20 @@
 import { strikeControls,strikePrompt } from './seal.ts'
 import { instrument, type Exhibit } from './exhibit.ts'
 import { oreForecast } from './forecast.ts'
+import { AURAS, auraOf } from '../core/aura.ts'
 import { journalKey } from './journal.ts'
 import { photoScene } from './postcard.ts'
 import { available } from '../echo/tools.ts'
 import type { ChainClient, Confirmation } from '../chain/index.ts'
 import { sigil } from '../chain/index.ts'
-import { MAX_LEVEL, ROWS, SEALS, capacity, echoPeriod, pingReach, tankRate, voiceFloor } from '../core/mine.ts'
+import { MAX_LEVEL, ROWS, SEALS, stratumAt, capacity, echoPeriod, pingReach, tankRate, voiceFloor } from '../core/mine.ts'
 import { FORMS, alloyPercentages, firstWords, nameOf, ORES, stats, sum } from '../core/dna.ts'
 import { MAX_MIX, MIN_MIX, SHADE_ID, SHADE_PRICE, SKILL_COSTS, SKILL_GAIN, type DigGame } from '../core/game.ts'
 import { wordList } from '../core/words.ts'
 import { HEROES } from '../core/lines.ts'
 import type { Settings } from './settings.ts'
 export { settings } from './cabinet.ts'
-import { cuts, gifts, labels, lodes, region, textFor, traits, type Translate } from './copy.ts'
+import { coreNames, cuts, gifts, labels, lodes, region, textFor, traits, type Translate } from './copy.ts'
 import { esc,gem,icon,key,logo,type Mark } from './symbols.ts'
 
 export type PanelState={ g:DigGame; prefs:Settings; net:ChainClient; wide?:boolean; heard?:string; noOutput?:boolean; update?:boolean; desk?:import('./cabinet.ts').Cabinet; notice?:import('../core/lines.ts').Text }
@@ -30,14 +31,15 @@ const chapter=(text:string)=>'<div class="chapter"><i></i>'+text+'<i></i></div>'
 const fields=(...items:string[])=>'<span class="readings">'+items.filter(Boolean).map(v=>'<span>'+v+'</span>').join(' ')+'</span>'
 const amount=(n:number,total:number,t:Translate)=>n+t(' จาก ',' of ')+total
 const address=(v?:string)=>v?v.slice(0,6)+'…'+v.slice(-4):'…'
+const coreMarks=['shadow','brassCore','hushCore'] as const
 const tradeResources=(g:DigGame,l:Settings['lang'])=>'<div class="bank">'+coin(g.p.coins,true)+
   ORES.map((o,i)=>i<4||g.p.stock[i]?'<span title="'+o[l]+'">'+gem(i)+'<b data-value="stock'+i+'">'+g.p.stock[i]+'</b></span>':'').join('')+
-  '<span class="core">'+icon('shadow')+g.p.shadows+'</span></div>'
+  g.storedCores.map((n,i)=>i&&!n?'':'<span class="core" title="'+coreNames[i][l]+'">'+icon(coreMarks[i])+n+'</span>').join('')+'</div>'
 
 const toolIcon:Mark[]=['pick','drill','hammer']
 const zoneTabs=(g:DigGame,l:Settings['lang'])=>g.unlocked?'<div class="ore-tabs">'+region.map((z,i)=>{
   if(i>g.unlocked)return ''
-  const n=sum((g.phase==='forge'?g.mix:g.p.stock).slice(i*4,i*4+4))
+  const n=sum((g.phase==='forge'?g.mix:g.p.stock).slice(i*4,i*4+4))+(g.phase==='shop'?g.storedCores[i]:0)
   return '<button data-do="zone-'+i+'" aria-pressed="'+(g.orePage===i)+'">'+z[l]+(n?' <b>'+n+'</b>':'')+'</button>'
 }).join('')+'</div>':''
 const oreGroup=(page:number,fn:(o:typeof ORES[number],i:number)=>string)=>ORES.map((o,i)=>Math.floor(i/4)===page?fn(o,i):'')
@@ -83,12 +85,16 @@ export function camp({g,prefs,net}:PanelState) {
     ? ready?t('ตีอีเต้อเล่มแรก','Forge your first pick'):t('เก็บแร่ให้ครบ 3 ชิ้น','Collect 3 ore')
     : p.seals<SEALS.length
       ? t('เปิดผนึกชั้น ','Break the seal on floor ')+SEALS[p.seals]/ROWS
-      : t('ตามหาแสงสุดท้าย','Find Last Light')
+      : t('เปิดครบทั้ง 3 ผนึกแล้ว','All 3 seals open')
   const goalHint=first?'<small class="first-goal">'+t('ขุดแร่ 3 ชิ้น กลับมาตีอีเต้อ','Mine 3 ore to forge a pick')+'</small>':''
-  const stop=g.fromSurface?1:g.lift/ROWS+1
-  const lift=g.lift?'<button class="journal-key chapter-key lift-select" data-do="landing" aria-label="'+
-    t('เปลี่ยนจุดเริ่ม ตอนนี้ชั้น ','Switch starting floor. Current floor ')+stop+'">'+icon('dive')+
-    t('เริ่มชั้น ','Start on ')+stop+' <span aria-hidden="true">⇅</span></button>':''
+  const stops=g.liftStops,stop=g.destination
+  const lift=stops.length>1?'<label class="journal-key chapter-key lift-select">'+icon('dive')+
+    region[stratumAt(stop)][l]+' <span aria-hidden="true">▾</span><select id="lift-stop" aria-label="'+
+    t('เลือกเขตเริ่มต้น','Choose starting biome')+'">'+stops.map(row=>{
+      const zone=stratumAt(row)
+      const name=region[zone][l]+' ('+coreNames[zone][l]+')'
+      return '<option value="'+row+'"'+(row===stop?' selected':'')+'>'+t('ชั้น ','Floor ')+(row/ROWS+1)+' '+name+'</option>'
+    }).join('')+'</select></label>':''
   const dive=btn('dive',t('ลงเหมือง','Dive')+goalHint,'Space','dive',first||g.pick?'gold':'')
   const buttons=first? dive :
     btn('shop',t('ร้านค้า','Trade'),'T','shop')+
@@ -113,7 +119,8 @@ export function camp({g,prefs,net}:PanelState) {
 function lostBag(g:DigGame,t:Translate){
   const total=sum(g.bag)+g.shadow+g.stones.length
   const lost=Math.ceil(total/2), kept=total-lost
-  const cause=g.failure==='shade'?t('เงาโจมตีจนอากาศหมด','A shade took your last breath'):
+  const cause=g.failure==='guardian'?t('บอสโจมตีจนอากาศหมด','The guardian took your last breath'):
+    g.failure==='shade'?t('เงาโจมตีจนอากาศหมด','A shade took your last breath'):
     g.failure==='strike'?t('อากาศหมดตอนขุด','That strike used the last of your air'):t('อากาศหมด','Out of air')
   const tally=total?'<span>'+icon('bag')+t('เก็บได้ '+kept+' ชิ้น','Kept '+kept)+'</span><span>'+icon('shadow')+t('เสียไป '+lost+' ชิ้น','Lost '+lost)+'</span>':
     '<span>'+icon('bag')+t('ของยังอยู่ครบ','Nothing lost')+'</span>'
@@ -129,15 +136,18 @@ export function mine({prefs,g}:PanelState) {
     '<div class="air-box"><div><b>'+t('อากาศ','AIR')+'</b><strong id="air-percent"></strong></div>'+
     '<div class="air-track"><i id="air-fill"></i><s id="air-mark"></s></div>'+
     '<div class="cost-line">'+icon('recall')+t('เขตเสี่ยง','Critical at')+' <b id="cost"></b></div></div></div>'+
-    '<div class="haul bank">'+(g.zone?'<span class="prior" title="'+t('แร่ชั้นบน','Earlier ore')+'">'+icon('bag')+'<b id="earlier">0</b></span>':'')+oreRow+'<span class="core">'+icon('shadow')+'<b id="drop">0</b></span><span id="geode-bag" hidden>'+icon('geode')+'<b id="geode-count">0</b></span></div>'+
+    '<div class="haul bank">'+(g.zone?'<span class="prior" title="'+t('ของจากเขตอื่น','Other regions')+'">'+icon('bag')+'<b id="earlier">0</b></span>':'')+oreRow+'<span class="core" title="'+coreNames[g.zone][l]+'">'+icon(coreMarks[g.zone])+'<b id="drop">0</b></span><span id="geode-bag" hidden>'+icon('geode')+'<b id="geode-count">0</b></span></div>'+
     '<div class="echoLink">'+icon('echo')+'<span>'+HEROES.echo+'</span><b id="helped"></b><em id="link-strength"></em></div>'+
     '<div class="aim" id="aim"><svg viewBox="0 0 96 96" aria-hidden="true">'+
       '<path d="M2 22V7Q2 2 7 2H22M74 2H89Q94 2 94 7V22M94 74V89Q94 94 89 94H74M22 94H7Q2 94 2 89V74"/>'+
       '<circle cx="48" cy="48" r="31"/></svg><svg class="aim-wave" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="39"/></svg></div>'+
+    '<span id="reach-tip" role="status" hidden>'+t('ขุดไม่ถึง','Out of reach')+'</span>'+
+    '<div id="wave-mark" aria-hidden="true" hidden><i></i></div>'+
     '<div id="bossbar" class="bossbar" hidden><b>'+lodes[g.zone][l]+'</b><div>'+Array.from({length:g.needed},()=>'<i></i>').join('')+'</div><small id="boss-count"></small></div>'+
     '<div class="rhythm" id="rhythm">'+
-      '<div class="pulse-line"><div class="rhythm-track"><i></i><i></i><span></span></div>'+
+      '<div class="beat-rail"><div class="pulse-line"><div class="rhythm-track"><i></i><i></i><span></span></div>'+
         '<div class="breath"><span>O₂</span><b id="breath-left"></b><i></i></div></div>'+
+      (!g.p.dives&&!g.pick?'<button data-do="practice" class="practice-key">'+t('ฝึกฟรี','Practice')+'</button>':'')+'</div>'+
       '<strong id="beat-help"></strong></div>'+
     '<div id="urgent" class="urgent" hidden>'+icon('tank')+'<b>'+t('อากาศใกล้หมด','LOW AIR')+'</b>'+key('R')+'</div>'+
     '<div class="thumbpad" role="group" aria-label="'+t('ลากเพื่อขุดตามทิศ','Slide to move and dig')+'">'+('<i>'+icon('right')+'</i>').repeat(4)+'<b class="spindle">'+icon(toolIcon[g.pick?.dna.form??0])+'</b></div>'+
@@ -147,11 +157,19 @@ export function mine({prefs,g}:PanelState) {
     btn('strike',t('ขุด','Dig'),'Space',toolIcon[g.pick?.dna.form??0],'dig-hit')+'</div>'+
     btn('climb',t('กลับค่าย','Ascend'),'R','recall','recall')+'</div>'+
     '<div id="lesson" class="lesson"></div>'+
-    (g.phase==='return'?'<div class="cutline">'+chapter(t('ปลอดภัยแล้ว กำลังกลับค่าย','Safe aboard. Returning to camp.'))+'</div>':
+    (g.phase==='return'?'<div class="cutline">'+(g.homeSong?
+      '<div class="home-chord" aria-hidden="true">'+g.bag.flatMap((n,i)=>n?[gem(i)]:[]).slice(0,3).join('')+'</div>'+
+      chapter(t('บทเพลงพากลับบ้าน','The song that leads us home'))+'<small>'+t('ปลอดภัยแล้ว','Safe aboard')+'</small>':
+      chapter(t('ปลอดภัยแล้ว กำลังกลับค่าย','Safe aboard. Returning to camp.')))+'</div>':
       g.phase==='collapse'?lostBag(g,t):'')
 }
 function skills(g:DigGame,t:Translate){
-  const p=g.p
+  const p=g.p,have=g.storedCores
+  const materials=coreNames.map(({th,en},type)=>{
+    const start=type?SEALS[type-1]/ROWS+1:1,end=SEALS[type]/ROWS
+    return '<div><b>'+icon(coreMarks[type])+t(th,en)+' <em>'+have[type]+'</em></b><small>'+
+      t('ชั้น '+start+' ถึง '+end,'Floors '+start+' to '+end)+'</small></div>'
+  }).join('')
   const names=[t('แรงสะเทือน','Resonance'),t('เกราะเงา','Shade guard'),t('สูดลึก','Deep breath')]
   const effects=[t('แรงขุดเมื่อตีตรงจังหวะ','Mining power on beat'),t('เสียลมน้อยลงเมื่อถูกโจมตี','Less air lost to attacks'),t('เติมลมเพิ่มเมื่อปราบเงา','Extra air per shade defeated')]
   const marks=['pick','shadow','tank'] as const
@@ -159,21 +177,23 @@ function skills(g:DigGame,t:Translate){
     const price=SKILL_COSTS[rank],max=rank===SKILL_COSTS.length
     const effect=(n:number)=>String(n*SKILL_GAIN[i])+(i===2?' O₂':'%')
     const gain=effect(rank)+(max?'':' → '+effect(rank+1))
-    const blocked=max||p.coins<price.coins||p.shadows<price.cores
-    const label=names[i]+(max?t(' เต็มแล้ว',' at maximum'):t(' ใช้ '+price.coins+' เหรียญ และแก่นเงา '+price.cores+' ชิ้น',
-      ' costs '+price.coins+' coins and '+price.cores+(price.cores===1?' core':' cores')))
-    const cost=max?t('เต็มแล้ว','Max'):'<b class="coin">'+icon('coin')+price.coins+'</b><b>'+icon('shadow')+price.cores+'</b>'
+    const blocked=max||p.coins<price.coins||have.some((n,k)=>n<price.types[k])
+    const need=(n:number,held:number)=>n>held?' class="short"':''
+    const label=names[i]+(max?t(' เต็มแล้ว',' at maximum'):t(' ใช้ '+price.coins+' เหรียญ',' costs '+price.coins+' coins')+
+      price.types.map((n,k)=>n?t(' '+coreNames[k].th+' '+n,', '+n+' '+coreNames[k].en+(n===1?'':'s')):'').join(''))
+    const cost=max?t('เต็มแล้ว','Max'):'<b'+need(price.coins,p.coins)+'>'+icon('coin')+price.coins+'</b><span class="core-cost">'+
+      price.types.map((n,k)=>n?'<b'+need(n,have[k])+'>'+icon(coreMarks[k])+n+'</b>':'').join('')+'</span>'
     return '<div class="upgrade skill-row">'+icon(marks[i])+'<div><b>'+names[i]+
       ' <span class="level-rack" aria-label="'+amount(rank,SKILL_COSTS.length,t)+'">'+SKILL_COSTS.map((_,n)=>'<i'+(n<rank?' class="set"':'')+'></i>').join('')+
       '</span></b><small>'+effects[i]+'</small><strong>'+gain+'</strong></div>'+
       btn('learn-'+i+'-'+rank,cost,'',max?'check':undefined,'skill-buy '+(max?'mastered':blocked?'subtle':'gold'),blocked,label)+'</div>'
   }).join('')
   return '<article class="panel shop-panel skills-panel"><div class="panel-head"><h1>'+t('สกิลติดตัว','Passives')+
-    '</h1><div class="skill-purse">'+coin(p.coins,true)+'<b>'+icon('shadow')+p.shadows+'</b></div></div>'+
-    '<p class="hint counter-slip"><span>'+t('ใช้เหรียญและแก่นเงา สกิลมีผลทุกครั้งที่ลงเหมือง','Spend coins and shade cores. Skills apply on every dive.')+
+    '</h1><div class="skill-purse">'+coin(p.coins,true)+'</div></div>'+
+    '<div class="core-purse">'+materials+'</div><p class="hint counter-slip"><span>'+t('ล่ามอนสเตอร์เก็บแก่น ขีดเส้นใต้เมื่อของไม่พอ','Hunt shades for cores. Underlined costs need more.')+
     '</span><strong id="purchase" role="status" hidden></strong></p>'+rows+
     '<div class="panel-foot">'+btn('back',t('กลับร้าน','Back to trade'),'Esc','back','subtle')+
-    '<small>'+t('ปราบเงาแล้วกลับค่ายเพื่อเก็บแก่น','Bring cores home from defeated shades')+'</small></div></article>'
+    '<small>'+t('สกิลมีผลทุกครั้งที่ลงเหมือง','Skills apply on every dive')+'</small></div></article>'
 }
 export function shop({g,prefs}:PanelState) {
   const l=prefs.lang,t=textFor(l),p=g.p
@@ -186,9 +206,9 @@ export function shop({g,prefs}:PanelState) {
   return '<article class="panel shop-panel"><div class="panel-head stall-head"><div><span class="eyebrow">'+fields(region[g.orePage][l],t('ชั้น ','Floor ')+String(g.orePage?SEALS[g.orePage-1]/ROWS+1:1).padStart(2,'0'))+'</span><h1>'+labels.stall[l]+'</h1></div>'+
     btn('skills',t('สกิลติดตัว','Passives'),'','star','open-skills cyan')+coin(p.coins,true)+'</div>'+
     (g.unlocked?zoneTabs(g,l):'<div class="subhead">'+(left?t('เลือกแร่เพื่อขายตามราคาต่อชิ้น','Choose an ore to sell at the price shown.'):t('ยังไม่มีแร่ในคลัง','No ore in storage'))+'</div>')+'<div class="sale-grid">'+rows+
-    '<button data-do="sell-'+SHADE_ID+'" class="sale" '+(p.shadows?'':'disabled')+'>'+icon('shadow')+'<strong>'+p.shadows+'</strong><small>'+t('แก่นเงา','Shade core')+'</small>'+coin(SHADE_PRICE)+'</button></div>'+
+    '<button data-do="sell-'+(SHADE_ID+g.orePage)+'" class="sale core-sale" '+(g.storedCores[g.orePage]?'':'disabled')+'>'+icon(coreMarks[g.orePage])+'<strong>'+g.storedCores[g.orePage]+'</strong><small>'+coreNames[g.orePage][l]+'</small>'+coin(SHADE_PRICE)+'</button></div>'+
     (left?btn('sell',t('ขายส่วนที่เหลือ','Sell surplus'),'Space','coin','gold full'):btn('mineagain',t('ลงไปหาแร่','Mine some ore'),'Space','dive','gold full'))+
-    '<p class="hint counter-slip"><span>'+(left?t('เก็บแร่ไร้ตำหนิ แร่ตีอีเต้อ วัตถุดิบของเอคโค และแก่นเงาไว้ฝึกสกิล','Keeps flawless ore, tool and Echo supplies, and cores for skills.'):t('ขุดแล้วกลับค่าย เอามาขายที่นี่ได้เลย','Bring ore back to camp to sell it here.'))+'</span><strong id="purchase" role="status" hidden></strong></p>'+
+    '<p class="hint counter-slip"><span>'+(left?t('เก็บแร่ไร้ตำหนิ แร่ตีอีเต้อ วัตถุดิบของเอคโค และแก่นไว้ฝึกสกิล','Keeps flawless ore, tool and Echo supplies, and cores for skills.'):t('ขุดแล้วกลับค่าย เอามาขายที่นี่ได้เลย','Bring ore back to camp to sell it here.'))+'</span><strong id="purchase" role="status" hidden></strong></p>'+
     ['tank','helper'].map((kind,i)=>{
       const value=i?p.helper:p.tank,max=value===MAX_LEVEL,next=max?value:value+1
       const title=i?t('หูของเอคโค','Echo’s hearing'):t('ถังอากาศ','Oxygen tank')
@@ -226,6 +246,9 @@ export function forge({g,prefs}:PanelState) {
   const forms='<div class="forms">'+FORMS.map((f,i)=>'<button data-do="form-'+i+'" aria-pressed="'+(i===g.form)+'">'+icon(toolIcon[i])+f[l]+'</button>').join('')+'</div>'
   return '<article class="panel forge-panel'+(g.unlocked?' extended':'')+'"><div class="forge-body"><div class="panel-head"><div><span class="eyebrow">'+labels.camp[l]+'</span><h1>'+t('ผสมแร่','Mix the alloy')+'</h1></div><div class="mix-amount"><div class="charge">'+charge+'</div>'+n+' <small>'+t('จาก ','of ')+MAX_MIX+'</small></div></div>'+
     forms+'<div class="form-hint"><span>'+cuts[g.form][l]+'</span><b>'+t('แรงขุด ','Power ')+power+'</b></div>'+
+    '<div class="aura-odds"><b>'+t('ลุ้นออร่าขั้น 3 ขึ้นไป','Aura odds at grade III or higher')+'</b><span>'+
+    AURAS.map(a=>'<span style="--halo:'+a.hue+'">'+a[l]+' <strong>'+a.odds+'%</strong></span>').join('')+
+    '</span></div>'+
     (zoneTabs(g,l)||'<p class="hint">'+(need?t('ขาดอีก '+need+' ชิ้น','Need '+need+' more'):t('ใส่แร่ 3 ถึง 8 ชิ้น แตะคลื่นเพื่อฟังคอร์ด','Mix 3 to 8 pieces. Tap the wave to hear the chord.'))+'</p>')+
     '<div class="ore-set"><div class="forecast-label">'+(n===MAX_MIX?t('เอาแร่ออกก่อนเพิ่มชิ้นใหม่','Remove a piece to change the mix'):n?t('ถ้าเพิ่ม 1 ชิ้น เทียบที่ขั้น 1','Add one piece, compared at grade I'):t('จุดเด่นของแร่แต่ละชนิด','What each ore does'))+'</div>'+
     rows+'</div><div class="mix-strip">'+g.mix.map((v,i)=>'<i style="background:'+ORES[i].hue+';flex:'+v+'"></i>').join('')+'</div>'+
@@ -274,6 +297,9 @@ export function birth({g,prefs,net}:PanelState) {
   const pick=g.pick
   if (!pick)return ''
   const dna=pick.dna, d=stats(dna), name=nameOf(dna,pick.reroll), words=firstWords(dna)
+  const aura=auraOf(dna)
+  const halo=aura?'<span class="tool-aura" style="--halo:'+aura.hue+'">'+icon('star')+
+    t('ออร่า'+aura.th,aura.en+' aura')+' <b>'+aura.odds+'%</b></span>':''
   const job=net.getEtch(dna),receipt=job?.receipt,status=net.state.status
   const lock=!!job
   const reason=job?.reason||net.state.reason
@@ -305,7 +331,7 @@ export function birth({g,prefs,net}:PanelState) {
   const parts=alloyPercentages(dna.alloy).map((n,i)=>n?'<span class="resource" title="'+
     ORES[i][l]+' '+amount(dna.alloy[i],16,t)+'">'+gem(i)+n+'%</span>':'').join('')
   return '<div class="birth-title">'+chapter(t('เสียงแรกของ'+FORMS[dna.form][l],'First words of the '+FORMS[dna.form].en))+
-    '<h1>'+esc(name[l])+'</h1>'+stars(dna.grade,l)+(first?'<a class="first-ribbon" rel="noreferrer" href="'+first.url+'">'+icon('star')+(first.cached?t('สำเนา ','Cached '):'')+t('ผู้ค้นพบคนแรก','World First')+ ' #'+first.block+' '+icon('link')+'</a>':'')+'</div>'+
+    '<h1>'+esc(name[l])+'</h1><div class="tool-grade">'+stars(dna.grade,l)+halo+'</div>'+(first?'<a class="first-ribbon" rel="noreferrer" href="'+first.url+'">'+icon('star')+(first.cached?t('สำเนา ','Cached '):'')+t('ผู้ค้นพบคนแรก','World First')+ ' #'+first.block+' '+icon('link')+'</a>':'')+'</div>'+
     '<div class="etch-side panel mini"><div class="side-title">'+icon(toolIcon[dna.form])+' '+fields(FORMS[dna.form][l],amount(g.p.equipped+1,p.length,t))+'</div>'+
       '<h2>'+labels[d.trait][l]+'</h2><div class="recipe">'+parts+'</div>'+
       '<div class="stat"><span>'+t('แรงขุด','Power')+'</span><b>'+d.power.toFixed(2)+
@@ -445,9 +471,9 @@ export function panel(data:PanelState){
     case 'hall':return hall(data)
     case 'vista':{
       const answer=[
-        t('โคมที่หน้าต่างครัวกะพริบสามครั้ง มีคนรอเราอยู่','Three flashes in the kitchen window. Someone is waiting.'),
-        t('สองเคาะผ่านฝ่ามือ ฉันจำได้ แม่เว้นจังหวะสุดท้ายให้ฉัน','Two taps against my palm. Mum always left the last beat for me.'),
-        t('ชั้น 36 ระฆังดังอีกครั้ง แม่เรียกเรากลับไปกินข้าว','Floor 36. The bells ring again. Mum is calling us home for dinner.'),
+        t('แม่กะพริบไฟตอบแล้ว! เหลืออีก 2 ผนึกก่อนถึงบ้าน','Mum flashed the light twice! Two seals to go.'),
+        t('แม่เคาะท่อตอบสองที เหลือผนึกสุดท้ายที่ชั้น 36','Mum tapped back twice. One last seal on floor 36.'),
+        t('เปิดครบ 3 ผนึกแล้ว แม่เปิดประตูรับเรากับเอคโค','All 3 seals are open. Mum welcomes us home.'),
       ][g.zone]
       const prize=g.spoils<0?'':'<div class="guardian-prize">'+gem(g.spoils)+ORES[g.spoils][prefs.lang]+
         ' × 3 <span>'+t('ไร้ตำหนิ 1 ชิ้น','1 flawless')+'</span></div>'

@@ -103,7 +103,8 @@ export class KubitRig {
     const bounce = blend(.545,.606,swing)*(1-blend(.606,.715,swing))
     const walk = still ? 0 : this.motion.stride
     const lean = prepared ? .15+.85*reach : 0
-    const target = turn*(.297+.366*walk+.153*drive+.696*lean)
+    const overhead=f.aimUp && !f.forge ? drive : 0
+    const target = turn*(.297+.366*walk+.153*drive-.273*overhead+.696*lean)
     this.yaw += (target-this.yaw)*(this.first || still || !!f.preview ? 1 : 1-Math.exp(-dt*18))
     this.first = false
     this.feet.rotation.y = this.yaw+(target-this.yaw)*drive
@@ -123,6 +124,8 @@ export class KubitRig {
       this.bank.add(17,0,.851*pass,.317*pass)
     }
     if (!prepared && drive > 0) this.bank.add(18,-.109*drive,0,.046*sign*drive)
+    // Counterbalance the raised arm so the handle clears the visor.
+    if (overhead) this.bank.add(3,-.06*overhead,0,.36*sign*overhead)
     if (!f.twoHands && swing > 0) {
       this.bank.add(sign > 0 ? 13 : 17,0,0,-.312*sign*(drive+.713*wind))
       this.bank.add(18,-.068*wind,0,-.036*sign*drive)
@@ -149,6 +152,10 @@ export class KubitRig {
       this.body.localToWorld(this.goal.set(sign*x,y,z))
       this.arm(sign,this.goal,brace)
     }
+    if(overhead){
+      this.body.localToWorld(this.goal.set(sign*.91,1.32,.51))
+      this.arm(sign,this.goal,overhead)
+    }
     if (pass>0) {
       this.shaft.set(.092*turn,.498,.867).normalize()
       this.goal.set(.632*turn,.728-.003*pass,.399+.032*pass)
@@ -166,12 +173,12 @@ export class KubitRig {
     this.tool.scale.y = f.forge ? 1.291 : 1
     const x = edge[0], y = edge[1]*this.tool.scale.y+drop
     const angle = Math.atan2(y,x)
-    const pitch = (resting ? .62 : .773)+(prepared ? -.184 : .128)*wind-drive*(prepared ? .18 : f.aimDown ? .553 : .152)
+    const pitch = (resting ? .62 : .773)+(prepared ? -.184 : .128)*wind-drive*(prepared ? .18 : f.aimDown ? .553 : .152)-.57*overhead
     const radius = Math.hypot(x,y)*Math.cos(pitch)
     const floor = this.origin.y + scale*(form === 2 ? .11 : form === 1 ? .069 : .052)
     const strike = f.forge ? f.billet ? 1.994 : 1.86
       : f.aimDown ? floor : this.origin.y + scale*(form === 1 ? .446 : .34)
-    const contact = asin(((strike-this.palm.y)/scale+edge[2]*Math.sin(pitch))/radius)-angle
+    const contact = overhead ? -.13 : asin(((strike-this.palm.y)/scale+edge[2]*Math.sin(pitch))/radius)-angle
     const rest = (resting ? -.234 : f.forge ? -.161 : -.693)
       + (still ? 0 : .043*Math.sin(f.t*2.673)) + wind*(prepared ? .666 : .848)*load
     const roll = Math.max(asin((floor-this.palm.y)/(scale*radius))-angle,

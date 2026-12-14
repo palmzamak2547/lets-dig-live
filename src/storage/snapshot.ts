@@ -30,7 +30,7 @@ function portable(p: Profile): Profile {
     best: 0, record: 0, light: practice(), geodes: [...p.geodes], cleared: [...p.cleared],
     marks: p.marks.map(({ x, y, dive }) => ({ x, y, dive })),
     history: p.history.map(({ floor, lost, count, bonus, seconds }) => ({ floor, lost, count, bonus, seconds, assisted: true })),
-    coins: p.coins, shadows: p.shadows, stock: [...p.stock], flawless: [...p.flawless],
+    coins: p.coins, shadows: p.shadows, deepCores:[...p.deepCores], stock: [...p.stock], flawless: [...p.flawless],
     tank: p.tank, helper: p.helper, met: p.met, skills:[...p.skills],
     picks: p.picks.map(({ reroll, dna: { version, form, grade, seed, alloy } }) =>
       ({ reroll, dna: { version, form, grade, seed, alloy: [...alloy] } })),

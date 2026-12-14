@@ -135,15 +135,6 @@ export function grid(pit: Pit) {
   return a
 }
 
-// A returning lift starts one floor above the deepest safe return. Stay
-// above the next power gate if a lighter pick is equipped at camp.
-export function landingRow(best:number,power:number,seals:number){
-  const limit=SEALS[seals]??BOTTOM
-  let row=Math.max(0,Math.min(limit-2*ROWS,(best-2)*ROWS))
-  while(row>0 && requiredPower(row+1)>power+.001)row-=ROWS
-  return row
-}
-
 // Keep the player's original seed for geodes and daily identity. Only
 // fresh descents remix the veins. A loaded pre-update shaft uses grid().
 export function newShaft(pit:Pit,turn:number,landing:number){

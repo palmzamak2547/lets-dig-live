@@ -17,6 +17,8 @@ import { DigGame, type GameEvent } from './core/game.ts'
 import { Contact } from './core/contact.ts'
 import { thumbPoint, type ThumbDirection } from './input/thumb.ts'
 import { Journal } from './ui/journal.ts'
+import { BeatCoach } from './ui/coach.ts'
+import './ui/coach.css'
 import './ui/journal.css'
 import { Dialogue } from './core/dialogue.ts'
 import { LINES, type LineId } from './core/lines.ts'
@@ -82,6 +84,7 @@ let contact=-1
 let thumb:ThumbDirection=''
 let centerTap=false
 const journal=new Journal()
+const coach=new BeatCoach()
 let stick:HTMLElement|undefined
 // A pause or a lost tab can take the pointer away before its release arrives.
 // Reset the engraved spindle along with the held action, including toggle mode.
@@ -216,6 +219,7 @@ function updateAudio(){
   }
   let scene:Scene='surface'
   if(g.phase==='cold')scene='cold'
+  else if(g.phase==='return')scene='surface'
   else if(g.phase==='vista' && g.age>.87)scene='vista'
   else if(g.inPit)scene=g.atBoss?'boss':'mine'
   else if(g.phase==='shop' || g.phase==='hall' || g.phase==='birth')scene=g.phase
@@ -223,11 +227,14 @@ function updateAudio(){
   const score=scores[scoreSlot^=1]
   score.time=g.time
   score.scene=scene
+  score.ascending=g.phase==='return'
+  score.homeSong=g.homeSong
+  score.combo=g.combo
   score.working=g.phase==='fire'&&!g.forgePreview
   score.forgeStart=g.phase==='fire'?g.fireStart:undefined
   score.forgeBeat=g.phase==='fire'?forgeBeat(g.heat):undefined
   score.listening=g.listening
-  score.air=g.inPit?g.air/g.cap:1
+  score.air=score.ascending?1:g.inPit?g.air/g.cap:1
   score.depth=g.inPit?g.floor:0
   score.shade=g.mob?.kind
   score.threat=g.danger
@@ -441,6 +448,15 @@ function startForge(quick=false){
 }
 function action(id:string){
   audio.ui(id==='strike'&&g.phase==='forge'?'fire':id)
+  if(id==='practice'&&(g.paused||g.phase==='mine')){
+    stopMoving()
+    audio.hold()
+    coach.show(prefs.lang,g.hitWindow,prefs.keys.strike,()=>{
+      lastTime=lastUse=performance.now()
+      if(!modal&&!document.hidden)audio.release()
+    })
+    return
+  }
   if(id==='journal'&&!g.paused&&g.phase==='camp'){
     stopMoving()
     journal.show(g.p,prefs.lang)
@@ -459,6 +475,10 @@ function action(id:string){
   }
   if(id==='mute'&&audio.noOutput){hud.announce(outputHelp,3.6);return}
   if(id==='mute'){prefs.muted=!prefs.muted;prefs.manual.muted=true;applyPrefs();return}
+  if(g.paused&&(id==='radio'||id==='photo')&&!desk.busy&&!desk.confirm&&desk.page==='access'){
+    pause(false)
+    hud.draw()
+  }
   if(g.paused){
     if(kind==='code'){
       void progressCode(desk,data,saves,tail,next=>{
@@ -563,7 +583,6 @@ function action(id:string){
   else if(kind==='guess')g.guessNote(index)
   else if(id==='geoprev'||id==='geonext')g.geodes(id==='geoprev'?-1:1)
   else if(id==='dive')g.dive()
-  else if(id==='landing'&&g.phase==='camp'&&g.lift){g.fromSurface=!g.fromSurface;hud.invalidate();hud.draw()}
   else if (id==='shop')g.shop()
   else if (id==='forge')g.forge()
   else if (id==='pick')g.showPick()
@@ -637,7 +656,7 @@ function move(code:string) {
 }
 function beforeInput(ascending=false){
   forceDraw=true
-  if(!prepared||wallet.open||photo.busy||modal||journal.open||document.hidden)return false
+  if(!prepared||wallet.open||photo.busy||modal||journal.open||coach.open||document.hidden)return false
   if(!g.attract)count?.('start')
   if(document.documentElement.dataset.unlock)delete document.documentElement.dataset.unlock
   audio.unlock()
@@ -681,6 +700,7 @@ function handlePad(c:Control,repeating=false){
     return
   }
   c=boundControl(c,prefs.pad)
+  if(coach.open){if(!repeating)coach.control(c);return}
   if(journal.open){if(!repeating)journal.control(c);return}
   if(repeating&&(!direction(c)||!g.paused&&g.phase==='mine'&&(prefs.repeat==='toggle'||prefs.repeat==='single')))return
   if(modal){
@@ -793,7 +813,7 @@ document.addEventListener('pointermove',e=>{
 for(const name of ['pointerup','pointercancel','lostpointercapture'] as const)document.addEventListener(name,endTouch)
 
 document.addEventListener('keydown',e=>{
-  if(journal.open)return
+  if(journal.open||coach.open)return
   if(!prepared || wallet.open || e.altKey || e.ctrlKey || e.metaKey || ['F5','F11','F12','ShiftLeft','ShiftRight'].includes(e.code))return
   if(modal){
     const language=notice?.querySelector<HTMLInputElement>('[data-do=language]')
@@ -878,6 +898,7 @@ function translateNotice(focusLanguage=false){
 function renderNotice(kind:Notice,focusLanguage=false){
   if(!prepared)return
   journal.control('close')
+  coach.close()
   if(saves.conflict)kind='conflict'
   if(kind==='graphics'||kind==='conflict'){wallet.close();radio.close(true);photo.close()}
   if(!notice){
@@ -932,6 +953,7 @@ function shelter(){
   lastTime=performance.now()
   if(!prepared)return
   stopMoving()
+  coach.close()
   photo.close()
   hum.close()
   radio.close(true)
@@ -949,6 +971,15 @@ function foreground(){
   syncClaims()
   hud.invalidate()
 }
+document.addEventListener('change',event=>{
+  const select=event.target
+  if(!(select instanceof HTMLSelectElement)||select.id!=='lift-stop')return
+  if(g.chooseStop(Number(select.value))){
+    select.blur()
+    hud.invalidate()
+    hud.draw()
+  }
+})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)shelter();else foreground()})
 document.addEventListener('freeze',shelter)
 document.addEventListener('resume',foreground)
@@ -974,7 +1005,7 @@ canvas.addEventListener('webglcontextrestored',()=>{
 })
 const immediateTouch='.mine-keys button[data-do],#hud[data-phase=fire] .dock button[data-do=strike]'
 document.addEventListener('pointerdown',e=>{
-  if(journal.open)return
+  if(journal.open||coach.open)return
   if(photo.busy||wallet.open||(e.target as HTMLElement).closest('#radio'))return
   if (!prepared || e.button!==0 && e.button!==2)return
   pressAt(e.clientX,e.clientY)
@@ -1066,7 +1097,8 @@ function advance(now:number) {
     if(held && prefs.repeat!=='single' && g.phase==='mine' && g.time>repeatAfter){
       // Stop repeated input at a decision, keeping contact so a thumb
       // can roll from down to left or right in a single gesture.
-      if((arrows[held][0]&&g.dir.y===1)||(arrows[held][1]===1&&(g.atBoss||g.bend)))held=''
+      if((arrows[held][0]&&g.dir.y===1&&!g.atBoss)||(arrows[held][1]&&g.atBoss)||(arrows[held][1]===1&&g.bend)
+        ||(arrows[held][1]===-1&&(g.outOfReach||g.dir.y===1)))held=''
       else move(held)
       repeatAfter=g.time+.322
     }
@@ -1081,7 +1113,8 @@ function frame(stamp:number){
   if(!prepared)return
   const now=performance.now()
   readPad(now,handlePad)
-  if(photo.open||document.hidden){
+  if(photo.open||document.hidden||coach.open){
+    if(coach.open&&!document.hidden)coach.paint(now)
     lastTime=now
     lastDraw=0
     requestAnimationFrame(frame)
@@ -1141,7 +1174,7 @@ function diagnosticsApi(){
       jumping:g.jumping,jumpLift:g.jumpLift,jumpShift:g.jumpShift,
       strikes:g.strikes,lastStrike:g.lastStrike,x:g.x,y:g.y,dir:g.dir,air:g.air,cap:g.cap,reserve:g.reserve,combo:g.combo,low:g.low,bag:g.bag,gems:g.gems,
       mob:g.mob,help:g.helped,grade:g.pick?.dna.grade,stock:g.p.stock,flawless:g.p.flawless,
-      skills:g.p.skills,cores:g.p.shadows,coins:g.p.coins,tank:g.p.tank,helper:g.p.helper,mix:g.mix,heat:g.heat,history:g.p.history,
+      skills:g.p.skills,cores:g.p.shadows,coreTypes:g.storedCores,bagCoreTypes:g.carriedCores,coins:g.p.coins,tank:g.p.tank,helper:g.p.helper,mix:g.mix,heat:g.heat,history:g.p.history,
       landmarkCount:g.landmarks.length,light:g.p.light,geodes:g.p.geodes.length,stones:g.stones.length,geode:g.stone,prize:g.prize,guess:g.guess,
       bend:g.bend,landing:g.shaft?.landing,spoils:g.spoils,marks:g.p.marks,boss:g.bossHits,needed:g.needed,zone:g.zone,seals:g.p.seals,form:g.form,orePage:g.orePage,power:g.tool.power,opened:g.p.opened,firstForge:g.firstForgeAt,dna:g.pick?packDNA(g.pick.dna):'',
       name:g.pick?nameOf(g.pick.dna,g.pick.reroll):null,job:g.pick?chain.getEtch(g.pick.dna):null,

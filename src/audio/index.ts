@@ -10,6 +10,7 @@ import { openingBuffers } from './onset.ts'
 import { Library, type Clip } from './library.ts'
 import { voiceId } from './loading.ts'
 import { replyNotes } from './spatial.ts'
+import { melody, musicGain } from './theme.ts'
 import { alloyChord, bearingNotes, chamberAt, effectNotes, fractureNotes, HALF, hallReplies, musicTime, note, rooms, sequence, strikeRecipe, strikesAt, veinNotes,
   type Bus, type Fx, type Note, type SoundFrame } from './score.ts'
 
@@ -334,7 +335,9 @@ export class Sound {
     this.level = g.output.level
     this.voiceLevel = this.speaking && frame.air > 0 && !this.muted ? g.voice.level : 0
     const changed=frame.forgeStart!==previous.forgeStart||frame.forgeBeat!==previous.forgeBeat
-    if(changed||frame.paused&&this.next>=0)g.cancelUpcomingMusic()
+    const boarding=!!frame.ascending&&!previous.ascending
+    if(boarding){this.pending++;this.focusUntil=0}
+    if(changed||boarding||frame.paused&&this.next>=0)g.cancelUpcomingMusic(boarding)
     if (frame.paused) {
       this.next = -1
       return
@@ -355,11 +358,13 @@ export class Sound {
       this.roomLayers=layers
     }
     const room = this.mixRoom
-    this.bed('music', room.music, room.amount, moved)
+    const intensity=musicGain(frame)
+    this.bed('music', room.music, room.amount*intensity, moved)
     this.bed('ambience', room.ambience, room.airLevel, moved)
     while (this.next * half <= at + .11) {
       const delay = Math.max(0, this.origin + (frame.time-at) + this.next * half - now)
       for (const item of sequence(frame, this.next)) this.play(item, delay)
+      for (const item of melody(frame, this.next)) this.play(item, delay, intensity)
       this.next++
     }
   }
@@ -406,8 +411,9 @@ export class Sound {
     if(this.media&&this.unlocked){
       if(id==='anvil')this.media.hit(this.coldHits++)
       else {
-        const n=effectNotes(id,this.take++,this.frame)[0]
+        const [n,...rest]=effectNotes(id,this.take++,this.frame)
         if(n)this.media.play('effects',n.id,n.gain*intensity,n.rate)
+        if(id==='return')this.media.homeward(rest,this.frame.time)
       }
       return
     }

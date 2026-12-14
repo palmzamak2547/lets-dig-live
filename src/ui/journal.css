@@ -11,7 +11,10 @@
 #hud .journal-key:hover,#hud .journal-key:focus-visible{background:#48351e;color:#ffe2a1}
 #hud .chapter-key{margin-top:.3rem;font:700 clamp(13px,1rem,18px)/1.25 var(--display)}
 #hud .camp-links{display:flex;align-items:stretch;justify-content:center;gap:.5rem}
-#hud .camp-links .lift-select{white-space:nowrap;color:var(--gold)}
+#hud .camp-links .lift-select{position:relative;white-space:nowrap;color:var(--gold)}
+#hud .lift-select:focus-within{outline:2px solid var(--aqua)}
+#hud #lift-stop{position:absolute;inset:0;width:100%;min-width:0;height:100%;font-size:16px;opacity:0;cursor:pointer}
+#lift-stop option{color:#fff3d8;background:#211910}
 #hud .guardian-prize{display:inline-flex;align-items:center;gap:.55em;background:#101719ed;
   font-weight:700;color:var(--gold);padding:.37em .79em;border-block:1px solid #ad863e;clip-path:var(--cut)}
 #hud .guardian-prize span{color:var(--aqua);font-size:.88em}
@@ -44,7 +47,7 @@
 #logbook nav{position:sticky;bottom:0;background:#161414;display:grid;grid-template-columns:48px 1fr 48px;gap:10px;padding:12px 16px;border-top:1px solid #6a4833}
 #logbook .btn{width:100%;min-width:0;min-height:46px;font-size:16px;padding:.42em;touch-action:manipulation}
 #logbook .btn:disabled{opacity:.36}
-@media (max-height:550px){
+@media (max-height:600px){
   #logbook .seam-art{height:36px}
   #logbook section{padding:12px 20px 4px}
   #logbook h2{font-size:22px;margin:.3em 0}

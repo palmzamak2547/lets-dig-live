@@ -6,7 +6,7 @@ import { sigil, type ChainClient } from '../chain/index.ts'
 import { labels, lodes, region, textFor } from './copy.ts'
 import { logo } from './symbols.ts'
 
-export const photoScene=(g:DigGame)=>!g.paused&&!g.attract&&['mine','vista','camp','birth'].includes(g.phase)
+export const photoScene=(g:DigGame,fromPause=false)=>(fromPause||!g.paused)&&!g.attract&&['mine','vista','camp','birth'].includes(g.phase)
 
 export function imprint(game:DigGame,net:ChainClient) {
   const job=game.pick?net.getEtch(game.pick.dna):undefined

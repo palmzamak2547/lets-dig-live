@@ -36,6 +36,8 @@ const marks = {
   wave:'<path d="M2 12h3l2-6 4 13 3-16 3 14 2-5h3"/>',
   coin:'<circle cx="12" cy="12" r="9.5" fill="#b4702d" stroke="#ffca5b"/><circle cx="12" cy="12" r="7" fill="#ffcf63" stroke="#f9ae37"/><path d="m12 8 3 4-3 4-3-4z" stroke="#a96222" fill="#ffde8a"/>',
   shadow:'<path fill="#5d416f" stroke="#c796ec" d="m3 3 5 4h8l5-4-1 9v4l-4 4-4-2-4 2-4-4v-4z"/><path stroke="#fff" d="m7 11 3 1.5m7-1.5-3 1.5"/>',
+  brassCore:'<path fill="#874519" stroke="#ffbc4c" d="m12 2 9 5v10l-9 5-9-5V7z"/><path fill="#ffd572" stroke="#fff0a8" d="m12 6 4 6-4 5-4-5z"/>',
+  hushCore:'<path fill="#0a5165" stroke="#65eafa" d="m12 2 8 10-8 10-8-10z"/><path stroke="#deffff" d="M9 11v2m3-6v10m3-6v2"/>',
   reroll:'<path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/>',
   minus:'<path d="M5 12h14"/>', plus:'<path d="M5 12h14M12 5v14"/>',
   close:'<path d="M6 6l12 12M6 18 18 6"/>',

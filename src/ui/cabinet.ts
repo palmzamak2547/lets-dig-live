@@ -1,4 +1,6 @@
 import { publicBuild } from '../assets.ts'
+import { available } from '../echo/tools.ts'
+import { photoScene } from './postcard.ts'
 import { linkMeta } from './link.ts'
 import { stageKeys,textFor,type Translate } from './copy.ts'
 import { codeTitle,esc,icon,key,type Mark } from './symbols.ts'
@@ -44,7 +46,7 @@ const describe=(label:string,why:string)=>'<span class="engraving"><b>'+label+'<
 const refreshLabel=(hz:number,t:Translate)=>hz?t('จอราว ','Estimated ')+hz+' Hz':t('กำลังวัดจอ…','Checking display…')
 const playLabel=(limit:number,t:Translate)=>t('ขณะเล่นสูงสุด ','Game cap ')+limit+' fps'
 export const flipMotion=(p:PanelState['prefs'],k:Switch)=>k==='motion'?!p[k]:p[k]
-export function settings({prefs:p,desk:m,notice,noOutput}:PanelState) {
+export function settings({g,prefs:p,desk:m,notice,noOutput}:PanelState) {
   if(!m)return ''
   const t=textFor(p.lang),q=m.policy,d=q.device
   const name=m.page==='stage'&&!p.stage?'access':m.page
@@ -139,6 +141,7 @@ export function settings({prefs:p,desk:m,notice,noOutput}:PanelState) {
       select('controls',t('คำใบ้บนจอ','Button prompts'),t('ตามอุปกรณ์ล่าสุด','Last input used'),format('controls',defaultInput,t))+
       select('forgeTempo',t('จังหวะตีอีเต้อ','Forge tempo'),t('ใช้เมื่อเริ่มตีรอบใหม่','Applies to your next forge'),'')+
       small('กระโดดหลบเงา กดซ้ายหรือขวาตอนลอยขึ้นเพื่อขึ้นขอบที่ว่าง','Jump to dodge a shade. Steer left or right on the way up to reach an open ledge.')+
+      button('practice',t('ฝึกขุดตามจังหวะฟรี','Practice digging for free'),'pick','wide-btn')+
       button('lesson',t('ให้เอคโคสอนอีกครั้ง','Replay Echo’s hint'),'echo','wide-btn')+
       '<div class="binder">'+button('map-keys',t('คีย์บอร์ด','Keyboard'),undefined,'',!pick)+
       button('map-pad',t('จอย','Gamepad'),undefined,'',pick)+'</div>'+
@@ -165,6 +168,9 @@ export function settings({prefs:p,desk:m,notice,noOutput}:PanelState) {
        '<div class="binder">'+button('code-cancel',t('กลับ','Back'),'back')+button('code-apply',t('แทนที่เซฟ','Replace save'),'check','gold')+'</div></div>':'')+
        small('รหัสย้ายเฉพาะความคืบหน้า กระเป๋าและโทเคนยังอยู่ที่เดิม เซฟที่นำเข้าไม่นับสถิติส่วนกลาง','The code moves progress only. Your wallet and tokens stay on the original device. Imported progress does not earn public records.'))
   }
+  const shortcuts=name==='access'&&!m.confirm&&!m.busy?
+    (available(g,true)?button('radio',t('คุยกับเอคโค','Talk to Echo'),'echo'):'')+
+    (photoScene(g,true)?button('photo',t('ถ่ายรูป','Photo'),'camera'):''):''
   const page=name==='stage'&&!publicBuild&&p.stage?section(t('จุดเริ่มเดโม','Rehearsal marks'),
     '<div class="jumpkeys">'+stageKeys.map(([k,th,en])=>'<button data-do="go-'+k+'">'+key(k)+t(th,en)+'</button>').join('')+'</div>'+mode+
     small('แยกเซฟจากเนื้อเรื่องและรายวัน ไม่นับสถิติการลงเหมือง','Stage Mode has a separate save. Dives here stay off the leaderboard.')):
@@ -179,7 +185,8 @@ export function settings({prefs:p,desk:m,notice,noOutput}:PanelState) {
     button('resume',t('เล่นต่อ','Resume game'),'play','gold')+'</div></header>'+
     '<nav class="cap">'+tabs.map(([k,ic,title])=>button('tab-'+k,title,ic,'',name===k)).join('')+'</nav>'+
     (why&&!warning?'<div class="applied" role="status">'+esc(why[p.lang])+'</div>':'')+
-    '<div class="cabinet-scroll"'+(warning?' inert':'')+'>'+page+'</div>'+
+    '<div class="cabinet-scroll"'+(warning?' inert':'')+'>'+
+      (shortcuts?'<div class="mobile-tools">'+shortcuts+'</div>':'')+page+'</div>'+
     '<footer><div class="speed"><b data-read="fps"></b><span data-read="auto"></span></div>'+
       button('factory',t('ออโต้ทุกค่า','Auto for all'),'reroll','auto-all')+'</footer>'+warning+'</article>'
 }

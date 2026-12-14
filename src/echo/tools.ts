@@ -10,7 +10,7 @@ export const actions=['ping','mark','air','memory','alloy','sell'] as const
 export type EchoAction=typeof actions[number]
 export type Signal={i:number;x:number;y:number;at:number;until:number}
 export type EchoResult={message:Text;signal?:Signal;chord?:number[]}
-export const available=(g:DigGame)=>!g.paused && !g.attract && g.p.met && ['mine','camp','shop','forge','birth'].includes(g.phase)
+export const available=(g:DigGame,fromPause=false)=>(fromPause||!g.paused) && !g.attract && g.p.met && ['mine','camp','shop','forge','birth'].includes(g.phase)
 const clean=(v:string)=>v.normalize('NFC').toLowerCase().trim().replace(/\s+/gu,' ')
 function oreID(v:string) {
   const text=clean(v).replace(/\s/gu,'')

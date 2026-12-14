@@ -89,6 +89,13 @@
 
 .stars{display:flex;justify-content:center;align-items:center;gap:.52rem;padding:.34rem}
 .stars i{width:.795rem;height:.795rem}
+.tool-grade,.tool-aura,.aura-odds,.aura-odds>span{display:flex;align-items:center;justify-content:center;gap:.65em}
+.tool-grade,.aura-odds{flex-wrap:wrap;row-gap:.12em}
+.tool-aura{font:600 max(.91rem,11px)/1.4 var(--display);padding:.12em .58em;gap:.37em;border:1px solid var(--halo);background:#0e121dee;color:var(--halo);border-radius:.25em}
+.tool-aura .ic{width:1em;height:1em}
+.aura-odds{font-size:max(.88rem,11px);color:var(--paper);background:#090e16b5;margin-top:.32em;padding:.24em .36em;justify-content:space-evenly;line-height:1.45}
+.aura-odds>span>span{white-space:nowrap;color:var(--halo)}
+.tool-aura b,.aura-odds strong{color:#fff8df}
 .mini{padding:1.392rem 1.372rem;top:48%;transform:translateY(-50%);border-radius:.831rem;background:linear-gradient(160deg,#132534fa,#07121ef7)}
 .etch-side{left:6.214%;width:18.913rem}
 .sigil-side{right:6.214%;width:17.974rem;text-align:center}

@@ -293,6 +293,9 @@ test('a higher price pauses new spending and records the excess on the original 
 })
 
 function routes(t: TestContext, send: typeof fetch) {
+  // Keep provider reservation and request admission on the same fixture
+  // day even when the test machine has passed Bangkok midnight.
+  t.mock.method(Date,'now',()=>now)
   t.mock.method(globalThis,'fetch',send)
   const {db,sql,allow,spent} = fixture(t)
   const origin = 'https://game.example'

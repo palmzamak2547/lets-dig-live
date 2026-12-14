@@ -34,7 +34,10 @@ export async function player(name:string,opts:{width?:number;height?:number;scal
   const key=async(k:string,dt=0)=>{await page.keyboard.press(k);if(dt)await wait(dt)}
   const phase=(id:Phase)=>page.waitForFunction(id=>window.__dig.view().phase===id,id)
   const button=(id:string)=>page.locator('[data-do="'+id+'"]:visible').first()
-  const click=async(id:string)=>opts.touch?button(id).tap():button(id).click()
+  const click=async(id:string)=>{
+    if(opts.touch&&(id==='radio'||id==='photo')&&!await button(id).isVisible())await button('settings').tap()
+    return opts.touch?button(id).tap():button(id).click()
+  }
   const open=async(lang='th',p?:Profile)=>{
     if(p)await page.addInitScript(({data,key})=>{
       if(localStorage.getItem(key)===null)localStorage.setItem(key,data)

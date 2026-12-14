@@ -18,47 +18,47 @@ export function entry(p:Profile,l:Lang,i=lastPage(p)){
   const name=pick?nameOf(pick.dna,pick.reroll):''
   switch(i){
     case 0: return {
-      title:t('สามเคาะก่อนกลับบ้าน','Three knocks for home'),
-      text:t('พ่อสอนให้ฉันเคาะท่อส่งลมสามครั้งตอนเลิกกะ แม่จะเคาะกลับจากครัว แล้วจุดโคมรอที่หน้าต่าง',
-        'Dad taught me to tap the air pipe three times at the end of a shift. Mum would tap back from the kitchen and light the window lamp.'),
-      end:t('คืนที่ระฆังหยุดดัง ฉันเคาะจนมือชา มีแค่เอคโคที่ยังแนบหูฟังอยู่',
-        'The night the bells fell silent, I knocked until my hands went numb. Echo still has one ear pressed to the pipe.'),
-      lead:t('ขุดตามจังหวะ ฟังว่าใครจะตอบ','Dig to the beat. Who will answer?')}
+      title:t('ทางกลับบ้านถูกปิด','The way home is sealed'),
+      text:t('ฉันเป็นคนขุดแร่ บ้านฉันอยู่ในเมืองใต้เหมือง ทุกเย็นฉันเคาะท่อสามทีบอกแม่ว่าเลิกงานแล้ว แม่จะเคาะตอบสองที',
+        'I work in the mine above my hometown. After each shift I tap the pipe three times. Mum always taps twice back.'),
+      end:t('วันนี้ระฆังเหมืองร้าว ผนึกหินสามชั้นปิดทางลงเมือง ฉันเคาะท่อแล้วรอจนมืด แม่ก็ยังไม่ตอบ',
+        'Today the mine bell cracked. Three stone seals closed the way down to town. I tapped and waited until dark. No answer.'),
+      lead:t('ขุดตามจังหวะ เปิดผนึกทั้ง 3 เพื่อกลับบ้าน','Dig to the beat. Open 3 seals to get home.')}
     case 1: return {
-      title:t('เสียงจากผนัง','Inside the wall'),
-      text:t('ฉันนึกว่าเสียงที่ได้ยินข้างล่างเป็นเสียงสะท้อนของตัวเอง จนกระทั่งวางอีเต้อลงแล้วได้ยินเสียงเคาะครั้งที่สี่',
-        'I thought I was hearing my own echo. Then I put down my pick and heard a fourth knock.'),
-      end:t('เอคโคชี้ไปที่ผนังข้างปล่อง แร่แต่ละก้อนร้องคนละเสียง ถ้าหลอมมันเข้าด้วยกัน เราคงส่งเสียงไปได้ไกลกว่านี้',
-        'Echo pointed at the shaft wall. Each vein sings a different note. Perhaps the forge can give them a voice loud enough to reach home.'),
-      lead:t('ลองเจาะผนังข้างปล่อง','Try the veins beside the shaft')}
+      title:t('แร่ที่ร้องเพลงได้','Singing ore'),
+      text:t('เอคโค เพื่อนหูโตของฉัน แนบหูกับหินแล้วเรียกให้ลองเคาะ แร่ในผนังดังเป็นเสียงระฆัง',
+        'My friend Echo pressed one big ear to the rock and asked me to tap it. The ore inside rang like a bell.'),
+      end:t('พอเคาะตรงจังหวะ หินก็ร้าว ถ้าเราตีอีเต้อจากแร่พวกนี้ เราน่าจะเปิดผนึกที่ขวางทางกลับบ้านได้',
+        'When I tapped in time, the stone cracked. A pick made of this ore might break the seals blocking our way home.'),
+      lead:t('นำแร่ 3 ชิ้นไปตีอีเต้อที่ค่าย','Forge a pick at camp with 3 pieces of ore.')}
     case 2: return {
-      title:t('ชื่อที่ทั่งจำได้','The anvil remembers'),
-      text:t('พอชุบคมเสร็จ ฉันได้ยินชื่อ “'+name+'” จากในไอน้ำ เอคโคขีดชื่อนั้นลงข้างชื่อพ่อบนขอบทั่ง',
-        'A name rose from the steam as the metal cooled. “'+name+'.” Echo scratched it into the anvil beside Dad’s.'),
-      end:t('ฉันลองเคาะสามครั้ง รอบนี้มีเสียงระฆังลอดขึ้นมาจากใต้ผนึกแรก',
-        'I tapped three times. A bell answered from just beneath the first seal.'),
-      lead:t('ตามเสียงระฆังไป','Follow the bell')}
+      title:t('ประตูบานแรก','The first gate'),
+      text:t('ฉันลองเคาะอีเต้อเล่มแรก “'+name+'” เสียงดังไปถึงชั้น 6 นกฮูกยักษ์ที่เฝ้าผนึกแรกกางปีกทันที',
+        'I tapped my first pick, “'+name+'”. The sound reached floor 6. A giant owl spread its wings over the first seal.'),
+      end:t('เอคโคจับจังหวะปีกของมันได้ “ตีตามผมนะ ถ้ามันจะโจมตี ให้หลบไปด้านข้าง”',
+        'Echo picked out the beat of its wings. “Strike with me. Step aside when it attacks!”'),
+      lead:t('ลงไปชั้น 6 ตีผนึกให้ตรงจังหวะ','Strike the seal on floor 6 to the beat.')}
     case 3: return {
-      title:t('โคมดวงเดียว','One light in the city'),
-      text:t('ใต้ระฆังทองเหลืองมีบ้านเรียงอยู่เป็นร้อยหลัง ฉันจำหลังคาครัวของแม่ได้จากรอยปะรูปดาวที่เราเคยปีนขึ้นไปซ่อมกัน',
-        'Hundreds of roofs lie beneath the brass bells. I know that kitchen roof. Mum and I patched the leak with a scrap of tin shaped like a star.'),
-      end:t('ตรงหน้าต่างมีแสงวาบสามครั้ง เอคโคเห็นเหมือนกัน',
-        'A light blinked three times in the window. Echo saw it too.'),
-      lead:t('มีคนรออยู่ที่หน้าต่าง','Someone is waiting')}
+      title:t('ไฟที่หน้าต่าง','A light in town'),
+      text:t('ผนึกแรกแตกแล้ว มองลงไปเห็นหลังคาบ้านเรา ฉันเคาะท่อสามที ไฟที่หน้าต่างครัวกะพริบตอบสองที',
+        'Through the broken seal I could see our roof. I tapped three times. The kitchen light blinked twice.'),
+      end:t('แม่ยังอยู่ที่บ้าน! แต่ทางลงเมืองยังมีผนึกอีกสองชั้น เอคโคได้ยินเสียงผู้เฝ้าผนึกตัวถัดไปแล้ว',
+        'Mum is home! Two seals still block the road. Echo can already hear the next guardian.'),
+      lead:t('เริ่มที่ชั้น 7 แล้วไปเปิดผนึกชั้น 20','From floor 7, reach the seal on floor 20.')}
     case 4: return {
-      title:t('จังหวะที่หายไป','The missing beat'),
-      text:t('ลึกลงมาถึงตรงนี้ ระฆังทุกใบเงียบสนิท ฉันถอดถุงมือแล้วทาบฝ่ามือกับผนัง',
-        'This deep, every bell is silent. I took off a glove and pressed my palm against the wall.'),
-      end:t('สองครั้ง แล้วเว้นที่ว่างไว้หนึ่งจังหวะ ฉันจำได้แล้ว แม่เว้นจังหวะสุดท้ายไว้ให้ฉันเคาะเสมอ',
-        'Two taps, then a space. I remember this game. Mum always left the last knock for me.'),
-      lead:t('คราวนี้เป็นตาเราเคาะตอบ','Our turn to answer')}
+      title:t('แม่ได้ยินแล้ว','Mum heard me'),
+      text:t('พอผนึกที่สองแตก เสียงระฆังก็เงียบลง ฉันเอามือแตะท่อแล้วเคาะสามที คราวนี้ท่อสั่นตอบสองทีใต้ฝ่ามือ',
+        'The second seal broke and the bells went quiet. I tapped the pipe three times. Two taps came back against my palm.'),
+      end:t('ฉันวิ่งตามท่อไปจนถึงผนึกสุดท้าย บ้านเราอยู่หลังประตูนี้เอง',
+        'I followed the pipe to the last seal. Our front door is just on the other side.'),
+      lead:t('เริ่มที่ชั้น 21 แล้วเปิดผนึกสุดท้ายที่ชั้น 36','From floor 21, open the last seal on floor 36.')}
     default: return {
-      title:t('กลับบ้านกันเถอะ','Leave the lamp on'),
-      text:t('ฉันเคาะครั้งสุดท้ายที่ผนึก พื้นสั่นเบา ๆ แล้วเสียงระฆังไล่ขึ้นไปทีละชั้น โคมในเมืองติดขึ้นทีละดวง',
-        'I struck the last note. The floor trembled. Bells rang up the shaft, one floor at a time. Windows lit up all across the city.'),
-      end:t('เอคโคยื่นท่อส่งลมมาให้ เสียงแม่ดังแทรกเสียงหัวเราะของพ่อ “จะยืนฟังอีกนานไหม ข้าวเย็นหมดแล้วลูก”',
-        'Echo held out the air pipe. I heard Dad laughing. Then Mum, clear as day. “Are you going to stand there listening all night? Your dinner’s getting cold.”'),
-      lead:t('คืนนี้ทุกบ้านเปิดไฟ','Every window is bright tonight')}
+      title:t('กลับถึงบ้าน','Home at last'),
+      text:t('ผนึกสุดท้ายแตก ระฆังดังไปทั่วเมือง ฉันยืนหน้าบ้าน ยกมือเคาะประตูสามทีตามเคย',
+        'The last seal broke. Bells rang through town. At our door I knocked three times, just like always.'),
+      end:t('ก๊อก ก๊อก แม่เคาะตอบสองทีก่อนเปิดประตู “กลับมาแล้วเหรอลูก เอคโคด้วยนะ มากินข้าวกัน”',
+        'Knock, knock. Mum tapped twice before she opened the door. “There you are! Come in for dinner. You too, Echo.”'),
+      lead:t('เปิดครบทั้ง 3 ผนึกแล้ว กลับไปสำรวจต่อได้','All 3 seals are open. Explore at your own pace.')}
   }
 }
 
@@ -120,6 +120,7 @@ export class Journal {
       if(this.index+step<0||this.index+step>this.last)return
       this.index+=step
       this.paint()
+      this.dialog!.scrollTop=0
       const next=this.dialog?.querySelector<HTMLElement>('[data-book="'+(step<0?'prev':'next')+'"]:enabled')
       ;(next??this.dialog?.querySelector<HTMLElement>('[data-book=close]'))?.focus({preventScroll:true})
     }

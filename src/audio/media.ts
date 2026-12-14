@@ -4,7 +4,8 @@ import { forDecoder } from './paths.ts'
 import { clamp } from '../core/dna.ts'
 import type { Speaker } from '../core/lines.ts'
 import { firstWave } from './onset.ts'
-import { musicTime,rooms,type Bus,type Note,type SoundFrame } from './score.ts'
+import { chamberAt,HALF,musicTime,rooms,type Bus,type Note,type SoundFrame } from './score.ts'
+import { melody,musicGain } from './theme.ts'
 import type { Library } from './library.ts'
 
 type Channel=Bus|'notes'|'heel'|'pulse'
@@ -29,6 +30,9 @@ export class MediaMix {
   private voice?:Speaker
   private until=0
   private last=''
+  private lastIntensity=-1
+  private lastLayers?:number
+  private home?:{notes:Note[],start:number}
   private pulse=-1
   private forgeStart?:number
   private tick=0
@@ -97,8 +101,10 @@ export class MediaMix {
   }
   private gain(slot:Slot){
     const weight=slot.bus==='voice'?1:slot.bus==='music'||slot.bus==='ambience'?.32:.62
-    slot.el.volume=clamp(this.levels.master*this.levels[slot.bus]*weight*slot.gain)
-    slot.el.muted=this.silent
+    const level=clamp(this.levels.master*this.levels[slot.bus]*weight*slot.gain)
+    slot.el.volume=level
+    // Some mobile media players ignore volume changes but honour mute.
+    slot.el.muted=this.silent||level===0
   }
   volume(mute:boolean){
     this.silent=mute
@@ -184,28 +190,67 @@ export class MediaMix {
     this.voice=undefined
     this.stop(this.slots.get('voice')!)
   }
+  // The native mixer shares one melodic voice with the forge click.
+  // The game clock drops late notes and never queues a burst on resume.
+  homeward(notes:Note[],start:number){
+    if(this.held||this.done||this.silentOnly)return
+    this.home={notes,start}
+    for(const n of notes)void this.get(n.id)
+  }
+  private tone(n:Note,gain=1){
+    // Keep the pitch class within the narrower media playback range.
+    let rate=clamp(n.rate,.5,4)
+    while(rate>1.85)rate/=2
+    while(rate<.55)rate*=2
+    this.play('pulse',n.id,n.gain*gain,rate)
+  }
   update(frame:SoundFrame){
-    const key=frame.paused?'pause':frame.scene
     if(this.held)return
-    if(frame.forgeStart!==this.forgeStart){
+    const key=frame.paused||frame.air<=0?'pause':frame.ascending?'lift':frame.scene+chamberAt(frame.depth)
+    const changed=this.last!==key
+    if(key==='pause'||frame.scene==='cold'){
+      if(changed){this.stopAll();this.last=key}
+      return
+    }
+    if(changed||frame.forgeStart!==this.forgeStart){
       this.pulse=-1
       this.forgeStart=frame.forgeStart
       this.stop(this.slots.get('pulse')!)
+      if(!frame.ascending)this.home=undefined
     }
-    if(!frame.paused&&frame.forgeBeat){
+    const intensity=musicGain(frame)
+    if(frame.forgeBeat){
       const beat=musicTime(frame)/frame.forgeBeat
       const at=Math.floor(beat+1e-8)
       if(at!==this.pulse){
         this.pulse=at
         if((beat-at)*frame.forgeBeat<.1)this.play('pulse','beat',frame.working?.72:.37)
       }
+    }else if(frame.ascending&&this.home){
+      const {notes,start}=this.home
+      const age=frame.time-start
+      while(notes.length&&age>=notes[0].delay){
+        const n=notes.shift()!
+        if(age-n.delay<.1)this.tone(n)
+      }
+    }else if(frame.listening){
+      const slot=this.slots.get('pulse')!
+      if(slot.id)this.stop(slot)
+    }else{
+      const step=Math.floor(frame.time/HALF+1e-8)
+      if(step!==this.pulse){
+        this.pulse=step
+        const n=melody(frame,step)[0]
+        if(n&&frame.time-step*HALF<.1)this.tone(n,intensity)
+      }
     }
-    if(this.last===key)return
+    if(!changed&&frame.layers===this.lastLayers&&Math.abs(this.lastIntensity-intensity)<.01)return
     this.last=key
-    if(frame.paused||frame.scene==='cold'){this.stopAll();this.last=key;return}
+    this.lastIntensity=intensity
+    this.lastLayers=frame.layers
     if(frame.scene==='forge')void this.get('beat')
     const r=rooms(frame)
-    this.play('music',r.music,r.amount)
+    this.play('music',r.music,r.amount*intensity)
     this.play('ambience',r.ambience,r.airLevel)
   }
   hold(yes:boolean){
@@ -216,6 +261,7 @@ export class MediaMix {
     this.stopReplies()
     this.until=0
     this.last=''
+    this.home=undefined
     for(const slot of this.slots.values())this.stop(slot)
   }
   dispose(){

@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { Pick } from '../core/profile.ts'
 import { Batch, PI, T, TAU, box, disposeObject, flat, glow, group, mesh, metal, pipe, ring, rng, shadow, smooth, sphere } from './kit.ts'
 import { pickaxe } from './tools.ts'
+import { moveAura } from './aura.ts'
 
 import type { HeroFrame } from './motion/perform.ts'
 import { KubitRig } from './motion/bot.ts'
@@ -26,15 +27,19 @@ function helmet(p:T.Object3D, bot:boolean) {
     trim.cyl(0x9e5021,0,-.02,0,.369,.023,24)
     shell.add(sphere(.064,.187,.319),0xffcd48,0,.064,0)
   }
-  const z=bot?.385:.293
-  trim.cyl(0x352521,0,.121,z,.173,.125,24,PI/2)
-    .cyl(0xc77e25,0,.121,z+.058,.143,.065,24,PI/2)
-    .ring(0xffd467,0,.121,z+.098,.12,.017)
-  lit.add(sphere(.113,.113,.05),0xfff6be,0,.121,z+.098)
+  // Seat the optical barrel on the brim. Every ring and the glow share
+  // its axis, even when the helmet tilts towards the workbench.
+  const z=bot?.385:.293, r=bot?.143:.12, y=(bot?.055:.036)+r
+  trim.cyl(0x49322b,0,y,z,r,.134,32,PI/2)
+    .cyl(0xdf9536,0,y,z+.063,.938*r,.054,32,PI/2)
+    .cyl(0x4c3025,0,y,z+.091,.816*r,.017,32,PI/2)
+    .ring(0xffd467,0,y,z+.093,.861*r,.061*r)
+  lit.add(sphere(.714*r,.714*r,.024,32),0xffb947,0,y,z+.099)
+    .add(sphere(.568*r,.568*r,.025,28),0xffe396,0,y,z+.106)
+    .add(sphere(.394*r,.394*r,.019,24),0xfff5cf,0,y,z+.117)
   shell.bake(g,'dull');trim.bake(g,'metal');lit.bake(g,'unlit')
-  const halo=glow(g,0xffbd49,.88,0,.125,z+.156,.7)
-  const spark=glow(g,0xfff4b1,.48,0,.125,z+.158,1,true)
-  return {g,halo,spark}
+  const halo=glow(g,0xffbb55,4.5*r,0,y,z+.138,.2)
+  return {g,halo,y}
 }
 
 function drawMonitor() {
@@ -177,7 +182,7 @@ export async function makeKubit(parent:T.Object3D) {
   const lamp=new T.PointLight(0xffd698,1.65,5,1.6)
   // Keep light count stable even when Kubit leaves frame. Otherwise every lit
   // shader needs a second variant the first time the shop opens.
-  const bulb=group(hat.g,0,.155,.741)
+  const bulb=group(hat.g,0,hat.y,.741)
   parent.add(lamp)
   let axe=pickaxe(rig.tool), current:Pick['dna']|undefined
   const tank=group(scene,0,.755,-.287)
@@ -198,6 +203,7 @@ export async function makeKubit(parent:T.Object3D) {
       current=pick?.dna
       axe=pickaxe(rig.tool,current)
     }
+    moveAura(axe,f.motion===false?0:f.t)
     rig.update(f,current?.form??0,f.forge?axe.userData.forgeEdge:axe.userData.edge)
     const weary=smooth(.35,0,f.air), dt=Math.min(.085,rig.motion.dt)
     const goal=f.motion===false?0:rig.lift*.052-.08*smooth(.29,.53,f.swing)*(1-smooth(.59,.87,f.swing))
@@ -214,8 +220,7 @@ export async function makeKubit(parent:T.Object3D) {
     receivers.position.z=servo*.32
     hat.g.rotation.x=settle
     hat.g.rotation.z=.27*settle*rig.side
-    hat.halo.material.opacity=.57+f.energy*.37+rig.lift*.18
-    hat.spark.material.opacity=.77+f.energy*.19
+    hat.halo.material.opacity=.19+f.energy*.11+rig.lift*.055
     lamp.intensity=(1.17+f.energy*.59)*(1-.64*weary)
     bulb.getWorldPosition(lamp.position)
     monitor.paint(f,f.motion!==false && !f.swing && (f.t+.297*Math.sin(f.t*.763))%3.47<.105)
@@ -265,9 +270,11 @@ function furEgg(body:T.Group) {
 }
 
 function glassDisc(body:T.Group,s:number) {
-  const root=group(body,s*.685,.195,-.108)
-  root.rotation.y=s*.94
-  root.rotation.z=-s*.12
+  // The cushion may compress into the fur, but the front plate and rim
+  // remain in front of the coat across the full flex of the receiver.
+  const rest=.34, yaw=.856
+  const root=group(body,s*.767,rest,.173)
+  root.rotation.y=s*yaw
   const glass=new T.MeshPhysicalMaterial({color:0xcaefff,metalness:.18,roughness:.14,clearcoat:1,
     iridescence:1,iridescenceIOR:1.41,iridescenceThicknessMinimum:180,iridescenceThicknessMaximum:510,transparent:true,opacity:.47,depthWrite:false})
   mesh(root,sphere(.473,.509,.128,32),glass)
@@ -282,28 +289,34 @@ function glassDisc(body:T.Group,s:number) {
       vec3 milk=.72+.28*cos(vec3(.25,3.71,1.85)+a);
       float wave=sin(31.4*r-t*1.5-energy*3.-pulse*4.);
       vec3 color=mix(vec3(.035,.149,.32),milk,clamp(.38+.17*wave+.12*sin(h)+energy*.26+.19*pulse,.0,1.));
+      color+=vec3(.24,.075,.25)*(1.-smoothstep(.07,.56,r));
       color+=vec3(.11,.32,.51)*(smoothstep(.77,.97,wave)+smoothstep(.85,.99,r));
       color+=vec3(.78,.95,1.)*(.6+.39*energy)*smoothstep(.96,.998,sin(h+1.18))*smoothstep(.38,.54,r);
-      gl_FragColor=vec4(color,.93);
+      gl_FragColor=vec4(color,1.);
       #include <colorspace_fragment>
-    }`,side:T.DoubleSide,transparent:true,depthWrite:false})
+    }`,side:T.DoubleSide})
   const lens=mesh(root,new T.CircleGeometry(.469,48),face,0,0,.096)
   lens.scale.y=1.071
-  const rim=metal(0xc7fbff,.48,.24)
-  mesh(root,ring(.477,.027,40),rim,0,0,.071).scale.y=1.071
+  const cuff=new Batch()
+  cuff.add(sphere(.422,.451,.18,28),0x5c4a58,0,0,-.076)
+    .add(ring(.46,.048,40),0x8b889c,0,0,.007,0,0,0,1,1.071)
+    .add(ring(.477,.027,40),0xc7fbff,0,0,.079,0,0,0,1,1.071)
+  cuff.bake(root,'metal')
   const halos=[.128,.238,.345,.435].map((r,i)=>{
     const m=flat(i%2===0?0xc1fdff:0xfbe3ff,{transparent:true,opacity:.65,depthWrite:false})
     return mesh(root,ring(r,.012,32),m,0,0,.134-i*.006)
   })
   const halo=glow(root,0x60ebff,1.81,0,0,.184,.29)
-  const update=(f:HeroFrame)=>{
+  const update=(f:HeroFrame,follow:number)=>{
     const strength=Math.max(f.energy*.8,f.voice)
     const t=f.motion===false?0:f.t
     face.uniforms.t.value=t
     face.uniforms.energy.value=strength
     face.uniforms.pulse.value=f.ping
-    root.rotation.y=s*(.93+.1*Math.sin(t*2.4)+.12*f.voice)
-    root.scale.setScalar(1+.09*f.ping+.041*strength)
+    root.rotation.y=s*(yaw+.047*Math.sin(t*2.4)+.035*f.voice)
+    root.rotation.z=-s*(.12+follow*.05)
+    root.position.y=rest-follow*.032
+    root.scale.setScalar(.795*(1+.05*f.ping+.03*strength))
     halo.material.opacity=.095+.48*f.voice+.7*f.ping
     halos.forEach((o,i)=>{
       const v=1+.043*Math.sin(t*4.2-i*1.51)*(.5+3*strength)+f.ping*.29
@@ -311,7 +324,7 @@ function glassDisc(body:T.Group,s:number) {
       o.material.opacity=.5+strength*.28+.16*Math.sin(t*6-i)
     })
   }
-  return {lens,update,root}
+  return {lens,update}
 }
 
 export function makeEcho(parent:T.Object3D) {
@@ -364,6 +377,7 @@ export function makeEcho(parent:T.Object3D) {
       current=pick?.dna
       axe=pickaxe(grip,current)
     }
+    moveAura(axe,f.motion===false?0:f.t)
     rig.update(f,center,body,arms,grip,axe.userData.edge)
     coat.value=rig.follow
     const t=f.t, joy=f.cheer || f.ping>.02
@@ -375,9 +389,7 @@ export function makeEcho(parent:T.Object3D) {
     for(let i=0;i<2;i++) {
       eyes[i].scale.y=shut?.113:tired?.48:joy?.81:1
       eyes[i].position.x=(i?.138:-.138)+look*.016
-      discs[i].update(f)
-      discs[i].root.rotation.z=(i?1:-1)*(-.12-rig.follow*.094)
-      discs[i].root.position.y=.195-rig.follow*.047
+      discs[i].update(f,rig.follow)
     }
     hat.g.rotation.x=.14+rig.follow*.045
     hat.g.position.y=.767-rig.follow*.016
@@ -386,7 +398,7 @@ export function makeEcho(parent:T.Object3D) {
     mouth.scale.y=1+f.voice*.52
     mouth.rotation.z=tired||squint.visible?PI:0
     mouth.position.y=tired||squint.visible?-.221:-.171
-    hat.halo.material.opacity=.5+.27*f.voice
+    hat.halo.material.opacity=.16+.084*f.voice
     shade.material.opacity=.67-rig.hop*.96
   }
   return {root:pivot,update,ready,heads:discs.map(d=>d.lens),tip:()=>grip.localToWorld(tipPoint.fromArray(axe.userData.edge))}

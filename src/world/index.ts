@@ -1,5 +1,5 @@
 import { at, BRASS_END, CHIME_END, EMPTY, SEALS, stratumAt } from '../core/mine.ts'
-import { DigGame, type GameEvent, type Phase } from '../core/game.ts'
+import { CLIMB, DigGame, type GameEvent, type Phase } from '../core/game.ts'
 import { fresh } from '../core/profile.ts'
 import { DRIVE } from '../core/contact.ts'
 import { BEAT, beatError } from '../core/beat.ts'
@@ -21,6 +21,7 @@ import { makeEcho, makeKubit } from './heroes.ts'
 import { T, V, damp, disposeObject, glow, group, sat, smooth } from './kit.ts'
 import { Motes } from './motes.ts'
 import { pickaxe, presentTool } from './tools.ts'
+import { moveAura } from './aura.ts'
 
 export type Quality = 'auto' | 'low' | 'medium' | 'high' | 'ultra'
 export type Look = { motion: boolean; flash: boolean; shake: boolean; quality:Quality; colour?:boolean }
@@ -84,6 +85,8 @@ export class World {
   private burst=0
   private t=0
   private hero=V(0,0,0)
+  private vistaAge=0
+  private arriving=false
   private was:Phase|'init'='init'
   private focal=V(0,2,0)
   private eye=V(0,3.5,12.8)
@@ -116,7 +119,8 @@ export class World {
   private shiftY=0
   projection={x:0,y:0,cell:0}
   get info(){
-    return {renderer:this.rendererName,light:this.mobile,quality:tierNames[this.policy.tier],adjustments:this.policy.changes,
+    return {rise:this.bot.root.position.y,lens:this.focal.y,exposure:this.film.params.dim.value,
+      renderer:this.rendererName,light:this.mobile,quality:tierNames[this.policy.tier],adjustments:this.policy.changes,
       width:this.renderer.domElement.width,height:this.renderer.domElement.height,internalHeight:this.glHeight,
       textures:this.renderer.info.memory.textures,geometries:this.renderer.info.memory.geometries,programs:this.renderer.info.programs?.length??0,
       shadows:this.policy.shadow,detail:this.qualityFx,calls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,ready:this.started}
@@ -281,7 +285,7 @@ export class World {
   private itemTool(dna?:DNA) {
     if (this.axe&&this.shown===dna) return
     if (this.axe) disposeObject(this.axe)
-    this.axe=pickaxe(this.itemGroup,dna)
+    this.axe=pickaxe(this.itemGroup,dna,true)
     this.axe.position.y=-.22
     this.shown=dna
     this.sigil.change(dna)
@@ -409,7 +413,12 @@ export class World {
     const phase=g.phase
     const cut=this.was!==phase
     const shop=phase==='shop'
-    const vista=phase==='vista' && g.age>.89
+    const returning=phase==='return'
+    if(cut)this.arriving=phase==='camp'&&this.was==='return'
+    if(phase==='vista')this.vistaAge=g.age
+    if(cut&&returning&&this.was!=='vista')this.vistaAge=6
+    const departing=returning&&g.spoils>=0&&this.vistaAge>.89
+    const vista=phase==='vista' && g.age>.89 || departing
     const cave=(g.inPit || shop) && !vista
     const firstVista=phase==='vista' && !vista
     const birth=phase==='birth'
@@ -438,7 +447,7 @@ export class World {
     const td=g.paused?0:dt
     this.freeze=Math.max(0,this.freeze-td)
     this.t+=this.freeze>0 && motion ? td*.14:td
-    const t=this.t,age=g.age
+    const t=this.t,age=g.age+(departing?this.vistaAge:0)
     const pulse=1-smooth(.013,.263,Math.abs(beatError(forge?g.firePosition*BEAT:g.time)))
     const pending=clamp(1-(g.time-g.lastStrike)/.44)
     const rate=motion ? 1-Math.exp(-dt*6.36) : 1
@@ -457,8 +466,11 @@ export class World {
     }
     this.camp.root.visible=!cave&&!vista
     this.mine.root.visible=cave
-    const riding=phase==='return'?smooth(.08,1.42,age):0
-    const lowered=g.y*(1-riding)
+    // Pull forward clear of the rock face, then rise within one shot.
+    // Never race the camera back through hundreds of rows and three sets.
+    const boarding=returning&&motion?smooth(0,.38,g.age):0
+    const riding=returning&&motion?smooth(.21,CLIMB,g.age):0
+    const lowered=g.y
     const layer=shop?0:stratumAt(lowered)
     const brassGate=cave&&!shop&&g.get(0,CHIME_END)===EMPTY && lowered>=CHIME_END-4 && lowered<CHIME_END+13
     const hushGate=cave&&!shop&&g.get(0,BRASS_END)===EMPTY && lowered>=BRASS_END-4 && lowered<BRASS_END+13
@@ -508,12 +520,12 @@ export class World {
         const descending=phase==='mine'
         const climbing=phase==='return'
         const loss=phase==='collapse'
-        const x=g.x*(1-riding)
+        const x=g.x
         const threshold=Math.abs(this.hero.y+lowered) > 5.39 || cut && descending
         const plant=descending&&(g.time-g.lastStrike<DRIVE||this.freeze>0)
         const heroStep=motion?plant?.001:1-Math.exp(-td*(climbing?24.423:19.17)):1
         // Move the rig independently of the lens. The grid catches up at landing.
-        this.hero.lerp(X.set(x+g.jumpShift,-lowered-.446+g.jumpLift,.368),threshold||g.jumping?1:heroStep)
+        this.hero.lerp(X.set(x+g.jumpShift,-lowered-.446+g.jumpLift+2.45*riding,.368+1.29*boarding),threshold||g.jumping?1:heroStep)
         this.bot.root.position.copy(this.hero)
         this.bot.root.scale.setScalar(.538)
         this.echo.root.scale.setScalar(.722)
@@ -523,7 +535,7 @@ export class World {
         const threat=ph&&g.mob&&descending?clamp((g.mob.x-x)*.34,-1.13,1.13):0
         const tx=ph?clamp(x*.86+threat-.711*sat(1-g.y/4),-4.09,4.09):clamp(x*.52,-2.88,2.88)
         const focusEnemy=g.mob && !climbing?clamp(g.y-g.mob.y,-1.8,2.6)*.42:0
-        const centre=-(lowered+(boss?1.478:.884))+shot*1.086+focusEnemy
+        const centre=-(lowered+(boss?1.478:.884))+shot*1.086+focusEnemy+1.66*riding
         target.set(tx-shot*1.074,centre+(boss?.029:0),0)
         const distance=(boss?ph?13.26:12.086:nearVent?13.748:12.551)+(motion?shot*2.246+1.251*riding:0)
         pos.set(tx+.243*x-.739*shot,centre+1.735,distance-(loss?2.42*smooth(0,1.64,age):0)-kick)
@@ -543,7 +555,7 @@ export class World {
       pos.set(.8+2.35*f,1.119+2.913*f,13.8-4.311*f)
       const drop=motion?sat((age-.89)/.171):1
       const squash=motion?Math.sin(Math.PI*sat((age-1.061)/.226))*.096:0
-      this.bot.root.position.set(.065,-1.493+1.183*(1-drop)-squash,-.112)
+      this.bot.root.position.set(.065,-1.493+1.183*(1-drop)-squash+1.25*riding,-.112+.4*boarding)
       this.bot.root.scale.set(.641+squash*.36,.641-squash,.641+squash*.36)
     } else {
       this.bot.root.position.set(-2.294,.795,.592)
@@ -630,9 +642,11 @@ export class World {
     base.forge=forge||cold||camp
     base.billet=forge
     base.aimDown=cave&&g.lastSwing.y>0
+    base.aimUp=cave&&g.lastSwing.y<0
     if(this.bot.root.visible)this.bot.update(base,g.pick)
     this.bot.contact.position.y=.018-g.jumpLift/this.bot.root.scale.y
     if(g.jumping)this.bot.contact.material.opacity*=1-.68*g.jumpLift
+    if(returning)this.bot.contact.material.opacity*=1-boarding
     if(this.crumbs.length){
       const tip=this.bot.tip()
       for(let i=0;i<this.crumbs.length;i++){
@@ -708,6 +722,7 @@ export class World {
       this.itemTool(show?this.exhibit:g.pick?.dna)
       const grow=show?1:birth?smooth(0,.65,age):0
       const spin=motion?(show?t*.68:t):0
+      moveAura(this.axe!,spin)
       const accent=show&&motion?Math.sin(sat(resonance/.37)*Math.PI)*.11:0
       presentTool(this.plinth,this.itemGroup,spin,grow,accent,show?this.exhibit!.form:undefined)
       this.firefly.scale.setScalar(2.462+1.882*grow+.233*pulse)
@@ -728,7 +743,8 @@ export class World {
     }
     const enemy=g.targeting
     if(phase==='mine'){
-      const x=enemy?enemy.x:g.x+g.dir.x,y=enemy?-enemy.y+.118:-g.y-g.dir.y,z=enemy?1.41:.4
+      const x=enemy?enemy.x:g.outOfReach?g.x:g.x+g.dir.x
+      const y=enemy?-enemy.y+.118:g.outOfReach?-g.y+1:-g.y-g.dir.y,z=enemy?1.41:.4
       this.projectInto(x,y,z,this.projection)
       this.projection.cell=Math.abs(this.projectInto(x+1,y,z).x-this.projection.x)
     }
@@ -754,6 +770,11 @@ export class World {
       this.ding*(this.prefs.flash ? .5+.103*g.strikes : .237):phase==='collapse'?1-.62*smooth(.13,1.17,age):
       quench?.415+this.steam*.532:show?.793:phase==='hall'?.185:birth?.79:1
     film.flash.value=(this.prefs.flash?1:.136)*(cold?this.ding*1.96:Math.max(.56*this.burst,.135*this.lightning))
+    if(returning||this.arriving){
+      const fade=returning?1-smooth(CLIMB-.49,CLIMB-.05,g.age):smooth(0,.29,g.age)
+      film.dim.value*=fade
+      film.flash.value*=fade
+    }
     film.strength.value=(cave?.83:1.09)+(this.prefs.flash?.393:.05)*pending
     this.renderer.info.reset()
     this.film.render(this.scene,this.camera)
