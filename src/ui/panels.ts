@@ -1,5 +1,6 @@
 import { strikeControls,strikePrompt } from './seal.ts'
 import { instrument, type Exhibit } from './exhibit.ts'
+import { skillCosts } from '../core/cores.ts'
 import { oreForecast } from './forecast.ts'
 import { AURAS, auraOf } from '../core/aura.ts'
 import { journalKey } from './journal.ts'
@@ -9,7 +10,7 @@ import type { ChainClient, Confirmation } from '../chain/index.ts'
 import { sigil } from '../chain/index.ts'
 import { MAX_LEVEL, ROWS, SEALS, stratumAt, capacity, echoPeriod, pingReach, tankRate, voiceFloor } from '../core/mine.ts'
 import { FORMS, alloyPercentages, firstWords, nameOf, ORES, stats, sum } from '../core/dna.ts'
-import { MAX_MIX, MIN_MIX, SHADE_ID, SHADE_PRICE, SKILL_COSTS, SKILL_GAIN, type DigGame } from '../core/game.ts'
+import { MAX_MIX, MIN_MIX, SHADE_ID, SHADE_PRICE, SKILL_GAIN, type DigGame } from '../core/game.ts'
 import { wordList } from '../core/words.ts'
 import { HEROES } from '../core/lines.ts'
 import type { Settings } from './settings.ts'
@@ -151,7 +152,7 @@ export function mine({prefs,g}:PanelState) {
       '<strong id="beat-help"></strong></div>'+
     '<div id="urgent" class="urgent" hidden>'+icon('tank')+'<b>'+t('อากาศใกล้หมด','LOW AIR')+'</b>'+key('R')+'</div>'+
     '<div class="thumbpad" role="group" aria-label="'+t('ลากเพื่อขุดตามทิศ','Slide to move and dig')+'">'+('<i>'+icon('right')+'</i>').repeat(4)+'<b class="spindle">'+icon(toolIcon[g.pick?.dna.form??0])+'</b></div>'+
-    '<div class="mine-keys">'+btn('ping',t('ส่งเสียง','Ping'),'Q','ping','cyan')+
+    '<div class="mine-keys">'+btn('ping','<b class="ping-name">'+t('ส่งเสียง','Ping')+'</b> <b class="ping-count">'+g.pingsLeft+'</b>','Q','ping','cyan')+
     '<div class="dig-controls"><div class="walk-keys">'+key('W')+key('A')+key('S')+key('D')+'</div><span>'+t('ขุดตามทิศ','Dig and move')+'</span>'+
     btn('jump',t('กระโดด','Jump'),'J','jump','leap')+
     btn('strike',t('ขุด','Dig'),'Space',toolIcon[g.pick?.dna.form??0],'dig-hit')+'</div>'+
@@ -170,12 +171,12 @@ function skills(g:DigGame,t:Translate){
     return '<div><b>'+icon(coreMarks[type])+t(th,en)+' <em>'+have[type]+'</em></b><small>'+
       t('ชั้น '+start+' ถึง '+end,'Floors '+start+' to '+end)+'</small></div>'
   }).join('')
-  const names=[t('แรงสะเทือน','Resonance'),t('เกราะเงา','Shade guard'),t('สูดลึก','Deep breath')]
-  const effects=[t('แรงขุดเมื่อตีตรงจังหวะ','Mining power on beat'),t('เสียลมน้อยลงเมื่อถูกโจมตี','Less air lost to attacks'),t('เติมลมเพิ่มเมื่อปราบเงา','Extra air per shade defeated')]
-  const marks=['pick','shadow','tank'] as const
-  const rows=p.skills.map((rank,i)=>{
-    const price=SKILL_COSTS[rank],max=rank===SKILL_COSTS.length
-    const effect=(n:number)=>String(n*SKILL_GAIN[i])+(i===2?' O₂':'%')
+  const names=[t('แรงสะเทือน','Resonance'),t('เกราะเงา','Shade guard'),t('สูดลึก','Deep breath'),t('ส่งเสียงเพิ่ม','Extra ping')]
+  const effects=[t('แรงขุดเมื่อตีตรงจังหวะ','Mining power on beat'),t('เสียลมน้อยลงเมื่อถูกโจมตี','Less air lost to attacks'),t('เติมลมเพิ่มเมื่อปราบเงา','Extra air per shade defeated'),t('จำนวนครั้งที่ส่งเสียงได้ต่อเที่ยว','Pings per dive')]
+  const marks=['pick','shadow','tank','ping'] as const
+  const rows=g.skillRanks.map((rank,i)=>{
+    const costs=skillCosts(i),price=costs[rank],max=rank===costs.length
+    const effect=(n:number)=>i===3?String(n+1):String(n*SKILL_GAIN[i])+(i===2?' O₂':'%')
     const gain=effect(rank)+(max?'':' → '+effect(rank+1))
     const blocked=max||p.coins<price.coins||have.some((n,k)=>n<price.types[k])
     const need=(n:number,held:number)=>n>held?' class="short"':''
@@ -184,7 +185,7 @@ function skills(g:DigGame,t:Translate){
     const cost=max?t('เต็มแล้ว','Max'):'<b'+need(price.coins,p.coins)+'>'+icon('coin')+price.coins+'</b><span class="core-cost">'+
       price.types.map((n,k)=>n?'<b'+need(n,have[k])+'>'+icon(coreMarks[k])+n+'</b>':'').join('')+'</span>'
     return '<div class="upgrade skill-row">'+icon(marks[i])+'<div><b>'+names[i]+
-      ' <span class="level-rack" aria-label="'+amount(rank,SKILL_COSTS.length,t)+'">'+SKILL_COSTS.map((_,n)=>'<i'+(n<rank?' class="set"':'')+'></i>').join('')+
+      ' <span class="level-rack" aria-label="'+amount(rank,costs.length,t)+'">'+costs.map((_,n)=>'<i'+(n<rank?' class="set"':'')+'></i>').join('')+
       '</span></b><small>'+effects[i]+'</small><strong>'+gain+'</strong></div>'+
       btn('learn-'+i+'-'+rank,cost,'',max?'check':undefined,'skill-buy '+(max?'mastered':blocked?'subtle':'gold'),blocked,label)+'</div>'
   }).join('')

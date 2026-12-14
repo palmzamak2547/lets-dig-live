@@ -64,7 +64,7 @@ export function cueText(n:number,neededOre?:number):Record<Cue,Text>{
     blocked:pair('สุดทางแล้ว','Edge of the shaft'),
     jumpBlocked:n?pair('รอให้เท้าแตะพื้นก่อน','Land before jumping'):pair('เพดานต่ำเกินไป','Not enough headroom'),
     stunned:pair('เงาชะงักแล้ว ฟาดเลย','Shade stunned. Strike now'),
-    cooldown:pair(`รออีก ${th} วิ`,n===1?'Ready in 1 second':`Ready in ${en} seconds`),
+    cooldown:n===0?pair('เสียงหมดแล้ว เติมให้เมื่อลงเหมืองเที่ยวใหม่','Out of pings. Refilled next dive.'):pair(`รออีก ${th} วิ`,n===1?'Ready in 1 second':`Ready in ${en} seconds`),
     bag:pair('กระเป๋าแร่','Ore bag'),low:pair('อากาศใกล้หมด','Low air'),
     monster:pair('เสียงหายไป… ระวังเงา','It went quiet. A shade is near.'),
     hurt:n?pair(`เสียอากาศกับแร่ ${th} ชิ้น`,n===1?'Lost air and 1 piece of ore':`Lost air and ${en} pieces of ore`):pair('โดนแย่งอากาศ','Air stolen'),

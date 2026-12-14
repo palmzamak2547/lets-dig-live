@@ -42,6 +42,11 @@
 #hud .haul.bank .core .ic{color:var(--red)}
 #hud .dig-controls{background:#181a17ef;box-shadow:var(--ring)}
 #hud .dig-controls .btn{color:var(--gold)}
+.mine-keys .ping-name{font:inherit}
+.mine-keys .ping-count{display:inline-grid;place-items:center;min-width:1.25em;height:1.25em;background:#142225;color:var(--aqua);border-radius:3px;font:700 .94em var(--display)}
+@media (max-width:390px),(max-height:440px){
+  #hud .mine-keys [data-do=ping]>.ic{display:none}
+}
 .mine-keys .recall{background:var(--iron-face);border-color:var(--brass);color:var(--paper)}
 #hud.low .mine-keys .recall{background:var(--key);text-shadow:none;color:#2a1b0b}
 #hud.danger .mine-keys .recall{background:#982c17;color:var(--paper)}

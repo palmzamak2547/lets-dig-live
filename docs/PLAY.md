@@ -8,7 +8,9 @@
 
 แตะแล้วปล่อยปุ่มกลางเพื่อขุด หรือเริ่มลากจากกลางไปทางที่อยากขุด ลองส่งเสียงหาแร่ แล้วฟังเสียงสุดท้ายที่ตอบกลับมา ถ้าเจอแร่หายาก เสียงยาวบอกว่าอยู่แนวเดียวกัน สองทีอยู่ซ้าย สามทีอยู่ขวา
 
-ปิดเสียงอยู่ก็ดูลูกศรแทนได้ ถ้าเจอเงา ให้ส่งเสียงหยุดมันก่อนตี
+ปิดเสียงอยู่ก็ดูลูกศรแทนได้ ถ้าเจอเงา รอให้เข้ามาใกล้แล้วฟาดตรงจังหวะ หรือใช้เสียงหยุดมันก่อนตี
+
+ปุ่ม Q หรือปุ่มส่งเสียงเริ่มที่ 1 ครั้งต่อเที่ยว สแกนแร่ หยุดเงา และให้เอคโคส่งเสียงใช้จำนวนเดียวกัน ลงเหมืองเที่ยวใหม่จะได้คืนครบ เปิดเซฟกลางเที่ยวจะเหลือเท่าเดิม อัป “ส่งเสียงเพิ่ม” ที่ร้านในเมนูสกิลติดตัว ขั้นแรกใช้ 95 เหรียญกับแก่นเงา 1 ชิ้น เพิ่มเป็น 2 ครั้ง ขั้นสองใช้ 380 เหรียญ แก่นเงา 1 ชิ้น และแก่นทองเหลือง 2 ชิ้น เพิ่มเป็น 3 ครั้ง
 
 กดขุดเมื่อขีดทั้งสองแตะรูปเพชรใต้ตัวละคร ตีตรงจังหวะติดกัน ทุกครั้งที่สี่ใช้อากาศขุดครึ่งเดียว ดูขีดอากาศข้างจังหวะได้เลย ถ้ากดกลับค่ายตอนยังมีอากาศก็รอดแน่นอน ถ้าอากาศหมดในเหมืองจะเสียของครึ่งกระเป๋า มีห้าชิ้นก็เสียสามชิ้น
 
@@ -18,7 +20,7 @@
 
 ปราบเงาเพื่อเก็บแก่นประจำเขตและเติมอากาศ ถ้าฟาดครั้งสุดท้ายตรงจังหวะจะได้แร่เพิ่มอีกชิ้น ผู้เฝ้าผนึกชั้น 6 ชั้น 20 และชั้น 36 ให้แร่ 3 ชิ้น ในนี้มีแร่ไร้ตำหนิ 1 ชิ้น แสงสุดท้ายจากผู้เฝ้าผนึกได้ครั้งเดียว
 
-หลังแนวหินคาดทองแรก หินจะแข็งขึ้น เปิดร้านค้าแล้วแตะสกิลติดตัว ใช้ทั้งเหรียญและแก่นฝึกได้อย่างละ 3 ระดับ แรงสะเทือนเพิ่มแรงขุดตรงจังหวะระดับละ 12% เกราะเงาลดอากาศที่เสียเมื่อถูกโจมตีระดับละ 15% สูดลึกเติมอากาศเพิ่มระดับละ 2 หน่วยเมื่อปราบเงา
+หลังแนวหินคาดทองแรก หินจะแข็งขึ้น เปิดร้านค้าแล้วแตะสกิลติดตัว ใช้ทั้งเหรียญและแก่นฝึกอีกสามสกิลได้อย่างละ 3 ระดับ แรงสะเทือนเพิ่มแรงขุดตรงจังหวะระดับละ 12% เกราะเงาลดอากาศที่เสียเมื่อถูกโจมตีระดับละ 15% สูดลึกเติมอากาศเพิ่มระดับละ 2 หน่วยเมื่อปราบเงา
 
 มอนสเตอร์ชั้น 1 ถึง 6 ให้แก่นเงา ชั้น 7 ถึง 20 ให้แก่นทองเหลือง ชั้น 21 ถึง 36 ให้แก่นเงียบ แก่นเดิมในเซฟนับเป็นแก่นเงา
 
@@ -60,7 +62,9 @@ Strike the anvil four times, then tap once more to dive. On a keyboard, use the 
 
 Tap and release the center to dig, or slide from the center to choose a direction. Send a ping and listen for the last note that comes back. When rare ore answers, one long note means it’s in your column. Two taps mean left. Three mean right.
 
-With sound off, follow the arrows. When a shade closes in, ping to stun it before you strike.
+With sound off, follow the arrows. Wait for a shade to come close and strike on beat, or ping to stun it first.
+
+Q and the Ping button share one use per dive with Echo’s scans. You refill on a new dive. Reloading keeps the remaining count. Buy Extra ping in Passives at the stall. Spend 95 coins and one shade core for two uses. Spend another 380 coins, one shade core and two brass cores for three uses.
 
 Tap Dig when both bars meet the diamond beneath your miner. Hit consecutive beats and every fourth strike costs half as much air. Watch the small gauge beside the beat. Ascend with any air left and you’re safe. Run out underground and you lose half your haul. Carry five pieces and you’ll lose three.
 
@@ -70,7 +74,7 @@ Tap Jump, press J or use RB. Steer left or right on the way up to cross a gap or
 
 Defeating a shade gives you cores and air. Finish on the beat for an extra ore. The guardians on floors 6, 20 and 36 each drop three pieces, including one flawless piece. Only the first defeat of the final guardian awards Last Light.
 
-Rock gets tougher past the first gold stripe. Choose Passives at the stall. Each skill has three ranks. Resonance adds 12% mining power per rank on timed strikes. Shade guard cuts air lost to attacks by 15% per rank. Deep breath restores two more units of air per rank when you defeat a shade.
+Rock gets tougher past the first gold stripe. Choose Passives at the stall. The other three skills have three ranks each. Resonance adds 12% mining power per rank on timed strikes. Shade guard cuts air lost to attacks by 15% per rank. Deep breath restores two more units of air per rank when you defeat a shade.
 
 Shades on floors 1 to 6 drop Shade cores, floors 7 to 20 give Brass cores and floors 21 to 36 give Hush cores. Older saves keep all previous cores as Shade cores.
 

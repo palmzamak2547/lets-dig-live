@@ -240,7 +240,8 @@ function updateAudio(){
   score.threat=g.danger
   score.layers=g.layers
   score.bag=g.inPit?g.bag:undefined
-  score.paused=g.paused
+  // The journal freezes game time even though the Settings panel is closed.
+  score.paused=journal.open?'journal':g.paused
   score.link=g.inPit?g.hearing:1
   score.stage=g.stage
   score.lang=prefs.lang
@@ -436,6 +437,10 @@ function lesson(){
     hud.announce(pair('กดกลับค่ายก่อนอากาศหมด ขาขึ้นปลอดภัย','Choose Ascend before your air runs out. The ride up is safe.'),4)
     return
   }
+  if(g.phase==='mine'&&g.mob&&!g.pingsLeft&&!g.low&&!g.hard){
+    hud.announce(pair('รอให้เงาเข้ามาใกล้ แล้วฟาดตรงจังหวะ','Wait for the shade to get close, then strike on beat.'),3)
+    return
+  }
   const voice:LineId=g.phase==='mine'?g.low?'low':g.hard?'hard':g.atBoss?'boss':g.mob?'monster':
     sum(g.bag)>=3?'forgeReady':g.lastPing<g.entered?'meet':'ping':
     g.phase==='fire'?g.listening?'answer':'fire':g.phase==='forge'?'alloy':
@@ -459,6 +464,8 @@ function action(id:string){
   }
   if(id==='journal'&&!g.paused&&g.phase==='camp'){
     stopMoving()
+    dialogue.clear()
+    hud.silence()
     journal.show(g.p,prefs.lang)
     return
   }
@@ -1173,8 +1180,8 @@ function diagnosticsApi(){
       phase:g.phase,stage:g.stage,day:g.stage?'':prefs.day,seed:g.p.seed,attract:g.attract,lang:prefs.lang,paused:g.paused,time:g.time,age:g.age,
       jumping:g.jumping,jumpLift:g.jumpLift,jumpShift:g.jumpShift,
       strikes:g.strikes,lastStrike:g.lastStrike,x:g.x,y:g.y,dir:g.dir,air:g.air,cap:g.cap,reserve:g.reserve,combo:g.combo,low:g.low,bag:g.bag,gems:g.gems,
-      mob:g.mob,help:g.helped,grade:g.pick?.dna.grade,stock:g.p.stock,flawless:g.p.flawless,
-      skills:g.p.skills,cores:g.p.shadows,coreTypes:g.storedCores,bagCoreTypes:g.carriedCores,coins:g.p.coins,tank:g.p.tank,helper:g.p.helper,mix:g.mix,heat:g.heat,history:g.p.history,
+      mob:g.mob,lastPing:g.lastPing,targeting:!!g.targeting,help:g.helped,grade:g.pick?.dna.grade,stock:g.p.stock,flawless:g.p.flawless,
+      skills:g.p.skills,pingRank:g.p.pingRank,pingsLeft:g.pingsLeft,pingLimit:g.pingLimit,cores:g.p.shadows,coreTypes:g.storedCores,bagCoreTypes:g.carriedCores,coins:g.p.coins,tank:g.p.tank,helper:g.p.helper,mix:g.mix,heat:g.heat,history:g.p.history,
       landmarkCount:g.landmarks.length,light:g.p.light,geodes:g.p.geodes.length,stones:g.stones.length,geode:g.stone,prize:g.prize,guess:g.guess,
       bend:g.bend,landing:g.shaft?.landing,spoils:g.spoils,marks:g.p.marks,boss:g.bossHits,needed:g.needed,zone:g.zone,seals:g.p.seals,form:g.form,orePage:g.orePage,power:g.tool.power,opened:g.p.opened,firstForge:g.firstForgeAt,dna:g.pick?packDNA(g.pick.dna):'',
       name:g.pick?nameOf(g.pick.dna,g.pick.reroll):null,job:g.pick?chain.getEtch(g.pick.dna):null,

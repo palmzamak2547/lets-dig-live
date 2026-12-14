@@ -2,7 +2,7 @@ import { BEAT, BPM, END_AT, LISTEN_AT, REPLY_AT, TAP_WINDOW, forgeBeat, forgeRew
 import { FORMS, ORES, clamp, hash, quantize, stats, sum, type DNA } from './dna.ts'
 import { contents, isGeode, type Opened } from './geode.ts'
 import { SHADES, shadowed, lockedOn, pursue, species, type Monster } from './shades.ts'
-import { SKILL_COSTS, coreCounts, coreReserve, emptyDeep } from './cores.ts'
+import { SKILL_COSTS, skillCosts, coreCounts, coreReserve, emptyDeep } from './cores.ts'
 import type { LineId } from './lines.ts'
 import { CHIME_END, LODE_HITS, SEALS, MAX_LEVEL, stratumAt, requiredPower, coreSample, echoPeriod, voiceFloor, BOTTOM, EDGE, EMPTY, FLOORS, ROCK, ROWS, RUBBLE, SEAL, SIDE, WIDTH, at, capacity, returnMargin, drainRate, floorAt, grid, seamStrength, pingReach, tankRate, RIDGE, bendAt, newShaft } from './mine.ts'
 import { blank, counts, fresh, type History, type Profile } from './profile.ts'
@@ -154,6 +154,7 @@ export class DigGame {
   combo = 0
   private firedReply = false
   forgePreview = false
+  pingsUsed = 0
   lastPing = NO_TIME
   lastStrike = NO_TIME
   lastDamage = NO_TIME
@@ -224,6 +225,9 @@ export class DigGame {
       (this.time-this.lastPing < this.carrierTime + Math.min(1.33,this.range*this.waveStep+.13) ||
         this.time>=this.finalNote-.08 && this.time<this.finalNote+.54 && (!!this.source || this.rareReplies.length>0))
   }
+  get skillRanks() { return [...this.p.skills,this.p.pingRank] }
+  get pingLimit() { return 1 + this.p.pingRank }
+  get pingsLeft() { return this.pingLimit - this.pingsUsed }
   get cooldown() { return Math.max(0, this.lastPing + PING_DELAY - this.time) }
   get zone(){return stratumAt(this.y)}
   get seal(){return SEALS[this.zone]}
@@ -314,6 +318,7 @@ export class DigGame {
     this.dir = DOWN
     this.inAt = this.time
     this.lastGravity = this.time
+    this.pingsUsed = 0
     this.lastStep = this.lastDamage = this.lastMove = this.lastStrike = this.lastPerfect = this.lastPing = this.lastBossBeat = NO_TIME
     this.crossing=NO_TIME
     this.nextHelp = this.time + echoPeriod(this.p.helper)
@@ -342,8 +347,11 @@ export class DigGame {
   }
   ping() {
     if (this.phase !== 'mine') return
+    if (this.paused) return
+    if (!this.pingsLeft) { this.cue('cooldown', 0); return }
     if (this.cooldown > 0) { this.cue('cooldown', Math.ceil(this.cooldown)); return }
     this.cinematic = 0
+    this.pingsUsed++
     this.lastPing = this.time
     this.pingOrigin = {x: this.x, y: this.y}
     this.fx('ping')
@@ -486,7 +494,7 @@ export class DigGame {
     this.mob = {kind,x, y: this.y - .32, hp:s.hp, stun:0, born:this.time, touch:0}
     this.fx('monster', .8, clamp((x - this.x) / 4, -1, 1))
     this.cue('monster',kind)
-    this.teach('monster',.38)
+    if(this.pingsLeft)this.teach('monster',.38)
   }
   private hitMonster(perfect: boolean) {
     const m = this.mob!
@@ -882,7 +890,7 @@ export class DigGame {
     // A manual tap sells one core. Never empty a player's skill budget
     // through the surplus button or Echo's equivalent sale.
     this.storedCores.forEach((have,type)=>{
-      const n=ore===SHADE_ID+type?Math.min(1,have):ore===-1?Math.max(0,have-coreReserve(p.skills,type)):0
+      const n=ore===SHADE_ID+type?Math.min(1,have):ore===-1?Math.max(0,have-coreReserve(this.skillRanks,type)):0
       price+=n*SHADE_PRICE
       p.shadows-=n
       if(type>0)p.deepCores[type-1]-=n
@@ -905,11 +913,12 @@ export class DigGame {
     this.save()
   }
   learn(i:number,rank:number){
-    const p=this.p,cost=SKILL_COSTS[rank]
-    if(this.phase!=='shop'||!Number.isInteger(i)||i<0||i>=p.skills.length||
-      !cost||rank!==p.skills[i]||p.coins<cost.coins||
+    const p=this.p,cost=skillCosts(i)[rank]
+    if(this.phase!=='shop'||!Number.isInteger(i)||i<0||i>p.skills.length||!Number.isInteger(rank)||
+      !cost||rank!==this.skillRanks[i]||p.coins<cost.coins||
       this.storedCores.some((n,type)=>n<cost.types[type]))return false
-    p.skills[i]++
+    if(i===p.skills.length)p.pingRank++
+    else p.skills[i]++
     p.shadows-=cost.cores
     p.deepCores[0]-=cost.types[1]
     p.deepCores[1]-=cost.types[2]

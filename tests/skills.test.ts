@@ -20,6 +20,7 @@ function shop(){
 
 test('skills require both resources and reject stale or invalid purchases without debiting',()=>{
   const g=shop(),p=g.p
+  p.pingRank=2
   p.coins=95
   assert.equal(g.learn(0,0),false)
   assert.equal(p.coins,95)
@@ -30,7 +31,7 @@ test('skills require both resources and reject stale or invalid purchases withou
   p.coins=10000
   p.shadows=40
   p.deepCores=[12,9]
-  for(const i of [-1,3,1.1,NaN])assert.equal(g.learn(i,0),false)
+  for(const i of [-1,4,1.1,NaN])assert.equal(g.learn(i,0),false)
   for(let i=0;i<3;i++){
     for(const [rank,cost] of SKILL_COSTS.entries()){
       const {coins,shadows}=p
@@ -55,6 +56,7 @@ test('the surplus counter protects pending ranks and manual sale takes one core'
   const g=shop(),p=g.p
   p.shadows=15
   p.deepCores=[4,3]
+  p.pingRank=2
   p.skills=[0,1,2]
   g.sell()
   assert.equal(p.shadows,13)
@@ -74,6 +76,7 @@ test('the surplus counter protects pending ranks and manual sale takes one core'
 test('a high total never substitutes for a missing region or consumes any partial payment',()=>{
   const g=shop(),p=g.p
   p.coins=5000
+  p.pingRank=2
   p.skills=[1,2,3]
   p.shadows=30
   assert.ok(!g.learn(0,1))

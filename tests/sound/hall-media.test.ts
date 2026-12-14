@@ -29,7 +29,7 @@ function timeline(t:TestContext){
   }
 }
 
-async function native(t:TestContext,mode:'normal'|'blocked'|'unsupported'|'direct'='normal',wait?:Promise<void>){
+async function native(t:TestContext,mode:'normal'|'blocked'|'unsupported'|'direct'|'camp'='normal',wait?:Promise<void>){
   const tick=timeline(t)
   const plays:{id:string;loop:boolean;at:number}[]=[]
   const muted:string[]=[]
@@ -60,7 +60,8 @@ async function native(t:TestContext,mode:'normal'|'blocked'|'unsupported'|'direc
   t.mock.method(URL,'revokeObjectURL',()=>{})
   if(mode==='direct')replace(t,'location',{hostname:'test.workers.dev',origin:'https://test.workers.dev'})
   const suffix=mode==='direct'?'.0123456789abcdef.flac':'.ogg'
-  const assets=['hammer','ping','beat',...ORES.map((_,i)=>'ore'+i)].map(id=>({id,url:'/audio/'+id+suffix}))
+  const beds=mode==='camp'?['surfaceBed','foundry']:[]
+  const assets=['hammer','ping','beat',...beds,...ORES.map((_,i)=>'ore'+i)].map(id=>({id,url:'/audio/'+id+suffix}))
   t.mock.method(globalThis,'fetch',async (url:string)=>{
     if(url==='/audio/manifest.json')return Response.json({assets})
     const file=assets.find(a=>a.url===url.replace('/bank/','/audio/'))
@@ -72,9 +73,29 @@ async function native(t:TestContext,mode:'normal'|'blocked'|'unsupported'|'direc
   const sound=new Sound()
   await sound.preload()
   sound.unlock()
-  sound.update(hall)
+  if(mode!=='camp')sound.update(hall)
   return {sound,tick,plays,requested,muted}
 }
+
+test('native playback releases both camp loops for the whole journal and honours mute on return',async t=>{
+  const {sound,tick,plays,muted}=await native(t,'camp')
+  const camp={...hall,scene:'surface' as const,time:9.6}
+  sound.update(camp)
+  await tick(0)
+  assert.equal(sound.status.playing,2)
+  for(let page=0;page<6;page++){
+    sound.update({...camp,paused:'journal'})
+    await tick(1000)
+    assert.equal(sound.status.playing,0)
+  }
+  assert.equal(plays.length,2)
+  sound.mute(true)
+  sound.update(camp)
+  await tick(0)
+  assert.equal(plays.length,4)
+  assert.deepEqual(muted,['surfacebed','foundry'])
+  sound.dispose()
+})
 
 test('native playback uses a separate click for each fast forge beat',async t=>{
   const {sound,tick,plays}=await native(t)

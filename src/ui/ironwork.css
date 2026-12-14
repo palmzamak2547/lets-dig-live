@@ -87,8 +87,12 @@
 }
 #hud .skills-panel .panel-foot small{max-width:52%;text-align:right;color:var(--muted)}
 #hud .skills-panel .panel-foot button{min-height:42px}
+@media (min-height:561px) and (orientation:landscape),(min-width:1101px){
+  #hud .skills-panel{max-height:84%;overflow-y:auto;overscroll-behavior:contain}
+  #hud .skills-panel .skill-row{padding-block:.49rem}
+}
 @media (orientation:portrait) and (max-height:610px){
-  #hud .shop-panel:not(.skills-panel){max-height:calc(78% - var(--in-b));padding-block:.75rem}
+  #hud .shop-panel{max-height:calc(78% - var(--in-b));padding-block:.75rem}
   #hud .shop-panel .upgrade{padding-block:.34rem}
 }
 @media (max-width:440px),(max-height:510px){
@@ -101,6 +105,13 @@
   #hud .skill-row>.ic{width:1.67em}
   #hud .skill-row small{font-size:1rem}
   #hud .skill-row .skill-buy{min-width:7.92rem;padding:.4em}
+}
+@media (orientation:landscape) and (max-height:510px){
+  #hud .skills-panel .skill-row{padding-block:.16rem}
+  #hud .skills-panel .skill-row>div{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:.72rem}
+  #hud .skills-panel .skill-row strong{grid-area:1/2}
+  #hud .skills-panel .skill-row small{grid-column:1/-1}
+  #hud .skills-panel .panel-foot{margin-top:.12rem;padding-top:.28rem}
 }
 @media (max-width:354px),(max-height:370px){
   #hud .stall-head .open-skills>.ic,#hud .skill-row>.ic{display:none}

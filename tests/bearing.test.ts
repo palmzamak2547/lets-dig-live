@@ -43,6 +43,7 @@ test('long-range sound and light reach even the last tile before the next ping',
 
 test('the last note follows the nearest still audible rare vein and respects danger',()=>{
   const g=pit()
+  g.p.pingRank=1
   g.grid[at(0,25)]=2
   g.grid[at(2,25)]=3
   g.grid[at(-2,28)]=3

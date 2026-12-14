@@ -53,7 +53,7 @@ export class Dialogue {
   next(g:DigGame,remaining:number) {
     if(!this.queue.length||g.paused||g.air<=0)return
     if(this.session!==g){this.session=g;this.repeatAt={}}
-    this.queue=this.queue.filter(q=>q.until>=g.time && (q.line!=='monster'||!!g.mob) &&
+    this.queue=this.queue.filter(q=>q.until>=g.time && (q.line!=='monster'||!!g.mob&&g.pingsLeft>0) && (q.line!=='meet'||g.pingsLeft>0) &&
       g.time>=(this.repeatAt[q.line]??0) &&
       (q.line!=='again'||g.lastStrike<g.entered) &&
       (g.phase==='mine'||!['low','hurt','hard','boss','monster','forgeReady'].includes(q.line)) &&

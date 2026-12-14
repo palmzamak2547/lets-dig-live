@@ -146,6 +146,7 @@ test('a fast ping advances teaching and sales use the actual coins',()=>{
 })
 test('sonar protects the first returning notes, keeps alarms and drops stale mining advice',()=>{
   const g=start(),q=new Dialogue()
+  g.p.pingRank=1
   g.time=3
   g.ping()
   assert.ok(g.listening)

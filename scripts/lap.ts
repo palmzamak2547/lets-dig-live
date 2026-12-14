@@ -14,7 +14,7 @@ import type { History } from '../src/core/profile.ts'
 type View = {
   bend:number;landing?:number;spoils:number
   phase:string;day:string;seed:number;strikes:number;lastStrike:number;time:number;age:number;lang:string;paused:boolean;stage:boolean;attract:boolean
-  y:number;x:number;bag:number[];gems:number[];low:boolean;mob:{kind:number;hp:number;stun:number}|null
+  lastPing:number;targeting:boolean;y:number;x:number;bag:number[];gems:number[];low:boolean;mob:{kind:number;hp:number;stun:number}|null
   display:import('../src/ui/device.ts').Device
   help:number;air:number;reserve:number;combo:number;heat:ForgeScore;firstForge:number;boot:number;latency:number
   world:{textures:number;geometries:number;programs:number;shadows:boolean;detail:number;renderer:string;light:boolean;width:number;height:number;quality:string;internalHeight:number;calls:number;triangles:number}
@@ -156,9 +156,15 @@ async function lap(){
     for(let i=0;i<6 && (await view(p)).y<3;i++)await step('s',377)
     assert.ok((await view(p)).mob)
     await capture('07-shade',607)
-    await p.waitForFunction(()=>!(document.querySelector('[data-do="ping"]') as HTMLButtonElement).disabled)
+    await p.waitForFunction(()=>window.__dig.view().time-window.__dig.view().lastPing>3.7)
+    assert.ok(await p.locator('[data-do="ping"]').isDisabled())
+    const previousPing=(await view(p)).lastPing
     await press('q')
-    assert.ok((await view(p)).mob!.stun>(await view(p)).time)
+    const afterPing=await view(p)
+    assert.equal(afterPing.lastPing,previousPing)
+    // A shade recoils for 0.75s after contact even without a sonar stun.
+    assert.ok(afterPing.mob!.stun<=afterPing.time+.75)
+    await p.waitForFunction(()=>window.__dig.view().targeting)
     await beat()
     if ((await view(p)).mob) {await delay(280);await beat()}
     assert.equal((await view(p)).mob,null)

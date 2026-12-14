@@ -110,6 +110,41 @@ test('boarding replaces queued low-air effects with one musical answer',async t=
   sound.dispose()
 })
 
+test('opening the journal cuts the bank reply and restarting camp plays each bed once',async t=>{
+  prepare(t)
+  const sound=new Sound()
+  await sound.preload(true)
+  sound.unlock()
+  const ctx=sound.inputContext as unknown as Context
+  const camp={...scene,scene:'surface' as const,time:9.6}
+  sound.update(camp)
+  sound.bank({count:27,bonus:2,lost:false})
+  sound.say('bank')
+  assert.ok(sound.voiceRemaining>0)
+  const initial=ctx.sources.length
+  const book={...camp,paused:'journal' as const}
+  for(let tick=0;tick<180;tick++){
+    ctx.currentTime+=1/60
+    sound.update(book)
+  }
+  assert.equal(ctx.sources.length-initial,0,'no new loops while the game clock is frozen')
+  assert.ok(ctx.sources.every(s=>s.stopped))
+  assert.equal(sound.voiceRemaining,0)
+  assert.equal(sound.status.playing,0)
+  for(let tick=0;tick<60;tick++){
+    ctx.currentTime+=1/60
+    sound.update({...camp,time:camp.time+tick/60})
+  }
+  assert.deepEqual(ctx.sources.slice(initial).map(n=>n.buffer?.id),['surfaceBed','foundry'])
+  sound.mute(true)
+  sound.update({...book,time:camp.time+1})
+  assert.equal(sound.status.playing,0)
+  sound.update({...camp,time:camp.time+1})
+  assert.equal(sound.status.muted,true)
+  assert.equal(sound.status.playing,2)
+  sound.dispose()
+})
+
 test('the preview, new count-in and mine each schedule on their own grid',async t=>{
   prepare(t)
   const audio=new Sound()

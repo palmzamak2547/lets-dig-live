@@ -35,12 +35,16 @@ export function parse(input:string): EchoAction|undefined {
   if(/\b(?:ping|pulse|sonar|listen|scan)\b|ส่งเสียง|ปิง|ฟัง|โซนาร์|สแกน/u.test(v))return 'ping'
 }
 const say=(th:string,en:string):EchoResult=>({message:pair(th,en)})
+const spent=()=>say('ใช้เสียงครบแล้วครับ ลงเหมืองเที่ยวใหม่จะได้คืนทั้งหมด','No pings left. They refill on your next dive.')
 const diveFirst=()=>say('ลงเหมืองก่อนครับ แล้วค่อยให้ผมส่งเสียงหาแร่','Meet me underground and I can sound the rock.')
 const silent=(g:DigGame,x:number,y:number)=>shadowed(g.mob,x,y)
 function mark(g:DigGame,request:string):EchoResult {
   if(g.phase!=='mine')return diveFirst()
   const i=oreID(request), near=/nearest|closest|ใกล้/i.test(request)
-  if(!g.cooldown)g.ping()
+  if(!g.cooldown){
+    if(!g.pingsLeft)return spent()
+    g.ping()
+  }
   const origin=g.pingOrigin
   const hits:Signal[]=[]
   for(let y=Math.max(1,origin.y-3);y<=Math.min(BOTTOM-1,origin.y+g.range);y++){
@@ -108,6 +112,7 @@ export function respond(g:DigGame,cmd:EchoAction|undefined,input='',consent=fals
     }
     case 'ping':{
       if(g.phase!=='mine')return diveFirst()
+      if(!g.pingsLeft)return spent()
       if(g.cooldown>0)return say('ขออีก '+Math.ceil(g.cooldown)+' วิครับ กำลังฟังอยู่',g.cooldown<=1?'Give me one more second.':'Give me '+Math.ceil(g.cooldown)+' more seconds.')
       g.ping()
       return say('ส่งเสียงแล้วครับ จุดที่เงียบอาจมีเงาซ่อนอยู่','Pulse sent. A silent patch can hide a shade.')

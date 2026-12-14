@@ -305,6 +305,9 @@ export class Sound {
 
   update(frame: SoundFrame) {
     const previous = this.frame
+    // Retire pending bank sounds and speech once. Restart the camp loops
+    // from the frozen game clock when reading ends, preserving the mix.
+    if(frame.paused==='journal'&&previous.paused!=='journal')this.reset()
     const lang = this.lang
     this.frame = frame
     this.struck = undefined

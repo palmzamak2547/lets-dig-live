@@ -119,8 +119,8 @@ try{
     return r.y<innerHeight*.7 && r.bottom<innerHeight*.8 && r.top>=target.bottom &&
       (!speech.height||r.bottom<=speech.top)
   }))
-  await click('ping')
-  await shot('04-ping',608)
+  assert.ok(await button('ping').isEnabled())
+  await shot('04-ping-ready',608)
   await move(3)
   assert.ok((await state()).y>0)
   await wait(530)
@@ -148,6 +148,7 @@ try{
   await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[cur,{x:ping.x+ping.width/2,y:ping.y+ping.height/2,id:2}]})
   await wait(145)
   assert.ok(await button('ping').isDisabled())
+  assert.equal(await button('ping').locator('.ping-count').innerText(),'0')
   await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[cur]})
   await wait(437)
   await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:cur.x,y:rect.y+rect.height*.5,id:1}]})

@@ -85,7 +85,15 @@ The [fourth public test](https://github.com/palmzamak2547/lets-dig-live/actions/
 
 Local checks. All 1,800 simulations finished. Reviewed 380 game captures including 115 before and after pairs. The gallery also tests zoom, language, hash restoration and offline operation. Ten final-floor rides had less than 0.95 tile of motion relative to the camera and the extra early return from floor 7 moved 1.035 tiles in total with no step over 0.03 tile. The warning, step and impact tests cover six display profiles in both languages. The initial unit run caught a missing boss entry flag when the save began in place on a seal. Mark a guardian known on contact as well as entry. The affected reload scenarios passed on repeat.
 
-Biome verification in progress.
+The bilingual gate passed at 18:03:21 UTC with 377 unit and 39 local contract checks. Local revision a0960a0, delivery e98559d and public version 66bf67631aeda3087fe8. Both languages were live at 18:05:44. The first edge check saw a missing asset during rollout. After propagation all 369 current objects and 45 retained assets passed. Keep earlier hashes until ongoing visits have finished.
+
+## Ping charges and journal audio
+
+* In `src/core/game.ts`, reset charges on dive only. Keyboard Q, controller, touch, right click and Echo share a count. The last wave can still be marked. A later request cannot reveal ore or stun a monster without a charge. Keep the 3.6 second cooldown on additional uses. `src/core/cores.ts` reserves both remaining recipes. Separate `pingRank` preserves the original three skill ranks. Old trips use the last-ping timestamp to infer prior use. Check `tests/ping.test.ts` and `docs/PLAY.md`.
+* Opening the journal froze the simulation while the Web Audio clock kept rolling. `src/main.ts` and `src/audio/index.ts` retire the old mix once on entry and suspend music scheduling until the page closes. Keep the previous mute state and normal Settings behavior. The three-second regression test in `tests/sound/dispatch.test.ts` observed 60 loop starts before and zero while reading after the change. Native playback checks are in `tests/sound/hall-media.test.ts`.
+* Local balance simulation reached all 1,800 final seals in 18,356 trips with 342 collapses. The first unit pass caught a dialogue test that still expected two pings on a starter. All 24 focused ping, dialogue and skill tests passed with the proper upgrade.
+
+Ping and journal release checks in progress.
 
 ## Phone and tablet rendering on 14 December 2026
 

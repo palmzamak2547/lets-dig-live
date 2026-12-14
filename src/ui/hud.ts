@@ -456,16 +456,24 @@ export class Hud {
     const step=scan?'1':home?'3':intro&&g.y<5&&!recent&&!bend?'2':''
     const help=node('#beat-help')
     if(help.dataset.step!==step)help.dataset.step=step
-    put('#beat-help',scan?t('กดส่งเสียงเพื่อหาแร่','Use Ping to find ore'):
+    put('#beat-help',scan?t('ส่งเสียงหาแร่ได้ '+g.pingLimit+' ครั้งต่อเที่ยว',g.pingLimit===1?'One ping per dive to find ore':g.pingLimit+' pings per dive to find ore'):
       home?t('ได้แร่ครบแล้ว กดกลับค่าย','Ore ready! Press Ascend'):
       g.atBoss&&(wave||result)?sealHint:low?timing:g.atBoss?sealHint:bend?turn:g.targeting&&!streak?t('ฟาดตรงจังหวะได้แร่เพิ่ม','Finish on beat for ore'):timing)
     const cool=Math.ceil(g.cooldown)
     const ping=node('[data-do="ping"]') as HTMLButtonElement
     const leap=node('.mine-keys [data-do="jump"]') as HTMLButtonElement
     if(leap.disabled===g.jumpReady)leap.disabled=!g.jumpReady
-    ping.classList.toggle('cool',!!cool)
-    if(ping.disabled!==!!cool)ping.disabled=!!cool
-    put('[data-do="ping"] span',cool?t('รอ ','Wait ')+cool+'s':t('ส่งเสียง','Ping'))
+    const empty=!g.pingsLeft,locked=empty||!!cool
+    ping.classList.toggle('cool',locked)
+    if(ping.disabled!==locked)ping.disabled=locked
+    put('.ping-name',cool&&!empty?t('รอ '+cool+' วิ','Wait '+cool+'s'):t('ส่งเสียง','Ping'))
+    put('.ping-count',g.pingsLeft)
+    const description=empty?t('ใช้ครบแล้ว เติมให้เมื่อลงเหมืองเที่ยวใหม่','Out of pings. Refilled next dive.'):
+      t('ส่งเสียง เหลือ '+g.pingsLeft+' จาก '+g.pingLimit+' ครั้งต่อเที่ยว','Ping. '+g.pingsLeft+' of '+g.pingLimit+' left this dive.')
+    if(ping.title!==description){
+      ping.title=description
+      ping.setAttribute('aria-label',description)
+    }
     const lesson=node('#lesson'), targetVein=g.bearing
     const practice=rhythm.querySelector<HTMLButtonElement>('.practice-key')
     if(practice){
@@ -479,6 +487,7 @@ export class Hud {
       const foe=SHADES[g.mob.kind],hits=Math.ceil(g.mob.hp/3)
       const progress=foe[l]+' <span>'+'◆'.repeat(hits)+'◇'.repeat(Math.ceil(foe.hp/3)-hits)+'</span>'
       if(g.targeting)html=key('Space')+t(' ฟาด ',' Strike ')+progress
+      else if(empty)html=progress+t(' รอให้เข้าใกล้',' Wait for it to approach')
       else if(!cool)html=key('Q')+t(' หยุด ',' Stun ')+progress
       else html=progress+t(' ส่งเสียงใน ',' Ping in ')+cool+'s'
     }
@@ -496,7 +505,7 @@ export class Hud {
     // Only the air alarm can interrupt an active move. A bearing is
     // useful even after the last hint has disappeared.
     const guide=low?'climb':!idle?'':g.hard?'climb':
-      g.mob?g.targeting?'strike':!cool?'ping':'':
+      g.mob?g.targeting?'strike':!locked?'ping':'':
       home||!g.pick&&sum(g.bag)>=3&&g.y>=4?'climb':
       scan?'ping':intro&&g.y<5&&!bend?'strike':
       g.atBoss?'strike':''

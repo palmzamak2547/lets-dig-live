@@ -14,8 +14,12 @@ function recipe(coins: number, ...types: [number, number, number]) {
 }
 export const SKILL_COSTS = [recipe(95,1,0,0), recipe(380,1,2,0), recipe(1240,1,2,3)]
 
+export const PING_RANKS=2
+const pingCosts=SKILL_COSTS.slice(0,PING_RANKS)
+export const skillCosts=(i:number)=>i===3?pingCosts:SKILL_COSTS
+
 // Keep every outstanding recipe. Otherwise the automatic sale can strand
 // a deep miner without the earlier cores needed for the final rank.
 export function coreReserve(skills: number[], type: number) {
-  return skills.reduce((n,rank) => n + SKILL_COSTS.slice(rank).reduce((m,r) => m+r.types[type],0), 0)
+  return skills.reduce((n,rank,i) => n + skillCosts(i).slice(rank).reduce((m,r) => m+r.types[type],0), 0)
 }

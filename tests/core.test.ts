@@ -181,6 +181,7 @@ test('the sonar clock, protected ascent and token waveform match what is drawn',
 })
 test('real time, cooldown, ping stun, resonant battle and the distinct prize', () => {
   const g = mine()
+  g.p.pingRank=1
   g.ping()
   wait(g,.6)
   assert.ok(g.flash[at(0,1)]>0)

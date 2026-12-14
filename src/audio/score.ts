@@ -21,7 +21,7 @@ export type SoundFrame = {
   forgeStart?: number
   forgeBeat?: number
   bag?: readonly number[]
-  paused?: boolean
+  paused?: boolean | 'journal'
   link?: number
   live?: boolean
   stage?: boolean

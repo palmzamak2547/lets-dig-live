@@ -74,7 +74,7 @@ export function capture(g: DigGame) {
     values: select(g, values), flags: select(g, flags), counters: select(r, counters), combo:g.combo,
     forgeCoins:g.phase==='quench'?g.forgeCoins:0,
     phase: g.phase, from: g.from, dir: vector(g.dir), lastSwing: vector(g.lastSwing), pingOrigin: vector(g.pingOrigin),
-    deepCores: [...g.deepCores] as const, bossWave:g.bossWave&&{...g.bossWave},
+    pingsUsed:g.pingsUsed, deepCores: [...g.deepCores] as const, bossWave:g.bossWave&&{...g.bossWave},
     bag: [...g.bag], gems: [...g.gems], mix: [...g.mix], heat: heat(g.heat), firedReply: r.firedReply, forgePreview:g.forgePreview,
     stones: [...g.stones], prize: g.prize && { cell: g.prize.cell, bonus: g.prize.bonus },
     mob: g.mob && monster(g.mob), taught: [...r.taught],
@@ -173,6 +173,9 @@ export function resume(g: DigGame, frame: Frame) {
   const deep=frame.deepCores===undefined?emptyDeep():frame.deepCores
   ensure(validDeep(deep,v.shadow))
   g.deepCores=[...deep]
+  // A legacy dive records the last pulse, but has no usage counter.
+  g.pingsUsed=frame.pingsUsed===undefined?Number(v.lastPing>=0):frame.pingsUsed
+  ensure(whole(g.pingsUsed,0,g.pingLimit) && (g.pingsUsed>0)===(v.lastPing>=0))
   ensure(whole(v.orePage, 0, g.unlocked) && whole(v.form, 0, FORMS.length - 1))
   ensure(whole(v.stoneIndex, 0, end) && whole(v.guess, -1, ORES.length - 1) && whole(v.sampled, -1, ORES.length - 1))
   ensure(whole(v.helped, 0, end) && whole(v.forgeNonce, 0, Number.MAX_SAFE_INTEGER))
