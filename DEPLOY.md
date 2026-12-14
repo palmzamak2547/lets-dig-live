@@ -2,7 +2,7 @@
 
 [เล่นเกม](https://lets-dig.palmzamak2547.workers.dev) and [Play in English](https://lets-dig.palmzamak2547.workers.dev/en)
 
-The production game serves Thai at the root and English at `/en`. Cloudflare Workers Static Assets serves the release, with the API at the same origin and a single D1 database called `lets-dig-guard`. Health is available at [the public status endpoint](https://lets-dig.palmzamak2547.workers.dev/healthz). KUB Testnet is the only supported network, chain 25925. On this release etches wait on the player's device. All sound comes from the approved bank. The server holds one secret named `DEVICE_SECRET`. It has no funded signer or ElevenLabs key.
+The production game serves Thai at the root and English at `/en`. Cloudflare Workers Static Assets serves the release, with the API at the same origin and a single D1 database called `lets-dig-guard`. For the health check, paste `https://lets-dig.palmzamak2547.workers.dev/healthz` directly into the address bar or use a command-line client. Navigation from a separate site or a saved report receives HTTP 403 by design. The [live version](https://lets-dig.palmzamak2547.workers.dev/version.json) supports direct links. KUB Testnet is the only supported network, chain 25925. On this release etches wait on the player's device. All sound comes from the approved bank. The server holds one secret named `DEVICE_SECRET`. It has no funded signer or ElevenLabs key.
 
 ## Immediate stop and counters
 

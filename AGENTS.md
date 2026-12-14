@@ -17,6 +17,32 @@ Started at 08:55:26 UTC, 15:55:26 Bangkok. Stop by 11:55:26 UTC, 18:55:26 Bangko
 
 Build in place. Keep one dependency tree, one archive per capture pass and less than 500 MB under work. Keep prior deliverables. Record process IDs and close each owned process. Never modify system security settings. Reuse identical inputs, except the full verification gate at each commit and before deployment.
 
+### Verified release and handoff
+
+The live build is `a6c506119d38a3060485` from 0f66f32. The last change fixes native sound on Windows WebKit. The gate passed at 11:25:18 UTC in 165.835 seconds with 284 unit tests, 39 contract tests, 3,000 simulations, 38 screens per language and the synthetic voice room. Checked the clock at 11:25:22 for the local commit and 11:25:23 for [the public delivery](https://github.com/palmzamak2547/lets-dig-live/commit/6ee9269a08a3463002c8633b33170f8d6867e973). The delivery check matched all 401 items. Server live at 11:25:51, client at 11:26:14. Six changed objects used 530,151 bytes. Audio files and scripts unchanged. The native playback test observed 30 playing events from 10 files with no media or HTTP errors. A separate muted test advanced playback on all 166 production AAC files, including 59 speech clips per language. No new lines or credits.
+
+The first external version check still saw the prior ID at 11:26:35. Let propagation settle before testing. Retry the blocked jobs at the same commit and require the new ID in both version and health responses. The [final external matrix](https://github.com/palmzamak2547/lets-dig-live/actions/runs/49275470818) passed all 12 active jobs from 11:27:01 to 11:39:07 UTC. Of 386 files, 17 were retained for open sessions, 383 were immutable and 33 used transfer compression. Verified three audio formats, six refusals and both rate limits. Local comparisons covered headers and bodies from 394 requests, 17 additional retained responses and 24 more samples during the [operator cycle](https://github.com/palmzamak2547/lets-dig-live/actions/runs/49275676624). The observer saw pause, zero ceilings and pause again. Etching remained queued.
+
+All 18 browser cases had audio, forged a pick, recovered the save and had zero errors. Chromium, Firefox and WebKit covered desktop and phone in both languages, with 444 checks on 12 full laps. Five simulated app browsers and one throttled visit added 180 checks. There were 8 Firefox warnings about driver-specific shadow filtering. Under Linux software rendering, median WebGL intervals ranged from 50 to 106 ms and p95 from 66.7 to 169.36 ms. Peak browser sums ranged from 1,581 to 2,270 MiB and count shared pages more than once.
+
+The external 4G visit reached interactive input at 544 ms, registered a hit at 1,235 ms, reached the 3D HUD at 20,225 ms and forged a pick at 50,538 ms. Separately, 20 distinct players sharing one IP ran the Story simulation for 600.001 seconds, completing 75 laps and 7,925 actions. All 2,362 requests passed, 207 for the API, averaging 118.10 per player. Response p50 was 24.5 ms and p95 was 248.6 ms. The simulator peaked at 189.5 MiB.
+
+Stopped adding polish items at 10:58:48 UTC. A complete Windows play on version five found the native sound issue described below. After that single fix, `npm run verify:prod` ran unchanged against the live site from 11:26:38 to 11:46:40 UTC. All 13 Windows cases passed with sound and restored saves, 474 checkpoints, no errors and 8 Firefox warnings. Windows simulated 4G first playable at 549 ms, first hit at 644 ms, 3D HUD at 9,130 ms and first pick at 43,526 ms. The owner report distinguishes version five images and version three recordings. Seven report widths and seven filter combinations passed. Open the status address directly because browser navigation from another origin receives HTTP 403. No visual or Web Audio change in version six.
+
+| Activity | Budget | Observed wall time | Outcome |
+| --- | ---: | ---: | --- |
+| Inspect and streamline | 15 min | 8 min 43 s | First baseline lap complete at 09:04:09. |
+| Existing access and host | 8 min | 2 min 41 s | From verified cleanup to the first D1 creation at 09:04:24. Overlapped the baseline. |
+| Shared controls and first promotion | 62 min | 35 min 25 s | From D1 creation to HTTPS activation at 09:39:49. |
+| First external checks | 35 min | 29 min 23 s | First clean load test by 10:09:12. Browser and driver fixes continued below. |
+| Resilience and polish | 30 min | 36 min 41 s | Narrowed to a shared motion correction and its verification at the budget. Version five live at 10:45:53. |
+| Version five outside confirmation | Counted with the prior checks | 12 min 6 s | Fresh runner matrix and parallel evidence review. |
+| Final play and handoff | 30 min | 47 min 53 s through final play | Evidence assembled at 11:46:47 UTC. Exceeded the stage allowance to repair native playback and repeat the full checks. Final play took 20 min 2 s. Final commit gate and archive timing are in the owner report. |
+
+Keep spending paused with both ceilings at zero. The daily counts include QA. Testnet funding by itself cannot activate the relay. See [operator instructions](DEPLOY.md). Physical phones, in-app shells, carrier connections, controllers, speakers and real paid providers remain outside the measured coverage. Keep the software driver warning visible. No new account, domain purchase, mainnet action or provider credit was used.
+
+Use [the owner summary](outputs/Live/index.html), [launch report](outputs/Live/REPORT.md), [per-device measurements](outputs/Live/Verification.json), [capture archive](outputs/Live/Checks.zip) and [verified QR code](outputs/Live/Lets-Dig-QR.png). Only share the game URL and QR publicly. None of the operator material belongs in static assets. Earlier milestone notes below describe their historical builds.
+
 ### Launch index and setup
 
 - Opening and input live in `src/first.ts` and `src/main.ts`. Use `src/ui/` for strings and layouts, `src/core/` for rules, `src/world/` for the 3D scene, `src/audio/` for playback and `src/chain/` for the queue and guest. Authoring and playback data are separate.
