@@ -13,6 +13,7 @@ import { ChainClient, packDNA } from './chain/index.ts'
 import { BEAT, calibrate } from './core/beat.ts'
 import { clamp, firstWords, nameOf } from './core/dna.ts'
 import { DigGame, type GameEvent } from './core/game.ts'
+import { Contact } from './core/contact.ts'
 import { Dialogue } from './core/dialogue.ts'
 import { LINES, type LineId } from './core/lines.ts'
 import { profileFor, profileSlot, utcDay } from './core/day.ts'
@@ -28,6 +29,8 @@ import { Radio } from './echo/radio.ts'
 import { pair } from './ui/copy.ts'
 import { pressAt } from './ui/press.ts'
 import './ui/casting.css'
+import './ui/diving.css'
+import './ui/ironwork.css'
 
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 const slot=()=>profileSlot(prefs.stage,prefs.day)
@@ -45,6 +48,7 @@ let liveMode=!qa
 let lostStorage=false
 let tapped:number[]=[]
 const dialogue=new Dialogue()
+const landing=new Contact()
 let idleStep=-1
 let idleTime=0
 let storedGame:DigGame|undefined
@@ -126,7 +130,7 @@ function event(e: GameEvent) {
       if(e.phase==='vista'){
         if(audio.voiceRemaining>1.55){audio.stopVoice(.23);hud.silence()}
         else if(!audio.voiceRemaining)hud.silence()
-      }else if(['cold','quench','collapse','geode'].includes(e.phase)){audio.stopVoice();hud.silence()}
+      }else if(['cold','fire','quench','collapse','geode'].includes(e.phase)){audio.stopVoice();hud.silence()}
       if(e.phase==='hall'&&!g.attract)void chain.refresh()
       break
     case 'fx':
@@ -184,8 +188,14 @@ function event(e: GameEvent) {
 function flush(){
   if(hum.active)hum.step(g)
   updateAudio()
-  for(const e of g.events)event(e)
+  if(g.phase==='collapse')landing.clear()
+  else if(!g.paused)landing.land(g.time,event)
+  for(const e of g.events){
+    if((g.phase==='mine'||g.phase==='vista')&&landing.capture(e,g.lastStrike))continue
+    event(e)
+  }
   g.events.length=0
+  if(!g.paused)landing.land(g.time,event)
   const next=dialogue.next(g,audio.voiceRemaining)
   if(!next)return
   const e=next.facts
@@ -197,6 +207,7 @@ function flush(){
   })
 }
 function changeGame(next:DigGame) {
+  landing.clear()
   hum.close()
   wallet.close()
   radio.close(true)
@@ -247,6 +258,7 @@ function pause(state:boolean) {
 }
 function jump(n:number){
   if(!prefs.stage || g.attract || !Number.isInteger(n) || n<0 || n>11)return
+  landing.clear()
   if(g.paused)pause(false)
   hum.close()
   radio.close(true)
@@ -339,13 +351,14 @@ function action(id:string){
       if(g.prize){if(g.time-g.openedAt>.76)g.geodes()}
       else g.crack()
     }
-    else if(g.phase==='shop')g.sell()
+    else if(g.phase==='shop'){if(g.sellable)g.sell();else{g.back();g.dive()}}
     else if(g.phase==='forge')g.startFire()
     else if(g.phase==='fire')g.hammer()
     else if(g.phase==='vista')g.climb()
     return
   }
-  if(id==='stones')g.geodes()
+  if(id==='mineagain'&&(g.phase==='shop'||g.phase==='forge')){g.back();g.dive()}
+  else if(id==='stones')g.geodes()
   else if(id==='shake')g.shakeStone()
   else if(kind==='guess')g.guessNote(index)
   else if(id==='geoprev'||id==='geonext')g.geodes(id==='geoprev'?-1:1)
@@ -500,8 +513,9 @@ function handlePad(c:Control){
 }
 const readPad=pollPads(handlePad)
 let contact=-1
+let padBox:DOMRect|undefined
 function moveTouchPad(e:PointerEvent,el:HTMLElement){
-  const r=el.getBoundingClientRect()
+  const r=padBox??=el.getBoundingClientRect()
   const dx=(e.clientX-r.left)/r.width-.5
   const dy=(e.clientY-r.top)/r.height-.5
   const d=Math.max(Math.abs(dx),Math.abs(dy))
@@ -518,9 +532,11 @@ function moveTouchPad(e:PointerEvent,el:HTMLElement){
 function endTouch(e:PointerEvent){
   if(e.pointerId!==contact)return
   contact=-1
+  padBox=undefined
   held=''
   document.querySelector('.thumbpad')?.removeAttribute('data-direction')
 }
+window.addEventListener('resize',()=>{padBox=undefined;held='';contact=-1})
 document.addEventListener('pointermove',e=>{
   if(e.pointerId!==contact)return
   const el=document.querySelector<HTMLElement>('.thumbpad')
@@ -594,7 +610,11 @@ document.addEventListener('pointerdown',e=>{
     if(contact<0){
       contact=e.pointerId
       pad.setPointerCapture(contact)
-      moveTouchPad(e,pad)
+      padBox=pad.getBoundingClientRect()
+      if(Math.abs((e.clientX-padBox.left)/padBox.width-.5)<.09&&Math.abs((e.clientY-padBox.top)/padBox.height-.5)<.09){
+        action('strike')
+        afterInput()
+      }else moveTouchPad(e,pad)
     }
     return
   }

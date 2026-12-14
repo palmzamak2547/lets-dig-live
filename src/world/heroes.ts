@@ -1,12 +1,12 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { Pick } from '../core/profile.ts'
-import { Batch, PI, T, TAU, V, box, disposeObject, flat, glow, group, mesh, metal, pipe, ring, rng, sat, shadow, smooth, sphere } from './kit.ts'
+import { Batch, PI, T, TAU, box, disposeObject, flat, glow, group, mesh, metal, pipe, ring, rng, shadow, smooth, sphere } from './kit.ts'
 import { pickaxe } from './tools.ts'
 
-type HeroFrame = {
-  t:number; air:number; voice:number; energy:number; ping:number; walk:number; swing:number
-  hurt:number; facing:number; cheer:boolean; lost:number; twoHands:boolean; forge:boolean; billet:boolean; aimDown:boolean
-}
+import type { HeroFrame } from './motion/perform.ts'
+import { KubitRig } from './motion/bot.ts'
+import { EchoRig } from './motion/echo.ts'
+
 function helmet(p:T.Object3D, bot:boolean) {
   const g=group(p)
   const shell=new Batch(),trim=new Batch(),lit=new Batch()
@@ -43,12 +43,13 @@ function drawMonitor() {
   tex.colorSpace=T.SRGBColorSpace
   tex.minFilter=T.LinearFilter;tex.generateMipmaps=false
   const mat=flat(0xffffff,{map:tex,transparent:true,alphaTest:.2,toneMapped:false,side:T.DoubleSide})
-  let last=''
+  let last=-1
   function paint(f:HeroFrame,blink:boolean) {
     const danger=f.air<.3, faint=f.air<=0, hurt=f.hurt>.15
     const dizzy=f.hurt>.03 && f.hurt<.58 && !faint
     const voice=Math.round(f.voice*6)
-    const key=[hurt,danger,faint,Math.round(f.air*20),voice,blink,f.cheer,f.swing>.48,faint||dizzy ? Math.floor(f.t*14) : 0].join('_')
+    const key=Number(hurt)+2*Number(danger)+4*Number(faint)+8*Number(blink)+16*Number(f.cheer)+
+      32*Math.round(f.air*20)+1024*voice+8192*(faint||dizzy ? 1+Math.floor(f.t*14) : 0)
     if (last===key) return
     last=key
     const line=(p:number[][])=>{
@@ -116,12 +117,9 @@ function drawMonitor() {
 }
 
 export async function makeKubit(parent:T.Object3D) {
-  const {scene}=await new GLTFLoader().loadAsync('/models/kubit.glb')
+  const {scene,animations}=await new GLTFLoader().loadAsync('/models/kubit.glb')
   const pivot=group(parent)
-  const feet=group(pivot)
-  const body=group(feet)
-  body.add(scene)
-  scene.updateMatrixWorld(true)
+  const rig=new KubitRig(pivot,scene,animations)
   scene.traverse(o=>{
     if (o instanceof T.SkinnedMesh) {
       o.frustumCulled=false
@@ -134,17 +132,7 @@ export async function makeKubit(parent:T.Object3D) {
       mat.normalScale.set(.35,.35)
     }
   })
-  const joint=(n:number)=>scene.getObjectByName('Bone_'+String(n).padStart(3,'0')) as T.Bone
-  const bind = Array.from({length:32},(_,i)=>{
-    const b=joint(i)
-    return {b,original:b.quaternion.clone(),basis:b.parent!.getWorldQuaternion(new T.Quaternion())}
-  })
-  const q=new T.Quaternion(), inv=new T.Quaternion(), e=new T.Euler()
-  function pose(i:number,x:number,y:number,z:number) {
-    const {b,original,basis}=bind[i]
-    q.setFromEuler(e.set(x,y,z,'ZXY'))
-    b.quaternion.copy(inv.copy(basis).invert()).multiply(q).multiply(basis).multiply(original)
-  }
+  const joint=(n:number)=>rig.joint(n)
   // Attach in rest coordinates, then every accessory inherits the same head transform.
   const head=group(scene)
   head.position.set(0,1.493,0)
@@ -158,12 +146,7 @@ export async function makeKubit(parent:T.Object3D) {
   // shader needs a second variant the first time the shop opens.
   const bulb=group(hat.g,0,.155,.741)
   parent.add(lamp)
-  const rightHand=group(scene,.675,.66,.142),leftHand=group(scene,-.675,.66,.142)
-  joint(10).attach(rightHand)
-  joint(14).attach(leftHand)
-  const grip=group(rightHand)
-  const tool=group(grip)
-  let axe=pickaxe(tool), dnaKey=''
+  let axe=pickaxe(rig.tool), current:Pick['dna']|undefined
   const tank=group(scene,0,.755,-.287)
   const pack=new Batch()
   for (const x of [-.117,.117]) {
@@ -175,116 +158,31 @@ export async function makeKubit(parent:T.Object3D) {
   pack.bake(tank,'metal')
   joint(2).attach(tank)
   const contact=shadow(pivot,0,.018,0,1.87,.965)
-  const hpos=V(), handPos=V(),worldHand = new T.Quaternion()
-  // The upper arm and the forearm/glove act as two rigid links. Aim each
-  // link in world space, then express the rotation in the rig's bone axes.
-  const goal=V(),a=V(),b=V(),palm=V(),ray=V(),pole=V(),toward=V(),from=V()
-  const delta=new T.Quaternion(),parentRotation=new T.Quaternion()
-  function aim(bone:T.Bone,origin:T.Vector3,end:T.Vector3,point:T.Vector3,mix:number){
-    from.subVectors(end,origin).normalize()
-    toward.subVectors(point,origin).normalize()
-    delta.setFromUnitVectors(from,toward)
-    bone.parent!.getWorldQuaternion(parentRotation)
-    delta.multiply(parentRotation).premultiply(parentRotation.invert()).multiply(bone.quaternion)
-    bone.quaternion.slerp(delta,mix)
-  }
-  function reach(side:number,point:T.Vector3,weight:number){
-    const upper=bind[side>0?12:16].b,elbow=bind[side>0?11:15].b
-    const grip=side>0?rightHand:leftHand
-    upper.getWorldPosition(a)
-    elbow.getWorldPosition(b)
-    grip.getWorldPosition(palm)
-    const u=a.distanceTo(b),v=b.distanceTo(palm)
-    ray.subVectors(point,a)
-    const d=Math.min(u+v-.0005,Math.max(Math.abs(u-v)+.0005,ray.length()))
-    ray.normalize()
-    const along=(u*u+d*d-v*v)/(2*d)
-    pole.set(side*.57,-1,.06).applyQuaternion(q)
-    pole.addScaledVector(ray,-pole.dot(ray)).normalize()
-    pole.multiplyScalar(Math.sqrt(Math.max(0,u*u-along*along))).addScaledVector(ray,along).add(a)
-    aim(upper,a,b,pole,weight)
-    elbow.getWorldPosition(b)
-    grip.getWorldPosition(palm)
-    aim(elbow,b,palm,point,weight)
-  }
-  const tip=()=>tool.localToWorld(hpos.fromArray(axe.userData.edge))
-  function placeGrip(drop:number,z:number){
-    tool.position.set(0,drop,0).applyQuaternion(tool.quaternion)
-    tool.position.z+=z
-  }
+  let settle=0,velocity=0
   function update(f:HeroFrame,pick?:Pick) {
-    const id=pick ? JSON.stringify(pick.dna) : ''
-    if (id!==dnaKey) {
+    if (pick?.dna!==current) {
       disposeObject(axe)
-      axe=pickaxe(tool,pick?.dna)
-      dnaKey=id
+      current=pick?.dna
+      axe=pickaxe(rig.tool,current)
     }
-    const t=f.t, walk=Math.sin(t*15.7)*f.walk, inhale=Math.sin(t*3.1), weary=smooth(.35,0,f.air), hit=f.hurt
-    const swing=f.swing, up=Math.sin(PI*sat(swing/.36))*(1-smooth(.26,.46,swing))
-    const drive=smooth(.22,.53,swing)*(1-smooth(.58,1,swing))
-    const brace=f.twoHands && f.forge ? smooth(.01,.24,swing)*(1-smooth(.67,.987,swing)):0
-    const recovery=Math.sin(PI*sat((swing-.45)/.55))
-    const jump=f.cheer?Math.pow(Math.max(0,Math.sin(t*6.2)),2)*.255:0
-    const tilt=(f.aimDown ? .18 : .09)*drive
-    const sign=f.facing<0?-1:1
-    const yaw=sign * ((f.walk?.63:.29) + drive*(f.forge?.023:.25))
-    feet.rotation.y=yaw+sign*.537*brace
-    // Swap the working hand and joint arcs. Mirroring the model reverses its chest emblem.
-    const hand=sign<0?leftHand:rightHand
-    if(grip.parent!==hand)hand.add(grip)
-    body.position.y=.01 + .016*inhale + jump + .075*Math.abs(walk) - (f.forge?.045:.11)*drive - .06*hit - .055*weary + .062*up
-    body.rotation.set(tilt - .14*up + .064*weary,sign*.1*drive,sign*(.035*inhale + .14*up - .18*drive + .14*hit + f.lost*1.35))
-    body.position.x=sign*(hit*-.092 + .12*drive)
-    body.position.z=brace*.227*drive
-    body.position.y+=f.lost*.29
-    const leg=.53*walk
-    pose(6,leg,0,-.035-.085*drive)
-    pose(9,-leg,0,.04+.11*up)
-    pose(5,Math.max(0,-leg*.77),0,0)
-    pose(8,Math.max(0,leg*.77),0,0)
-    pose(1,.04*inhale+.09*weary+.07*drive,Math.sin(t*1.4)*.051,-.023*walk)
-    pose(18,.055*inhale+.17*drive-.09*up+.14*weary,-(.13+.33*brace)*sign+Math.sin(t*1.66)*.11,.055*Math.sin(t*2.65)+brace*drive*.205)
-    const cheer=Number(f.cheer)
-    pose(sign>0?12:16,-.27+.13*walk-.25*up-.54*drive,-.08*sign,sign*(.143+1.12*up+(f.forge?.22:-.51)*drive+.76*cheer))
-    pose(sign>0?11:15,-.15-.59*up-.64*drive,-.08*sign,sign*(.23+.38*up+(f.forge?.092:-.25)*drive))
-    pose(sign>0?16:12,-.17-.55*walk - (f.twoHands ? .86*recovery : .25*up),f.twoHands?-.82*drive*sign:0,sign*(.24-.073*inhale-1.54*cheer-.23*drive))
-    pose(sign>0?15:11,-.16-(f.twoHands?.85*drive:0),f.twoHands?-.63*drive*sign:0,sign*(.07-.29*cheer))
-    body.getWorldQuaternion(q)
-    if(brace>0){
-      body.localToWorld(goal.set(.064*sign,1.127+.12*up,.351-.038*up))
-      reach(sign,goal,brace)
-    }
-    hand.getWorldQuaternion(worldHand)
-    grip.quaternion.copy(worldHand.invert()).multiply(q)
-    tool.rotation.z=sign*(f.forge?-.246+.038*inhale+.417*up-.09*drive:-.52+.067*inhale+up*1.09-(f.aimDown?1.69:1.08)*drive+.19*cheer)
-    tool.rotation.x=.19+.15*drive
-    tool.rotation.y=-(.18+.36*brace)*sign
-    const handle=.165*brace
-    const forward=.071+(f.forge?.038:.15)*drive
-    placeGrip(handle,forward)
-    if(f.forge && drive>.05){
-      // Keep the working edge against the actual billet even on long forged heads.
-      const y=f.billet?1.994:1.86
-      grip.getWorldPosition(handPos)
-      for(let i=0;i<4;i++){
-        const point=tip()
-        const turn=(y-point.y)/Math.max(.3,point.x-handPos.x)
-        tool.rotation.z+=Math.min(.248,Math.max(-.232,turn))*smooth(.1,.96,drive)
-        placeGrip(handle,forward)
-      }
-    }
-    if(brace>0){
-      tool.localToWorld(goal.set(0,-.345,0))
-      reach(-sign,goal,brace)
-    }
-    hat.halo.material.opacity=.57+f.energy*.37+up*.18
+    rig.update(f,current?.form??0,axe.userData.edge)
+    axe.scale.x=rig.side
+    const weary=smooth(.35,0,f.air), dt=Math.min(.085,rig.motion.dt)
+    const goal=f.motion===false?0:rig.lift*.052-.08*smooth(.29,.53,f.swing)*(1-smooth(.59,.87,f.swing))
+    const d=settle-goal, k=velocity+28*d, e=Math.exp(-28*dt)
+    settle=goal+(d+k*dt)*e
+    velocity=(velocity-28*k*dt)*e
+    if (f.preview || f.motion===false) {settle=goal;velocity=0}
+    hat.g.rotation.x=settle
+    hat.g.rotation.z=.27*settle*rig.side
+    hat.halo.material.opacity=.57+f.energy*.37+rig.lift*.18
     hat.spark.material.opacity=.77+f.energy*.19
     lamp.intensity=(1.17+f.energy*.59)*(1-.64*weary)
     bulb.getWorldPosition(lamp.position)
-    monitor.paint(f,t%3.47<.105)
-    contact.material.opacity=.65-jump*.8
+    monitor.paint(f,f.motion!==false && (f.t+.297*Math.sin(f.t*.763))%3.47<.105)
+    contact.material.opacity=.65-rig.jump*.8
   }
-  return {root:pivot,update,lamp,tip}
+  return {root:pivot,update,lamp,tip:()=>rig.tip()}
 }
 
 function furEgg(body:T.Group) {
@@ -367,7 +265,7 @@ function glassDisc(body:T.Group,s:number) {
       o.material.opacity=.5+strength*.28+.16*Math.sin(f.t*6-i)
     })
   }
-  return {lens,update}
+  return {lens,update,root}
 }
 
 export function makeEcho(parent:T.Object3D) {
@@ -393,43 +291,39 @@ export function makeEcho(parent:T.Object3D) {
   hat.g.rotation.x=.14
   const arms=[-1,1].map(s=>{
     const g=group(body,s*.589,-.192,.078)
-    mesh(g,sphere(.15,.149,.273),handMat,s*.104,.01,.18)
-    const foot = mesh(center,sphere(.201,.139,.274),handMat,s*.286,.151,.127)
+    mesh(g,sphere(.151,.149,.263),handMat,0,0,.171)
+    const foot=mesh(center,sphere(.201,.139,.274),handMat,s*.286,.14,.127)
     return {g,foot}
   })
-  const grip=group(arms[1].g,.15,.053,.37)
+  const grip=group(center)
   const axe=pickaxe(grip)
-  axe.scale.setScalar(.76)
-  shadow(pivot,0,.019,0,2.06,.995,.67)
+  const tipPoint=new T.Vector3()
+  grip.visible=false
+  const shade=shadow(pivot,0,.019,0,2.06,.995,.67)
+  let rig:EchoRig|undefined
+  const ready=new GLTFLoader().loadAsync('/models/echo-motion.glb').then(({scene,animations})=>{
+    rig=new EchoRig(pivot,scene,animations)
+  })
   function update(f:HeroFrame) {
-    const t=f.t, breath=Math.sin(t*3.81)
-    const working=f.swing>0
-    const drive=smooth(.26,.49,f.swing)*(1-smooth(.55,.98,f.swing))
-    const lift=Math.sin(PI*sat(f.swing/.33))
-    const joy=f.cheer || f.ping>.02
-    const bounce=(joy?.205:.039)*Math.pow(Math.max(0,Math.sin(t*(joy?7:3.8))),2)
-    center.position.y=.024+bounce+.014*breath-.041*drive+.052*lift
-    center.rotation.y=f.facing*(.33+.081*Math.sin(t*2.14))
-    body.scale.y=1+.031*breath-.067*drive+.043*lift
-    body.rotation.z=.061*Math.sin(t*2.9)+.124*lift-.144*drive
-    body.rotation.x=.04*Math.sin(t*3.17)+.15*drive-.061*f.voice
-    const shut=(t+.8)%3.13<.107 || f.hurt>.5
-    eyes.forEach((g,i)=>{
-      g.scale.y=shut?.113:joy?.81:1
-      const s=i?1:-1
-      arms[i].g.rotation.z=s*((joy?.55:-.18)+.11*breath)
-      arms[i].g.rotation.x=working && i ? -.62*lift+.68*drive : -.18-f.voice*.3-.32*Number(joy)
-      arms[i].foot.position.z=.127+.137*f.walk*s*Math.sin(t*10)
-    })
-    grip.rotation.z=.49+1.23*lift-2.07*drive
-    grip.position.y=.033+.21*lift-.11*drive
-    axe.visible=working
-    axe.scale.setScalar(.76*smooth(.001,.086,f.swing)*(1-smooth(.84,1,f.swing)))
+    if (!rig) return
+    rig.update(f,center,body,arms,grip,axe.userData.edge)
+    const t=f.t, joy=f.cheer || f.ping>.02
+    const shut=f.motion!==false && (t+.8+.197*Math.sin(t*1.8))%3.13<.107 || f.hurt>.5
+    const look=f.look??f.facing*.27
+    for(let i=0;i<2;i++) {
+      eyes[i].scale.y=shut?.113:joy?.81:1
+      eyes[i].position.x=(i?.138:-.138)+look*.016
+      discs[i].update(f)
+      discs[i].root.rotation.z=(i?1:-1)*(-.12-rig.follow*.094)
+      discs[i].root.position.y=.195-rig.follow*.047
+    }
+    hat.g.rotation.x=.14+rig.follow*.045
+    hat.g.position.y=.767-rig.follow*.016
     inside.scale.y=.07+2.43*f.voice
     inside.visible=f.voice>.035
     mouth.scale.y=1+f.voice*.52
     hat.halo.material.opacity=.5+.27*f.voice
-    discs.forEach(d=>d.update(f))
+    shade.material.opacity=.67-rig.hop*.96
   }
-  return {root:pivot,update,heads:discs.map(d=>d.lens)}
+  return {root:pivot,update,ready,heads:discs.map(d=>d.lens),tip:()=>grip.localToWorld(tipPoint.fromArray(axe.userData.edge))}
 }

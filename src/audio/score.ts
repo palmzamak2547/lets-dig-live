@@ -505,6 +505,7 @@ export function effectNotes(id: Fx, take = 0, frame?: SoundFrame): Note[] {
         layer('anvil', .24, rate * .997, -.85, .127, { steel:true, lowpass:2860, attack:.019, release:1.86 }),
         layer('anvil', .16, rate * 1.007, .79, .243, { steel:true, lowpass:2010, attack:.043, release:2 }),
       ]
+      if (strike === 0) hits.push(layer('hammer',.25,1.16,.07,.026,{highpass:1080,hold:.027,release:.18}))
       if (strike === 1) hits.push(layer('shimmer', .19, .62, -.5, .083, { release:.8 }))
       if (strike === 2) hits.push(layer('whoosh', .28, 1.33, .16, .036, { lowpass:1300, release:.75 }))
       if (strike === 3) {

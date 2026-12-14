@@ -1,13 +1,16 @@
 import { at, BRASS_END, CHIME_END, EMPTY, SEALS, stratumAt } from '../core/mine.ts'
 import { DigGame, type GameEvent, type Phase } from '../core/game.ts'
 import { fresh } from '../core/profile.ts'
+import { DRIVE } from '../core/contact.ts'
 import { beatError } from '../core/beat.ts'
-import { ORES, clamp, stats, type DNA } from '../core/dna.ts'
+import { ORES, clamp, stats, sum, type DNA } from '../core/dna.ts'
 import type { Speaker } from '../core/lines.ts'
 import { brassDeeps, cavern, SHOP_X } from './cavern.ts'
 import { stillBell } from './deep.ts'
 import { awakening } from './awakening.ts'
+import { surfaceReady } from './stone.ts'
 import { Film } from './film.ts'
+import { crucible } from './crucible.ts'
 import { foundry } from './foundry.ts'
 import { geodeModel } from './geode.ts'
 import { makeEcho, makeKubit } from './heroes.ts'
@@ -41,6 +44,7 @@ export class World {
   private fog=new T.FogExp2(0x1f1d32,.048)
   private geode=geodeModel(this.scene)
   private camp=foundry()
+  private pot=crucible(this.scene)
   private mine=cavern()
   private other=brassDeeps()
   private silent=stillBell()
@@ -88,6 +92,7 @@ export class World {
   private autoCeiling=1
   private blackElapsed=0
   private sparkClock=0
+  private crumbs:Extract<GameEvent,{type:'impact'}>[]=[]
   private contactAt=Infinity
   private windup=false
   private firstContact=-Infinity
@@ -132,7 +137,8 @@ export class World {
     canvas.addEventListener('webglcontextrestored',()=>{this.resize();this.active=true})
   }
   async load(g:DigGame){
-    this.bot=await makeKubit(this.scene)
+    const [kubit]=await Promise.all([makeKubit(this.scene),surfaceReady(),this.echo.ready])
+    this.bot=kubit
     this.started=true
     performance.mark('rig-ready')
     const silent={level:0,voiceLevel:0,speaking:null}
@@ -147,7 +153,8 @@ export class World {
     // Zero instances don't exercise the instanced spark or stone shader.
     // Touch both layouts in the hidden pass, then leave the anvil clean.
     this.fx.burst(0,1.86,.63,GOLD,24,3.1,true)
-    for(const id of [1,3,4,6,8,9,10]) {
+    this.fx.silt(0,1.9,.46,0xd7ffee,2,true)
+    for(const id of [1,3,4,6,7,8,9,10]) {
       warm.jump(id===3?2:id)
       if(id===3){
         this.draw(warm,silent,0,true) // Arrival uses a wider frustum than sonar.
@@ -287,6 +294,7 @@ export class World {
       else if (e.id==='break') {
         this.hit(g.x,-g.seal,1,ORES[g.zone*4+3].hue,2.25)
         this.fx.burst(g.x,-g.seal,.906,ORES[g.zone*4+3].hue,237,8.3,true)
+        this.fx.silt(g.x,-g.seal,1,ORES[g.zone*4+3].hue,this.prefs.motion?27:6)
         this.burst=1.3
       } else if(e.id==='vista') {
         this.fx.burst(0,-1.4,1,0xffbe4a,112,6.1)
@@ -296,14 +304,13 @@ export class World {
       this.hit(0,2.78,2.1,hue,.917)
       this.fx.burst(0,2.819,1.62,hue,this.prefs.motion?116:21,3.84+level,true)
     } else if(e.type==='impact'){
-      const hue=ORES[e.ore]?.hue??(e.ore===-4?0xff518e:0xffe0a4)
-      this.hit(e.x,-e.y,.917,hue,e.resonance?.847:.466)
-      this.fx.burst(e.x,-e.y,.538,hue,Math.round((e.resonance?38:18)*(this.prefs.motion?1:.31)),(e.broke?3.68:2.41)+level,true)
-      this.freeze=e.resonance?.054:.026
+      this.crumbs.push(e)
+      this.freeze=Math.max(this.freeze,e.resonance?.05:.029)
     } else if(e.type==='quench') {
       this.steam=1
       this.hit(0,1.88,.63,0xffb74e,.993)
-      this.fx.burst(0,1.86,.412,0xa6ffff,64,3.67)
+      this.fx.silt(0,1.86,.62,0xffe3a2,this.prefs.motion?19:5,true)
+      this.fx.burst(0,1.86,.412,0xffcf84,this.prefs.motion?21:6,2.09)
     } else if(e.type==='birth') {
       this.itemTool(g.pick?.dna)
       this.hit(0,2.83,1.071,this.firefly.material.color,1.437)
@@ -318,12 +325,12 @@ export class World {
       this.fog.color.set(z===2?0x01020b:z===1?0x4a1f22:0x092539)
       this.fog.density=z===0?.052+Math.min(depth,CHIME_END)*.00064:z===1?.046:.042
       this.halo.color.set(0xbbeaff);this.halo.groundColor.set(0x676aa7)
-      this.halo.intensity=shop?1.48:.764*(1-.71*low)
-      this.sun.color.set(0xbad8ff);this.sun.intensity=shop?1.75:1.31*(1-.7*low)
+      this.halo.intensity=shop?1.027:.764*(1-.71*low)
+      this.sun.color.set(0xbad8ff);this.sun.intensity=shop?1.22:1.31*(1-.7*low)
       this.rim.color.set(0x8aecff);this.rim.intensity=1.95*(1-.6*low)
       this.key.color.set(shop?0xffad43:0x6ef4ff)
       this.key.position.set(shop?SHOP_X:g.x-.81,shop?1.1:-depth+1.5,shop?2.21:2.113)
-      this.key.intensity=shop?9.11:4.57+beat*.39
+      this.key.intensity=shop?4.8:4.57+beat*.39
       this.fill.position.set(shop?SHOP_X+1:g.atBoss?g.x:SHOP_X,g.atBoss && !shop?-g.seal+1.067:.717,1.542)
       this.fill.color.set(g.atBoss && !shop?0xff4488:0xffab51)
       this.fill.intensity=shop?1.97:g.atBoss?12+beat*4:6.34
@@ -484,7 +491,8 @@ export class World {
         const loss=phase==='collapse'
         const x=g.x*(1-riding)
         const threshold=Math.abs(this.hero.y+lowered) > 5.39 || cut && descending
-        const heroStep=motion?1-Math.exp(-dt*(climbing?24.423:19.17)):1
+        const plant=descending&&(g.time-g.lastStrike<DRIVE||this.freeze>0)
+        const heroStep=motion?plant?.001:1-Math.exp(-td*(climbing?24.423:19.17)):1
         this.old.copy(this.hero)
         this.hero.lerp(X.set(x,-lowered-.446,.368),threshold?1:heroStep)
         this.bot.root.position.copy(this.hero)
@@ -531,9 +539,9 @@ export class World {
         target.set(centre,1.637+g.strikes*.173,0)
         pos.set(ph?-.471:1.43-g.strikes*.39,2.096+.777*g.strikes,d-kick)
       } else if(tuning) {
-        const dx=ph?(forge?-.964:-.952):forge?0:1.57
-        target.set(dx,1.721,0)
-        pos.set(dx-.92,3.353,forge?8.923:10.434)
+        const dx=ph?(forge?-.964:-.844):forge?0:1.57
+        target.set(dx,ph&&!forge?1.997:1.721,0)
+        pos.set(dx-.92,forge?3.353:ph?4.998:5.17,forge?8.923:10.434)
         this.bot.root.scale.setScalar(forge?(ph?.906:.995):.856)
       } else if(quench || birth) {
         target.set(0,2.589,0)
@@ -567,15 +575,33 @@ export class World {
     this.was=phase
     const dist=this.windup?Math.min(.022,g.time-g.lastStrike):
       cold&&g.strikes===1&&Number.isFinite(this.firstContact)?g.time-this.firstContact+ANVIL_CONTACT:g.time-g.lastStrike
-    const stroke=(cold || forge || camp) ? .064 : .094
+    const stroke=(cold || forge || camp) ? ANVIL_CONTACT : DRIVE
     const anim=dist<0 || dist>.426 ? 0 : dist<stroke ? dist/stroke*.54 :
       dist<.141?.54:.54+sat((dist-.141)/.285)*.46
     const walking=g.phase==='mine'?sat(1-(g.time-g.lastStep)*3.797):0
     const singing=a.speaking==='echo'?a.voiceLevel:0
-    const base={t,air,voice:a.speaking==='kubit'?a.voiceLevel:0,energy:a.level,ping:sat(1-(g.time-g.lastPing)/.97),walk:walking,
+    const gaze=g.mob?clamp(g.mob.x-g.x,-1,1):g.bearing?clamp(g.bearing.x-g.x,-1,1):camp?1:g.facing*.38
+    const base={t,air,phase,age,motion,dt:td,carrying:cave?sat((sum(g.bag)+g.stones.length+g.shadow)/22):0,look:gaze,
+      voice:a.speaking==='kubit'?a.voiceLevel:0,energy:a.level,ping:sat(1-(g.time-g.lastPing)/.97),walk:walking,
       swing:anim,hurt:sat(1-(g.time-g.lastDamage)/.751),facing:cave && !shop?g.facing:1,cheer:camp&&g.p.opened&&age<2,
       lost:phase==='collapse'?smooth(.16,1.06,age):0,twoHands:forge||cold||cave && g.lastSwing.y===1,forge:forge||cold||camp,billet:forge,aimDown:cave&&g.lastSwing.y>0}
     if(this.bot.root.visible)this.bot.update(base,g.pick)
+    if(this.crumbs.length){
+      const tip=this.bot.tip()
+      for(let i=0;i<this.crumbs.length;i++){
+        const e=this.crumbs[i]
+        const hue=ORES[e.ore]?.hue??(e.ore===-4?0xff7f65:0xffe0a4)
+        if(!i){
+          if(this.burst<1)this.hit(tip.x,tip.y,tip.z,hue,e.resonance?.847:.466)
+          this.fx.burst(tip.x,tip.y,tip.z,hue,motion?e.resonance?22:11:4,2.28+a.level)
+        }
+        if(e.broke){
+          this.fx.burst(e.x,-e.y,.346,hue,motion?e.resonance?22:14:5,3.51+a.level,true)
+          this.fx.silt(e.x,-e.y,.41,hue,motion?7:2)
+        }
+      }
+      this.crumbs.length=0
+    }
     if(contact) {
       const tip=this.bot.tip()
       this.impact.position.copy(tip)
@@ -587,25 +613,26 @@ export class World {
     const echoStrike=g.echoSwing
     const mining=phase==='mine' && g.y<9 && g.p.met && base.ping===0
     const echoHits=mining && echoStrike>.445 && echoStrike<.81
-    if(echoHits && !this.echoImpact) this.fx.burst(SHOP_X+.68,-.15,.583,0x6ffae5,motion?16:4,1.683+a.level,true)
-    this.echoImpact=echoHits
     if(this.echo.root.visible)this.echo.update({...base,facing:camp?-1:1,voice:singing,
+      look:camp||shop?-.89:clamp((g.x-SHOP_X)*.5,-1,1),carrying:0,
       swing:mining && echoStrike<.959 ? echoStrike/.959 : 0,walk:0,cheer:shop&&age<1.085,lost:0,hurt:0})
+    if(echoHits && !this.echoImpact){
+      const tip=this.echo.tip()
+      this.fx.burst(tip.x,tip.y,tip.z,0x6ffae5,motion?16:4,1.683+a.level,true)
+    }
+    this.echoImpact=echoHits
     if(cave)this.mine.update(g,t,this.focal.y,pulse,this.echo.heads,a.level,!motion,ph)
-    else if(!vista)this.camp.update(t,pulse,this.ding*(this.prefs.flash?1:.18),forge?.28+g.layers*.111:quench?1:0,tuning,quench||birth||show)
+    else if(!vista)this.camp.update(t,pulse,this.ding*(this.prefs.flash?1:.18),forge?.28+g.layers*.111:quench?1:0,forge,quench||birth||show)
     this.geode.root.visible=geode
     if(geode)this.geode.update(g,t,!motion,a.level)
     this.orbit.visible=birth||quench||resonance<2.52
-    const preview=phase==='forge' && g.mixTotal>0
-    this.plinth.visible=birth||quench||preview||show
-    if(preview){
-      this.itemTool(g.dna(3))
-      this.plinth.position.set(-.44,2.628+.076*Math.sin(t*2.21),.233)
-      this.itemGroup.rotation.set(.132,.217*Math.sin(t*.735),-.647)
-      this.itemGroup.scale.setScalar(1.26)
-      this.firefly.scale.setScalar(2.17)
-      this.firefly.material.opacity=.331+.107*pulse
-      this.shard.material.opacity=.25
+    this.pot.root.visible=phase==='forge'
+    this.plinth.visible=birth||quench||show
+    if(this.pot.root.visible){
+      const hot=this.pot.update(g,t,pulse,td,motion)
+      this.fill.color.copy(hot)
+      this.fill.position.set(-.18,2.86,.83)
+      this.fill.intensity=2.3+g.mixTotal*.41
     }
     if (birth||quench||show) {
       this.itemTool(show?this.exhibit:g.pick?.dna)
@@ -628,8 +655,8 @@ export class World {
       this.shard.material.opacity=(birth?.53:.24)+.14*Math.sin(t*4.52)
     }
     if (this.steam>.07 && t>this.sparkClock) {
-      this.fx.burst(0,1.922,.514,0xcdece3,8,3.215)
-      this.sparkClock=t+.032
+      this.fx.silt(0,1.922,.614,0xcaf2e3,motion?3:1,true)
+      this.sparkClock=t+.052
     }
     const enemy=g.targeting
     const aim=enemy?this.project(enemy.x,-enemy.y+.118,1.41):this.project(g.x+g.dir.x,-g.y-g.dir.y,.4)
@@ -652,7 +679,7 @@ export class World {
     const coldLight=[0,.117,.218,.409][g.strikes]??1
     film.dim.value=warm?0:cold?coldLight+(this.windup||this.contactAt<Infinity ? .169 : 0)+
       this.ding*(this.prefs.flash ? .5+.103*g.strikes : .237):phase==='collapse'?Math.max(.016,1-smooth(.13,1.17,age)):
-      quench?.215+this.steam*.657:show?.793:phase==='hall'?.185:birth?.79:1
+      quench?.415+this.steam*.532:show?.793:phase==='hall'?.185:birth?.79:1
     film.flash.value=(this.prefs.flash?1:.136)*(cold?this.ding*1.96:Math.max(.56*this.burst,.135*this.lightning))
     film.strength.value=(cave?.83:1.09)+(this.prefs.flash?.393:.05)*pending
     this.renderer.info.reset()

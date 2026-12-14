@@ -4,47 +4,7 @@ import { at, BOTTOM, CHIME_END, EDGE, EMPTY, SEAL, ROWS, SIDE, WIDTH, stratumAt 
 import type { DigGame } from '../core/game.ts'
 import { Batch, C, PI, T, TAU, V, box, cyl, gradientTexture, polygon, rng, sat, sphere } from './kit.ts'
 
-function stone(id:number) {
-  const rand=rng(525+id)
-  const p:number[]=[], tint:number[]=[]
-  const tri=(a:T.Vector3,b:T.Vector3,c:T.Vector3,hue:number,s:number)=>{
-    p.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z)
-    for(let j=0;j<3;j++) tint.push(...C(hue).multiplyScalar(s).toArray())
-  }
-  const face:number[]=[0x284052,0x283d55,0x294458,0x21374b,0x384357,0x2b4857]
-  const h=face[id%face.length]
-  const colors=[0x213044,0x1e3548,0x243447,0x152230]
-  // A shared footprint seals tile boundaries. The exposed rock has a chipped double bevel.
-  const outline=[[-.5,-.365],[-.394,-.498],[.347,-.5],[.5,-.374],[.5,.323],[.369,.499],[-.359,.5],[-.5,.344]]
-  const near=outline.map(([x,y])=>V(x*(.881+.083*rand()),y*(.873+.104*rand()),.069+rand()*.037))
-  const mid=outline.map(([x,y])=>V(x*.992,y*.992,-.001))
-  const back=outline.map(([x,y])=>V(x*1.006,y*1.006,-1.324))
-  const center=V(rand()*.32-.16,rand()*.32-.16,.1+rand()*.027)
-  for(let i=0;i<8;i++) {
-    const k=(i+1)%8
-    tri(near[i],near[k],center,h,.79+rand()*.28)
-    const v=1+.88*near[i].y
-    tri(near[i],mid[i],mid[k],h,.73*v)
-    tri(near[i],mid[k],near[k],h,1.24*v)
-    tri(back[i],back[k],mid[i],colors[id%4],.63)
-    tri(mid[i],back[k],mid[k],colors[id%4],.82)
-  }
-  const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.Float32BufferAttribute(p,3))
-  g.setAttribute('color',new T.Float32BufferAttribute(tint,3))
-  g.computeVertexNormals()
-  const b=new Batch().add(g,0xffffff)
-  b.box(0x101928,0,0,-.722,1.002,1.002,1.15)
-  for (let i=0;i<7;i++){
-    const x=rand()*.83-.415,y=rand()*.79-.395,w=.026+rand()*.107
-    b.add(new T.OctahedronGeometry(1),rand()>.32?0x1c2c3c:0x476075,x,y,.123,0,.14,rand()*.57-.19,w,w*.28,.016)
-  }
-  for (let i=0;i<2;i++) {
-    const x=rand()*.57-.33,y=rand()*.67-.29
-    b.add(new T.IcosahedronGeometry(.054),h,x,y,.119,rand(),rand(),rand(),1.8,.98,.52)
-  }
-  return b.geom()
-}
+import { mineralGlass, mineralMaterial, stone } from './stone.ts'
 
 function gem(n=5,wide=.27,h=.69,seed=1) {
   const a:number[]=[],c:number[]=[]
@@ -84,12 +44,17 @@ export function crystal(kind:number) {
       .add(gem(4,.064,.224,64),pale,-.267,-.151,.148,0,.15,.82)
       .add(gem(5,.017,.286,1),pale,-.043,.138,.321,.14,.18,-.216)
   } else if (kind===1) {
-    for (const [i,[x,y,s,r]] of [[-.207,-.119,.191,.578],[.159,-.126,.215,-.279],[.008,.102,.364,.501],[.256,.11,.133,.23],[-.231,.183,.125,-.34]].entries()) {
-      // Only the central nugget needs a round bevel at projector size.
-      b.add(box(s,s,s,i===2?.026:0),i===2 ? 0xffaf27:o.mid,x,y,.066+i*.016,.24,-.305,r)
-      b.add(box(.93*s,.91*s,.05,0),bright,x+.026,y+.025,.107+i*.016+s*.337,.24,-.295,r)
-      b.add(box(.8*s,.154*s,.041,0),pale,x-.005,y+.40*s,.119+i*.015+s*.377,.24,-.295,r)
+    // Native brass grows along a narrow seam, with intergrown crystals,
+    // a warm basal fracture and a single broad polished face.
+    const flake=new T.IcosahedronGeometry(1,0)
+    b.add(flake,o.mid,-.092,-.032,.071,.4,.16,.46,.347,.168,.142)
+    for(const [i,[x,y,w,h,z]] of [[-.212,-.088,.142,.122,.147],[-.07,-.022,.233,.158,.177],
+      [.081,.078,.14,.21,.118],[.21,.109,.117,.083,.124],[.154,-.12,.072,.074,.169],
+      [-.277,.185,.065,.036,.081],[-.044,.17,.104,.063,.152]].entries()){
+      b.add(flake,i===1?bright:i%2?o.mid:0xffbc31,x,y,z,.28+i*.43,-.16-i*.09,.51,w,h,.11)
     }
+    b.beam(pale,[-.201,.024,.275],[.039,.091,.241],.019,.008,4)
+    b.add(flake,pale,.093,.213,.191,.57,.16,-.36,.063,.025,.047)
   } else if(kind===2){
     b.ring(o.mid,0,0,.08,.299,.046,.58,.39,.95,16)
       .add(new T.IcosahedronGeometry(.266,1),bright,0,0,.163)
@@ -184,10 +149,37 @@ function pool(root:T.Group,g:T.BufferGeometry,m:T.Material,n=WIDTH*27) {
 export function geology(parent:T.Group) {
   const root=new T.Group()
   parent.add(root)
-  const rockMat=new T.MeshLambertMaterial({vertexColors:true})
-  const oresMat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+  const rockMat=mineralMaterial(true)
+  const oresMat=mineralGlass()
+  const ink=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
   const rocks=Array.from({length:6},(_,i)=>pool(root,stone(i),rockMat))
   const ores=ORES.map((_,i)=>pool(root,crystal(i),oresMat))
+  const draw=rng(8191)
+  const lip=new Batch(),roots=new Batch(),streaks=new Batch()
+  const chunk=new T.IcosahedronGeometry(1)
+  for(let i=0;i<8;i++){
+    const size=.04+draw()*.087
+    lip.add(chunk,i%4===0?0x779097:0x3d5158,draw()*.914-.457,.482+draw()*.072,.04+draw()*.164,
+      draw()*1.5,draw()*.7,draw()-.5,size,.56*size,size)
+  }
+  // Hanging tap roots thread across hollow freshly exposed undersides.
+  for(let i=0;i<3;i++){
+    const x=draw()*.77-.394, end=.125+draw()*.51,rot=draw()*.38-.17
+    const dark=i===1?0x655043:0x997550
+    roots.beam(dark,[x,-.317,.157],[x+.035,-.467,.146],.027,.021,4)
+    roots.beam(dark,[x+.035,-.467,.146],[x+rot,-.525-end*.54,.134],.021,.011,4)
+    roots.beam(dark,[x+rot,-.525-end*.54,.134],[x+rot*.71,-.529-end,.171],.011,.003,4)
+    roots.beam(dark,[x+rot,-.525-end*.54,.134],[x+rot+.083,-.525-end*.723,.166],.011,.001,3)
+  }
+  const fleck=new T.OctahedronGeometry(1)
+  for(let i=0;i<13;i++){
+    const x=.94*draw()-.46
+    const y=x*.358+draw()*.126-.05
+    streaks.add(fleck,i%3?0xbfb7a1:0x686465,x,y,.224+draw()*.101,.12,.22,.223+draw()*.28,.021+draw()*.074,.009+draw()*.018,.025)
+  }
+  const rimRock=pool(root,lip.geom(),new T.MeshLambertMaterial({vertexColors:true}),WIDTH*27*3)
+  const vines=pool(root,roots.geom(),new T.MeshLambertMaterial({vertexColors:true}))
+  const veins=pool(root,streaks.geom(),ink)
   const gleam=pool(root,new T.PlaneGeometry(),new T.MeshBasicMaterial({
     transparent:true,opacity:.62,map:gradientTexture(),depthWrite:false,blending:T.AdditiveBlending,
   }))
@@ -202,20 +194,20 @@ export function geology(parent:T.Group) {
       .beam(0x040813,[0,0,0],[-s*.137,.25*s,0],.023,.013)
       .beam(0x060b13,[-s*.137,.25*s,0],[-s*.053,s*.433,0],.015,.005)
   }
-  const dents=pool(root,cracks.geom(),oresMat)
+  const dents=pool(root,cracks.geom(),ink)
   const washes=pool(root,new T.PlaneGeometry(),new T.MeshBasicMaterial({
     transparent:true,opacity:.27,depthWrite:false,blending:T.AdditiveBlending,map:gradientTexture('shade'),
   }))
   const markers=new Batch().box(0x6c6651,0,0,0,.028,.84,.029)
   markers.box(0xffd77c,.124,.297,0,.277,.173,.041).box(0x1e2233,.123,.299,.029,.076,.076,.019,PI/4)
-  const marks=pool(root,markers.geom(),oresMat)
+  const marks=pool(root,markers.geom(),ink)
   const pennant=new Batch()
   pennant.box(0xb0bee4,0,.046,0,.035,.81,.043)
   pennant.add(polygon([[0,0],[-.37,-.12],[0,-.24]],.027,.009),0xffffff,0,.429,.003)
   pennant.box(0x07132a,-.093,.303,.029,.066,.065,.033,PI*.25)
-  const endings=pool(root,pennant.geom(),oresMat)
+  const endings=pool(root,pennant.geom(),ink)
   const safe=C(0x66ffe2),fallen=C(0xff735e)
-  const all:Pool[]=[...rocks,...ores,gleam,points,dents,washes,marks,endings]
+  const all:Pool[]=[...rocks,...ores,rimRock,vines,veins,gleam,points,dents,washes,marks,endings]
   const color=C(0xffffff),shade=C(0xffffff), white=C(0xffffff), high=C(0xb0fff6), light=C(0x83dafe)
   const tones=ORES.map(o=>C(o.hue))
   function update(game:DigGame,yCam:number,pulse:number,t:number,portrait:boolean){
@@ -238,31 +230,42 @@ export function geology(parent:T.Group) {
         const ago=game.time-game.flash[index]
         const hit=sat(1-ago/1.83)
         const exposed=game.get(x,j-1)===EMPTY
-        const rim=exposed || game.get(x-1,j)===EMPTY || game.get(x+1,j)===EMPTY
+        const left=game.get(x-1,j)===EMPTY,right=game.get(x+1,j)===EMPTY,over=game.get(x,j+1)===EMPTY
+        const rim=exposed || left || right || over
         const ambient=(1-.32*side)*(zone===0?.87-j*.008:zone===1?.69:.076)*lit
         if(zone===0)color.setRGB(.73,.87,1)
         else if(zone===1)color.setRGB(2.55,.916,.501)
         else color.setRGB(.754,.738,.86)
-        color.multiplyScalar(ambient*(rim?1.22:.67)+local*.76)
+        color.multiplyScalar(ambient*(rim?1.233:.833)+local*.808)
+        // Short bounce from the floor, the singing mineral and the lamp.
+        const neighbour=game.get(x,j+1)
+        if(neighbour>=0)color.lerp(tones[neighbour],.075*lit)
+        if(zone===1&&over)color.lerp(tones[4],.314)
         if (wave>0) color.lerp(high, .65*wave).multiplyScalar(1+wave*2.4)
         if (hit>0 && value>=0) color.lerp(tones[value],hit*.45).multiplyScalar(1+hit*.82)
         if (value>=0)color.lerp(tones[value],zone===2?.019:.082)
         rocks[salt%rocks.length].put(color,x,-j,0)
+        if(exposed&&(j>1||salt%3===0))rimRock.put(color,x,-j,.024,.928+(salt%16)*.009)
+        if(left)rimRock.put(color,x,-j,.018,.892+(salt%11)*.012,PI/2)
+        if(right)rimRock.put(color,x,-j,.019,.966-(salt%9)*.009,-PI/2)
+        if(over && zone===0 && salt%4!==0)vines.put(color,x,-j,.031,.938,0,.77+(salt%21)*.014)
         if (game.damage[index]>0) dents.put(white,x,-j,.342,1,(salt%6)*PI/6)
         if (wave>.02) washes.put(shade.copy(light).multiplyScalar(wave),x,-j,.278,1.87)
         if (value<0)continue
-        const k=((salt>>6)%49)/220, visible=sat((2.07-near)*.865)
+        const k=(((salt>>>6)%79)-39)/274, visible=sat((2.07-near)*.865)
         const reveal=game.phase==='shop' ? .56: Math.max(visible,hit)
         const dim=zone===0?1-.009*j:zone===1?.776:Math.max(.016,Math.min(1,.071+local*.71+hit+wave))
-        const power=(.19+.118*pulse+.64*reveal+.24*local+.76*wave)*(1-.37*side)*dim*(.69+.38*air)
+        const power=(.224+.082*pulse+.572*reveal+.201*local+.496*wave)*(1-.37*side)*dim*(.69+.38*air)
         color.setScalar(power)
-        const twist=(salt%147-73)/(value===0?205:value>=4?364:128)
-        const size=.66+(salt>>>12)%71/400+.085*pulse+.255*reveal+.074*wave
-        ores[value].put(color,x+k*.42,-j+k*.23,.165,size,twist,.91+(salt>>>22)%27/141)
-        const lightness=((.096+.09*pulse)*(zone===2?dim:1)+.18*visible+.43*hit+.49*wave)
-        gleam.put(shade.copy(tones[value]).multiplyScalar(lightness),x,-j,.585,1.14+.64*hit+.21*pulse)
+        const twist=(salt%163-81)/(value===0?177:value===1?96:value>=4?364:156)
+        const size=.642+(salt>>>12)%79/268+.047*pulse+.148*reveal+.052*wave
+        const dy=(((salt>>>14)%79)-39)/363
+        veins.put(shade.copy(tones[value]).multiplyScalar(power*.692),x,-j,.019,.719+.288*size,twist*.618)
+        ores[value].put(color,x+k,-j+dy,.201,size,twist,.831+(salt>>>22)%41/156)
+        const lightness=((.053+.068*pulse)*(zone===2?dim:1)+.123*visible+.31*hit+.32*wave)
+        gleam.put(shade.copy(tones[value]).multiplyScalar(lightness),x+k,-j+dy,.585,1.03+.43*hit+.161*pulse)
         if(wave>.01 || reveal>.3 || (t*.53+index*.29)%3<.21 && zone!==2) {
-          const scale=.121+.211*pulse+.41*wave+.079*Math.cos(t*4.16+index)
+          const scale=.097+.154*pulse+.277*wave+.044*Math.cos(t*4.16+index)
           points.put(shade.copy(tones[value]).lerp(white,.53).multiplyScalar(.397+reveal),x-.095,-j+.148,.647,scale,.111)
         }
       }

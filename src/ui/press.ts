@@ -24,11 +24,13 @@ function travel(el:HTMLElement,reverse:boolean){
     [frame(.66,0,0),frame(.055,.98,.31),frame(-.024,1,.465),frame(.006,1,.713),frame(0,1,1)],
     {duration:reverse?126:169})
 }
-export function setPlate(root:HTMLElement,animate:boolean){
+export function setPlate(root:HTMLElement,animate:boolean,opening=true){
   const el=body(root)
   if(!el||!animate)return
-  anchors.set(el,performance.now()-last>450?{x:.5,y:.65}:{x:pointerX,y:pointerY})
-  travel(el,false)
+  // Keep the same hinge when the contents change on a purchase or translation.
+  if(opening||!anchors.has(root))anchors.set(root,performance.now()-last>450?{x:.5,y:.65}:{x:pointerX,y:pointerY})
+  anchors.set(el,anchors.get(root)!)
+  if(opening)travel(el,false)
 }
 export function liftPlate(root:HTMLElement,animate:boolean){
   if(!animate)return

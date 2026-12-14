@@ -315,6 +315,9 @@ export class Sound {
       const final = strikesAt(this.frame.depth)
       intensity = Math.min(1.65, intensity) * ((this.frame.layers ?? 0) >= final ? .55 : 1)
     }
+    // The first strike has no preceding hall tail and its ring lies an octave
+    // below the third. Preserve the pitch climb without burying that first tap.
+    if(id==='anvil')intensity*=[1.54,.90,.86,.82][Math.min(3,this.coldHits)]
     const notes = bossHit
       ? fractureNotes(this.frame.layers ?? 1, this.frame.depth)
       : effectNotes(id, id === 'anvil' ? this.coldHits++ : this.take++, this.frame)

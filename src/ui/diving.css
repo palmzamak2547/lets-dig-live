@@ -1,0 +1,126 @@
+/* A pressure gauge, a line receiver and a belt of ore sockets. */
+.air-meter,.depth-badge,.echoLink,.dig-controls,.bossbar,.lesson,.urgent,#hud .haul.bank{
+  border:1px solid #b4844da6;box-shadow:var(--bevel);background:var(--iron-face);border-radius:var(--fillet)
+}
+.depth-badge,.echoLink,.dig-controls,.bossbar,.lesson,.urgent,#hud .haul.bank{clip-path:var(--cut)}
+#hud .depth-badge{background:var(--stud) right .15rem center/.8rem .8rem no-repeat,var(--iron-face)}
+#hud .depth-bolt{color:var(--gold);background:none;border-right:1px solid var(--border);padding-right:.64rem}
+#hud .depth-bolt .ic,.depth-badge .place small{color:var(--muted)}
+#hud .dial{padding:.395rem;background:conic-gradient(from 201deg,#825028,#edca8b,#744922 18%,#f3d098 34%,#b48145 42%,#fff1bc 50%,#8d5d38 62%,#b17830 72%,#ffe7af 87%,#825028);box-shadow:0 0 0 .14rem var(--iron),0 .2rem 0 .12rem #090907}
+#hud .dial::before{content:'';position:absolute;inset:.19rem;background:repeating-conic-gradient(#1c1711 0 1deg,transparent 1deg 7.5deg);border-radius:50%}
+#hud .dial svg{inset:.36rem;width:calc(100% - .72rem);height:calc(100% - .72rem);background:#12201f;border-radius:50%;overflow:visible}
+#hud .dial>div{position:relative;border:none;background:radial-gradient(ellipse at 38% 8%,#8cdab343,transparent 56%),#121a17;box-shadow:inset 0 0 0 1px #b2cc9340;color:var(--paper);margin:.249rem;height:calc(100% - .498rem)}
+#hud .dial>div::after{content:'';position:absolute;inset:4% 7% 49%;background:linear-gradient(118deg,#fff6d22e 27%,#fff6d205 28% 56%,transparent 57%);border-radius:86% 86% 23% 23%}
+#hud .dial .reserve-arc{stroke:#ec9f40}
+#hud .dial .pointer{position:absolute;inset:0;transform-origin:50% 50%;pointer-events:none}
+#hud .dial .pointer::before{content:'';position:absolute;top:.06rem;left:calc(50% - .27rem);width:.54rem;height:.57rem;clip-path:polygon(0 0,100% 0,50% 100%);background:var(--paper)}
+#hud.motion .dial .pointer{transition:transform .35s var(--swing)}
+#hud .dial strong{line-height:1.04}
+.air-meter{border-left:0}
+.air-box .cost-line,.cost-line b{color:var(--paper)}
+.air-box .air-track{box-sizing:content-box;height:.61rem;border-block:1px solid #100f0e;box-shadow:0 1px #e6c7904a;border-radius:0;background:#0a0b09}
+.air-track #air-fill{display:block;clip-path:none;transform-origin:0 50%;background:linear-gradient(180deg,#fff4,transparent 49%,#0003),var(--air-color)}
+.air-track #air-fill::before{content:none}
+.air-track::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 2px),#181510 calc(5% - 1px) 5%)}
+.air-track::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--reserve);background:repeating-linear-gradient(116deg,#f4ad45d1 0 3px,#74451edf 3px 5px)}
+#hud.motion #air-fill{transition:transform .232s var(--swing)}
+.air-track s{z-index:2;background:var(--paper)}
+.air-track s::after{content:'';position:absolute;width:.447rem;height:.343rem;left:-.14rem;bottom:0;background:var(--paper);clip-path:polygon(50% 0,100% 100%,0 100%)}
+#hud.danger .dial .reserve-arc{stroke:var(--red)}
+#hud.low .dial::before{background-color:var(--gold)}
+#hud.danger .dial::before{background-color:var(--red)}
+#hud .echoLink{--chamfer:.34rem;background:#171b17f5;color:var(--aqua)}
+#hud .echoLink em{font:700 .83rem/1 Chakra;color:var(--aqua);font-style:normal}
+#hud .echoLink em i{width:.245rem;background:currentColor;height:.38rem;display:inline-block;margin-left:.12rem}
+#hud .echoLink em i:nth-child(2){height:.54rem}
+#hud .echoLink em i:nth-child(3){height:.71rem}
+#hud .echoLink em i:nth-child(4){height:.89rem}
+#hud .echoLink em i.off{color:#555147}
+#hud .haul.bank{background:linear-gradient(120deg,#251f18,#191816eb);box-shadow:var(--ring);padding:.51rem .85rem}
+#hud .haul.bank span{font-size:1.1rem}
+.haul .gem{filter:none}
+#hud .haul.bank .core .ic{color:var(--red)}
+#hud .dig-controls{background:#181a17ef;box-shadow:var(--ring)}
+#hud .dig-controls .btn{color:var(--gold)}
+.mine-keys .recall{background:var(--iron-face);border-color:var(--brass);color:var(--paper)}
+#hud.low .mine-keys .recall{background:var(--key);text-shadow:none;color:#2a1b0b}
+#hud.danger .mine-keys .recall{background:#982c17;color:var(--paper)}
+#hud .urgent{background:#251b11f5;color:var(--gold);border:1px solid var(--gold)}
+#hud.danger .urgent{color:var(--paper);background:#8d301f;border-color:#ff926b}
+#hud .urgent kbd{background:#151714;color:var(--paper)}
+#hud .lesson{background:#17211cf5;border-left:3px solid var(--aqua);color:var(--paper)}
+#hud .bossbar{background:var(--iron-face);color:var(--gold);border-top:2px solid var(--brass)}
+.bossbar i{background:#080806;border-color:var(--brass)}
+#hud .bossbar i.filled{background:var(--gold);border-color:var(--paper)}
+#hud .popup{background:#171712ed;border:1px solid var(--border);border-radius:0;clip-path:var(--cut);animation-name:chips-rise}
+#hud .popup.note{--chamfer:.22rem;font-size:.935rem;animation-duration:.66s;color:var(--tint);border-color:var(--tint);background:#151714}
+#hud:not(.motion) .popup{animation:popflat .78s both!important}
+@keyframes chips-rise{
+  0%{transform:translate(-50%,-54%) scale(.61);opacity:.1}
+  18%{transform:translate(-50%,-159%) scale(1.08);opacity:1}
+  36%{transform:translate(-50%,-211%) scale(.98)}
+  72%{transform:translate(-50%,-226%);opacity:1}
+  100%{transform:translate(-50%,-199%) scale(.94);opacity:0}
+}
+#hud .rhythm-track{background:var(--joint)}
+#hud .rhythm b{color:var(--paper)}
+#hud.motion:not(.low) [data-guide]{animation:cue-key 2s infinite}
+@keyframes cue-key{0%,52%,100%{translate:0 0}62%{translate:0 2px}73%{translate:0 -3px}82%{translate:0 1px}90%{translate:0 -.5px}}
+/* The spindle can also be tapped to hit without changing direction. */
+html[data-input=touch] #hud .thumbpad{
+  background:radial-gradient(circle at 50% 50%,#050a09 31%,#20221de8 32% 61%,#191812f0 62% 67%,#d09a50 68%,#775335 69%,#120e09 70%);
+  border:1px solid #14120b;box-shadow:inset 0 0 0 4px #c39259a3,0 4px 0 #15130ed1;
+}
+.thumbpad:before{content:'';position:absolute;inset:1%;border-radius:50%;background:repeating-conic-gradient(#ffe2a0 0 1deg,transparent 1deg 7.5deg);mask:radial-gradient(transparent 62%,black 63%);pointer-events:none}
+.thumbpad>i{border:0;background:var(--iron-face);clip-path:polygon(4% 19%,68% 2%,98% 50%,68% 98%,4% 81%);border-radius:0;color:var(--paper)}
+.thumbpad>.spindle{grid-area:2/2;display:grid;place-items:center;pointer-events:none;box-shadow:0 0 0 3px #0d100e,inset 0 -3px #8f5b2f,inset 0 2px #fff3cf;color:#281603;background:var(--key);border-radius:50%;font-size:1.1rem}
+.motion .spindle{transition:transform .165s var(--swing)}
+.thumbpad[data-direction=ArrowUp] .spindle{transform:translateY(-23%)}
+.thumbpad[data-direction=ArrowDown] .spindle{transform:translateY(23%)}
+.thumbpad[data-direction=ArrowRight] .spindle{transform:translateX(23%)}
+.thumbpad[data-direction=ArrowLeft] .spindle{transform:translateX(-23%)}
+html[data-input=touch] #hud .mine-keys .dig-hit{background:var(--key);box-shadow:inset 0 -4px #96501d;color:#291907;text-shadow:none}
+@media(max-width:1023px) and (orientation:portrait){
+  #hud .air-meter{width:calc(100% - var(--in-l) - var(--in-r) - .6rem);padding-right:10.3rem;padding-left:4.85rem;height:4.73rem;top:calc(var(--in-t) + 48px)}
+  #hud .dial{width:5.272rem}
+  #hud .dial b{font-size:1rem}
+  #hud .air-box .cost-line{font-size:.977rem}
+  #hud .air-box strong,.air-box .cost-line b{font-size:1.02rem}
+  #hud .echoLink{right:calc(var(--in-r) + .56rem);top:calc(var(--in-t) + 48px + .5rem);box-shadow:none;border:none;border-left:1px solid var(--border);background:none;display:grid;grid-template:1fr 1fr / auto auto auto;gap:.18rem .34rem;place-items:center;clip-path:none;height:3.67rem;width:9rem;font-size:1rem;padding:.22rem .34rem}
+  #hud .echoLink em{grid-area:2/1/3/4;margin:0}
+  #hud .haul.bank,#hud:not([data-zone="0"]) .haul.bank{left:calc(var(--in-l) + 2.9rem);top:calc(var(--in-t) + 47px + 4.7rem);gap:.67rem;max-width:calc(100% - var(--in-l) - var(--in-r) - 2.9rem);padding:.38rem .85rem;box-shadow:var(--bevel)}
+  #hud .haul.bank span{font-size:1.04rem}
+  #hud .haul span:has(b:empty){display:none}
+  #hud .urgent,.bossbar{top:calc(var(--in-t) + 56px + 7.7rem)}
+  #hud.boss .urgent{top:calc(var(--in-t) + 56px + 10.98rem)}
+  #hud .depth-badge{padding-right:1.15rem}
+  #hud .depth-bolt{padding-right:.33rem}
+  #hud .depth-badge .place{font-size:.96rem}
+  #hud .tools .stage-flag{border:0;font-size:.8rem}
+  #hud .rhythm-track{width:min(63vw,20rem)}
+  html[data-input=touch] #hud .thumbpad{--step:clamp(40px,11.31vw,56px)}
+  html[data-input=touch]:not([data-hand=both]) #hud .mine-keys{
+    right:calc(max(2.65vw,env(safe-area-inset-right)) + clamp(120px,33.93vw,168px) + 2.5vw);left:auto;
+    width:min(187px,55vw);gap:.47rem;grid-template-columns:1fr 1fr
+  }
+  html[data-input=touch]:not([data-hand=both]) #hud .thumbpad{left:auto;right:max(2.65vw,env(safe-area-inset-right))}
+  html[data-input=touch][data-hand=left] #hud .thumbpad{right:auto;left:max(2.65vw,env(safe-area-inset-left))}
+  html[data-input=touch][data-hand=left] #hud .mine-keys{right:auto;left:calc(max(2.65vw,env(safe-area-inset-left)) + clamp(120px,33.93vw,168px) + 2.5vw)}
+  html[data-input=touch] #hud .mine-keys button{padding-inline:.36rem;gap:4px;font-size:clamp(13px,3.48vw,19px);min-height:48px}
+  html[data-input=touch] #hud .mine-keys .dig-hit{font-size:1.357rem;height:clamp(59px,15.2vw,84px)}
+  #hud[data-phase=mine] .speech-text{font-size:clamp(14px,1.136rem,21px)}
+  #hud .bossbar,.urgent{font-size:1.044rem}
+}
+@media(max-width:360px) and (orientation:portrait){
+  #hud .depth-badge{max-width:39vw}
+  #hud .depth-badge .place small{display:none}
+  #hud .echoLink{width:7.7rem}
+  #hud .air-meter{padding-right:8.9rem}
+  html[data-input=touch] #hud .mine-keys .btn>.ic{width:1.2em}
+  html[data-input=touch] #hud .mine-keys .btn span{letter-spacing:0}
+}
+@media(max-width:1023px) and (orientation:landscape){
+  #hud .echoLink{display:flex}
+  #hud .haul.bank{padding:.42rem .6rem}
+  #hud .dial{width:4.66rem}
+}

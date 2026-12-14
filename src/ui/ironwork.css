@@ -1,0 +1,133 @@
+/* Bent sheet, wire rim and four brass rivets on every fitted plate. */
+#hud .panel,#radio,#wallet-dialog,.photo-ui{
+  background:
+    var(--stud) top .22rem left .22rem/.77rem .77rem no-repeat,
+    var(--stud) top .22rem right .22rem/.77rem .77rem no-repeat,
+    var(--stud) bottom .22rem left .22rem/.77rem .77rem no-repeat,
+    var(--stud) bottom .22rem right .22rem/.77rem .77rem no-repeat,var(--plate);
+  border-radius:var(--fillet);
+  border:1px solid #ca9d5f;box-shadow:var(--ring),inset 0 0 0 .46rem #16140f;
+  --chamfer:.81rem;clip-path:var(--cut);scrollbar-color:#987242 #121410;scrollbar-width:thin;
+  scroll-padding-block:.92rem;overscroll-behavior:contain
+}
+.panel::before{background:var(--joint);opacity:.7}
+.panel .panel-head{position:relative;padding:.24rem .31rem .67rem;border-bottom:1px solid var(--border)}
+.panel .panel-head::after{
+  content:'';position:absolute;left:0;bottom:-.14rem;width:1.98rem;height:.23rem;background:var(--gold)
+}
+.panel :is(.btn,.toggle,.sale,.ore-line,.coil,.gift,.listen-chord,.forms button,.ore-tabs button){--chamfer:.42rem}
+.panel .panel-head h1{font-size:var(--title);line-height:1.24}
+:lang(th) .panel .panel-head h1{line-height:1.45}
+.panel .panel-head>.coin,.mix-amount{
+  display:flex;align-items:center;gap:var(--gap-s);color:var(--gold);background:#121411;
+  border:1px solid var(--border);border-radius:0;box-shadow:inset 0 .16rem #090705;clip-path:var(--cut);
+  padding:.54rem .81rem;--chamfer:.49rem
+}
+.panel .panel-head .coin{min-width:5.44rem;justify-content:space-between}
+.panel-head>.coin span,.panel-head .mix-amount{font:700 1.53rem/1.15 var(--display)}
+.shop-panel .sale-grid{gap:0;background:#100f0d;padding:.34rem .29rem .42rem;border-block:2px solid #836139;box-shadow:inset 0 .17rem #050605}
+.shop-panel .sale{
+  border-radius:0;border:0;border-right:1px solid #c3925964;
+  background:radial-gradient(ellipse at 43% 27%,color-mix(in srgb,var(--tint,var(--red)) 15%,transparent),transparent 62%),#24251f;
+  box-shadow:inset 0 -.16rem #0b0b09;clip-path:var(--cut);color:var(--paper);
+  transition:transform .16s var(--swing)
+}
+.shop-panel .sale:last-child{border-right:none}
+.sale:hover:not(:disabled){transform:translateY(-.18rem)}
+.sale:active:not(:disabled){transform:translateY(.16rem)}
+.shop-panel .sale .gem,.shop-panel .sale>.ic{width:2.27rem;height:2.27rem;filter:none;margin-right:1.21rem;color:var(--red)}
+.shop-panel .sale small{font-size:.946rem}
+.shop-panel .sale .coin{color:var(--gold);padding:0 .57rem;line-height:1.44;border-top:1px solid var(--border)}
+.shop-panel .hint.counter-slip{text-align:left;display:flex;align-items:center;justify-content:center;min-height:2.367rem;font-size:.974rem;line-height:1.34;margin:.33rem .23rem .44rem}
+.counter-slip:has(strong:not([hidden])) span{display:none}
+.counter-slip #purchase{font:700 1.1rem/1.32 var(--display);color:var(--gold);padding:.17rem .62rem;text-align:center}
+.counter-slip #purchase.bad{color:var(--red)}
+.motion #purchase:not([hidden]){animation:press-slip .205s var(--swing)}
+@keyframes press-slip{0%{transform:translateY(-68%);opacity:0}100%{transform:none;opacity:1}}
+.panel .upgrade{border-top:1px solid var(--border)}
+.level-rack{margin-left:.38rem;display:inline-flex;gap:3px;vertical-align:middle}
+.level-rack i{display:block;width:.57rem;height:.71rem;background:#0f1210;border:1px solid #766044;transform:skew(-9deg)}
+.level-rack .set{background:var(--aqua);border-color:var(--aqua)}
+.charge{display:flex;gap:.178rem;align-items:center;height:1.22rem;margin-right:.28rem}
+.charge i{width:.343rem;height:1.12rem;background:var(--tone,#4b493b);clip-path:polygon(50% 0,100% 10%,100% 100%,0 100%,0 10%)}
+.charge i:nth-child(3){margin-right:.2rem}
+.charge i:nth-child(n+4){height:.83rem}
+.charge i[style]{height:100%}
+.panel .forms button,.panel .ore-tabs button,.panel .gift,.panel .listen-chord{
+  border-radius:0;border:1px solid var(--border);clip-path:var(--cut);background:var(--iron-face);box-shadow:var(--bevel);color:var(--paper)
+}
+.panel :is(.forms,.ore-tabs) button[aria-pressed=true]{background:var(--key);color:#291805;box-shadow:inset 0 -3px #a0652c}
+.panel .ore-set{background:#15140f;border-color:var(--border);padding:.27rem .31rem}
+.panel .ore-line{background:#1d201c;border-radius:0;border:1px solid transparent;border-left-width:3px}
+.panel .ore-line.selected{
+  background:linear-gradient(90deg,color-mix(in srgb,var(--tint) 14%,#141b17),#212320 70%);
+  border-color:#c392593d;border-left-color:var(--tint)
+}
+.panel .ore-name .gem{filter:none}
+.panel .quantity b{background:#121310;border:1px solid var(--line);font-family:var(--display);color:var(--paper)}
+.panel .quantity .btn{box-shadow:var(--bevel);color:var(--gold)}
+.forge-panel .mix-strip,.mix-strip i{border-radius:0}
+#hud .fire-head{padding:.33rem 1.55rem .68rem;background:linear-gradient(90deg,transparent,#140f09ee 16% 84%,transparent)}
+.fire-head .chapter{color:var(--gold)}
+#hud .fire-head p{color:var(--paper)}
+#hud .bellows-gauge{
+  border-radius:0;border:2px solid var(--brass);
+  background:#171714;box-shadow:0 0 0 3px #14140f,inset 1px 0 #ffe6b071
+}
+#hud .bellows-gauge i{height:100%!important;transform-origin:50% 100%;box-shadow:inset 0 0 0 1px #ef9b45;border-radius:0;background:linear-gradient(#fffbce,#ffc15a,#ef5c35);transition:transform .24s var(--swing)}
+.bellows-gauge::after{content:'';position:absolute;inset:0 0 0 55%;background:repeating-linear-gradient(transparent 0 calc(10% - 1px),#ffe9bb calc(10% - 1px) 10%)}
+#hud .fire-stats{background:var(--plate);border-color:var(--brass);clip-path:var(--cut);border-radius:0;box-shadow:var(--ring)}
+#hud .hammer-track{
+  --music:var(--gold);border-radius:0;clip-path:var(--cut);--chamfer:1rem;
+  border-color:var(--brass);box-shadow:var(--ring);
+  background:repeating-linear-gradient(90deg,transparent 0 calc(3.125% - 1px),#ffe7a76b calc(3.125% - 1px) 3.125%) center .37rem/100% .35rem no-repeat,
+  var(--stud) left .34rem center/.85rem .85rem no-repeat,var(--stud) right .34rem center/.85rem .85rem no-repeat,
+  linear-gradient(180deg,#564129,#231f16 24%,#11130f 51%,#211f19 87%,#362e20)
+}
+#hud .hammer-track::before{width:100%;height:1px;background:var(--brass)}
+#hud .hammer-track.listening{--music:var(--aqua);border-color:var(--music)}
+#hud .hammer-track .strike-line{background:var(--music);height:.21rem;transform-origin:left}
+#hud .hammer-track i{background:#181915;outline:2px solid #6d5435;box-shadow:inset 0 .23rem #030303;border:2px solid var(--brass);font-style:normal;color:var(--paper);width:2.84rem;height:2.84rem}
+#hud .hammer-track i.gap{border-color:transparent;background:none;box-shadow:none;outline:none}
+#hud .hammer-track i.gap::after{background:var(--muted);border-radius:0;transform:rotate(45deg)}
+#hud .hammer-track i.now,#hud .hammer-track i.ok{background:var(--music);color:#14130c;border-color:var(--paper);box-shadow:inset 0 -3px #6d472373;outline:2px solid var(--music);outline-offset:.17rem}
+#hud .hammer-track i.perfect{background:#145b47;color:var(--paper);outline-color:var(--aqua);border-color:var(--aqua)}
+#hud .hammer-track i.miss{background:#532313;color:var(--red);border-color:var(--red)}
+#hud .hammer-track .needle{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;background:none;box-shadow:none;transition:none}
+#hud .hammer-track .needle::before,#hud .hammer-track .needle::after{width:1.25rem;height:.98rem;clip-path:polygon(0 0,100% 0,50% 100%);transform:translateX(-50%);background:var(--music)}
+#hud .hammer-track .needle::after{transform:translateX(-50%) rotate(180deg)}
+#hud .hammer-track .needle b{position:absolute;top:15%;height:70%;width:2px;left:50%;background:var(--music);opacity:.66}
+#hud[data-score="1"] #movement{color:var(--aqua)}
+#hud[data-score="2"] #movement{color:var(--gold)}
+#hud[data-phase=fire] .dock .btn{min-width:12rem}
+#hud[data-score="1"][data-phase=fire] .dock .btn{color:var(--aqua);background:var(--iron-face);border-color:var(--aqua);box-shadow:var(--bevel);text-shadow:none}
+#hud .mini{--chamfer:1.08rem}
+#hud .mini .side-title,#hud .mini .stat span{color:var(--muted)}
+#hud .mini .stat{border-color:var(--line)}
+#hud .mini h2{color:var(--gold)}
+#hud .sigil-side .sigil{position:relative;background:radial-gradient(ellipse at 50% 40%,#1e4034,transparent 67%)}
+#hud .mini .recipe{border-color:var(--border)}
+#hud .mini .boon{background:none;border:0;border-top:1px solid var(--border);border-radius:0;padding-inline:0}
+#hud .stars i{background:#16120f;box-shadow:none;border-color:#b68248}
+#hud .stars i.lit{background:var(--gold);border:1px solid var(--paper);box-shadow:0 0 0 1px #4a260c}
+#hud .birth-title h1{color:var(--paper);text-shadow:0 .19rem #693f19,0 -.06rem #ffcf9a}
+#hud .birth-title .chapter{color:var(--gold)}
+#hud .replay-pick,.receipt,.etch-pending{background:#131714ed;clip-path:var(--cut);border:1px solid var(--border);border-radius:0}
+@media(max-width:1023px),(max-height:560px){
+  .panel .panel-head{padding:0 .14rem .31rem}
+  .panel .panel-head h1{font-size:1.71rem}
+  .shop-panel .hint.counter-slip{font-size:.93rem;margin:.31rem 0;min-height:1.68rem}
+  .shop-panel .sale .gem,.shop-panel .sale>.ic{width:1.86rem;height:1.86rem}
+  .shop-panel .sale small{font-size:.85rem}
+  .shop-panel .sale .coin{padding-inline:.34rem}
+  .shop-panel .sale-grid{padding:.2rem}
+  .panel .panel-head>.coin,.mix-amount{padding:.35rem .57rem}
+  .level-rack i{width:.466rem;height:.623rem}
+  #hud .fire-head{padding:.32rem .3rem .56rem}
+  #hud .hammer-track{--chamfer:.68rem}
+  #hud .hammer-track i{width:2.63rem;height:2.63rem}
+}
+@media(max-width:365px),(max-height:380px){
+  .charge i{width:.25rem}
+  .shop-panel .sale small{font-size:.79rem}
+}

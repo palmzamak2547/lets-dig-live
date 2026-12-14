@@ -49,6 +49,11 @@
 
 - 08:41 ICT opening, dispatch and server gate green. `npm run verify` passed 140 unit and 39 local chain tests, 3,000 simulations, Stage lap 33.5 game seconds, independent dive, cache, recovery and isolated voice room. No paid calls. `npm run verify:open` passed separately.
 
+- 09:01 ICT · #4–17 have comparison frames. Real retargeted motion, camera and effects now share a 24 ms downswing. The old impact queue could outlive a dive or dispatch audio on a different frame. Contact regressions and the 27-state review cover tool, support hand and floor contacts. Generated GLBs are ignored, `npm run motion` and the npm pre-hooks rebuild them from the two supplied models and the CC0 track set. Review at `/turntable.html`. Chrome passed both costumes, languages, frame steps and six viewports.
+- Replaced the grid seams, flat highlights, floating arrow pad, overlapping SOS badges, pale receipts, static mixing list and identical response rail with stone relief and rubble, acoustic cues, a thumb dial, the lift reserve dial and physical crucible. Two red → green counter tests caught the same count animation on immutable prices and a dead end with zero or one piece. The mixing line continued into bellows because it kept its old phase. Clear it on entering fire. Steer steam off the tool silhouette. Copy tests caught singular counts, spoken abbreviations, and the wrong next upgrade ore.
+- Local profile recovery and code support are in `src/storage`, browser wiring follows. A late Hall read used to deduct practice ore from this dive. Fix the binding and batch hold settlement, so a synchronous retry cannot recurse. Tests and migration rules in `docs/RECOVERY.md`.
+- `npm run verify` passed 183 unit, 39 local chain, 3,000 simulations, Stage 33.5 game seconds, real Chrome and an isolated voice room. `npm run test:pressure` completed in 1,800 s, 88,403 games, 70,728,350 actions including 14,150,430 pairs and 3,534,636 pauses, 878,344 banks, 144,668 tools and zero invariant failures. See `work/pass2/pressure-1.log`. Core-only, separate from the browser soak.
+
 ## Run and boundaries
 
 - Bangkok, 14 Dec 2026. Started 01:19:34 ICT (13 Dec 18:19:34 UTC). Spine checkpoint 03:19, final feature freeze 06:34, hard stop 07:19:34 ICT. Six hours from start. Local commits only. Inspect the working tree before changing it.

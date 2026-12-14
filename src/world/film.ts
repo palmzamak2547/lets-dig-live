@@ -38,8 +38,12 @@ void main(){
   c+=mix(vec3(.0012,.0028,.0077),vec3(.0026,.0074,.016),cave)*(1.-smoothstep(.0,.22,l))*(1.-black);
   c=max(c,vec3(0.));
   c*=gain*v;
-  c+=vec3(.54,.04,.018)*alarm*smoothstep(.15,.46,mask);
-  c+=vec3(.07,.32,.46)*blue*smoothstep(.1,.5,mask);
+  // Pressure loss first takes peripheral light. A slim amber edge follows
+  // the glass instead of washing the whole frame with red.
+  float pressure=smoothstep(.165,.438,mask);
+  c*=1.-pressure*alarm*.48;
+  c+=vec3(.165,.045,.008)*alarm*pressure*pressure;
+  c+=vec3(.025,.142,.146)*blue*smoothstep(.17,.54,mask);
   float d=length((u-center)*vec2(1.74,1.));
   c+=vec3(1.,.77,.39)*flash*exp(-7.*d);
   float light=mix(1.,1.-smoothstep(.08,.81,d),hush);

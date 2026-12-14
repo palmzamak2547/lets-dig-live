@@ -4,6 +4,7 @@ import { recordedRemark, type EchoFacts } from './facts.ts'
 import type { Bus, Scene } from './score.ts'
 import { firstHits, opening, upcoming, voiceId } from './loading.ts'
 import { colourBuffer } from './colour.ts'
+import { Codecs } from './codecs.ts'
 
 type Alignment = { characters: string[], character_start_times_seconds: number[], character_end_times_seconds: number[] }
 type Asset = {
@@ -41,6 +42,7 @@ export class Library {
   private readonly requested = new Set<string>()
   private readonly decoded = new Map<string, Promise<Clip | undefined>>()
   private readonly decoder = new OfflineAudioContext(2, 1, 48_000)
+  private readonly codecs = new Codecs()
   private readonly loading = new Map<string,Promise<void>>()
   private manifest?: Promise<void>
   private openingReady?: Promise<void>
@@ -80,8 +82,10 @@ export class Library {
   private async fetchAsset(a: Asset) {
     if (!path(a.url)) { this.issues.push(a.id);return }
     try {
-      const response = await fetch(a.url,{signal:AbortSignal.timeout(20_000),redirect:'error'})
-      const result = await this.decode(response, a.fallback ? 'fallback' : 'baked', a.id==='anvil')
+      const result = await this.codecs.read(a,this.decoder,async url=>{
+        const response = await fetch(url,{signal:AbortSignal.timeout(20_000),redirect:'error'})
+        return this.decode(response, a.fallback ? 'fallback' : 'baked', a.id==='anvil')
+      })
       if (!result) throw new Error('decode')
       if (a.alignment) result.alignment = a.alignment
       this.samples.set(a.id, result)

@@ -13,7 +13,9 @@ The team supplied four references in [assets/mascots](assets/mascots/). The mode
 | Kubit · KUB Chain | `kubit.glb`, `kubit-sprite-sheet.png` | [Optimized rig](public/models/kubit.glb) with corrected weights, the original chest mark, a live screen and a helmet lamp |
 | Echo · ElevenLabs | `echo.glb`, `echo-sprite-sheet.png` | [Procedural character](src/world/heroes.ts) with fur and separate glass discs that respond to sound. The [optimized rig](public/models/echo.glb) remains available as a reference. |
 
-[Model processing](scripts/mascots.ts) uses glTF Transform and Sharp. The game authors created the animation, mine, foundry, lighting, tools and effects in [world code](src/world/). The [interface artwork](src/ui/symbols.ts), [pick icon](public/mark.svg) and [collectible illustrations](contracts/HallOfEchoes.sol) are original to this entry.
+[Model processing](scripts/mascots.ts) uses glTF Transform and Sharp. The game authors created the mine, foundry, lighting, tools and effects in [world code](src/world/). The [interface artwork](src/ui/symbols.ts), [pick icon](public/mark.svg) and [collectible illustrations](contracts/HallOfEchoes.sol) are original to this entry.
+
+The [motion pipeline](docs/MOTION.md) retargets nine animation clips from [Universal Animation Library, Standard](https://quaternius.com/packs/universalanimationlibrary.html) by Quaternius, distributed by [the creator on OpenGameArt](https://opengameart.org/content/universal-animation-library) under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The [offline subset](assets/motion/) includes the source skeleton, selected tracks and the pack's licence. The team authored the additional poses, tool timing and contact corrections. The CC0 dedication applies to Quaternius's motion data only.
 
 ## Sound and speech
 

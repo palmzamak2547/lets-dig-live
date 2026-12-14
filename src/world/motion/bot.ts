@@ -1,0 +1,146 @@
+import { Group, Object3D, Quaternion, Vector3, type AnimationClip } from 'three'
+import { Footing, Reach } from './contact.ts'
+import { Performance, type HeroFrame } from './perform.ts'
+import { Player } from './player.ts'
+
+const v = () => new Vector3()
+const sat = (n:number) => Math.max(0,Math.min(1,n))
+const blend = (a:number,b:number,n:number) => {
+  const p = sat((n-a)/(b-a))
+  return p*p*(3-2*p)
+}
+const asin = (n:number) => Math.asin(Math.max(-1,Math.min(1,n)))
+
+/** Rig-local transforms for the skinned actor. Its hand centres never move off
+ * the shaft. The last tool rotation is solved against the actual procedural head. */
+export class KubitRig {
+  readonly feet = new Group()
+  readonly body = new Group()
+  readonly grip = new Group()
+  readonly tool = new Group()
+  readonly positive = new Group()
+  readonly negative = new Group()
+  readonly bank:Player
+  readonly motion:Performance
+  readonly footing:Footing
+  readonly edge = v()
+  readonly position = v()
+  private readonly reach = new Reach()
+  private readonly basis = new Quaternion()
+  private readonly handRotation = new Quaternion()
+  private readonly goal = v()
+  private readonly palm = v()
+  private readonly other = v()
+  private readonly scale = v()
+  private readonly origin = v()
+  private yaw = 0
+  private first = true
+  side = 1
+  lift = 0
+  jump = 0
+
+  constructor(readonly pivot:Object3D,scene:Object3D,clips:AnimationClip[]) {
+    pivot.add(this.feet)
+    this.feet.add(this.body)
+    this.body.add(scene)
+    this.bank = new Player(scene,clips,'kubit')
+    this.motion = new Performance(this.bank,pivot)
+    this.footing = new Footing(pivot,this.body,this.bank)
+    this.positive.position.set(.675,.66,.142)
+    this.negative.position.set(-.675,.66,.142)
+    scene.add(this.positive,this.negative)
+    this.joint(10).attach(this.positive)
+    this.joint(14).attach(this.negative)
+    this.positive.add(this.grip)
+    this.grip.add(this.tool)
+  }
+
+  joint(id:number) { return this.bank.bones[id].node }
+  tip() { return this.tool.localToWorld(this.position.copy(this.edge)) }
+
+  private arm(side:number, point:Vector3, amount:number) {
+    this.reach.place(this.joint(side>0?12:16),this.joint(side>0?11:15),
+      side>0?this.positive:this.negative,point,this.basis,side,true,amount)
+  }
+
+  update(f:HeroFrame,form:number,edge:number[]) {
+    const swing = f.swing, sign = f.facing < 0 ? -1 : 1, still = f.motion === false
+    const hand = sign > 0 ? this.positive : this.negative
+    this.side = sign
+    this.edge.set(sign*edge[0],edge[1],edge[2])
+    this.motion.update(f,form)
+    const dt = this.motion.dt, phase = this.motion.phase
+    const prepared = f.forge && f.twoHands
+    const load = form === 2 ? 1.104 : form === 1 ? .629 : 1
+    const reach = f.twoHands ? blend(0,.286,swing)*(1-blend(.678,.977,swing)) : 0
+    const brace = prepared ? 1 : reach
+    const wind = blend(.023,.305,swing)*(1-blend(.313,.531,swing))
+    this.lift = wind*load
+    const drive = blend(.239,.535,swing)*(1-blend(.579,.959,swing))
+    const bounce = blend(.545,.606,swing)*(1-blend(.606,.715,swing))
+    const walk = still ? 0 : this.motion.stride
+    const lean = prepared ? .15+.85*reach : 0
+    const target = sign*(.297+.366*walk+.153*drive+.696*lean)
+    this.yaw += (target-this.yaw)*(this.first || still || !!f.preview ? 1 : 1-Math.exp(-dt*18))
+    this.first = false
+    this.feet.rotation.y = this.yaw+(target-this.yaw)*drive
+    this.feet.position.x = f.forge ? .289 : 0
+    this.body.position.set(0,0,0)
+    // Lean from the bottom of the spine. Translating the whole torso would take
+    // the boots off the dais on every hammer blow.
+    if (lean > 0) {
+      this.bank.add(3,.389*lean,-.037*sign*lean,-.189*sign*lean)
+      this.bank.add(18,-.443*lean,-.281*sign*lean,.202*sign*lean)
+    }
+    if (brace > 0) this.bank.add(sign > 0 ? 17 : 13,0,.542*brace*sign,.468*brace*sign)
+    if (!prepared && drive > 0) this.bank.add(18,-.109*drive,0,.046*sign*drive)
+    if (!f.twoHands && swing > 0) {
+      this.bank.add(sign > 0 ? 13 : 17,0,0,-.312*sign*(drive+.713*wind))
+      this.bank.add(18,-.068*wind,0,-.036*sign*drive)
+    }
+    this.footing.update(this.motion.active,phase,walk,!!f.preview)
+    this.jump = this.motion.active === 'cheer' || this.motion.active === 'hop'
+      ? Math.max(0,this.joint(0).position.y-.443) : 0
+
+    if (this.grip.parent !== hand) hand.add(this.grip)
+    this.body.getWorldQuaternion(this.basis)
+    if (brace > 0) {
+      const y = prepared ? .769+.174*wind : .765+.294*wind
+      this.body.localToWorld(this.goal.set(sign*(prepared ? .052+.096*drive : .096),y,prepared ? .417+.211*drive : .362))
+      this.arm(sign,this.goal,brace)
+    }
+
+    hand.getWorldQuaternion(this.handRotation)
+    this.grip.quaternion.copy(this.handRotation.invert()).multiply(this.basis)
+    hand.getWorldPosition(this.palm)
+    this.pivot.getWorldPosition(this.origin)
+    const scale = this.pivot.getWorldScale(this.scale).y
+    const drop = (prepared ? .263 : .189)*brace
+    this.tool.scale.y = f.forge ? 1.291 : 1
+    const x = edge[0], y = edge[1]*this.tool.scale.y+drop
+    const angle = Math.atan2(y,x)
+    const pitch = .184 + drive*(prepared ? .03 : .195)
+    const radius = Math.hypot(x,y)*Math.cos(pitch)
+    const floor = this.origin.y + scale*(form === 2 ? .061 : .024)
+    const strike = f.forge ? f.billet ? 1.994 : 1.86
+      : f.aimDown ? floor : this.origin.y + scale*(form === 1 ? .446 : .34)
+    const contact = asin((strike-this.palm.y)/(scale*radius))-angle
+    const rest = (f.forge ? -.236 : -.411)
+      + (still ? 0 : .043*Math.sin(f.t*2.673)) + wind*(prepared ? .591 : .892)*load
+    const roll = Math.max(asin((floor-this.palm.y)/(scale*radius))-angle,
+      rest+(contact-rest)*drive+.11*bounce*load)
+    let yaw = -.209*sign
+    if (prepared && drive > 0) {
+      const along = x*Math.cos(roll)-y*Math.sin(roll)
+      const forward = (x*Math.sin(roll)+y*Math.cos(roll))*Math.sin(pitch)
+      const targetYaw = Math.atan2(forward,along)+asin((this.palm.z-.515)/(scale*Math.hypot(along,forward)))
+      yaw += (sign*targetYaw-this.feet.rotation.y-yaw)*drive
+    }
+    this.tool.rotation.set(pitch,yaw,sign*roll,'YXZ')
+    this.tool.position.set(0,drop,0).applyQuaternion(this.tool.quaternion)
+    if (brace > 0) {
+      this.tool.localToWorld(this.other.set(0,-.345,0))
+      this.arm(-sign,this.other,brace)
+    }
+  }
+}

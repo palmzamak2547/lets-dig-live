@@ -3,6 +3,8 @@
 !.env.example
 node_modules/
 dist/
+dist-public/
+public/models/*.glb
 work/
 outputs/
 .local/
