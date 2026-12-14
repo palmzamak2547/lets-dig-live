@@ -29,7 +29,7 @@ function timeline(t:TestContext){
   }
 }
 
-async function native(t:TestContext,mode:'normal'|'blocked'|'unsupported'='normal',wait?:Promise<void>){
+async function native(t:TestContext,mode:'normal'|'blocked'|'unsupported'|'direct'='normal',wait?:Promise<void>){
   const tick=timeline(t)
   const plays:{id:string;loop:boolean;at:number}[]=[]
   const requested:string[]=[]
@@ -37,11 +37,11 @@ async function native(t:TestContext,mode:'normal'|'blocked'|'unsupported'='norma
     src=''
     paused=true
     loop=false
-    canPlayType(){return 'probably'}
+    canPlayType(type:string){return mode==='direct'&&type.startsWith('audio/ogg')?'':'probably'}
     play(){
       if(mode==='blocked')return Promise.reject(new DOMException('denied','NotAllowedError'))
       if(mode==='unsupported')return Promise.reject(new DOMException('no device','NotSupportedError'))
-      plays.push({id:this.src.slice(5),loop:this.loop,at:performance.now()})
+      plays.push({id:mode==='direct'?this.src:this.src.slice(5),loop:this.loop,at:performance.now()})
       this.paused=false
       this.dispatchEvent(new Event('playing'))
       return Promise.resolve()
@@ -55,10 +55,12 @@ async function native(t:TestContext,mode:'normal'|'blocked'|'unsupported'='norma
   if(mode==='unsupported')replace(t,'__COLD_HIT__',btoa('\0'.repeat(12000)))
   t.mock.method(URL,'createObjectURL',(blob:Blob)=>'blob:'+blob.type.slice(6))
   t.mock.method(URL,'revokeObjectURL',()=>{})
-  const assets=['hammer','ping',...ORES.map((_,i)=>'ore'+i)].map(id=>({id,url:'/audio/'+id+'.ogg'}))
+  if(mode==='direct')replace(t,'location',{hostname:'test.workers.dev',origin:'https://test.workers.dev'})
+  const suffix=mode==='direct'?'.0123456789abcdef.flac':'.ogg'
+  const assets=['hammer','ping',...ORES.map((_,i)=>'ore'+i)].map(id=>({id,url:'/audio/'+id+suffix}))
   t.mock.method(globalThis,'fetch',async (url:string)=>{
     if(url==='/audio/manifest.json')return Response.json({assets})
-    const file=assets.find(a=>a.url===url)
+    const file=assets.find(a=>a.url===url.replace('/bank/','/audio/'))
     assert.ok(file)
     requested.push(file.id)
     if(file.id==='ore0'&&wait)await wait
@@ -70,6 +72,16 @@ async function native(t:TestContext,mode:'normal'|'blocked'|'unsupported'='norma
   sound.update(hall)
   return {sound,tick,plays,requested}
 }
+
+test('a native player without Vorbis uses the direct immutable bank and preserves the note order',async t=>{
+  const {sound,tick,plays}=await native(t,'direct')
+  sound.listen(pair)
+  await tick(0)
+  await tick(900)
+  await tick(600)
+  assert.deepEqual(plays.map(p=>p.id),['hammer','ore0','ore2'].map(id=>'https://test.workers.dev/bank/'+id+'.0123456789abcdef.flac'))
+  sound.dispose()
+})
 
 test('HTML playback gives each ore a single timed note and matching visible highlight',async t=>{
   const {sound,tick,plays,requested}=await native(t)

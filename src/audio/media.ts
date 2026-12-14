@@ -68,15 +68,21 @@ export class MediaMix {
     if(!/^\/audio\/[\w.]+\.(ogg|flac)$/.test(url))return
     const voice=this.slots.get('voice')!.el
     const mime=url.endsWith('ogg')?'audio/ogg; codecs="vorbis"':'audio/flac'
-    if(!voice.canPlayType(mime)&&voice.canPlayType('audio/mp4')&&asset('/audio/aac.json')!=='/audio/aac.json'){
+    const nativeCDN=forDecoder(url).startsWith('/bank/')&&!voice.canPlayType('audio/ogg; codecs="vorbis"')
+    if((nativeCDN||!voice.canPlayType(mime))&&voice.canPlayType('audio/mp4')&&asset('/audio/aac.json')!=='/audio/aac.json'){
       const index=await (this.indexes??=fetch(asset('/audio/aac.json'),{signal:requestLimit(4000),redirect:'error'})
         .then(r=>r.json()).then(i=>i.files??{}).catch(()=>({})))
       if(/^\/audio\/[\w.]+\.m4a$/.test(index[url]||''))url=index[url]
     }
-    const res=await fetch(forDecoder(url),{signal:requestLimit(14000),redirect:'error'})
+    const source=forDecoder(url)
+    const res=await fetch(source,{signal:requestLimit(14000),redirect:'error'})
     if(!res.ok)return
     const blob=await res.blob()
     if(this.done||!blob.size||blob.size>12*1024*1024)return
+    // Some native media ports accept the CDN bytes but reject every blob URL,
+    // even the opening PCM sample. Reuse the immutable, same-origin response.
+    if(source.startsWith('/bank/')&&(nativeCDN||(this.unsupported&1)!==0))
+      return new URL(source,location.origin).href
     return this.url(blob)
   }
   private get(id:string){
@@ -159,7 +165,7 @@ export class MediaMix {
   }
   hit(n:number){
     if(this.silentOnly)return
-    if(!this.first){this.play('effects','anvil');return}
+    if(!this.first||(this.unsupported&1)!==0){this.play('effects','anvil');return}
     const slot=this.slots.get(this.tick++%2?'heel':'effects')!
     slot.tag++
     slot.gain=1
