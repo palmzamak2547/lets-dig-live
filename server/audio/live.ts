@@ -125,6 +125,7 @@ export class LiveAudio {
     if (replay || this.api.book.blocked) return { ...result, reason: replay ? 'cache-miss' : this.api.book.blocked }
 
     try {
+      if (!await this.api.book.canReserve(1)) throw new AudioIssue('insufficient-credits')
       const { voices, room } = await library(this.api.book.dir)
       const spirit = (bronzeOres.has(dominant) ? voices.bronze : undefined) ?? voices.spirit
       const duration = 1.2
@@ -156,6 +157,7 @@ export class LiveAudio {
     if (cached) return { words, voice: cached, fallback: false }
     if (this.api.book.blocked) return { words, fallback: true, reason: this.api.book.blocked }
     try {
+      if (!await this.api.book.canReserve(1)) throw new AudioIssue('insufficient-credits')
       const { voices, room } = await library(this.api.book.dir)
       const speaker = voices.echo
       if (!speaker) throw new AudioIssue('missing-echo-voice')

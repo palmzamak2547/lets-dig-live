@@ -20,7 +20,12 @@ export async function gateway(source: Hall | ReturnType<typeof makeChainApi>) {
   const server = createServer(api).listen(0, '127.0.0.1')
   await once(server, 'listening')
   const origin = 'http://127.0.0.1:' + (server.address() as AddressInfo).port
-  const request: typeof fetch = (path, init) => fetch(origin + String(path), init)
+  const request: typeof fetch = (path, init) => {
+    const headers = new Headers(init?.headers)
+    // Node's fetch omits the browser Origin on POST. Preserve explicit test overrides.
+    if (init?.method === 'POST' && !headers.has('origin')) headers.set('origin', origin)
+    return fetch(origin + String(path), { ...init, headers })
+  }
   const stop = () => new Promise<void>(resolve => {
     server.close(() => resolve())
     server.closeAllConnections()

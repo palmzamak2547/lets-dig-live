@@ -1,4 +1,4 @@
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
   createPublicClient, http, keccak256, parseTransaction, recoverTransactionAddress, stringToHex,
@@ -6,12 +6,11 @@ import {
   type TransactionSerializedLegacy,
 } from 'viem'
 import { privateKeyToAccount, type PrivateKeyAccount } from 'viem/accounts'
+import { authorize, ChainFault, dailyCap, resolveCharge, usage, type GasDay, type Reservation } from './budget.ts'
 import { NETWORK } from '../../src/chain/protocol.ts'
 
 export const RPC = 'https://rpc-testnet.bitkubchain.io'
-export class ChainFault extends Error {
-  constructor(code: string) { super(code) }
-}
+export { ChainFault } from './budget.ts'
 
 export function signerFromEnv() {
   const hex = process.env.KUB_DEPLOYER_PRIVATE_KEY?.trim().replace(/^0x/, '')
@@ -25,9 +24,39 @@ export function writeJSON(filename: string, value: unknown) {
   renameSync(temporary, filename)
 }
 
-type Pending = { id: string; hash: Hex; raw: TransactionSerializedLegacy; nonce: number }
+type Pending = Reservation & { id: string; hash: Hex; raw: TransactionSerializedLegacy; nonce: number }
 type Settled = { hash: Hex; blockHash: Hex; block: string }
-type Journal = { startWei: string; pending?: Pending; settled: Record<string, Settled> }
+type Journal = { version: 2; startWei: string; daily?: GasDay; pending?: Pending; settled: Record<string, Settled> }
+
+const MAX_SETTLED = 2048
+const digest = (s: string) => typeof s === 'string' && /^0x[\da-f]{64}$/.test(s)
+
+function readJournal(path: string, now: number): Journal | undefined {
+  try {
+    if (!existsSync(path)) return
+    if (statSync(path).size > 2 * 1024 * 1024) throw new ChainFault('journal')
+    const journal = JSON.parse(readFileSync(path, 'utf8')) as Journal
+    if (!journal || journal.version !== 2 || !/^[1-9]\d{0,77}$/.test(journal.startWei) ||
+      typeof journal.startWei !== 'string' || !journal.settled || typeof journal.settled !== 'object' ||
+      Array.isArray(journal.settled)) throw new ChainFault('journal')
+    const prior = Object.entries(journal.settled)
+    if (prior.length > MAX_SETTLED || (prior.length && !journal.daily) || prior.some(([id, row]) =>
+      !digest(id) || !digest(row.hash) || !digest(row.blockHash) || !/^[1-9]\d{0,18}$/.test(row.block))) {
+      throw new ChainFault('journal')
+    }
+    const p = journal.pending
+    if (p && (!digest(p.id) || !digest(p.hash) || !Number.isSafeInteger(p.nonce) || p.nonce < 0 ||
+      typeof p.raw !== 'string' || !/^0x[\da-f]+$/.test(p.raw) || keccak256(p.raw) !== p.hash)) throw new ChainFault('journal')
+    usage(journal, 0n, now)
+    return journal
+  } catch { throw new ChainFault('journal') }
+}
+
+export function gasSummary(relayer?: Address, dir = '.local/kub', cap = dailyCap(), time = Date.now()) {
+  const journal = relayer ? readJournal(join(dir, relayer.toLowerCase() + '.json'), time) : undefined
+  if (relayer && !journal) throw new ChainFault('journal')
+  return usage(journal, cap, time)
+}
 type Send = {
   data: Hex
   to?: Address
@@ -39,6 +68,8 @@ type Options = {
   endpoint?: string
   directory?: string
   reserveWei?: bigint
+  dailyCapWei?: bigint
+  now?: () => number
 }
 
 /** Private signer and all EVM traffic. The only endpoint override is a local test node. */
@@ -49,8 +80,10 @@ export class Kub {
   private directory: string
   private file: string
   private floor: bigint
+  private cap: bigint
+  private now: () => number
 
-  constructor({ account, endpoint = RPC, directory = '.local/kub', reserveWei = 0n }: Options = {}) {
+  constructor({ account, endpoint = RPC, directory = '.local/kub', reserveWei = 0n, dailyCapWei, now = Date.now }: Options = {}) {
     this.local = /^http:\/\/127\.0\.0\.1:[0-9]{1,5}$/.test(endpoint)
     if (endpoint !== RPC && !this.local) throw new ChainFault('unsupported-rpc')
     this.rpc = createPublicClient({
@@ -61,6 +94,8 @@ export class Kub {
     this.directory = directory
     this.file = join(directory, String(account?.address).toLowerCase() + '.json')
     this.floor = reserveWei
+    this.cap = dailyCapWei ?? (this.local ? 5n * 10n ** 18n : dailyCap())
+    this.now = now
   }
 
   async guard() {
@@ -69,10 +104,20 @@ export class Kub {
   }
 
   private load(): Journal | undefined {
-    if (!existsSync(this.file)) return
-    const journal = JSON.parse(readFileSync(this.file, 'utf8')) as Journal
-    if (!/^[1-9]\d*$/.test(journal.startWei) || !journal.settled) throw new ChainFault('journal')
+    const journal = readJournal(this.file, this.now())
+    // An installed deployment has already spent gas. Missing state must not silently reopen a daily allowance.
+    if (!journal && !this.local && this.account && this.floor > 0n) throw new ChainFault('journal')
     return journal
+  }
+
+  readOnly(balance: bigint) {
+    try {
+      const journal = this.load()
+      const start = BigInt(journal?.startWei ?? balance)
+      if (balance <= this.reserve(start)) return 'reserve'
+      const day = usage(journal, this.cap, this.now())
+      if (day.charged >= this.cap) return 'daily-gas'
+    } catch { return 'journal' }
   }
 
   /** Persist the original budget across the probe, deployment, live check and game. Round the reserve up. */
@@ -145,19 +190,21 @@ export class Kub {
         const count = await this.rpc.getTransactionCount({ address: account.address })
         if (count > tx.nonce) {
           // An independently confirmed replacement took this nonce. Re-read state before any new signature.
-          delete journal.pending
+          resolveCharge(journal, this.now())
           writeJSON(this.file, journal)
           throw new ChainFault('pending')
         }
         const available = await this.rpc.getBalance({ address: account.address })
         if (!decoded.gas || !decoded.gasPrice ||
-          available - decoded.gas * decoded.gasPrice < this.reserve(BigInt(journal.startWei))) {
+          decoded.gas * decoded.gasPrice !== BigInt(tx.maxWei)) throw new ChainFault('journal')
+        if (available - decoded.gas * decoded.gasPrice < this.reserve(BigInt(journal.startWei))) {
           throw new ChainFault('reserve')
         }
         fresh = true
       }
       if (fresh) {
         await this.guard()
+        authorize(journal, this.cap, BigInt(tx.maxWei), this.now())
         const hash = await this.rpc.sendRawTransaction({ serializedTransaction: tx.raw })
         if (hash !== tx.hash) throw new ChainFault('unexpected-hash')
       }
@@ -168,7 +215,7 @@ export class Kub {
     if (receipt.transactionHash !== tx.hash) throw new ChainFault('unexpected-hash')
     try { await this.canonical(receipt) } catch (error) {
       if (error instanceof ChainFault && error.message === 'reverted') {
-        delete journal.pending
+        resolveCharge(journal, this.now(), receipt)
         writeJSON(this.file, journal)
       }
       throw error
@@ -176,7 +223,10 @@ export class Kub {
     journal.settled[tx.id] = {
       hash: tx.hash, block: receipt.blockNumber.toString(), blockHash: receipt.blockHash,
     }
-    delete journal.pending
+    resolveCharge(journal, this.now(), receipt)
+    // The contract itself can resolve older requests by their recorded block.
+    const order = Object.keys(journal.settled)
+    if (order.length > MAX_SETTLED) delete journal.settled[order[0]]
     writeJSON(this.file, journal)
     return receipt
   }
@@ -190,7 +240,7 @@ export class Kub {
       const address = account.address
       const id = keccak256(stringToHex([NETWORK, to ?? 'create', data, instance].join('|')))
       const initial = await this.rpc.getBalance({ address })
-      const journal = this.load() ?? { startWei: initial.toString(), settled: {} }
+      const journal: Journal = this.load() ?? { version: 2, startWei: initial.toString(), settled: {} }
       if (!initial && !journal.pending) throw new ChainFault('reserve')
       const settling = journal.pending?.id
       const recovered = await this.settle(journal).catch(error => {
@@ -212,6 +262,7 @@ export class Kub {
       // Query contract state while holding the lock, including when the journal is absent.
       const found = await existing?.()
       if (found) return this.canonical(found)
+      if (usage(journal, this.cap, this.now()).charged >= this.cap) throw new ChainFault('daily-gas')
       const [balance, gasPrice, nonce, minedNonce] = await Promise.all([
         this.rpc.getBalance({ address }), this.rpc.getGasPrice(),
         this.rpc.getTransactionCount({ address, blockTag: 'pending' }),
@@ -223,10 +274,11 @@ export class Kub {
       const reserve = this.reserve(BigInt(journal.startWei))
       if (gasPrice <= 0n || balance - gas * gasPrice < reserve) throw new ChainFault('reserve')
       await this.guard()
+      const hold = authorize(journal, this.cap, gas * gasPrice, this.now())
       const raw = await account.signTransaction({
         type: 'legacy', chainId: NETWORK, to, data, value: 0n, nonce, gas, gasPrice,
       })
-      journal.pending = { id, raw: raw as TransactionSerializedLegacy, nonce, hash: keccak256(raw) }
+      journal.pending = { ...hold, id, raw: raw as TransactionSerializedLegacy, nonce, hash: keccak256(raw) }
       writeJSON(this.file, journal)
       const receipt = await this.settle(journal, true)
       if (!receipt) throw new ChainFault('pending')

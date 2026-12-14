@@ -55,6 +55,8 @@
     "test": "node --import tsx --test tests/*.test.ts tests/sound/*.test.ts tests/bake/*.test.ts",
     "test:chain": "node --import tsx --test tests/chain/*.test.ts",
     "sim:descent": "node --import tsx scripts/descent.ts 1800",
+    "test:pressure": "node --import tsx scripts/pressure.ts 1800",
+    "verify:open": "node --import tsx scripts/open-check.ts",
     "sim": "node --import tsx scripts/sim.ts 3000",
     "mascots": "node --import tsx scripts/mascots.ts",
     "bake": "node --env-file-if-exists=.env --import tsx scripts/bake/index.ts",

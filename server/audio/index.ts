@@ -5,7 +5,9 @@ import { isDNA, type DNA } from '../../src/core/dna.ts'
 import { FLOORS } from '../../src/core/mine.ts'
 import type { EchoFacts } from '../../src/audio/facts.ts'
 import type { Lang } from '../../src/core/lines.ts'
-import { LiveAudio } from './live.ts'
+import { mark } from '../ops.ts'
+import { limiter, sameOrigin } from '../policy.ts'
+import { LiveAudio, type LiveResult } from './live.ts'
 
 function exact(value: unknown, fields: string[]): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value) &&
@@ -40,25 +42,17 @@ async function body(req: IncomingMessage): Promise<unknown> {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
 
-function sameOrigin(req: IncomingMessage) {
-  const site = req.headers['sec-fetch-site']
-  if (site && !['same-origin', 'none'].includes(site)) return false
-  if (!req.headers.origin) return true
-  try {
-    const origin = new URL(req.headers.origin)
-    return origin.host === req.headers.host && ['http:', 'https:'].includes(origin.protocol)
-  } catch { return false }
-}
-
 /** Unknown fields are rejected even if a client also supplies a valid recipe. */
 export function createAudioRoute(live = new LiveAudio()) {
-  let requests: { ip: string; time: number }[] = []
-  function allow(ip: string) {
-    const now = Date.now()
-    requests = requests.filter(event => now - event.time < 60000)
-    if (requests.length >= 48 || requests.filter(x => x.ip === ip).length >= 12) return false
-    requests.push({ ip, time: now })
-    return true
+  const { allow, take } = limiter()
+  const waiting = new Map<string, Promise<LiveResult>>()
+  async function once(id: string, make: () => Promise<LiveResult>) {
+    const work = waiting.get(id)
+    if (work) return work
+    if (waiting.size >= 16) return { fallback: true, error: 'busy' }
+    const pending = make()
+    waiting.set(id, pending)
+    try { return await pending } finally { waiting.delete(id) }
   }
 
   return async (req: IncomingMessage, res: ServerResponse): Promise<boolean> => {
@@ -67,15 +61,19 @@ export function createAudioRoute(live = new LiveAudio()) {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Cache-Control', 'no-store')
     const reply = (status: number, object: unknown) => {
+      const state = object as { enabled?: boolean; fallback?: boolean; error?: string }
+      if (state?.enabled === false) mark(res, 'read-only')
+      if (state?.fallback) mark(res, state.error === 'unavailable' ? 'error' : 'fallback')
       res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
       res.end(JSON.stringify(object))
       return true
     }
     try {
+      if (!sameOrigin(req)) return reply(403, { error: 'same-origin-only' })
+      if (req.url !== path) return reply(400, { error: 'parameters' })
+      if (req.method === 'GET' && !allow(req, 'audio-read', 180, 120)) return reply(429, { error: 'rate-limit' })
       if (path === '/api/audio/status' && req.method === 'GET') {
-        const enabled = !live.api.book.blocked
-        // Loading the SDK can take a few seconds on a cold Windows disk. No generation.
-        if (enabled) setImmediate(() => { void import('@elevenlabs/elevenlabs-js').catch(() => undefined) })
+        const enabled = await live.api.book.canReserve(1).catch(() => false)
         return reply(200, { enabled })
       }
       const clip = path.match(/^\/api\/audio\/clip\/([0-9a-f]{64}\.mp3)$/)
@@ -93,7 +91,6 @@ export function createAudioRoute(live = new LiveAudio()) {
         return reply(404, { error: 'unknown-route' })
       }
       if (req.method !== 'POST') return reply(405, { error: 'post-only' })
-      if (!sameOrigin(req)) return reply(403, { error: 'same-origin-only' })
       if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] ?? '')) {
         return reply(415, { error: 'json-only' })
       }
@@ -102,15 +99,20 @@ export function createAudioRoute(live = new LiveAudio()) {
       try { input = await body(req) }
       catch { return reply(400, { error: 'invalid-json' }) }
       const replay = path === '/api/audio/replay'
-      const throttled = () => !allow(req.socket.remoteAddress ?? 'local')
+      const throttled = () => !allow(req, 'audio-paid', 12, 10) || !take('audio-global', 48)
       if (path === '/api/audio/echo') {
         if (!validFacts(input)) return reply(400, { error: 'invalid-facts' })
         if (throttled()) return reply(429, { fallback: true, error: 'rate-limit' })
-        return reply(200, await live.echo(input, input.lang))
+        const key = [path, input.lang, input.kind, input.floor, input.coins, input.collapsed].join('|')
+        return reply(200, await once(key, () => live.echo(input, input.lang)))
       }
       if (!validBirth(input)) return reply(400, { error: 'invalid-dna' })
-      if (!replay && throttled()) return reply(429, { fallback: true, error: 'rate-limit' })
-      return reply(200, await live.birth(input.dna, input.lang, replay))
+      if (replay ? !allow(req, 'audio-replay', 120, 90) : throttled()) {
+        return reply(429, { fallback: true, error: 'rate-limit' })
+      }
+      const { dna, lang } = input
+      const key = [path, lang, dna.version, dna.seed, dna.form, dna.grade, ...dna.alloy].join('|')
+      return reply(200, await once(key, () => live.birth(dna, lang, replay)))
     } catch {
       return reply(200, { fallback: true, error: 'unavailable' })
     }

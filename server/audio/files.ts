@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { mkdir, open, readFile, rename, unlink, writeFile } from 'node:fs/promises'
+import { mkdir, open, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 
@@ -7,8 +7,9 @@ export function hash(data: unknown) {
   return createHash('sha256').update(Buffer.isBuffer(data) ? data : JSON.stringify(data)).digest('hex')
 }
 
-export async function readJson<T>(path: string, missing: T): Promise<T> {
+export async function readJson<T>(path: string, missing: T, maxBytes?: number): Promise<T> {
   try {
+    if (maxBytes && (await stat(path)).size > maxBytes) throw new AudioIssue('invalid-ledger')
     return JSON.parse(await readFile(path, 'utf8')) as T
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return missing

@@ -524,9 +524,12 @@ export class World {
       this.echo.root.scale.setScalar(.961)
       this.echo.root.position.set(2.494,.018,.161)
       if (cold) {
-        const d=[8.491,6.836,9.624,11.494][g.strikes]??12.282
-        target.set(0,1.637+g.strikes*.173,0)
-        pos.set(1.43-g.strikes*.39,2.096+.777*g.strikes,d-kick)
+        const d=ph?10.91+g.strikes*.374:([8.491,6.836,9.624,11.494][g.strikes]??12.282)
+        // In portrait the first composition must already include Kubit.
+        // Keep the horn on the other side and recenter for the title.
+        const centre=ph?-.74+g.strikes*.083:0
+        target.set(centre,1.637+g.strikes*.173,0)
+        pos.set(ph?-.471:1.43-g.strikes*.39,2.096+.777*g.strikes,d-kick)
       } else if(tuning) {
         const dx=ph?(forge?-.964:-.952):forge?0:1.57
         target.set(dx,1.721,0)
@@ -646,7 +649,7 @@ export class World {
     const eclipse=cave && !shop && layer===2 || vista && g.zone===1
     film.hush.value=cold?1-g.strikes*.21:cave?Math.max(eclipse?.83-.64*film.blue.value:0,sat((.32-air)*3.18)):eclipse?.51:0
     film.black.value=eclipse||vista&&g.zone===2?1:0
-    const coldLight=[0,.022,.149,.364][g.strikes]??1
+    const coldLight=[0,.117,.218,.409][g.strikes]??1
     film.dim.value=warm?0:cold?coldLight+(this.windup||this.contactAt<Infinity ? .169 : 0)+
       this.ding*(this.prefs.flash ? .5+.103*g.strikes : .237):phase==='collapse'?Math.max(.016,1-smooth(.13,1.17,age)):
       quench?.215+this.steam*.657:show?.793:phase==='hall'?.185:birth?.79:1

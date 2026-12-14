@@ -25,6 +25,7 @@ export function report(error: unknown) {
     'offline-mode': 'LETSDIG_OFFLINE is enabled. No public network calls were made.',
     'not-deployed': 'Run npm run deploy to create contracts/deployment.json first.',
     'reserve': 'Insufficient tKUB above the protected half-balance reserve. Fund the testnet sender, then retry.',
+    'daily-gas': 'Check KUB_DAILY_TKUB_CAP and the remaining allowance. It must cover the full estimated fee. The limit resets at midnight in Bangkok.',
     'source-changed': 'The local source differs from this deployment. Restore the matching source or use --fresh.',
     'relayer-changed': 'The key does not match the installed minter. Restore it or use --fresh for a new Hall.',
     'busy': 'Another relay is using this signer. Retry when it settles.',

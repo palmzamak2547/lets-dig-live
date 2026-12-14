@@ -1,7 +1,8 @@
 import { firstWordId, isDNA, type DNA } from '../core/dna.ts'
 import { LINES, type Lang, type LineId, type Speaker, type Text } from '../core/lines.ts'
 import { recordedRemark, type EchoFacts } from './facts.ts'
-import type { Bus } from './score.ts'
+import type { Bus, Scene } from './score.ts'
+import { firstHits, opening, upcoming, voiceId } from './loading.ts'
 import { colourBuffer } from './colour.ts'
 
 type Alignment = { characters: string[], character_start_times_seconds: number[], character_end_times_seconds: number[] }
@@ -40,7 +41,10 @@ export class Library {
   private readonly requested = new Set<string>()
   private readonly decoded = new Map<string, Promise<Clip | undefined>>()
   private readonly decoder = new OfflineAudioContext(2, 1, 48_000)
-  private ready?: Promise<void>
+  private readonly loading = new Map<string,Promise<void>>()
+  private manifest?: Promise<void>
+  private openingReady?: Promise<void>
+  private fullReady?: Promise<void>
   private provider = false
   steel?: AudioBuffer
   readonly issues: string[] = []
@@ -74,9 +78,10 @@ export class Library {
   }
 
   private async fetchAsset(a: Asset) {
-    if (!path(a.url)) return
+    if (!path(a.url)) { this.issues.push(a.id);return }
     try {
-      const result = await this.decode(await fetch(a.url), a.fallback ? 'fallback' : 'baked', a.id==='anvil')
+      const response = await fetch(a.url,{signal:AbortSignal.timeout(20_000),redirect:'error'})
+      const result = await this.decode(response, a.fallback ? 'fallback' : 'baked', a.id==='anvil')
       if (!result) throw new Error('decode')
       if (a.alignment) result.alignment = a.alignment
       this.samples.set(a.id, result)
@@ -89,25 +94,54 @@ export class Library {
     } catch { this.issues.push(a.id) }
   }
 
-  private async warm() {
+  private async readManifest() {
     try {
-      const list = await fetch('/audio/manifest.json', { cache:'no-cache' })
+      const list = await fetch('/audio/manifest.json', { cache:'no-cache',signal:AbortSignal.timeout(9_000),redirect:'error' })
+      if (!list.ok) throw new Error('manifest')
       const assets = Object.values((await list.json()).assets) as Asset[]
       for (const a of assets) this.assets.set(a.id, a)
-      const priority = ['anvil','hammer','beat','crackle','rock','ping','birth','shimmer','voice.open.th','voice.open.en']
-      const first = priority.flatMap(id => this.assets.has(id) ? [this.assets.get(id)!] : [])
-      await Promise.all(first.slice(0, 3).map(a => this.fetchAsset(a)))
-      this.hitReady()
-      const rest = [...first.slice(3), ...assets.filter(a => !priority.includes(a.id))]
-      let next = 0
-      const worker = async () => {
-        while (next < rest.length) await this.fetchAsset(rest[next++])
-      }
-      await Promise.all(Array.from({ length: 18 }, worker))
-    } catch { this.issues.push('manifest'); this.hitReady() }
+    } catch { this.issues.push('manifest') }
   }
 
-  preload() { return this.ready ??= this.warm() }
+  /** Share an in-flight fetch between a direct action, scene warmup and Stage. */
+  async ensure(id:string) {
+    if(!this.manifest)this.manifest=this.readManifest()
+    if(!this.assets.size)await this.manifest
+    const asset=this.assets.get(id)
+    if(!asset)return
+    const active=this.loading.get(id)
+    if(active)return active
+    const task=this.fetchAsset(asset)
+    this.loading.set(id,task)
+    return task
+  }
+
+  private async load(ids:string[], parallel:number) {
+    let next=0
+    const work=async()=>{
+      while(next<ids.length)await this.ensure(ids[next++])
+    }
+    await Promise.all(Array.from({length:Math.min(parallel,ids.length)},work))
+  }
+
+  private async warm(full:boolean,lang:Lang) {
+    await (this.manifest ??= this.readManifest())
+    try { await this.load(firstHits,firstHits.length) }
+    finally { this.hitReady() }
+    const initial=opening(lang)
+    const ids=full ? Array.from(new Set([...initial,...this.assets.keys()])) : initial
+    await this.load(ids,full?18:6)
+  }
+
+  preload(full=true,lang:Lang='th') {
+    if(full)return this.fullReady ??= this.warm(true,lang)
+    return this.fullReady ?? (this.openingReady ??= this.warm(false,lang))
+  }
+
+  stream(scene:Scene,depth:number,lang:Lang) {
+    if(this.fullReady)return
+    void this.first.then(()=>this.load(upcoming(scene,depth,lang).filter(id=>!this.loading.has(id)),4))
+  }
 
   async checkProvider() {
     try {
@@ -117,7 +151,7 @@ export class Library {
   }
 
   line(id: LineId, lang: Lang, preferSpeech = true) {
-    const key = 'voice.' + id + '.' + lang
+    const key = voiceId(id,lang)
     return (preferSpeech && this.voices.get(key)) || this.samples.get(key)
   }
 
@@ -145,7 +179,9 @@ export class Library {
     this.dna.set(speechKey, entry)
     // Every possible first phrase is packaged. A delayed birth request must
     // never switch a mastered character to Windows speech or read different words.
-    const recorded = withSpeech && this.line(firstWordId(dna), lang, false)?.origin === 'baked'
+    const cue = voiceId(firstWordId(dna),lang)
+    const recorded = withSpeech && (this.assets.get(cue)?.fallback === false || this.samples.get(cue)?.origin === 'baked')
+    if(recorded && !this.samples.has(cue))void this.ensure(cue)
     if (withSpeech && !recorded && !entry.voice && !entry.local && !this.requested.has('local:' + speechKey)) {
       this.requested.add('local:' + speechKey)
       void this.local({kind:'birth', dna, lang}).then(clip => { if (clip) entry.local = clip })
@@ -171,7 +207,9 @@ export class Library {
 
   async remark(facts: EchoFacts, lang: Lang, permit: boolean, fallback = recordedRemark(facts)) {
     const payload = { ...facts, lang }
-    const recorded = this.line(fallback, lang, false)?.origin === 'baked'
+    const cue = voiceId(fallback,lang)
+    const recorded = this.assets.get(cue)?.fallback === false || this.samples.get(cue)?.origin === 'baked'
+    if(recorded && !this.samples.has(cue))await this.ensure(cue)
     const local = recorded ? undefined : this.local(payload)
     if (permit && this.provider) {
       const generated = json('/api/audio/echo', payload, 7_500).then(data => this.liveClip(data?.voice))
@@ -185,6 +223,7 @@ export class Library {
   }
 
   duration(id: LineId, lang: Lang) {
-    return this.line(id, lang)?.buffer.duration ?? Math.max(1.6, LINES[id][lang].length * .066)
+    return this.line(id, lang)?.buffer.duration ?? this.assets.get(voiceId(id,lang))?.duration ??
+      Math.max(1.6, LINES[id][lang].length * .066)
   }
 }

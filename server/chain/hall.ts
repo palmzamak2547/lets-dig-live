@@ -84,7 +84,7 @@ export class Hall {
     }
   }
 
-  async read(page: number, check: number[] = [], anchor = 0, inspect: string[] = []): Promise<NetworkState> {
+  async read(page: number, check: readonly number[] = [], anchor = 0, inspect: readonly string[] = []): Promise<NetworkState> {
     await this.kub.guard()
     const rpc = this.kub.rpc
     const head = await rpc.getBlockNumber()
@@ -108,7 +108,8 @@ export class Hall {
     }))
     const info = { contract: this.contract, hall, canonical, checked }
     if (!account || !isAddressEqual(account.address, minter)) return { ...info, status: 'disabled', reason: 'no-signer' }
-    if (balance <= this.kub.reserve()) return { ...info, status: 'disabled', reason: 'reserve' }
+    const reason = this.kub.readOnly(balance)
+    if (reason) return { ...info, status: 'disabled', reason }
     return { ...info, status: 'online' }
   }
 

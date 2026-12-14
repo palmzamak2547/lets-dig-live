@@ -1,4 +1,5 @@
 import QRCode from 'qrcode'
+import { liftPlate,rollValues,setPlate } from './press.ts'
 import { instrument } from './exhibit.ts'
 import { SHADES } from '../core/shades.ts'
 import { FLOORS } from '../core/mine.ts'
@@ -127,6 +128,7 @@ export class Hud {
   private beatIndex=-1
   private hits=''
   private qrs=new Map<string,string>()
+  private menuOpen=false
   private captionKey=''
   private entry=-1
   private zone=-1
@@ -394,16 +396,23 @@ export class Hud {
       this.main.classList.toggle('attract',g.attract)
       if(!g.inPit)this.main.classList.remove('low','danger','boss')
       document.documentElement.lang=prefs.lang
-      const oldBar=this.toolbar.innerHTML
+      const warm=this.main.classList.contains('warm')
+      const animate=prefs.motion&&!warm
       const html=top(this.data)
-      if(html!==oldBar)this.toolbar.innerHTML=html
+      if(html!==this.stamps.get('bar')){
+        this.toolbar.innerHTML=html
+        this.stamps.set('bar',html)
+      }
       const view=panel(this.data)
       if(change || this.stamps.get('body')!==view) {
         // Keep a scrolled row under the player's finger as the instrument changes.
         const scroll=g.phase==='hall' && !change &&
           !!this.scene.querySelector('.hall.archive')===g.archive ?
           Array.from(this.scene.querySelectorAll('.hall-grid>section'),el=>el.scrollTop):[]
+        if(change)liftPlate(this.scene,animate)
         this.scene.innerHTML=view
+        if(change)setPlate(this.scene,animate)
+        if(!warm)rollValues(this.scene,animate)
         this.sounding=-1
         if(scroll.length)this.scene.querySelectorAll('.hall-grid>section').forEach((el,i)=>el.scrollTop=scroll[i]||0)
         this.stamps.set('body',view)
@@ -412,7 +421,11 @@ export class Hud {
         this.hits=''
         if (view.includes('data-qr='))void this.qr()
       }
+      if(this.menuOpen&&!g.paused)liftPlate(this.overlay,animate)
       this.overlay.innerHTML=g.paused?settings(this.data):''
+      if(!this.menuOpen&&g.paused)setPlate(this.overlay,animate)
+      this.menuOpen=g.paused
+      this.scene.inert=this.toolbar.inert=g.paused
       this.flags.innerHTML=g.attract?'<b>'+textFor(prefs.lang)('กดปุ่มใดก็ได้เพื่อเริ่ม','Press any key to play')+'</b>':''
       this.prev=g.phase
       this.redraw=false

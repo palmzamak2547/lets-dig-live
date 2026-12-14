@@ -6,7 +6,8 @@ import './ui/day.css'
 import { Hum } from './input/hum.ts'
 import { direction,PadMenu,pollPads,type Control } from './input/pad.ts'
 import { recordedRemark } from './audio/facts.ts'
-import { Sound, type Scene } from './audio/index.ts'
+import { occlusion, type Scene } from './audio/index.ts'
+import { qa,prefs,canvas,audio,localBank,boot,takeOver,rescue,progress } from './first.ts'
 import { discover,reconcile,remember } from './records.ts'
 import { ChainClient, packDNA } from './chain/index.ts'
 import { BEAT, calibrate } from './core/beat.ts'
@@ -21,18 +22,13 @@ import { WalletDialog } from './ui/wallet.ts'
 import { Hud, prepareHud } from './ui/hud.ts'
 import { instrument } from './ui/exhibit.ts'
 import type { PanelState } from './ui/panels.ts'
-import { keep, preferences, read, settingsKey, buses, type Bus } from './ui/settings.ts'
+import { keep, read, settingsKey, buses, type Bus } from './ui/settings.ts'
 import { World } from './world/index.ts'
 import { Radio } from './echo/radio.ts'
 import { pair } from './ui/copy.ts'
+import { pressAt } from './ui/press.ts'
+import './ui/casting.css'
 
-const query=new URLSearchParams(location.search)
-const qa=query.get('qa')==='1'
-const prefs=preferences()
-const audio=new Sound({lang:prefs.lang,stage:prefs.stage,live:!qa})
-const localBank=audio.preload().then(()=>performance.mark('audio-bank'))
-const canvas=document.querySelector<HTMLCanvasElement>('#scene')!
-const boot=document.getElementById('boot')!
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 const slot=()=>profileSlot(prefs.stage,prefs.day)
 const load=()=>new DigGame(profileFor(read(slot()),prefs.stage?'':prefs.day,seed()),prefs.stage)
@@ -108,7 +104,7 @@ function updateAudio(){
   else if(g.inPit)scene=g.atBoss?'boss':'mine'
   else if(g.phase==='shop' || g.phase==='hall' || g.phase==='birth')scene=g.phase
   else if(g.forging)scene='forge'
-  audio.update({time:g.time,scene,listening:g.listening,air:g.inPit?g.air/g.cap:1,depth:g.inPit?g.floor:0,shade:g.mob?.kind,threat:g.danger,layers:g.layers,
+  audio.update({time:g.time,scene,working:g.phase==='fire',listening:g.listening,air:g.inPit?g.air/g.cap:1,depth:g.inPit?g.floor:0,shade:g.mob?.kind,threat:g.danger,layers:g.layers,
     bag:g.inPit?g.bag:undefined,paused:g.paused,link:g.inPit?g.hearing:1,stage:g.stage,lang:prefs.lang,live:liveMode&&!g.attract&&scene!=='hall'})
 }
 function speak(id:LineId){
@@ -158,13 +154,15 @@ function event(e: GameEvent) {
       audio.bearing(e.i,e.dx,e.distance)
       break
     case 'ore':
-      audio.ore(e.i,clamp((e.x-g.x)/Math.max(1,g.range),-1,1),e.distance)
+      audio.ore(e.i,clamp((e.x-g.x)/Math.max(1,g.range),-1,1),e.distance,0,e.distance>0?occlusion(g,e.x,e.y):0)
       break
     case 'impact':
       if(g.pick)audio.signature(g.pick.dna,!g.attract)
       if(e.ore>=0)audio.ore(e.ore,(e.x-g.x)*.3,.17)
       break
     case 'bank':
+      hud.silence()
+      audio.bank(e.result)
       remember(g,e,chain,save)
       break
     case 'remark':
@@ -271,6 +269,7 @@ function jump(n:number){
   audio.reset()
 }
 function action(id:string){
+  audio.ui(id==='strike'&&g.phase==='forge'?'fire':id)
   const [kind,tail]=id.split('-')
   const index=Number(tail)
   if(id==='settings'||id==='resume') {pause(!g.paused);return}
@@ -586,6 +585,7 @@ const immediateTouch='.mine-keys button[data-do],#hud[data-phase=fire] .dock but
 document.addEventListener('pointerdown',e=>{
   if(photo.busy||wallet.open||(e.target as HTMLElement).closest('#radio'))return
   if (!prepared || e.button!==0 && e.button!==2)return
+  pressAt(e.clientX,e.clientY)
   setInputMode(e.pointerType==='touch'?'touch':'keys')
   if (!beforeInput()) {e.preventDefault();return}
   const pad=(e.target as HTMLElement).closest<HTMLElement>('.thumbpad')
@@ -622,7 +622,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault())
 document.addEventListener('click',e=>{
   const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-do]')
   if(!b||b.disabled||inputMode==='touch'&&e.detail>0&&b.matches(immediateTouch)||!beforeInput())return
-  b.blur()
+  if(e.detail)b.blur()
   action(b.dataset.do!)
   afterInput()
 })
@@ -634,6 +634,7 @@ document.addEventListener('input',e=>{
   }
   if(!(el instanceof HTMLInputElement)||!el.dataset.var)return
   const field=el.dataset.var!, value=el.valueAsNumber
+  audio.ui('slider-'+field+'-'+(field==='latency'?Math.round((value+220)/4.4):value))
   const out=el.parentElement?.querySelector('output')
   if(field==='latency')g.latency=prefs.latency=value/1000
   else if (buses.includes(field as Bus)) {
@@ -736,20 +737,41 @@ function diagnosticsApi(){
   Object.defineProperty(window,'__dig',{value:api})
 }
 async function bootGame(){
+  progress(1)
   performance.mark('world-start')
   world=new World(canvas,prefs)
   performance.mark('world-built')
   chain.start()
   const fonts=Promise.all(['700 26px Chakra','500 19px Plex','600 20px Plex','700 23px Plex'].map(f=>document.fonts.load(f,'ลงเหมือง Dig')))
-  const gpuReady=world.load(g)
+  const gpuReady=world.load(g).then(()=>progress(3))
+  progress(2)
   await fonts
   performance.mark('fonts')
-  await Promise.all([prepareHud(data,world,gpuReady),prefs.stage?localBank:null])
+  await Promise.all([prepareHud(data,world,gpuReady),(prefs.stage||qa)?localBank:audio.first])
   performance.mark('hud-ready')
   hud=new Hud(data,world)
   reconcile(g,chain,save)
   applyPrefs()
   if(qa)diagnosticsApi()
+  const early=takeOver()
+  for(let i=0;i<early.times.length;i++){
+    if(i>0)g.tick((early.times[i]-early.times[i-1])/1000)
+    g.coldStrike()
+    tapped.push(g.time)
+  }
+  // Sound already landed in the original gesture. Keep the last physical
+  // reaction and the title cue without repeating earlier anvil attacks.
+  if(g.strikes){
+    for(const e of g.events){
+      if(e.type==='fx'&&e.id==='anvil')continue
+      event(e)
+    }
+    g.events.length=0
+    world.event({type:'fx',id:'anvil',power:.68+g.strikes*.14,pan:0},g,audio.level,false)
+    if(g.strikes===4&&!prefs.latency)g.latency=calibrate(tapped)
+    if(early.next)g.dive()
+    flush()
+  }
   hud.draw()
   const activate=document.createElement('button')
   activate.id='pad-audio'
@@ -762,10 +784,7 @@ async function bootGame(){
   boot.remove()
   requestAnimationFrame(frame)
 }
-void bootGame().catch(error=>{
-  boot.textContent='เปิด WebGL 2 ใน Chrome แล้วลองอีกครั้ง · Enable WebGL 2 in Chrome and reload.'
-  console.error('Game startup failed',error instanceof Error?error.name:'unknown')
-})
+void bootGame().catch(()=>rescue('load'))
 window.addEventListener('pagehide',()=>{
   photo.close()
   hum.close()

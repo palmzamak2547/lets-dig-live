@@ -31,6 +31,14 @@ test('let dialogue finish, ditch stale tutorials, never talk through the collaps
   q.line(4.7,'again')
   assert.equal(q.next(g,0),undefined)
 })
+test('an urgent line cannot arrive on the safe side of the lift',()=>{
+  const g=start(),q=new Dialogue()
+  q.line(g.time,'low',.48)
+  g.climb()
+  g.tick(1.31)
+  assert.equal(g.phase,'camp')
+  assert.equal(q.next(g,0),undefined)
+})
 test('a fast ping advances teaching and sales use the actual coins',()=>{
   const g=start(),q=new Dialogue()
   q.line(0,'who')

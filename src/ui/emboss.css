@@ -1,0 +1,34 @@
+@font-face{font-family:Chakra;src:url(/fonts/chakra-thai-700.woff2) format('woff2');font-weight:700;unicode-range:U+0E00-0E7F;font-display:swap}
+@font-face{font-family:Chakra;src:url(/fonts/chakra-latin-700.woff2) format('woff2');font-weight:700;font-display:swap}
+html,body{width:100%;height:100%;margin:0;background:#000;overflow:hidden}
+#boot{position:fixed;inset:0;margin:0;display:grid;place-items:center;color:#fff1c9;font:700 18px/1.55 Chakra,sans-serif;background:#000;z-index:21;touch-action:none;isolation:isolate}
+#boot .striker{cursor:pointer;pointer-events:auto;padding:0;border:0;background:none}
+#boot .striker,#hud .striker:not(.again){position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.2vh,16px);width:100%;height:100%;color:#fff1c9;text-align:center}
+#boot .striker b,#hud .striker:not(.again) b{font:700 clamp(21px,3.3vmin,36px)/1.5 Chakra,sans-serif;letter-spacing:0}
+#boot .striker small,#hud .striker:not(.again) small{font:700 clamp(15px,2.15vmin,23px)/1.4 Chakra,sans-serif;margin-top:-.75vh;color:#d7ad73}
+.striker .die{width:min(68vw,clamp(156px,29vmin,313px),46vh);overflow:visible;display:block}
+.striker>*{pointer-events:none}
+.striker .strokes{display:flex;position:relative;align-items:center;justify-content:center;gap:7px;height:12px;margin:1.1vh 0 .55vh}
+.strokes::before,.strokes::after{content:'';width:clamp(42px,8vmin,85px);height:1px;background:linear-gradient(90deg,transparent,#c9975d)}
+.strokes::after{transform:scaleX(-1)}
+.strokes i{width:7px;height:7px;box-sizing:border-box;transform:rotate(45deg);border:1px solid #d2a05a}
+.strokes i.on{background:#ffc15a}
+.striker:is([data-hits="1"],[data-hits="2"],[data-hits="3"],[data-hits="4"]) .q0,.striker:is([data-hits="2"],[data-hits="3"],[data-hits="4"]) .q1,.striker:is([data-hits="3"],[data-hits="4"]) .q2,.striker[data-hits="4"] .q3{stroke:#ffc15a}
+.die .arm{transform-origin:151px 68px}
+.die .soundwave{transform-origin:110px 110px;opacity:.27}
+.die .chips{opacity:.68;transform-origin:94px 109px}
+@media(prefers-reduced-motion:no-preference){
+ .ringing .arm{animation:peal 2.6s infinite}
+ .ringing .chips{animation:filing 2.6s infinite}
+ .ringing .soundwave{animation:carry 2.6s infinite}
+ .ringing.receiving:not([data-hits="0"]) .die{animation:stamp .42s both}
+}
+@keyframes peal{0%,54%,100%{transform:rotate(0)}68%{transform:rotate(17deg)}73%{transform:rotate(-7deg)}78%{transform:rotate(4deg)}85%{transform:rotate(-1.7deg)}92%{transform:rotate(.75deg)}}
+@keyframes filing{0%,72%,94%,100%{opacity:0;transform:scale(.5)}74%{opacity:1;transform:scale(1)}93%{opacity:0;transform:scale(1.46)}}
+@keyframes carry{0%,71%{opacity:0;transform:scale(.94)}74%{opacity:.85;transform:scale(.98)}100%{opacity:0;transform:scale(1.4)}}
+@keyframes stamp{0%{transform:scale(.912)}26%{transform:scale(1.042)}52%{transform:scale(.991)}74%{transform:scale(1.004)}100%{transform:none}}
+#boot .filings{position:absolute;inset:auto 0 max(11%,env(safe-area-inset-bottom)) 0;text-align:center;color:#bf965d;font-size:clamp(15px,1.8vmin,19px);pointer-events:none}
+#boot .filings::before{content:'';display:block;height:1px;width:150px;background:#ffc15a;margin:0 auto 10px;transform-origin:0 50%;transform:scaleX(var(--charged,.08))}
+#boot .emergency{display:grid;justify-items:start;gap:14px;width:min(84vw,760px);max-height:95dvh;padding:22px;box-sizing:border-box;overflow:auto;pointer-events:auto}
+.emergency video{max-width:100%;max-height:58vh;background:#16120e}
+.emergency button{color:#211509;background:#ffc15a;font:inherit;padding:7px 24px;pointer-events:auto;cursor:pointer}

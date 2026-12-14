@@ -39,6 +39,7 @@ export class Dialogue {
   next(g:DigGame,remaining:number) {
     if(!this.queue.length||g.paused||g.air<=0)return
     this.queue=this.queue.filter(q=>q.until>=g.time && (q.line!=='monster'||!!g.mob) &&
+      (g.inPit||!['low','hurt','hard','boss','monster','forgeReady'].includes(q.line)) &&
       (q.line!=='ping'||g.lastStrike<g.lastPing) &&
       (q.line!=='forgeReady'||!g.hard) && (!g.low||g.phase!=='mine'||q.line==='low'||q.line==='boss'))
     let best:Request|undefined

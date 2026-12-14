@@ -1,32 +1,46 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { MAX_CHECKS } from '../../src/chain/protocol.ts'
-import { productionHall } from './config.ts'
-import { ChainFault } from './kub.ts'
+import { mark } from '../ops.ts'
+import { limiter, sameOrigin } from '../policy.ts'
+import { deployment } from './deployment.ts'
+import { ChainFault } from './budget.ts'
 import type { Hall } from './hall.ts'
 
-function slots() {
-  const counters = new Map<string, number[]>()
-  return (id: string, limit: number) => {
-    const min = Date.now() - 60_000
-    if (counters.size >= 512) {
-      for (const [k, xs] of counters) if (xs.at(-1)! < min) counters.delete(k)
-      if (counters.size >= 512 && !counters.has(id)) return false
-    }
-    const active = (counters.get(id) ?? []).filter(t => t >= min)
-    if (active.length >= limit) return false
-    counters.set(id, [...active, Date.now()])
-    return true
-  }
+const decimal = /^(?:0|[1-9]\d{0,15})$/
+const keys = new Set(['page', 'anchor', 'check', 'inspect'])
+function parameters(query: URLSearchParams) {
+  for (const name of query.keys()) if (!keys.has(name) || query.getAll(name).length !== 1) return
+  const number = (v: string) => decimal.test(v) && Number.isSafeInteger(Number(v))
+  const page = query.get('page') ?? '0', anchor = query.get('anchor') ?? '0'
+  const checks = query.get('check')?.split(',') ?? []
+  const hashes = query.get('inspect')?.split(',') ?? []
+  if (checks.length === 1 && !checks[0]) checks.length = 0
+  if (hashes.length === 1 && !hashes[0]) hashes.length = 0
+  if (!number(page) || !number(anchor) || checks.length > MAX_CHECKS || hashes.length > MAX_CHECKS ||
+    !checks.every(s => s !== '0' && number(s)) || !hashes.every(s => /^0x[\da-f]{64}$/i.test(s))) return
+  return [Number(page), [...new Set(checks.map(Number))], Number(anchor), [...new Set(hashes)]] as const
 }
 
-function sameOrigin(req: IncomingMessage) {
-  const site = req.headers['sec-fetch-site']
-  if (site && site !== 'same-origin' && site !== 'none') return false
-  if (!req.headers.origin) return true
-  try {
-    const from = new URL(req.headers.origin)
-    return /^https?:$/.test(from.protocol) && from.host === req.headers.host?.toLowerCase()
-  } catch { return false }
+function snapshots() {
+  type Entry = { hall: Hall; until: number; request: ReturnType<Hall['read']> }
+  const reads = new Map<string, Entry>()
+  const get = (hall: Hall, args: NonNullable<ReturnType<typeof parameters>>) => {
+    const key = JSON.stringify(args)
+    const prior = reads.get(key)
+    if (prior && prior.hall === hall && prior.until > performance.now()) return prior.request
+    if (reads.size >= 64) {
+      for (const [id, entry] of reads) if (entry.until <= performance.now()) reads.delete(id)
+      if (reads.size >= 64) throw new ChainFault('rate')
+    }
+    const entry: Entry = { hall, until: Infinity, request: hall.read(...args) }
+    reads.set(key, entry)
+    void entry.request.then(() => {
+      // Live blocks arrive roughly once a second. Test nodes advance synchronously on writes.
+      entry.until = performance.now() + (hall.kub?.local ? 0 : 400)
+    }, () => { if (reads.get(key) === entry) reads.delete(key) })
+    return entry.request
+  }
+  return { get, invalidate: () => reads.clear() }
 }
 
 async function body(req: IncomingMessage) {
@@ -43,51 +57,58 @@ async function body(req: IncomingMessage) {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown } catch { return }
 }
 
+async function installed() {
+  if (process.env.LETSDIG_OFFLINE === '1') throw new ChainFault('offline-mode')
+  const current = deployment()
+  if (!current) throw new ChainFault('not-deployed')
+  return (await import('./config.ts')).productionHall(current)
+}
+
 /** Only the Hall and a signed single-action relay are exposed to a browser. */
-export function makeChainApi(resolve: () => Hall = productionHall) {
-  const allow = slots()
+export function makeChainApi(resolve: () => Hall | Promise<Hall> = installed) {
+  const { allow, take } = limiter()
+  const cache = snapshots()
   return async function chainApi(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const send = (value: unknown, code = 200) => {
+      const status = (value as { status?: string } | undefined)?.status
+      if (status === 'retry' || status === 'rejected') mark(res, status)
+      if (status === 'disabled') mark(res, 'read-only')
+      if (status === 'offline') mark(res, 'fallback')
       res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
       res.end(JSON.stringify(value))
     }
-    const peer = req.socket.remoteAddress ?? 'unknown'
     const url = new URL(req.url ?? '/', 'http://127.0.0.1')
     const read = req.method === 'GET' && url.pathname === '/api/chain/hall'
     const post = req.method === 'POST' && url.pathname === '/api/chain/relay'
     if (!read && !post) return send({ error: 'not-found' }, 404)
     if (!sameOrigin(req)) return send({ error: 'origin' }, 403)
-    if (!allow(req.method + ':' + peer, read ? 90 : 20)) {
+    if (!allow(req, read ? 'reads' : 'relay', read ? 90 : 20, read ? 75 : 18)) {
       return send({ status: read ? 'offline' : 'retry', reason: 'rate' })
     }
 
     try {
-      const hall = resolve()
       if (read) {
-        const page = Number(url.searchParams.get('page') ?? 0)
-        const anchor = Number(url.searchParams.get('anchor') ?? 0)
-        const check = (url.searchParams.get('check') ?? '').split(',').filter(Boolean).map(Number)
-        const inspect = (url.searchParams.get('inspect') ?? '').split(',').filter(Boolean)
-        if (![page, anchor, ...check].every(n => Number.isSafeInteger(n) && n >= 0) || check.length > MAX_CHECKS ||
-          inspect.length > MAX_CHECKS || !inspect.every(hash => /^0x[0-9a-f]{64}$/i.test(hash))) {
-          return send({ error: 'parameters' }, 400)
-        }
-        return send(await hall.read(page, check, anchor, inspect))
+        const args = parameters(url.searchParams)
+        if (!args) return send({ error: 'parameters' }, 400)
+        return send(await cache.get(await resolve(), args))
       }
+      if (url.search) return send({ error: 'parameters' }, 400)
       const data = await body(req)
       if (!data || typeof data !== 'object') return send({ status: 'rejected', reason: 'invalid' }, 400)
       const { guest, action } = data as {guest?: unknown; action?: {kind?: unknown}}
       // Leave room for an explicit etch or release while the automatic Story backlog catches up.
       const automatic = action?.kind === 'land' || action?.kind === 'discover'
       const lane = automatic ? 'auto:' : 'guest:'
-      if (typeof guest === 'string' && (!allow(lane + guest.toLowerCase(), 10) ||
-        (automatic && !allow('auto:global', 26)) || !allow('global', 36))) {
+      if (typeof guest === 'string' && (!take(lane + guest.toLowerCase(), 10) ||
+        (automatic && !take('auto:global', 26)) || !take('global', 36))) {
         return send({ status: 'retry', reason: 'rate' })
       }
-      return send(await hall.relay(data))
+      const result = await (await resolve()).relay(data)
+      if (result.status === 'confirmed') cache.invalidate()
+      return send(result)
     } catch (error) {
       const reason = error instanceof ChainFault ? error.message : 'rpc'
-      const disabled = ['not-deployed', 'deployment', 'no-signer', 'reserve', 'wrong-network'].includes(reason)
+      const disabled = ['not-deployed', 'deployment', 'no-signer', 'reserve', 'daily-gas', 'journal', 'wrong-network'].includes(reason)
       send({ status: post ? 'retry' : disabled ? 'disabled' : 'offline', reason })
     }
   }

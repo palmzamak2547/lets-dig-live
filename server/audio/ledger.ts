@@ -71,11 +71,15 @@ export type BudgetOptions = {
   send?: typeof fetch
 }
 
+export function creditCap(value = process.env.ELEVEN_DAILY_CAP) {
+  return value && /^[1-9]\d{0,15}$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : 0
+}
+
 export function audioOptions(): BudgetOptions {
   return {
     dir: '.local/eleven',
     key: process.env.ELEVENLABS_API_KEY?.trim(),
-    dailyCap: Number(process.env.ELEVEN_DAILY_CAP ?? 0),
+    dailyCap: creditCap(),
     offline: process.env.LETSDIG_OFFLINE === '1'
   }
 }
@@ -85,7 +89,43 @@ export function periodName(now: number) {
 }
 
 const credits = (n: number) => Number.isSafeInteger(n) && n >= 0
-const used = (period: Period) => period.charges.reduce((sum, c) => sum + c.debit, 0)
+const debit = (c: Charge) => c.state === 'reported' ? c.debit : Math.max(c.reserved, c.debit)
+const used = (period: Period) => period.charges.reduce((sum, c) => sum + debit(c), 0)
+
+function validPeriod(value: Period) {
+  if (!value || !credits(value.starting) || !credits(value.cap) || value.cap > value.starting ||
+    (value.pauseUntil !== undefined && !credits(value.pauseUntil)) ||
+    (value.blocked !== undefined && typeof value.blocked !== 'boolean') ||
+    !Array.isArray(value.charges)) return false
+  return value.charges.every(c => c && credits(c.debit) && credits(c.reserved) &&
+    typeof c.purpose === 'string' && typeof c.id === 'string' && /^[0-9a-f]{64}$/.test(c.id) &&
+    ['reserved', 'reported', 'upper-bound', 'failed'].includes(c.state) &&
+    (c.state !== 'reserved' || c.debit === c.reserved)) && credits(used(value))
+}
+
+async function boundedBytes(response: Response, limit: number) {
+  if (!response.body || Number(response.headers.get('content-length')) > limit) {
+    await response.body?.cancel()
+    throw new AudioIssue('oversized-response')
+  }
+  const stream = response.body.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  try {
+    for (;;) {
+      const { done, value } = await stream.read()
+      if (done) break
+      size += value.byteLength
+      if (size > limit) {
+        await stream.cancel()
+        throw new AudioIssue('oversized-response')
+      }
+      chunks.push(value)
+    }
+  } finally { stream.releaseLock() }
+  if (!size) throw new AudioIssue('invalid-response')
+  return Buffer.concat(chunks, size)
+}
 
 /**
  * One owner of all credit decisions for the CLI and Node service.
@@ -142,23 +182,39 @@ export class CreditBook {
       method: 'GET', signal: AbortSignal.timeout(5000)
     })
     if (!response.ok) throw new AudioIssue('quota-http-' + response.status)
-    const data = await response.json() as Record<string, number>
+    let data: Record<string, number>
+    try { data = JSON.parse((await boundedBytes(response, 64 * 1024)).toString('utf8')) }
+    catch { throw new AudioIssue('quota-format') }
+    if (!data || typeof data !== 'object') throw new AudioIssue('quota-format')
     const { character_limit: limit, character_count: spent, voice_limit: max, voice_slots_used: slots } = data
     if (![limit, spent, max, slots].every(credits)) throw new AudioIssue('quota-format')
     return { remaining: Math.max(0, limit - spent), slots: Math.max(0, max - slots) }
   }
 
-  private async localPeriod() {
+  private async localPeriod(allowBlocked = false) {
     const key = periodName(this.now())
-    const journal = await readJson<Journal>(this.journal, { version: 1, periods: {} })
-    if (journal.version !== 1 || !journal.periods) throw new AudioIssue('invalid-ledger')
-    const existing = journal.periods[key]
-    if (existing && (!credits(existing.starting) || !credits(existing.cap) ||
-        !existing.charges?.every(c => credits(c.debit) && credits(c.reserved) && typeof c.purpose === 'string'))) {
-      throw new AudioIssue('invalid-ledger')
+    const journal = await readJson<Journal>(this.journal, { version: 1, periods: {} }, 8 * 1024 * 1024)
+    if (!journal || journal.version !== 1 || !journal.periods || typeof journal.periods !== 'object' ||
+      Array.isArray(journal.periods)) throw new AudioIssue('invalid-ledger')
+    for (const [day, period] of Object.entries(journal.periods)) {
+      if ((day !== 'build' && (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day > key ||
+        !Number.isFinite(Date.parse(day)) || new Date(day).toISOString().slice(0, 10) !== day)) ||
+        !validPeriod(period)) throw new AudioIssue('invalid-ledger')
     }
-    if (existing?.blocked) throw new AudioIssue('price-review')
+    const existing = journal.periods[key]
+    if (existing?.blocked && !allowBlocked) throw new AudioIssue('price-review')
     return { key, journal, existing }
+  }
+
+  /** Local operation totals include every pending and uncertain reservation. No provider traffic. */
+  async summary() {
+    const { key, existing } = await this.localPeriod(true)
+    const limit = credits(this.options.dailyCap) ? this.options.dailyCap : 0
+    return {
+      day: key, cap: existing ? Math.min(existing.starting, limit) : limit, charged: existing ? used(existing) : 0,
+      count: existing?.charges.length ?? 0, blocked: !!this.blocked || !!existing?.blocked,
+      held: existing?.charges.reduce((sum, c) => sum + (c.state === 'reported' ? 0 : debit(c)), 0) ?? 0,
+    }
   }
 
   /** Read-only status for the companion UI. The real reservation checks fresh quota under the lock. */
@@ -180,7 +236,7 @@ export class CreditBook {
     const prepared = this.prepared
     this.prepared = undefined
     const canReuse = usePreflight && prepared && prepared.key === key &&
-      prepared.revision === existing?.charges.length && this.now() - prepared.at < 1500
+      prepared.revision === existing?.charges.length && this.now() >= prepared.at && this.now() - prepared.at < 1500
     // On a large bake a GET for every clip plus every transcript can exhaust
     // the subscription route's rate limit. For at most 12 seconds, deduct
     // every intervening reservation from the snapshot, including other writers.
@@ -200,6 +256,7 @@ export class CreditBook {
       quota = await this.subscription()
       if (startBatch || snapshot) this.batch = { key, revision: existing?.charges.length ?? 0, at: this.now(), quota }
     }
+    if (key !== periodName(this.now())) throw new AudioIssue('day-changed')
     const initialCap = key === 'build' ? Math.floor(quota.remaining * 0.60) : this.options.dailyCap
     const period: Period = existing ?? {
       starting: quota.remaining, cap: Math.min(initialCap, quota.remaining), charges: []
@@ -274,7 +331,8 @@ export class CreditBook {
       return exclusive(this.dir, 'credits', async () => {
         const hit = agent ? null : await readJson<Cached | null>(cacheFile, null)
         if (hit) return serve(hit, true)
-        const { journal, period, available, quota } = await this.period(true)
+        if (init.signal?.aborted) throw new AudioIssue('timeout')
+        const { key, journal, period, available, quota } = await this.period(true)
         if (call.reserve > available) throw new AudioIssue('insufficient-credits')
         if (call.path === '/v1/text-to-voice' && quota.slots < 1) throw new AudioIssue('no-voice-slot')
         if (Object.values(journal.periods).some(p => p.charges.some(c => c.id === id))) {
@@ -286,6 +344,13 @@ export class CreditBook {
         }
         period.charges.push(charge)
         await writeJson(this.journal, journal)
+        // If the quota lookup or durable write straddled midnight, no bytes were sent yet.
+        // Undo this unsent reservation under the same lock. A later attempt can use the new day.
+        if (key !== periodName(this.now()) || init.signal?.aborted) {
+          period.charges.pop()
+          await writeJson(this.journal, journal)
+          throw new AudioIssue(init.signal?.aborted ? 'timeout' : 'day-changed')
+        }
         try {
           if (call.reserve > 0) this.paid++
           const response = await this.transmit(url, init)
@@ -323,9 +388,7 @@ export class CreditBook {
           } else {
             charge.state = 'upper-bound'
           }
-          if (Number(headers.get('content-length')) > MAX_RESPONSE) throw new AudioIssue('oversized-response')
-          const bytes = Buffer.from(await response.arrayBuffer())
-          if (!bytes.length || bytes.length > MAX_RESPONSE) throw new AudioIssue('invalid-response')
+          const bytes = await boundedBytes(response, MAX_RESPONSE)
           if (agent) {
             receipt.debit = charge.debit
             return new Response(bytes, { headers: { 'content-type': 'application/json' } })
@@ -338,7 +401,9 @@ export class CreditBook {
           await writeJson(cacheFile, saved)
           return serve(saved, false)
         } catch (error) {
+          // Headers alone cannot establish a complete response. Retain the original hold on ambiguity.
           charge.state = 'failed'
+          charge.debit = debit(charge)
           throw error
         } finally {
           await writeJson(this.journal, journal)

@@ -1,5 +1,54 @@
 # Let's Dig • handoff
 
+## Second pass · 14 December 2026 · current
+
+- Second brief at `work/pass2/brief.md`. From fa7f6b6 at 08:16:40 Bangkok / 01:16:40 UTC, freeze 13:46:40 / 06:46:40, finish 14:16:40 / 07:16:40. Work order and release gates supersede historical run notes. Keep GPU jobs serial, check memory and leave 2 GiB disk free. No deployment token here. No publishing or third-party accounts. Never falsify a public etch.
+- Entry measurements in MiB, 08:17. C free 8,105 (6,554 at discovery), physical memory 8,453 free of 32,456. Workspace logical 4,985.77, node_modules 335.14, dist 19.65, .git 102.51, supplied assets 69.83, public 17.95, outputs 527.22, private ElevenLabs cache 35.12, old OS voices 4.06, work 3,872.44 including verification 332.07, old reel/reel2 752.97, audio2 699.80, bake 139.60 and test checkout copies. Hard-linked bytes can overlap.
+- Run one Chrome/3D job at a time. Lightweight motion licensing research, listening and defensive server review proceed independently. Keep original deliverables and account caches until replacements are validated. Validate each grouped change with the full gate before local commit.
+
+- Removed 395 verified project intermediates, 1,064.86 MiB. Three duplicate masters (327.34 MiB), six earlier silent reels (542.93), a premux trailer (70.34), 166 duplicate bank assets (15.20), 219 superseded PCM renders (109.02). File inventory in `work/pass2/cleanup.json`. Original outputs intact. Entry gate green, 109 tests, 39 chain tests, 3,000 players, both browser gates. Captures at 1920×1080 and 390×844 in `work/pass2/before/`. Phone harness initially expected a desktop Hall stand, so the last leg used a row and recorded the missing control.
+- Quaternius Universal Animation Library Standard 1, CC0 1.0 reviewed and source acquired within 3 minutes. Ship only needed tracks and the bake recipe. Audited the 118 baked utterances, including four transcript discrepancies resolved by listening. No new paid takes justified. Address the mix from existing samples.
+- The release uses a separate public build with internal controls removed. Default caps are zero. Only local, defensive tests and process-isolated doubles exercise quota/refusal boundaries. No real paid or signed load testing.
+
+### Ranked work order · [matched frames and clips](outputs/Before-After/index.html)
+
+|Rank|Entry frame|First impression at fa7f6b6|
+|---:|---|---|
+|[1](outputs/Before-After/index.html#cut-1)|<img width="126" alt="00-cold" src="outputs/Before-After/1-before.webp">|A tiny, lifeless start prompt sits in black while the whole bank loads.|
+|[2](outputs/Before-After/index.html#cut-2)|<img width="63" alt="01-strike" src="outputs/Before-After/2-before.webp">|Kubit is outside the phone frame. The anvil strike has almost no body on small speakers.|
+|[3](outputs/Before-After/index.html#cut-3)|<img width="126" alt="04-title" src="outputs/Before-After/3-before.webp">|Floating status tags and a generic start button detach the title from the foundry.|
+|[4](outputs/Before-After/index.html#cut-4)|<img width="126" alt="05-meet" src="outputs/Before-After/4-before.webp">|Perfect square rock faces, identical seams and yellow crosses expose the dig grid.|
+|[5](outputs/Before-After/index.html#cut-5)|<img width="126" alt="before" src="outputs/Before-After/5-before.webp">|The walk is rigid, the boots drift and the drill penetrates the floor on contact.|
+|[6](outputs/Before-After/index.html#cut-6)|<img width="63" alt="07-shade" src="outputs/Before-After/6-before.webp">|Phone badges crowd the view and tiny arrow buttons give no natural thumb position.|
+|[7](outputs/Before-After/index.html#cut-7)|<img width="126" alt="06-ping" src="outputs/Before-After/7-before.webp">|A blanket of bright replies hides their source and masks Echo’s warning.|
+|[8](outputs/Before-After/index.html#cut-8)|<img width="126" alt="08-mined" src="outputs/Before-After/8-before.webp">|Broken rock ends in straight cuts, with light confetti and a thin hit.|
+|[9](outputs/Before-After/index.html#cut-9)|<img width="63" alt="09-low" src="outputs/Before-After/9-before.webp">|Air and climb cost recede under a pink border. The warning feels detached from the body.|
+|[10](outputs/Before-After/index.html#cut-10)|<img width="126" alt="10-banked" src="outputs/Before-After/10-before.webp">|The banked haul barely registers. Urgent lines carry on after the climb.|
+|[11](outputs/Before-After/index.html#cut-11)|<img width="126" alt="11-shop" src="outputs/Before-After/11-before.webp">|An overlit Echo hangs beside a flat blue price table.|
+|[12](outputs/Before-After/index.html#cut-12)|<img width="63" alt="12-sale" src="outputs/Before-After/12-before.webp">|A receipt crosses Echo’s eyes while the money jumps and every sale sounds the same.|
+|[13](outputs/Before-After/index.html#cut-13)|<img width="126" alt="13-crucible" src="outputs/Before-After/13-before.webp">|The crucible is a list of counters with no visible weight or sense of the chord.|
+|[14](outputs/Before-After/index.html#cut-14)|<img width="126" alt="14-fire" src="outputs/Before-After/14-before.webp">|Small beat rectangles and a bright pill leave the downbeat ambiguous.|
+|[15](outputs/Before-After/index.html#cut-15)|<img width="63" alt="15-listen" src="outputs/Before-After/15-before.webp">|The answer looks like the call, and text and timings compete in portrait.|
+|[16](outputs/Before-After/index.html#cut-16)|<img width="126" alt="16-quench" src="outputs/Before-After/16-before.webp">|The white burst has no rising steam or convincing change in temperature.|
+|[17](outputs/Before-After/index.html#cut-17)|<img width="126" alt="17-birth" src="outputs/Before-After/17-before.webp">|Blue stat cards scatter the focus at the moment the tool speaks.|
+|[18](outputs/Before-After/index.html#cut-18)|<img width="126" alt="18-motherlode" src="outputs/Before-After/18-before.webp">|A small faceted jewel sits over a void with little effect on nearby rock.|
+|[19](outputs/Before-After/index.html#cut-19)|<img width="126" alt="18b-break" src="outputs/Before-After/19-before.webp">|The rupture leaves a square opening and a quiet click where mass should fall.|
+|[20](outputs/Before-After/index.html#cut-20)|<img width="126" alt="19-reveal" src="outputs/Before-After/20-before.webp">|White-hot flat orange rails drown the depth and silhouette of the second world.|
+|[21](outputs/Before-After/index.html#cut-21)|<img width="63" alt="21-local-hall" src="outputs/Before-After/21-before.webp">|The narrow Hall loses the listening stand and crowds the header.|
+|[22](outputs/Before-After/index.html#cut-22)|<img width="126" alt="23-collapse" src="outputs/Before-After/22-before.webp">|The loss is a dim line of text. The reason and retry are hard to see.|
+|[23](outputs/Before-After/index.html#cut-23)|<img width="126" alt="28-settings" src="outputs/Before-After/23-before.webp">|The pause sheet uses browser sliders, with no device choice, explanation or live cost.|
+|[24](outputs/Before-After/index.html#cut-24)|<img width="63" alt="29-shake" src="outputs/Before-After/24-before.webp">|The geode and other popups float in anonymous dark rectangles.|
+|[25](outputs/Before-After/index.html#cut-25)|<img width="63" alt="36-wallet" src="outputs/Before-After/25-before.webp">|The wallet form feels separate from the mine and offers no portable way back after storage loss.|
+
+### Checkpoints and fault ledger
+
+- First three frames paired. Cause of the dead opening was the renderer, meshes and a full sound bank sharing the input gate. The entry now starts from a ~31 kB gzip script with a die that takes real strikes. `scripts/open-check.ts` timed out before the fix, then accepted two taps while holding the model requests, two more after release and played the recorded lap with WebGL 2 disabled. Portrait had used the landscape centre and too short a lens distance. The new camera and early light keep Kubit visible from frame one. The title now uses a struck stamp, bronze rails and a raised dive lever.
+- A queued danger line survived the safe lift and an active subtitle outlived its signal. Added a scene guard, dismissed stale captions, retired urgent speech on deposit. Red then green in `tests/dialogue.test.ts`. Voice restart on locale change, paused UI silence, sonar masking, thin impacts, flat transactions, lack of occlusion and overlapping prefetch attacks covered by `tests/sound/{dispatch,materials}.test.ts`. Red logs in `work/pass2/ears/`. Use `audio.ui` on the dispatched action. Stage keeps all cues. A normal start prioritises the strike and nearby scene.
+- Server failures reproduced with in-process doubles. Uncapped gas, unresolved transactions, crossed midnight, damaged and exhausted ledgers and duplicate Hall reads now use durable holds, Bangkok dates and shared in-flight reads. Missing HTTPS host, origin, rate and browser policies now fail closed on public writes. `tests/gas.test.ts` and `tests/server.test.ts` cover 16 cases. Same-origin reads without Origin are allowed. Private report and alerts at /ops. See [operations](docs/OPERATIONS.md).
+- Warm socketless GET median/p95 in ms over 25 requests, before → after. Hall 0.117/0.229 → 0.249/0.878 (mock adapter calls for 30 identical reads fell 30 → 1), audio status 0.150/0.541 → 0.248/0.662, HTML 0.067/0.696 → 0.058/0.260, JS 1.599/2.854 → 1.523/3.514. Small samples, shared host. Baseline fullscreen Chrome 148 · ANGLE Intel UHD D3D11 · 1920×1080. Low/Ultra FPS 122.44/61.38, p99 19.5/40.0 ms, >33 ms RAF gaps 6/67, input to RAF p99 26.6/39.9 ms, zero long tasks, peak sampled JS 61.5/55.1 MiB, navigation to Stage 3291/3860 ms. `work/pass2/before/bench-*.json` uses JS transpilation to avoid a TSX name helper escaping the page probe.
+
+- 08:41 ICT opening, dispatch and server gate green. `npm run verify` passed 140 unit and 39 local chain tests, 3,000 simulations, Stage lap 33.5 game seconds, independent dive, cache, recovery and isolated voice room. No paid calls. `npm run verify:open` passed separately.
+
 ## Run and boundaries
 
 - Bangkok, 14 Dec 2026. Started 01:19:34 ICT (13 Dec 18:19:34 UTC). Spine checkpoint 03:19, final feature freeze 06:34, hard stop 07:19:34 ICT. Six hours from start. Local commits only. Inspect the working tree before changing it.

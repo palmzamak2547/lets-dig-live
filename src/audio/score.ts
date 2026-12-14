@@ -14,6 +14,7 @@ export type SoundFrame = {
   threat?: number
   shade?: number
   layers?: number
+  working?: boolean
   bag?: readonly number[]
   paused?: boolean
   link?: number
@@ -213,6 +214,12 @@ export function sequence(frame: SoundFrame, step: number): Note[] {
   const add = (id: string, gain: number, semis = 0, pan = 0, delay = 0, bus: Bus = 'music') =>
     notes.push(note(id, gain, pitch(semis), pan, delay, bus))
 
+  if(isForge && frame.working===false) {
+    // Leave the recipe chord unobstructed. The full count-in starts on fire.
+    if(slot===0)add('beat',.135,6)
+    if(slot===4)add('tick',.106,-4)
+    return notes
+  }
   if (on && (inCave || isForge)) {
     // A weakening tank replaces the drum with the heart on the same clock.
     const energy = (isForge ? .58 : isBoss ? .56 : .31) * (1 - .82 * red)
@@ -222,11 +229,15 @@ export function sequence(frame: SoundFrame, step: number): Note[] {
   }
   if (inCave && red > 0 && on) {
     const pulse = Math.sqrt(red)
-    add('low', pulse * 1.06, -1 + 5 * red, 0, 0, 'effects')
-    // The upper pressure click survives the high-pass on venue systems.
-    add('beat', pulse * .24, 7 + 3 * red, .03, .012, 'effects')
-    if (beat % 3 === 1) add('breath', pulse * .66, red * 3, .13, .041, 'effects')
-    if (beat % 3 === 2) add('static', red * .18, 2, -.11, .073, 'effects')
+    // The second contraction comes closer as pressure falls. Its pitch
+    // and a muted gauge tap still carry on a speaker without a bass driver.
+    const second=.205-.073*red
+    add('low',pulse*.91,-1+4*red,0,0,'effects')
+    notes.push(layer('low',pulse*.48,1.61+.28*red,0,second,{hold:.037,release:.19}))
+    notes.push(layer('tick',pulse*.26,1.23,.03,.007,{lowpass:770,release:.09}))
+    if(beat%3===1)notes.push(layer('breath',pulse*.49,.72+.11*phrase,.13,.046,
+      {offset:.29,lowpass:3100-900*red,attack:.072,hold:.18,release:.65}))
+    if(beat%3===2)notes.push(layer('static',red*.11,.8,-.09,.082,{lowpass:2710,release:.27}))
   }
   if (inCave) {
     const fullness = Math.sqrt(Math.max(1, bag.filter(n => n > 0).length / 5))
@@ -423,6 +434,16 @@ export function veinNotes(index: number, gain: number, pan: number): Note[] {
   }
 }
 
+/** The 66 Hz source is nearly lost after Stage EQ. Two shorter stretches
+ * put weight around 120–190 Hz, in front of the fracture pressure drop. */
+function fallingMass(zone:0|1|2):Note[] {
+  return [
+    layer('beat',.72,[1.88,1.69,2.16][zone],0,.006,{bend:487,slide:.022,hold:.055,release:.39}),
+    layer('bass',.46,[.63,.54,.72][zone],0,.022,{bend:316,slide:.061,lowpass:620,release:.37}),
+    layer('whoosh',.56,[1.71,1.56,1.92][zone],0,.034,{offset:.092,lowpass:870,hold:.081,release:.46}),
+  ]
+}
+
 export function effectNotes(id: Fx, take = 0, frame?: SoundFrame): Note[] {
   const n = note
   const colour = pitch([0, 2, -2, 1, -1, 3][Math.abs(take) % 6])
@@ -443,12 +464,16 @@ export function effectNotes(id: Fx, take = 0, frame?: SoundFrame): Note[] {
   ]
   if (id === 'break' && zone === 1) return [
     n('brassBreak',1.01),
+    ...fallingMass(zone),
+    layer('beat',.32,2.49,.11,.098,{release:.32}),
     layer('anvil',.53,.43,0,.011,{lowpass:780,release:1.48}),
     layer('quench',.64,.76,-.57,.086,{offset:.12,release:1.54}),
     layer('brassBreak',.43,1.43,.67,.22,{highpass:1190,release:.73}),
   ]
   if (id === 'break' && zone === 2) return [
     n('hushBreak',1.09),
+    ...fallingMass(zone),
+    layer('hushBreak',.89,.55,-.21,.018,{offset:.047,lowpass:2650,release:.17}),
     layer('hurt',.67,.86,0,.002,{lowpass:1060,release:.71}),
     layer('ore8',.49,.5,0,.022,{bend:1170,slide:.068,release:.79}),
     layer('crackle',.38,1.38,-.57,.083,{release:.29}),
@@ -473,9 +498,10 @@ export function effectNotes(id: Fx, take = 0, frame?: SoundFrame): Note[] {
         layer('anvil', .79, rate, 0, 0, { steel:true, highpass:640, release:2.1, hold:.17 }),
         layer('hammer', .58, rate * 1.47, .05, .003, { highpass:1680, release:.32, bend:88 }),
         layer('crackle', .54, .67 + strike * .09, -.09, 0, { highpass:1090, release:.22 }),
-        layer('anvil', .72, .51, 0, .006, { lowpass:305, release:.68, bend:320, slide:.023 }),
-        layer('rock', .42, .49, .11, .012, { lowpass:1100, release:.42 }),
-        n('beat', .77, .67, 0, .018),
+        layer('beat', .59, 1.94, 0, .008, {hold:.046,release:.34,bend:340,slide:.025}),
+        layer('bass', .37, .66, 0, .019, {lowpass:650,release:.35,bend:235,slide:.031}),
+        layer('rock', .42, .49, .11, .012, {offset:.081,lowpass:1240,release:.42}),
+        layer('whoosh',.27,1.56,0,.032,{offset:.091,lowpass:870,hold:.061,release:.41}),
         layer('anvil', .24, rate * .997, -.85, .127, { steel:true, lowpass:2860, attack:.019, release:1.86 }),
         layer('anvil', .16, rate * 1.007, .79, .243, { steel:true, lowpass:2010, attack:.043, release:2 }),
       ]
@@ -501,10 +527,19 @@ export function effectNotes(id: Fx, take = 0, frame?: SoundFrame): Note[] {
       layer('whoosh',.31,.84,0,0,{offset:.074,lowpass:820,release:1.64}),
       n('shimmer',.21,.91,.31,.117),
     ]
-    case 'hit': return [n('hammer',.59,.93*colour), n('beat',.41,1.39*colour)]
-    case 'rock': return [n('rock',.78,colour)]
+    case 'hit': return [
+      n('hammer',.59,.93*colour),
+      layer('beat',.39,1.92*colour,0,.01,{bend:275,slide:.016,release:.26}),
+    ]
+    case 'rock': return [
+      layer('beat',.43,1.93,0,.004,{bend:339,slide:.029,release:.3}),
+      layer('hammer',.29,.71*colour,0,0,{lowpass:1810,release:.19}),
+      layer('rock',.75,.85*colour,.04,.011,{offset:.079,lowpass:5940,release:.52,hold:.133}),
+      layer('rock',.29,1.28*colour,take%2?.43:-.43,.123,{offset:.083,lowpass:3300,release:.3}),
+    ]
     case 'resonant': return [
       layer('hammer',.55,1.13,0,0,{highpass:800,release:.32}),
+      layer('beat',.39,2.12,0,.006,{bend:198,slide:.017,release:.31}),
       layer('crackle',.34,1.13,.06,.015,{release:.28}),n('shimmer',.27,1.26,0,.046),
     ]
     case 'flawless': return [n('ore2',.56,2), n('ore0',.5,4,.18,.09), n('shimmer',.55,1,.11,.16)]
@@ -522,9 +557,10 @@ export function effectNotes(id: Fx, take = 0, frame?: SoundFrame): Note[] {
     case 'hurt': return [n('hurt',.89), n('static',.29,.87)]
     case 'kill': return [n('hurt',.54,1.48), n('crackle',.68,.83,.08,.08), n('coin',.74,.84,0,.24)]
     case 'low': return [
-      n('low',1.11,.94), n('breath',.78,.91,0,.024),
-      layer('low',.34,1.66,0,.038,{highpass:145,release:.31}),
-      layer('static',.2,1.16,-.18,.029,{highpass:1780,release:.36}),
+      n('low',.98,1.03),
+      layer('breath',.52,.82,0,.024,{offset:.36,lowpass:3310,attack:.033,hold:.31,release:.71}),
+      layer('low',.54,1.69,0,.174,{highpass:112,hold:.04,release:.29}),
+      layer('static',.16,1.02,-.18,.029,{lowpass:2590,release:.36}),
       layer('hurt',.38,.68,.18,0,{lowpass:505,release:.73}),
     ]
     case 'collapse': return [n('rock',.68,.56), n('hurt',.61,.67), n('bass',.38,.55)]
@@ -538,7 +574,11 @@ export function effectNotes(id: Fx, take = 0, frame?: SoundFrame): Note[] {
       n('beat',.47,.82),
     ]
     case 'miss': return [n('tick',.63,.56), n('rock',.31,.74)]
-    case 'quench': return [n('quench',.97)]
+    case 'quench': return [
+      n('quench',.97),
+      layer('brassBreak',.39,.76,.27,.086,{offset:.129,attack:.073,highpass:1490,lowpass:6710,hold:.153,release:.83}),
+      layer('breath',.32,.72,-.21,.133,{offset:.3,attack:.22,lowpass:3900,hold:.157,release:.62}),
+    ]
     case 'birth': return [n('birth',.86)]
     case 'boss': return [
       layer('hurt',.54,.56,0,0,{lowpass:660,release:1.23}),
@@ -547,7 +587,9 @@ export function effectNotes(id: Fx, take = 0, frame?: SoundFrame): Note[] {
       layer('vista',.42,.62,0,.096,{offset:.27,attack:.12,release:3.8,lowpass:940}),
     ]
     case 'break': return [
-      n('break',1.03), layer('rock',.74,.34,0,.107,{lowpass:960,release:1.44}),
+      n('break',1.03), ...fallingMass(zone),
+      layer('brassBreak',.5,.52,0,.018,{offset:.026,lowpass:2560,hold:.13,release:.67}),
+      layer('rock',.71,.48,0,.077,{offset:.083,lowpass:1580,release:.78}),
       layer('crackle',.34,.74,-.79,.17,{release:.63}),
       layer('crackle',.38,1.19,.78,.291,{release:.51}),
       layer('whoosh',.61,.68,0,.36,{lowpass:2050,release:2,hold:.23}),

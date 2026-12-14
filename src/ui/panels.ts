@@ -1,3 +1,4 @@
+import { strikePrompt } from './seal.ts'
 import { instrument, type Exhibit } from './exhibit.ts'
 import { photoScene } from './postcard.ts'
 import { available } from '../echo/tools.ts'
@@ -17,11 +18,11 @@ const btn=(action:string,text:string,hot='',mark?:Mark,style='',disable=false,ti
   '<button data-do="'+action+'" class="btn '+style+'"'+(disable?' disabled':'')+(title?' aria-label="'+esc(title)+'" title="'+esc(title)+'"':'')+'>'+
   (mark?icon(mark):'')+(text?'<span>'+text+'</span>':'')+(hot?key(hot):'')+'</button>'
 const small=(action:string,mark:Mark,title:string,style='')=>btn(action,'','',mark,'icon-btn '+style,false,title)
-const coin=(n:number)=>'<b class="coin">'+icon('coin')+n+'</b>'
+const coin=(n:number)=>'<b class="coin">'+icon('coin')+'<span data-value="coins">'+n+'</span></b>'
 const chapter=(text:string)=>'<div class="chapter"><i></i>'+text+'<i></i></div>'
 const address=(v?:string)=>v?v.slice(0,6)+'…'+v.slice(-4):'—'
 const tradeResources=(g:DigGame,l:Settings['lang'])=>'<div class="bank">'+coin(g.p.coins)+
-  ORES.map((o,i)=>i<4||g.p.stock[i]?'<span title="'+o[l]+'">'+gem(i)+'<b>'+g.p.stock[i]+'</b></span>':'').join('')+
+  ORES.map((o,i)=>i<4||g.p.stock[i]?'<span title="'+o[l]+'">'+gem(i)+'<b data-value="stock'+i+'">'+g.p.stock[i]+'</b></span>':'').join('')+
   '<span class="core">'+icon('shadow')+g.p.shadows+'</span></div>'
 
 const toolIcon:Mark[]=['pick','drill','hammer']
@@ -50,13 +51,7 @@ export function top({prefs,g,net}:PanelState){
     small('settings','settings',t('ตั้งค่าและวิธีเล่น (Esc)','Settings and controls (Esc)'))+'</div></div>'
 }
 export function cold({g,prefs}:PanelState) {
-  const t=textFor(prefs.lang)
-  const touch=document.documentElement.dataset.input==='touch'
-  const hint=touch?['แตะเพื่อตีทั่ง','Tap to strike']:['กดปุ่มใดก็ได้เพื่อตีทั่ง','Press any key to strike']
-  const text=g.strikes?t('ตีอีกครั้ง','Strike again'):t(hint[0],hint[1])
-  return '<button type="button" data-do="strike" class="cold-prompt '+(g.strikes?'again':'')+'"><span class="seal">'+icon('anvil')+'</span>'+
-    '<b>'+text+'</b>'+(prefs.stage?'<small>'+ (prefs.lang==='th'?(g.strikes?'Strike again':hint[1]):(g.strikes?'ตีอีกครั้ง':hint[0]))+'</small>':'')+
-    (g.strikes?'<span class="notches">'+[0,1,2,3].map(i=>'<i class="'+(i<g.strikes?'on':'')+'"></i>').join('')+'</span>':'')+'</button>'
+  return strikePrompt(prefs,g.strikes)
 }
 function lightBalance(g:DigGame,t:Translate){
   const bank=g.p.light

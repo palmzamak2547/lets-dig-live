@@ -1,4 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { mark } from '../ops.ts'
+import { limiter } from '../policy.ts'
 import { Companion } from './service.ts'
 
 const local = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
@@ -21,6 +23,7 @@ async function language(req: IncomingMessage) {
 
 export function createAgentRoute(agent = new Companion()) {
   let last = 0, active = false
+  const { allow } = limiter()
   return async function agentRoute(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
     if (!req.url?.startsWith('/api/agent/')) return false
     res.setHeader('Cache-Control', 'private, no-store')
@@ -34,7 +37,7 @@ export function createAgentRoute(agent = new Companion()) {
     const host = req.headers.host ?? ''
     const loopback = local.has(req.socket.remoteAddress ?? '') && /^(?:127\.0\.0\.1|localhost)(?::\d+)?$/i.test(host)
     if (req.url === '/api/agent/status' && req.method === 'GET') {
-      return reply(200, loopback ? await agent.status() : disabled)
+      return reply(200, loopback && allow(req, 'status', 60, 30) ? await agent.status() : disabled)
     }
     if (req.url !== '/api/agent/session' || req.method !== 'POST') return reply(404, disabled)
     if (!loopback || req.headers.origin !== 'http://' + host ||
@@ -43,11 +46,11 @@ export function createAgentRoute(agent = new Companion()) {
     }
     const lang = await language(req).catch(() => undefined)
     if (!lang) return reply(400, disabled)
-    if (active || Date.now() - last < 10000) return reply(429, disabled)
+    if (!allow(req, 'session', 6, 4) || active || Date.now() - last < 10000) return reply(429, disabled)
     last = Date.now()
     active = true
     try { return reply(200, await agent.session(lang)) }
-    catch { return reply(204) }
+    catch { mark(res, 'fallback'); return reply(204) }
     finally { active = false }
   }
 }

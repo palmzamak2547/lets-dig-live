@@ -77,6 +77,7 @@ export class Graph {
   private readonly rumble: BiquadFilterNode
   private readonly presence: BiquadFilterNode
   private readonly hush: GainNode
+  private readonly sceneGate: GainNode
   private readonly gate: GainNode
   private readonly goals = new WeakMap<AudioParam, number>()
   private readonly active = new Set<Playing>()
@@ -127,13 +128,16 @@ export class Graph {
     this.lowPass.connect(this.rumble)
 
     // Exact mid/side width interpolation. Centre information survives mono PA.
-    const mix = gain(ctx)
+    const stereo = gain(ctx)
     this.width = gain(ctx, 1, this.lowPass)
     this.mono = gain(ctx, 0, this.lowPass)
     this.mono.channelCount = 1
     this.mono.channelCountMode = 'explicit'
-    mix.connect(this.width)
-    mix.connect(this.mono)
+    stereo.connect(this.width)
+    stereo.connect(this.mono)
+    // The settings detents bypass only the paused scene, never the master,
+    // pressure gate, quench, capture, PA EQ or limiter.
+    const mix = this.sceneGate = gain(ctx, 1, stereo)
     this.world = gain(ctx, 1, mix)
     this.duck = gain(ctx, 1, this.world)
     this.link = ctx.createBiquadFilter()
@@ -154,7 +158,7 @@ export class Graph {
       ambience: gain(ctx, 1, this.world),
       effects: gain(ctx, 1, this.effectDuck),
       voice: gain(ctx, 1, this.link),
-      interface: gain(ctx, 1, mix),
+      interface: gain(ctx, 1, stereo),
     }
 
     // Ducking and the monster's hole in the mix apply to the reflected score.
@@ -188,12 +192,11 @@ export class Graph {
     const ac = acoustics(frame, stage)
     const voice = talking ? stage ? .29 : .39 : 1
     this.target(this.duck.gain, voice * focus * (1 - .46 * ac.weight), talking || focus < 1 ? .022 : .22)
-    // If the player pings mid-sentence, let the answers through. Ease the
-    // radio back a little but preserve the words and the player's bus levels.
+    // Preserve the low ore fundamentals without opening a hole in the radio
+    // when the player pings in the middle of a warning.
     const listen = !!frame.listening && talking
-    const narration = talking && !listen
-    this.target(this.effectDuck.gain, narration ? .74 : 1, narration ? .013 : listen ? .019 : .13)
-    this.target(this.speechSpace.gain, narration ? -3.4 : 0, narration || listen ? .016 : .15)
+    this.target(this.effectDuck.gain, talking ? listen ? .83 : .74 : 1, talking ? .013 : .13)
+    this.target(this.speechSpace.gain, talking ? listen ? -4.8 : -3.4 : 0, talking ? .016 : .15)
     this.target(this.world.gain, ac.world, .071)
     const hall = frame.scene === 'cold' ? .69 : frame.scene === 'vista' ? .41 : ac.wet
     const fade = ac.room === 'dry' ? .045 : .14
@@ -202,14 +205,16 @@ export class Graph {
     this.target(this.brass.gain, ac.room === 'brass' ? ac.wet : 0, fade)
     this.target(this.width.gain, ac.width)
     this.target(this.mono.gain, 1 - ac.width)
-    this.target(this.lowPass.frequency, Math.max(talking && frame.air > .07 ? 2000 : 230, ac.cutoff), .043)
-    this.target(this.link.frequency, ac.voiceCutoff)
+    const words = talking && frame.air > .07
+    this.target(this.lowPass.frequency, Math.max(words ? 2400 : 230, ac.cutoff), .043)
+    this.target(this.link.frequency, Math.max(words ? 1750 : 0, ac.voiceCutoff))
     this.target(this.rumble.frequency, stage ? 73 : 43, .07)
     this.target(this.presence.gain, stage ? 1.4 : .4, .07)
     const breakUp = Math.sin(frame.time * 33.7) * Math.sin(frame.time * 10.89)
-    const drop = breakUp > .62 - .49 * ac.weakness ? ac.weakness * .9 : 0
-    this.target(this.crackle.gain, (1 - drop) * (listen ? .74 : 1), drop ? .008 : listen ? .023 : .029)
-    const value = this.unmute && !frame.paused ? ac.pressure : 0
+    const drop = breakUp > .62 - .49 * ac.weakness ? ac.weakness * (words ? .51 : .9) : 0
+    this.target(this.crackle.gain, 1 - drop, drop ? .008 : .029)
+    this.target(this.sceneGate.gain, frame.paused ? 0 : 1, frame.paused ? .005 : .019)
+    const value = this.unmute ? ac.pressure : 0
     this.target(this.gate.gain, value, value ? .021 : .003)
   }
 
@@ -273,7 +278,8 @@ export class Graph {
       level.connect(spatial).connect(this.buses[bus])
     } else level.connect(this.buses[bus])
     const start = ctx.currentTime + Math.max(0, delay)
-    const attack = shape?.attack ?? 0
+    // A cut into the middle of a sample can start at a nonzero crossing.
+    const attack = shape?.attack ?? (shape?.offset ? .004 : 0)
     if (attack > 0) {
       level.gain.setValueAtTime(0, start)
       level.gain.linearRampToValueAtTime(amount, start + attack)
@@ -286,7 +292,8 @@ export class Graph {
       bus, source, gain: level, start, duration: buffer.duration / source.playbackRate.value,
       stop: (fade = .016) => {
         const now = ctx.currentTime
-        level.gain.cancelScheduledValues(now)
+        if(level.gain.cancelAndHoldAtTime) level.gain.cancelAndHoldAtTime(now)
+        else level.gain.cancelScheduledValues(now)
         level.gain.setTargetAtTime(0, now, Math.max(.001, fade / 4))
         source.stop(now + fade + .003)
       },
