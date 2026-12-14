@@ -151,6 +151,7 @@ export class Hud {
   private voice?:Caption
   private prev:Phase|'init'='init'
   private redraw=true
+  private sceneFade?:Animation
   private stamps=new Map<string,string>()
   private sounding=-1
   private lastSecond=-1
@@ -552,9 +553,14 @@ export class Hud {
         this.overlay.replaceChildren()
         this.stamps.delete('options')
       }
+      // Keep the dimming layer steady even when pause follows L in the same frame.
+      if(g.paused&&!this.menuOpen)this.sceneFade?.cancel()
       if(animate&&this.lastLang&&prefs.lang!==this.lastLang){
-        for(const node of [this.toolbar,this.scene,this.caption,this.overlay])
-          node.animate?.([{opacity:.66},{opacity:1}],{duration:104})
+        const labels=g.paused?[this.overlay.querySelector('.settings')]:[this.toolbar,this.scene,this.caption]
+        for(const el of labels){
+          const fade=el?.animate?.([{opacity:.66},{opacity:1}],{duration:104})
+          if(el===this.scene)this.sceneFade=fade
+        }
       }
       this.lastLang=prefs.lang
       this.menuOpen=g.paused

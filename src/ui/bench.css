@@ -1,6 +1,4 @@
 /* Hinged instrument cabinet. The same foot rail stays put on every leaf. */
-.cold-tools{position:absolute;right:max(1.3rem,env(safe-area-inset-right));top:max(1.16rem,env(safe-area-inset-top));display:flex;gap:var(--gap-s)}
-.cold-tools .btn{width:max(42px,2.71rem);height:max(42px,2.71rem);min-height:0;padding:0}
 #hud.pause #panel{filter:none;opacity:.49}
 #hud.pause #options{pointer-events:auto}
 #options .veil{background:linear-gradient(90deg,#0d0d0c37,#0d0d0ca6)}

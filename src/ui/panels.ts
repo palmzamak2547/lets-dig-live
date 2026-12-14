@@ -1,4 +1,4 @@
-import { strikePrompt } from './seal.ts'
+import { strikeControls,strikePrompt } from './seal.ts'
 import { instrument, type Exhibit } from './exhibit.ts'
 import { photoScene } from './postcard.ts'
 import { available } from '../echo/tools.ts'
@@ -34,7 +34,7 @@ const zoneTabs=(g:DigGame,l:Settings['lang'])=>g.unlocked?'<div class="ore-tabs"
 const oreGroup=(page:number,fn:(o:typeof ORES[number],i:number)=>string)=>ORES.map((o,i)=>Math.floor(i/4)===page?fn(o,i):'')
 export function top({prefs,g,net,noOutput}:PanelState){
   const l=prefs.lang,t=textFor(l)
-  if(g.phase==='cold')return '<div class="cold-tools">'+small('language','wave',t('ภาษา','Language'))+small('settings','settings',t('ตั้งค่า','Settings'))+'</div>'
+  if(g.phase==='cold')return strikeControls(prefs,false,false,noOutput)
   const status=net.state.status
   const statusText=status==='online'?t('เชื่อมต่อแล้ว','Online'):status==='checking'?t('กำลังเชื่อมต่อ','Connecting'):t('ออฟไลน์','Offline')
   const netText='<div class="network '+status+'"><i></i>KUB Testnet <small>'+statusText+'</small></div>'

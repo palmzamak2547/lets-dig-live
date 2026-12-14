@@ -9,6 +9,10 @@ try{
   const p=await browser.newPage({viewport:{width:360,height:640},isMobile:true,hasTouch:true})
   const interactive=process.argv.includes('--interactive')
   const restricted=process.argv.includes('--no-worker')
+  const quiet=['muted','master','effects','key'].find(k=>process.argv.includes('--quiet='+k))
+  if(quiet&&quiet!=='key')await p.addInitScript(k=>localStorage.setItem('letsdig.prefs.v1',JSON.stringify(
+    k==='muted'?{muted:true}:{levels:{[k]:0}}
+  )),quiet)
   if(restricted)await p.addInitScript("delete window.Worker")
   if(interactive){
     const c=await p.context().newCDPSession(p)
@@ -63,6 +67,7 @@ try{
   await p.goto(app.origin+(interactive?'/?lang=en':'/?qa=1'),{waitUntil:'domcontentloaded'})
   try{
     await p.locator('#first-tap').waitFor()
+    if(quiet==='key')await p.keyboard.press('m')
     for(let i=0;i<4;i++){
       await p.touchscreen.tap(166,335)
       await p.waitForTimeout(255)
@@ -76,10 +81,12 @@ try{
       assert.deepEqual(errors,[])
       if(i===0)console.log('First tap to Web Audio (ms)',Math.round(s.onsets[0]-at),'context',s.state,'interactive',interactive,'worker blocked',restricted)
       assert.ok(s.onsets.some(t=>t>=at&&t-at<50),'no prompt strike on tap '+(i+1)+' at '+s.device+' seconds, scheduled offsets '+s.starts.join(','))
-      if(i===0)assert.ok(s.peak>.03,'the first strike must reach the output')
+      if(quiet)assert.ok(s.peak<.00001,quiet+' leaked audio at startup, peak '+s.peak)
+      else if(i===0)assert.ok(s.peak>.03,'the first strike must reach the output')
       assert.equal(s.over,0)
     }
     const s=await read()
+    if(quiet)console.log('Silent start',quiet,'stayed silent through all four hits')
     console.log('First onsets (ms) with the entire sound bank delayed',s.gestures.map(at=>+(s.onsets.find(t=>t>=at)!-at).toFixed(1)),'output peak',s.peak.toFixed(3))
   }finally{allow()}
   await p.waitForSelector('#hud:not([inert])[data-phase="camp"]',{timeout:32000})

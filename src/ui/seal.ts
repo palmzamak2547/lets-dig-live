@@ -1,4 +1,25 @@
-import type { Settings } from './settings.ts'
+import { codeTitle,padButtons,type Settings } from './settings.ts'
+
+// Also used while the renderer is arriving. Keep the heavy atlas out of the entry.
+export const strikeMarks={
+  sound:'<path d="M4 9h4l5-5v16l-5-5H4z" fill="currentColor"/><path d="M16 8a5.5 5.5 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
+  mute:'<path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/>',
+  settings:'<path d="m10 2 4 0 .75 2.4 2.1.91 2.46-.99 2.22 3.44-1.82 1.99.14 2.35 2.15 1.7-1.45 3.7-2.57-.03-1.76 1.55-.22 2.57-3.95.51-1.17-2.24-2.1-.61-2.28 1.32-2.8-2.94 1.29-2.22L4.25 13 2 11.86l.62-3.95 2.52-.22L6.5 6l-.02-2.1z"/><circle cx="12" cy="12" r="3.4"/>',
+}
+export const stampIcon=(path:string)=>'<svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">'+path+'</svg>'
+
+export function strikeControls(prefs:Pick<Settings,'lang'|'muted'>,loading=false,opening=false,noOutput=false){
+  const th=prefs.lang==='th'
+  const key=loading?'data-first':'data-do'
+  const tool=(id:string,body:string,label:string,pressed?:boolean)=>
+    '<button type="button" '+key+'="'+id+'" class="btn icon-btn" title="'+label+'" aria-label="'+label+'"'+
+    (pressed===undefined?'':' aria-pressed="'+pressed+'"')+'>'+body+'</button>'
+  return '<div class="cold-tools">'+
+    tool('language',th?'<span lang="en">EN</span>':'<span lang="th">ไทย</span>',th?'เปลี่ยนเป็นภาษาอังกฤษ':'Switch to Thai')+
+    tool('mute',stampIcon(prefs.muted||noOutput?strikeMarks.mute:strikeMarks.sound),
+      noOutput?(th?'เบราว์เซอร์นี้เล่นเสียงไม่ได้':'Audio unavailable in this browser'):(th?'ปิดเสียง':'Mute'),prefs.muted||noOutput)+
+    tool('settings',stampIcon(strikeMarks.settings),th?'ตั้งค่า':'Settings',loading?opening:undefined)+'</div>'
+}
 
 // The hammer, forge stamp, tuned four-part rim and chisel marks are drawn
 // at the same 2:1 stroke ratio as the smaller brass controls.
@@ -36,10 +57,15 @@ function die(n:number) {
   <circle class="soundwave" cx="110" cy="110" r="90" stroke="#ffc15a" fill="none"/>
   </svg><span class="strokes" aria-hidden="true">${[0,1,2,3].map(i=>'<i'+(i<n?' class="on"':'')+'></i>').join('')}</span>`
 }
-export function strikePrompt(prefs:Pick<Settings,'lang'|'stage'|'motion'>,n:number,loading=false,resuming=false){
+type Seal=Pick<Settings,'lang'|'stage'|'motion'|'keys'|'pad'>
+export function strikeHint(prefs:Seal,n:number,resuming=false){
   const mode=document.documentElement.dataset.input
-  const hint=resuming?['เล่นต่อ','Continue']:n>=4?['ลงเหมือง','Dive']:n>0?['ตีอีกที','Strike again']:
-    mode==='touch'?['แตะเพื่อตีทั่ง','Tap to strike']:mode==='pad'?['กด A เพื่อตีทั่ง','Press A to strike']:['กดปุ่มไหนก็ได้เพื่อตีทั่ง','Press any key to strike']
+  const button=mode==='pad'?padButtons[prefs.pad.confirm]:codeTitle(prefs.keys.strike)
+  return resuming?['เล่นต่อ','Continue']:n>=4?['ลงเหมือง','Dive']:n>0?['ตีอีกที','Strike again']:
+    mode==='touch'?['แตะเพื่อตีทั่ง','Tap to strike']:[`กด ${button} เพื่อตีทั่ง`,`Press ${button} to strike`]
+}
+export function strikePrompt(prefs:Seal,n:number,loading=false,resuming=false){
+  const hint=strikeHint(prefs,n,resuming)
   const l=Number(prefs.lang==='en')
   return '<button type="button" '+(loading?'id="first-tap"':'data-do="strike"')+' data-hits="'+n+'" class="striker '+(loading?'receiving':'cold-prompt')+(n&&!loading?' again':'')+(prefs.motion?' ringing':'')+'">'+
     (!n||loading?die(n):'')+'<b>'+hint[l]+'</b>'+(prefs.stage?'<small>'+hint[1-l]+'</small>':'')+

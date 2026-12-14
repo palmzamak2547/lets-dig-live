@@ -177,11 +177,18 @@ export class Graph {
     param.setTargetAtTime(value, this.ctx.currentTime, seconds)
   }
 
-  mute(muted: boolean) { this.unmute = !muted }
+  mute(muted: boolean) {
+    this.unmute = !muted
+    // Open a new graph at its saved level. Ramping down from unity on the
+    // first gesture would leak the leading edge of a muted hammer.
+    if(!this.goals.has(this.gate.gain)||this.ctx.currentTime===0)this.gate.gain.value=muted?0:1
+  }
   targetVoiceDuck(stage: boolean) { this.target(this.duck.gain, stage ? .29 : .39, .016) }
   volume(name: Bus | 'master', value: number) {
     const node = name === 'master' ? this.master : this.buses[name]
-    this.target(node.gain, clamp(value) * (name === 'master' ? .56 : 1), .013)
+    const level=clamp(value)*(name==='master'?.56:1)
+    if(!this.goals.has(node.gain))node.gain.value=level
+    this.target(node.gain,level,.013)
   }
 
   mix(frame: SoundFrame, stage: boolean, talking: boolean, focus: number) {

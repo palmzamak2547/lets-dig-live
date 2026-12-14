@@ -2,11 +2,11 @@ import './ui/emboss.css'
 import { asset,publicBuild } from './assets.ts'
 import { queueRigs } from './world/rigs.ts'
 import { Sound } from './audio/index.ts'
-import { strikePrompt } from './ui/seal.ts'
+import { strikeControls,strikeHint,strikePrompt } from './ui/seal.ts'
 import { BEAT,onBeat } from './core/beat.ts'
 import { scan } from './ui/scan.ts'
 import { profileSlot } from './core/day.ts'
-import { preferences,buses,read } from './ui/settings.ts'
+import { preferences,buses,read,keep,settingsKey } from './ui/settings.ts'
 
 // This entry deliberately has no dependency on Three, the relay or the HUD.
 // The first four gestures are real strikes, even over a slow connection.
@@ -37,7 +37,7 @@ const carry=(()=>{
  }catch{return null}
 })()
 const times:number[]=[]
-let next=false
+let next=false,opening=false
 let lead=0,beat=-1,streak=0
 // Keep the forge's pulse playable while a large rig is still on the wire.
 // Nothing played here is queued against the player's air or inventory.
@@ -64,18 +64,28 @@ const parts=[
 function progressText(){
  const el=boot.querySelector<HTMLElement>('.filings')
  if(!el)return
- el.textContent=next&&carry!==4&&status===3?parts[4][Number(prefs.lang==='en')]:parts[status][Number(prefs.lang==='en')]
+ if(opening)el.hidden=false
+ el.textContent=opening?(prefs.lang==='th'?'กำลังเปิดตั้งค่า':'Opening settings'):next&&carry!==4&&status===3?parts[4][Number(prefs.lang==='en')]:parts[status][Number(prefs.lang==='en')]
  el.style.setProperty('--charged',String([.12,.38,.65,.88,1][status]))
 }
 export function progress(n:number){
  status=n
  progressText()
 }
-function show(){
- const opened=boot.querySelector('button')
- const markup=strikePrompt(prefs,(carry||0)+times.length,true,carry===4)
- if(opened)opened.outerHTML=markup
- else boot.innerHTML=markup+'<span class="filings" role="status" hidden></span>'
+function show(labelsOnly=false){
+ const opened=boot.querySelector('#first-tap')
+ const hits=(carry||0)+times.length
+ if(opened&&labelsOnly){
+   // Keep the dies in place. Recreating the SVG would replay a strike.
+   const hint=strikeHint(prefs,hits,carry===4),l=Number(prefs.lang==='en')
+   opened.querySelector('b')!.textContent=hint[l]
+   const other=opened.querySelector('small')
+   if(other)other.textContent=hint[1-l]
+ }else{
+   const markup=strikePrompt(prefs,hits,true,carry===4)
+   if(opened)opened.outerHTML=markup
+   else boot.innerHTML=markup+'<span class="filings" role="status" hidden></span>'+strikeControls(prefs,true)
+ }
  if(next){
    const btn=boot.querySelector('button')!
    btn.dataset.streak=String(streak)
@@ -91,18 +101,46 @@ function show(){
  }
  progressText()
 }
+function adjust(id:string){
+ if(id==='language'){
+   prefs.lang=prefs.lang==='th'?'en':'th'
+   prefs.manual.lang=true
+   root.lang=prefs.lang
+   title()
+ }else if(id==='mute'){
+   prefs.muted=!prefs.muted
+   prefs.manual.muted=true
+   audio.mute(prefs.muted)
+ }else if(id==='settings'){
+   opening=!opening
+ }else return
+ show(true)
+ if(id!=='settings')keep(settingsKey,prefs)
+ if(!prefs.muted){audio.unlock();audio.ui(id)}
+ const focus=document.activeElement
+ const ref=focus instanceof HTMLElement&&focus.closest('.cold-tools')?focus.dataset.first:''
+ boot.querySelector('.cold-tools')!.outerHTML=strikeControls(prefs,true,opening)
+ if(ref)boot.querySelector<HTMLButtonElement>('[data-first="'+ref+'"]')?.focus({preventScroll:true})
+}
 function hit(e:KeyboardEvent|PointerEvent){
+ const tile=e.target instanceof Element&&e.target.closest<HTMLElement>('[data-first]')
  if(e instanceof KeyboardEvent){
-   if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||/^(Tab|Shift|Control|Alt|Meta|F\d|Escape)/.test(e.code))return
+   if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||/^(Tab|Shift|Control|Alt|Meta|F\d)/.test(e.code))return
    root.dataset.input='keys'
+   if(tile&&(e.code==='Space'||e.code==='Enter'))return
+   const id=e.code===prefs.keys.mute?'mute':e.code===prefs.keys.language?'language':
+     e.code===prefs.keys.settings||e.code==='Escape'?'settings':''
+   if(id){e.preventDefault();adjust(id);return}
  }else{
    if(e.button!==0)return
    root.dataset.input=e.pointerType==='touch'?'touch':'keys'
+   if(tile){e.preventDefault();adjust(tile.dataset.first!);return}
  }
  e.preventDefault()
  const now=performance.now()
  if(last&&now-last<105)return
  last=now
+ if(opening){opening=false;boot.querySelector('[data-first=settings]')?.setAttribute('aria-pressed','false')}
  audio.unlock()
  if(times.length+(carry||0)<4){
    times.push(now)
@@ -111,6 +149,12 @@ function hit(e:KeyboardEvent|PointerEvent){
  show()
 }
 const arm=new AbortController()
+// Keyboard activation and assistive clicks have no matching pointerdown.
+boot.addEventListener('click',e=>{
+ if(e.detail||!(e.target instanceof Element))return
+ const tile=e.target.closest<HTMLElement>('[data-first]')
+ if(tile)adjust(tile.dataset.first!)
+},{signal:arm.signal})
 const watch=window.setTimeout(()=>{
  const state=boot.querySelector<HTMLElement>('.filings')
  if(state)state.hidden=false
@@ -119,7 +163,7 @@ export function takeOver(){
  arm.abort()
  clearTimeout(watch)
  clearTimeout(deadline)
- return {times,next}
+ return {times,next,opening}
 }
 
 let failed=false

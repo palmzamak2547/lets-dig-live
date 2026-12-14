@@ -36,6 +36,10 @@ async function flips(n:number,selector=''){
           (r.left< -1||r.right>innerWidth+1||el.scrollWidth>el.clientWidth+3)
       }).map(el=>el.tagName+'.'+el.className)
       if(text&&text!==(lang==='th'?'EN':'ไทย'))bad.push('language text')
+      // Changing the cabinet language must leave the game dimmed behind it.
+      if(paused&&document.getElementById('panel')!.getAnimations().some(a=>
+        a.effect instanceof KeyframeEffect&&a.effect.getKeyframes().some(f=>f.opacity!==undefined)
+      ))bad.push('language flash behind pause')
       return bad
     })
     if(check.length)issues.push(next.phase+' '+next.lang+' '+check.join(','))
@@ -79,8 +83,21 @@ try{
   await key('2')
   await phase('mine')
   await flips(4)
+  // Interrupt a held touch with a different input while the playfield stays mounted.
+  const touch=await page.context().newCDPSession(page)
+  const pad=page.locator('.thumbpad')
+  const box=await pad.boundingBox()
+  assert.ok(box&&box.width>0)
+  await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[
+    {x:box.x+box.width*.5,y:box.y+box.height*.83,id:1}
+  ]})
+  assert.equal(await pad.getAttribute('data-direction'),'ArrowDown')
   await key('/')
   const paused=await state()
+  assert.ok(paused.paused)
+  await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+  await touch.detach()
+  test(!(await pad.getAttribute('data-direction')),'thumb remains down during pause')
   await flips(4,'#options [data-do=language]')
   assert.equal((await state()).time,paused.time)
   await key('/')

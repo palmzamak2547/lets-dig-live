@@ -6,9 +6,17 @@ Start with `npm run stage` and use a normal Chrome window on the presentation la
 
 Stage Mode narrows the stereo image, removes rumble below 73 Hz, lifts speech presence, reduces room reflections and ducks music more strongly. In mono, each mineral still has a different pitch, envelope and visual response. The rehearsal measurements below describe digital audio. Test the physical PA separately in the room.
 
+## Silent starts
+
+The first four taps still count with sound off. A stored mute, master at zero, effects at zero or the mute key before the first blow must work even if the samples are late. A new Web Audio graph sets the gate and channels to the saved levels before the first attack. Changes during playback still ramp to avoid a click.
+
+Run `npm run verify:attack -- --quiet=master`, then use `effects`, `muted` and `key` in place of `master`. Chrome holds back the audio bank and the models while the test inspects the destination stream. Peaks before the fix reached 0.11835 for zero master and 0.01026 for zero effects. Each of the four checks now measures less than 0.00001 over four taps. Use `npm run verify:attack -- --interactive` as the audible control.
+
 ## What plays
 
-The bank holds 166 ElevenLabs clips at 48 kHz. The game requests the three opening impact sources first, 80,358 bytes together. Normal play starts with 43 clips, including both versions of the first exchange, and requests the next rooms, scenes and lines as needed. Stage and QA load all 166. A tap made while the first files are in flight is kept. Several early taps get individual attacks at least 114 ms apart when the sound is ready.
+The bank holds 166 ElevenLabs clips at 48 kHz. The entry point carries a 12,000-byte pair of logarithmically encoded slices of the real anvil and its low body. It decodes those to 24 kHz mono in memory. A first strike can sound while the manifest, models and speaker responses are still loading. When the full takes are decoded the next strike uses their longer tails. No early attack is repeated. If several presses arrive with the audio clock stopped, scheduled attacks have at least 114 ms between them.
+
+The three priority recordings total 80,358 bytes. The ordinary opening set contains 43 clips, including both versions of the first exchange. Stage and QA load all 166. Longer loops, scenes and dialogue stream as needed. On a slow connection the four opening blows count toward the game. Further taps practise the 100 BPM pulse until the mine is ready. Three room responses are built in a worker, and the dry signal is playable while they arrive.
 
 The four Voice Design characters keep their natural speed. Kubit gets a short, quiet return from his visor. The spirit gets two low-level reflections and a high-cut tail. Switching languages leaves the current line alone, including a requested clip still loading. The next line uses the selected language. See [the bake guide](AUDIO.md) for the sources, transcript differences, budget and pitch measurements.
 
@@ -47,6 +55,8 @@ When a spoken file is marked as a fallback, the loopback server can read its gam
 The released bank includes all spoken cues. Windows narration is dormant when those recordings are present. For a trade or remembered dive, the offline game selects a prerecorded remark from the actual result. Exact values remain in the game UI. A delayed live request cannot replace a phrase halfway through.
 
 ## Listening checks
+
+The fixed files total 574.153 seconds. The loudest individual base file measures −1.3 dBTP in the manifest. The twelve ore pitches are within 0.521 cent of target in the primary bank and 0.509 cent in the alternate AAC files. The largest loop boundary step divided by the RMS of successive sample differences is 2.354 in the master set and 3.221 after AAC decode and trimming. The digital level of a source file is separate from the final game mix.
 
 The second pass reviewed all 59 Thai and 59 English lines by ear against their scripts and transcripts. Four transcript differences warranted another listen. The English pairs sound alike. The Thai readings of the pick and anvil names did not yield a clear alternate word. No replacement takes were ordered. The original transcriptions remain in the bank.
 

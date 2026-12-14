@@ -1,12 +1,11 @@
-import { keyCodes,padButtons,type Settings,type Binding } from './settings.ts'
+import { keyCodes,padButtons,codeTitle,type Settings,type Binding } from './settings.ts'
 import type { Control } from '../input/pad.ts'
 import { ORES } from '../core/dna.ts'
+import { stampIcon,strikeMarks } from './seal.ts'
 
 /** Original interface marks. The same silhouettes appear in ore, bag, forge and Hall. */
 const marks = {
-  sound:'<path d="M4 9h4l5-5v16l-5-5H4z" fill="currentColor"/><path d="M16 8a5.5 5.5 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
-  mute:'<path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6"/>',
-  settings:'<path d="m10 2 4 0 .75 2.4 2.1.91 2.46-.99 2.22 3.44-1.82 1.99.14 2.35 2.15 1.7-1.45 3.7-2.57-.03-1.76 1.55-.22 2.57-3.95.51-1.17-2.24-2.1-.61-2.28 1.32-2.8-2.94 1.29-2.22L4.25 13 2 11.86l.62-3.95 2.52-.22L6.5 6l-.02-2.1z"/><circle cx="12" cy="12" r="3.4"/>',
+  ...strikeMarks,
   pause:'<path d="M8 5v14m8-14v14" stroke-width="4"/>',
   play:'<path d="M6 4v16l14-8z" fill="currentColor"/>',
   pick:'<path d="m4 19 12-12 2 2L6 21H3zm0-15c7.2-1.1 16.8 7.2 16.9 15.8l-6-8.1-2.7-2.6z" fill="currentColor"/>',
@@ -46,7 +45,7 @@ const marks = {
   music:'<path d="M9 17V5l11-2v12M9 9l11-2"/><ellipse cx="6" cy="18.5" rx="3" ry="2.5" fill="currentColor"/><ellipse cx="17" cy="16" rx="3" ry="2.5" fill="currentColor"/>',
 }
 export type Mark = keyof typeof marks
-export const icon=(id:Mark)=>'<svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">'+marks[id]+'</svg>'
+export const icon=(id:Mark)=>stampIcon(marks[id])
 const ores=[
   '<path fill="#00b8ba" d="m17 4 6 9-4 13-6 4-5-6 2-14zM9 17l-5-4-3 5 5 9 5 2m11-10 6-6 3 6-5 7-6 2"/><path fill="#8cfff2" d="m17 4-1 11-6-5zm-4 26 3-15 7-2-4 13zm10-10 5-7-2 9z"/><path fill="#fff" d="m16 15 1-11 6 9z"/>',
   '<path fill="#e88b20" d="m2 20 8-7 6 12-8 5-6-3zM7 7l12-5 8 4 3 13-11 6-9-5z"/><path fill="#ffd370" d="m7 7 9 4 3 14-9-5zM2 20l7-4 4 6-6 3z"/><path fill="#fff3c2" d="m7 7 12-5 8 4-11 5z"/><path fill="#ffb928" d="m16 11 11-5 3 13-11 6z"/>',
@@ -73,7 +72,7 @@ export function gem(i:number){
 const faces:Record<string,Control>={Q:'ping',R:'ascend',Space:'confirm',Esc:'back',C:'radio',L:'language',M:'mute','/':'pause'}
 const names:Record<string,string>={}
 let controls:Settings['pad']|undefined
-export const codeTitle=(s:string)=>s.replace(/^Key|^Digit/,'').replace(/^Arrow/,'').replace(/^Slash$/,'/').replace('BracketLeft','[').replace('BracketRight',']')
+export { codeTitle }
 export function prompts(p:Settings){
   controls=p.pad
   for(const k of Object.keys(keyCodes) as Binding[])names[codeTitle(keyCodes[k])]=codeTitle(p.keys[k])

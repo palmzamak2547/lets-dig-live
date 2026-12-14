@@ -2,6 +2,15 @@
 @font-face{font-family:Chakra;src:url(/fonts/chakra-latin-700.woff2) format('woff2');font-weight:700;font-display:swap}
 html,body{width:100%;height:100%;margin:0;background:#000;overflow:hidden}
 #boot{position:fixed;inset:0;margin:0;display:grid;place-items:center;color:#fff1c9;font:700 18px/1.55 Chakra,sans-serif;background:#000;z-index:21;touch-action:none;isolation:isolate}
+:is(#boot,#bar) .cold-tools{display:flex;position:absolute;top:max(14px,2.2vmin,env(safe-area-inset-top));right:max(14px,2.56vmin,env(safe-area-inset-right));gap:max(6px,.55vmin);pointer-events:auto}
+:is(#boot,#bar) .cold-tools .btn{display:flex;align-items:center;justify-content:center;cursor:pointer;box-sizing:border-box;
+  width:clamp(44px,5.35vmin,64px);height:clamp(44px,5.35vmin,64px);min-height:0;min-width:0;padding:0;font:700 clamp(16px,1.84vmin,22px)/1.45 Chakra,sans-serif;
+  background:linear-gradient(#29221c,#15120f);border:1px solid #95734a;border-radius:3px;
+  box-shadow:inset 0 2px #473c30,inset 0 -3px #0b0907;color:#f5dbab}
+:is(#boot,#bar) .cold-tools .btn[aria-pressed=true]{color:#ffc15a;border-color:currentColor;box-shadow:inset 0 3px #0b0907}
+:is(#boot,#bar) .cold-tools .ic{width:1.38em;height:1.38em}
+:is(#boot,#bar) .cold-tools .btn:active{transform:translateY(2px)}
+:is(#boot,#bar) .cold-tools .btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #boot .striker{cursor:pointer;pointer-events:auto;padding:0;border:0;background:none}
 #boot .striker,#hud .striker:not(.again){position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.2vh,16px);width:100%;height:100%;color:#fff1c9;text-align:center}
 #boot .striker b,#hud .striker:not(.again) b{font:700 clamp(21px,3.3vmin,36px)/1.5 Chakra,sans-serif;letter-spacing:0}

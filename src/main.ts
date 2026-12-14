@@ -72,6 +72,21 @@ let idleTime=0
 let storedGame:DigGame|undefined
 let held=''
 let repeatAfter=0
+let contact=-1
+let padBox:DOMRect|undefined
+let thumb=''
+let stick:HTMLElement|undefined
+// A pause or a lost tab can take the pointer away before its release arrives.
+// Reset the engraved spindle along with the held action, including toggle mode.
+function stopMoving(latched=false){
+  contact=-1
+  padBox=undefined
+  thumb=''
+  if(latched)return
+  held=''
+  stick?.removeAttribute('data-direction')
+  stick=undefined
+}
 const chain=new ChainClient(()=>{
   if(!hud)return
   syncClaims()
@@ -109,17 +124,17 @@ const data:PanelState={g,prefs,net:chain,wide:gallery.matches,desk}
 gallery.addEventListener('change',()=>{data.wide=gallery.matches;hud?.invalidate()})
 const hum=new Hum(audio,prefs,()=>hud.announce(pair('เปิดไมค์ไม่ได้ กดตามจังหวะได้เลย','Mic unavailable. Tap on the beat.'),3,'bad'))
 const photo=new Photo(()=>g,chain,prefs,()=>{
-  held=''
+  stopMoving()
   lastTime=lastUse=performance.now()
   audio.release()
 },()=>hud.announce(pair('บันทึกภาพไม่ได้','Couldn’t save this image'),3,'bad'),()=>{
   action('language')
   photo.layout()
 })
-const wallet=new WalletDialog(chain,()=>g,prefs,()=>{lastUse=lastTime=performance.now();held=''},
+const wallet=new WalletDialog(chain,()=>g,prefs,()=>{lastUse=lastTime=performance.now();stopMoving()},
   ()=>{action('language');hud.draw()},id=>audio.ui(id))
 const radio=new Radio({game:()=>g,prefs,audio,online:!publicBuild&&!qa,project:(x,y)=>world.project(x,y,.47),
-  active:()=>{lastUse=performance.now();held='';audio.unlock()},
+  active:()=>{lastUse=performance.now();stopMoving();audio.unlock()},
   refresh:()=>{hud.invalidate();afterInput()},
 })
 
@@ -223,8 +238,7 @@ function event(e: GameEvent) {
   hud.event(e)
   switch(e.type) {
     case 'phase':
-      held=''
-      contact=-1
+      stopMoving()
       dialogue.clear()
       if(e.phase==='camp'&&restoreGreeting)greet()
       // The first vista line is 1.85 s after the fracture. Leave a short
@@ -316,7 +330,7 @@ function changeGame(next:DigGame) {
   g=data.g=next
   syncClaims()
   g.latency=prefs.latency
-  held=''
+  stopMoving()
   tapped=[]
   dialogue.clear()
   hud.clear()
@@ -358,9 +372,8 @@ function pause(state:boolean) {
     desk.status=desk.bind=desk.confirm=desk.code=undefined
     data.notice=undefined
     desk.text=''
-    contact=-1
   }
-  held=''
+  stopMoving()
   g.paused=state
   if(state){hum.close();radio.close(true);audio.stopVoice();hud.silence()}
   lastTime=performance.now()
@@ -373,7 +386,7 @@ function jump(n:number){
   hum.close()
   radio.close(true)
   tapped=[]
-  held=''
+  stopMoving()
   if(n===6 && g.phase==='shop'){
     g.jump(6)
     hud.invalidate()
@@ -463,11 +476,11 @@ function action(id:string){
   }
   if(id==='photo'){
     photo.request()
-    if(photo.pending){radio.close(true);held='';contact=-1}
+    if(photo.pending){radio.close(true);stopMoving()}
     return
   }
-  if(id==='wallet'){held='';dialogue.clear();audio.stopVoice();hud.silence();wallet.show();return}
-  if(id==='radio'){held='';hum.close();radio.toggle();return}
+  if(id==='wallet'){stopMoving();dialogue.clear();audio.stopVoice();hud.silence();wallet.show();return}
+  if(id==='radio'){stopMoving();hum.close();radio.toggle();return}
   if(id==='hum'&&!radio.open){void hum.toggle(g);return}
   if(id==='back') {
     if (['camp','mine','fire'].includes(g.phase))pause(true)
@@ -592,7 +605,7 @@ function setInputMode(mode:Cabinet['input']){
   if(inputMode==='pad')menu.clear()
   inputMode=desk.input=mode
   document.documentElement.dataset.input=prefs.controls==='auto'?mode:prefs.controls
-  held=''
+  stopMoving()
 }
 const bindings=Object.keys(keyCodes) as Binding[]
 const controls=Object.keys(prefs.pad) as Control[]
@@ -670,15 +683,12 @@ function handlePad(c:Control,repeating=false){
   afterInput()
 }
 const readPad=pollPads(handlePad)
-let contact=-1
-let padBox:DOMRect|undefined
 function latch(code:string){
   if(held===code){held='';return}
   held=code
   move(code)
   repeatAfter=g.time+.314
 }
-let thumb=''
 function moveTouchPad(e:PointerEvent,el:HTMLElement){
   const r=padBox??=el.getBoundingClientRect()
   const dx=(e.clientX-r.left)/r.width-.5
@@ -703,19 +713,14 @@ function moveTouchPad(e:PointerEvent,el:HTMLElement){
 }
 function endTouch(e:PointerEvent){
   if(e.pointerId!==contact)return
-  contact=-1
-  padBox=undefined
-  thumb=''
-  if(prefs.repeat==='toggle'&&e.type==='pointerup')return
-  held=''
-  document.querySelector('.thumbpad')?.removeAttribute('data-direction')
+  stopMoving(prefs.repeat==='toggle'&&e.type==='pointerup')
 }
-window.addEventListener('resize',()=>{padBox=undefined;thumb=held='';contact=-1})
-window.addEventListener('gamepaddisconnected',()=>{held='';menu.clear()})
+window.addEventListener('resize',()=>stopMoving())
+window.addEventListener('gamepaddisconnected',()=>{if(inputMode==='pad')stopMoving();menu.clear()})
 document.addEventListener('pointermove',e=>{
   if(e.pointerId!==contact)return
-  const el=document.querySelector<HTMLElement>('.thumbpad')
-  if(el)moveTouchPad(e,el)
+  if(stick?.isConnected)moveTouchPad(e,stick)
+  else stopMoving()
 })
 for(const name of ['pointerup','pointercancel','lostpointercapture'] as const)document.addEventListener(name,endTouch)
 
@@ -782,7 +787,7 @@ document.addEventListener('keydown',e=>{
   afterInput()
 })
 document.addEventListener('keyup',e=>{if(e.code==='KeyV')radio.hold(false);if(prefs.repeat!=='toggle'&&canonical(e.code)===held)held=''})
-window.addEventListener('blur',()=>{held='';contact=-1;hum.close();radio.hold(false)})
+window.addEventListener('blur',()=>{stopMoving();hum.close();radio.hold(false)})
 let modal:Notice|undefined,notice:HTMLDivElement|undefined
 let graphicsTimer=0
 const canResume=()=>!saves.conflict&&!document.hidden
@@ -802,8 +807,7 @@ function renderNotice(kind:Notice){
   notice.innerHTML=resumePlate(g,prefs.lang,kind,saves.awayMs)
   notice.querySelector('button')!.focus({preventScroll:true})
   document.getElementById('hud')!.inert=true
-  held=''
-  contact=-1
+  stopMoving()
   lastDraw=0
   audio.hold()
 }
@@ -834,8 +838,7 @@ function shelter(){
   policy.clear()
   lastTime=performance.now()
   if(!prepared)return
-  held=''
-  contact=-1
+  stopMoving()
   photo.close()
   hum.close()
   radio.close(true)
@@ -888,6 +891,7 @@ document.addEventListener('pointerdown',e=>{
     e.preventDefault()
     if(contact<0){
       contact=e.pointerId
+      stick=pad
       thumb=''
       pad.setPointerCapture(contact)
       padBox=pad.getBoundingClientRect()
@@ -966,7 +970,7 @@ function advance(now:number) {
     if(!publicBuild&&g.stage&&!g.attract&&!wallet.open&&now-lastUse>75_000 && !qa)startIdle()
     if(!publicBuild&&g.attract)showIdle(dt)
     g.tick(dt)
-    if(held&&g.phase!=='mine')held=''
+    if(held&&g.phase!=='mine')stopMoving()
     if(held && prefs.repeat!=='single' && g.phase==='mine' && g.time>repeatAfter){
       move(held)
       repeatAfter=g.time+.322
@@ -1114,6 +1118,7 @@ async function bootGame(){
     if(early.next)g.dive()
     flush()
   }
+  if(early.opening&&!saves.conflict)pause(true)
   hud.draw()
   const activate=document.createElement('button')
   activate.id='pad-audio'
@@ -1126,7 +1131,7 @@ async function bootGame(){
   boot.remove()
   if(issue)reportSave()
   if(document.hidden)shelter()
-  else if(!saves.conflict&&continuing&&!early.next)renderNotice('continue')
+  else if(!saves.conflict&&continuing&&!early.next&&!early.opening)renderNotice('continue')
   else if(!saves.conflict&&restoreGreeting&&g.phase!=='cold')greet()
   requestAnimationFrame(frame)
 }

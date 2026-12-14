@@ -31,6 +31,7 @@ export const pictures:Record<Preset,Picture>={
   saver:{quality:'low',resolution:'56',fps:'30',detail:'light',shade:'contact',preset:'saver'},
 }
 export const pictureOf=(s:Settings):Picture=>({preset:s.preset,quality:s.quality,resolution:s.resolution,fps:s.fps,detail:s.detail,shade:s.shade})
+export const codeTitle=(s:string)=>s.replace(/^Key|^Digit/,'').replace(/^Arrow/,'').replace(/^Slash$/,'/').replace('BracketLeft','[').replace('BracketRight',']')
 export const keyCodes={strike:'Space',ping:'KeyQ',climb:'KeyR',forge:'KeyF',shop:'KeyT',hall:'KeyH',
   left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',photo:'KeyI',radio:'KeyC',stones:'KeyB',language:'KeyL',mute:'KeyM',settings:'Slash'}
 export type Binding=keyof typeof keyCodes
