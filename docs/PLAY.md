@@ -8,9 +8,11 @@
 
 ปิดเสียงอยู่ก็ดูลูกศรแทนได้ ถ้าเจอเงา ให้ส่งเสียงหยุดมันก่อนตี
 
-ขีดทองบอกว่าเหลืออากาศเท่าไหร่ถึงจะกลับทัน เผื่อไว้อีกนิดนะ ถ้าอากาศหมดจะเสียของครึ่งกระเป๋า มีห้าชิ้นก็เสียสามชิ้น
+กดขุดเมื่อขีดทั้งสองแตะรูปเพชรใต้ตัวละคร ตีตรงจังหวะติดกัน ทุกครั้งที่สี่ใช้อากาศขุดครึ่งเดียว ดูขีดอากาศข้างจังหวะได้เลย ถ้ากดกลับค่ายตอนยังมีอากาศก็รอดแน่นอน ถ้าอากาศหมดในเหมืองจะเสียของครึ่งกระเป๋า มีห้าชิ้นก็เสียสามชิ้น
 
-เก็บแร่ไว้สามก้อน ที่เหลือค่อยขายให้เอคโค พอถึงทั่ง ลองฟังดูว่าแร่สามก้อนนี้ให้เสียงแบบไหน ตีตามไฟสี่ครั้ง ฟังทำนองให้จบแล้วตีตอบ พลาดไปบ้างก็ยังได้อีเต้อนะ
+ไฟบนหมวกช่วยให้เห็นแร่ใกล้ตัว ส่งเสียงหาแร่ไกลออกไปแล้วลองขุดด้านข้าง แร่หายากอยู่ตามแขนงของเหมือง ถ้าเจอหินร่วนปิดปล่องเดิม ทุบครั้งเดียวก็ลงต่อได้
+
+เก็บแร่ไว้สามก้อน ที่เหลือค่อยขายให้เอคโค ที่ทั่ง ตัวเลขใต้แร่แต่ละชนิดบอกว่าถ้าใส่อีกหนึ่งก้อน อีเต้อขั้นหนึ่งจะเปลี่ยนอย่างไร ลองฟังดูว่าแร่สามก้อนนี้ให้เสียงแบบไหน ตีตามไฟสี่ครั้ง ฟังทำนองให้จบแล้วตีตอบ พลาดไปบ้างก็ยังได้อีเต้อนะ
 
 เกมเซฟในเครื่อง ถ้าเปิดจาก LINE ให้ไปที่ตั้งค่า เลือกเซฟ แล้วกดสร้างรหัส เก็บรหัสไว้ก่อนออกนะ
 
@@ -24,9 +26,11 @@ Drag the dial to dig. Send a ping and listen for the last note that comes back. 
 
 With sound off, follow the arrows. When a shade closes in, ping to stun it before you strike.
 
-The gold mark shows how much air you need to climb. Leave a little extra. If you run out, you lose half the bag. Carry five pieces and you’ll lose three.
+Tap Dig when both bars meet the diamond beneath your miner. Hit consecutive beats and every fourth strike costs half as much air. Watch the small gauge beside the beat. Ascend with any air left and you’re safe. Run out underground and you lose half your haul. Carry five pieces and you’ll lose three.
 
-Keep three pieces of ore and sell the rest to Echo. At the anvil, listen to how those three pieces sound together. Follow the four lights, listen to the tune, then play it back. You still get a pick if you miss a beat.
+Your lamp reveals nearby ore. Ping to see farther and follow the side passages for rare ingredients. Break loose rock in an old shaft with one hit.
+
+Keep three pieces of ore and sell the rest to Echo. Each row at the forge shows how one more piece would change a grade I tool. At the anvil, listen to how those three pieces sound together. Follow the four lights, listen to the tune, then play it back. You still get a pick if you miss a beat.
 
 Progress saves on this device. If you opened the game inside another app, go to Settings, choose Save and tap Get code before you leave.
 

@@ -52,7 +52,7 @@ export function definition(voice: string, seconds: number, dailyLimit: number): 
             tool('echo_alloy', 'Explain the current alloy, ore mix and tradeoffs using actual inventory.'),
             tool('echo_sell', 'Request a surplus-only sale at the stall, once, only on the latest explicit player request. Never guess.'),
             tool('echo_memory', 'Recall previous dives from local game records. Empty records mean no known history.'),
-            tool('echo_air', 'Read current oxygen and the cost of returning. Warn if return air is low.')
+            tool('echo_air', 'Read current oxygen. Ascending is safe if started before oxygen reaches zero.')
           ]
         }
       }

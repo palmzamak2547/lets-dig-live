@@ -126,13 +126,21 @@
 .ore-tabs b{font-size:.898rem;color:var(--gold)}
 .form-hint{font-size:.938rem;color:var(--muted)}
 .form-hint b{color:var(--gold)}
-.forge-panel{top:54%;padding:1.12rem 1.565rem 1.24rem}
+.forge-panel{top:54%;padding:1.12rem 1.565rem 1.24rem;max-height:89%;display:flex;flex-direction:column}
+.forge-body{min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#67f2d5 #071925}
+.forecast-label{padding:.24rem .6rem;color:var(--gold);font-weight:600}
+.forge-panel .ore-line{display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:0}
+.ore-forecast{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.16rem .86rem;font-size:max(.95rem,11px);color:var(--muted);line-height:1.4;padding-bottom:.17rem}
+.ore-forecast span{white-space:nowrap}
+.ore-forecast [data-benefit=true] b{color:var(--aqua)}
+.ore-forecast [data-benefit=false] b{color:#ffac89}
+#hud .camp-return{display:none}
 .forge-panel .form-hint+.hint{margin:.23rem 0 0}
 .forge-panel .ore-line{margin:.16rem 0;padding:.17rem .619rem}
 .forge-panel .ore-name{min-height:2.619rem}
 .forge-panel .ore-set{padding-block:.12rem;margin-top:.503rem}
 .forge-panel .mix-strip{margin:.536rem 0 .52rem}
-.forge-panel .panel-foot{margin-top:.546rem;padding-top:.701rem}
+.forge-panel .panel-foot{flex:none;margin-top:.546rem;padding-top:.701rem}
 .forge-panel .cap-note{margin-top:.269rem}
 .forge-panel .preview button b{font-size:1rem}
 .forge-panel .preview small{line-height:1.24}

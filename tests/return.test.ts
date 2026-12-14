@@ -26,21 +26,21 @@ const ui=(g:DigGame)=>({g,wide:false,prefs:{lang:'en'},net:{state:{status:'offli
 function fall(){
   const g=new DigGame(fresh(34889),true)
   g.jump(5)
-  g.air=g.reserve*.52
+  g.air=.01
   g.bag.fill(0);g.bag[0]=5;g.shadow=2
+  g.tick(1/30)
   g.climb()
-  for(let i=0;i<60 && g.phase==='return';i++)g.tick(1/30)
   assert.equal(g.phase,'collapse')
   return g
 }
-test('an underfunded ascent explains the missing reserve and exact odd loss, and offers immediate retry',()=>{
+test('air depletion before the lift explains the exact odd loss and offers immediate retry',()=>{
   const g=fall()
   const html=mine(ui(g))
-  assert.match(html,/enough air for the lift/i)
+  assert.match(html,/out of air/i)
   assert.match(html,/Lost 4/)
   assert.match(html,/Kept 3/)
   assert.match(html,/data-do="retry"/)
-  assert.equal(g.failure,'lift')
+  assert.equal(g.failure,'air')
 })
 test('retry settles exactly once before starting the next dive, even with a double press',()=>{
   const g=fall()
@@ -57,7 +57,7 @@ test('retry settles exactly once before starting the next dive, even with a doub
   assert.equal(g.failure,null)
   assert.equal(g.events.filter(e=>e.type==='bank').length,1)
 })
-test('an empty pack never claims that half the haul is missing, and a fresh dive forgets the old lift',()=>{
+test('an empty pack never claims that half the haul is missing, and a fresh dive reports the actual cause',()=>{
   const g=fall()
   for(let i=0;i<80;i++)g.tick(1/30)
   g.dive(false)

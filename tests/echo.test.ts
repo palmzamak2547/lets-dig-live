@@ -66,9 +66,9 @@ test('Mark follows an actual delayed sonar response, keeps cooldown and excludes
   const hidden=respond(g,'mark','nearest').signal
   assert.ok(!hidden || hidden.x!==hit.x || hidden.y!==hit.y)
   const a=respond(g,'air')
-  assert.ok(a.message.en.includes(String(g.reserve)))
+  assert.ok(a.message.en.includes(String(Math.ceil(g.air))))
   g.air=.1
-  assert.match(respond(g,'air').message.en,/more than/)
+  assert.match(respond(g,'air').message.en,/Ascend now/)
   const f=setup(7)
   const explanation=respond(f,'alloy')
   assert.deepEqual(explanation.chord,f.dna(1).alloy)

@@ -13,7 +13,8 @@ import type { History } from '../src/core/profile.ts'
 type View = {
   phase:string;day:string;seed:number;strikes:number;lastStrike:number;time:number;age:number;lang:string;paused:boolean;stage:boolean;attract:boolean
   y:number;x:number;bag:number[];gems:number[];low:boolean;mob:{kind:number;hp:number;stun:number}|null
-  help:number;air:number;reserve:number;heat:ForgeScore;firstForge:number;boot:number;latency:number
+  display:import('../src/ui/device.ts').Device
+  help:number;air:number;reserve:number;combo:number;heat:ForgeScore;firstForge:number;boot:number;latency:number
   world:{textures:number;geometries:number;programs:number;shadows:boolean;detail:number;renderer:string;light:boolean;width:number;height:number;quality:string;internalHeight:number;calls:number;triangles:number}
   audio:{muted:boolean;playing:number;spoken:{language:string;start:number;speaker:string}|null;state:string;loaded:number;expected:number;issues:string[];localVoices:number;loops:{actual:number;expected:number}[]}
   network:ChainState;history:History[];marks:unknown[];zone:number;needed:number;orePage:number;form:number;seals:number;power:number;job:ChainJob|null;name:{en:string;th:string}|null
@@ -271,9 +272,8 @@ async function lap(){
     await p.locator('.qr img').waitFor()
     await capture('22-local-cached',347)
     await step('5',624)
-    await p.waitForFunction(()=>window.__dig.view().air<=window.__dig.view().reserve-.1,undefined,{timeout:18000})
-    await step('r')
-    await phase('collapse')
+    // Stay underground to test a real collapse. A boarded lift cannot fail.
+    await p.waitForFunction(()=>window.__dig.view().phase==='collapse',undefined,{timeout:24000})
     assert.equal((await view(p)).air,0)
     await capture('23-collapse',846)
     await phase('camp')

@@ -2,11 +2,11 @@ import QRCode from 'qrcode'
 import { liftPlate,refreshMetal,rollValues,setPlate } from './press.ts'
 import { instrument } from './exhibit.ts'
 import { SHADES } from '../core/shades.ts'
-import { FLOORS } from '../core/mine.ts'
+import { FLOORS, RUBBLE } from '../core/mine.ts'
 import { BEAT, LISTEN_AT, REPLY_AT, beatError, grade, scoreBeats } from '../core/beat.ts'
 import { ORES, clamp, sum } from '../core/dna.ts'
 import { HEROES, type Speaker, type Text } from '../core/lines.ts'
-import { CLIMB, DigGame, type GameEvent, type Phase } from '../core/game.ts'
+import { CLIMB, COMBO_STEP, DigGame, type GameEvent, type Phase } from '../core/game.ts'
 import { fresh } from '../core/profile.ts'
 import type { World } from '../world/index.ts'
 import { cueText, pair, textFor } from './copy.ts'
@@ -313,21 +313,23 @@ export class Hud {
   private mine(){
     const {g,prefs}=this.data, l=prefs.lang, t=textFor(l)
     const amount=clamp(g.air/g.cap), air=Math.ceil(g.air)
-    const beat=Math.abs(beatError(g.time))
+    const beat=Math.abs(beatError(g.time,g.latency))
     const pulse=1-clamp(beat/.29)
-    const reserve=g.ascentLeft
-    const low=amount<=.29 || g.air<=reserve+8
-    const danger=g.air<=reserve
+    const reserve=g.reserve
+    const low=g.phase==='mine' && g.air<=g.alarmAt
+    const danger=low && g.air<=reserve
     this.main.classList.toggle('low',low)
     this.main.classList.toggle('danger',danger)
     this.main.classList.toggle('boss',g.atBoss)
-    const fraction=Math.round(amount*100)
+    const fraction=air?Math.max(1,Math.round(amount*100)):0
     put('#air-number',air)
     put('#air-percent',fraction+'%')
-    put('#cost',Math.ceil(reserve)+' O₂')
+    put('#cost',g.phase==='return'?t('ปลอดภัย','Safe'):reserve+' O₂')
+    put('#breath-left',fraction+'%')
     const arc=node('#air-arc')
     if (arc.getAttribute('stroke-dashoffset')!==String(100-fraction)) {
       node('#air-fill').style.transform='scaleX('+(fraction*.01)+')'
+      node('#rhythm').style.setProperty('--remaining',fraction+'%')
       node('.dial .pointer').style.transform='rotate('+fraction*3.6+'deg)'
       arc.setAttribute('stroke-dashoffset',String(100-fraction))
     }
@@ -361,9 +363,8 @@ export class Hud {
     const urgent=node('#urgent')
     if(urgent.hidden===(low&&g.phase==='mine'))urgent.hidden=!low||g.phase!=='mine'
     if (low) {
-      const left=Math.ceil(g.air-reserve)
-      put('#urgent b',danger?t('ลมไม่พอขึ้นแล้ว','Not enough air to climb'):
-        t(`กลับค่ายตอนนี้ ยังเหลือลมอีก ${left} หน่วย`,`Climb now with ${left} ${left===1?'unit':'units'} to spare`))
+      put('#urgent b',danger?t('กดกลับค่ายตอนนี้ยังทัน','Ascend now to save your haul'):
+        t('กลับค่ายก่อนอากาศหมด','Ascend before air runs out'))
     }
     const boss=node('#bossbar')
     if(boss.hidden===(g.atBoss&&g.phase==='mine'))boss.hidden=!g.atBoss||g.phase!=='mine'
@@ -378,14 +379,28 @@ export class Hud {
     aim.style.transform='translate3d('+r.x.toFixed(1)+'px,'+r.y.toFixed(1)+'px,0) translate(-50%,-50%) scale('+Math.max(.04,r.cell*.94/96).toFixed(4)+')'
     aim.style.setProperty('--power',pulse.toFixed(2))
     aim.style.setProperty('--expand',(1.5-.68*pulse).toFixed(2))
-    aim.classList.toggle('lit',beat<g.tool.window)
+    aim.classList.toggle('lit',g.onPulse)
     aim.classList.toggle('fight',!!g.targeting)
     const target=g.get(g.x+g.dir.x,g.y+g.dir.y)
     const title=target>=0?ORES[target][l]:''
     if(aim.title!==title)aim.title=title
     const rhythm=node('#rhythm')
-    rhythm.style.setProperty('--gap',(beat/BEAT*15.45).toFixed(3)+'rem')
-    rhythm.classList.toggle('pulse',beat<.117*BEAT)
+    // The moving notches, target, touch button and scoring share the same calibrated clock.
+    rhythm.style.setProperty('--swing',(beat/BEAT*2).toFixed(3))
+    rhythm.classList.toggle('pulse',g.onPulse)
+    node('.mine-keys .dig-hit').classList.toggle('on-beat',g.onPulse)
+    const recent=g.time-g.lastStrike<.86
+    const streak=g.combo
+    const reward=streak>0&&streak%COMBO_STEP===0
+    const error=beatError(g.lastStrike,g.latency)
+    const timing=low?t('กดกลับค่าย','Ascend now'):target===RUBBLE&&!g.mob?t('ทุบหินร่วนครั้งเดียว','Loose rock. One hit.'):streak
+      ? (streak===1?t('ตรงจังหวะ','On beat'):t('คอมโบ ','Combo ')+streak)+
+        (reward?t(' ใช้ลมครึ่งเดียว',' Half air'):streak===COMBO_STEP-1?t(' ครั้งหน้าลดลมครึ่งหนึ่ง',' Next hit costs half air'):'')
+      : recent&&!g.hard&&Math.abs(error)>g.hitWindow
+        ? error<0?t('เร็วไป รออีกนิด','Early. Wait a little.'):t('ช้าไป กดเร็วขึ้นนิด','Late. Tap a little sooner.')
+        : !g.p.dives&&g.y<5&&!g.mob?t('กดขุดเมื่อขีดแตะเพชร','Tap Dig as the bars meet'):g.atBoss?t('ตีให้ตรงจังหวะ','Strike on the beat'):''
+    rhythm.classList.toggle('earned',reward)
+    put('#beat-help',timing)
     const cool=Math.ceil(g.cooldown)
     const ping=node('[data-do="ping"]') as HTMLButtonElement
     ping.classList.toggle('cool',!!cool)
@@ -409,7 +424,8 @@ export class Hud {
     }
     else if(idle&&!g.pick && sum(g.bag)>=3 && g.y>=4)html=key('R')+t(' เก็บแร่ไปตีอีเต้อ',' Bank this haul to forge')
     else if (idle && g.p.dives===0 && g.y===0)html=g.lastPing<0?key('Q')+t(' ให้เอคโคหาแร่',' Ask Echo to ping'):key('Space')+t(' ขุดลงไป',' Dig down')
-    else if (idle&&g.atBoss)html=key('Space')+t(' ตีให้ตรงจังหวะ',' Strike on the pulse')
+    else if (idle&&!g.pick&&g.y>0&&sum(g.bag)<3)html=t('เก็บแร่อีก '+(3-sum(g.bag))+' ชิ้นเพื่อตีอีเต้อ','Mine '+(3-sum(g.bag))+' more ore for your pick')
+    else if (idle&&!g.atBoss&&g.y>=5&&g.p.dives<=2)html=t('ลองขุดด้านข้างหาแร่หายาก','Dig sideways for rare ore')
     if(low)html=''
     // Only the air alarm can interrupt an active move. A bearing is
     // useful even after the last hint has disappeared.
@@ -532,7 +548,8 @@ export class Hud {
         const scroll=g.phase==='hall' && !change &&
           !!this.scene.querySelector('.hall.archive')===g.archive ?
           Array.from(this.scene.querySelectorAll('.hall-grid>section'),el=>el.scrollTop):[]
-        if(change)liftPlate(this.scene,animate)
+        // The timed pump track must be visible on its first frame.
+        if(change && g.phase!=='fire')liftPlate(this.scene,animate)
         if(!change&&(g.phase==='shop'||g.phase==='forge'))refreshMetal(this.scene,view)
         else this.scene.innerHTML=view
         setPlate(this.scene,animate,change)

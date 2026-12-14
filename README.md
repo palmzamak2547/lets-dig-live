@@ -25,11 +25,13 @@ Open [127.0.0.1:4317](http://127.0.0.1:4317/) in Chrome. A new checkout works wi
 
 ## First lap
 
-Tap **Space** four times, about 600 ms apart. Each strike lights the foundry. Dive on the next press. **Q** sounds Echo's discs. Follow the answering notes. **S** mines down. Press as the rings meet for more ore. A hole in the music warns of a shade. Ping to stun it and strike. **R** starts the climb. The gold segment is the air you need to make it back. Leave some above the line. Reaching exactly zero on the lift costs half your bag, rounded up.
+Tap **Space** four times, about 600 ms apart. Each strike lights the foundry. Dive on the next press. **Q** sounds Echo's discs. Follow the answering notes. **S** mines down. Press as the rings meet for more ore. A hole in the music warns of a shade. Ping to stun it and strike. **R** calls the lift. Press it with any oxygen left and you’re safe, even on your last breath. The gold segment marks a warning. Running out underground costs half your bag, rounded up. Strike on consecutive beats to build a combo. Every fourth hit uses half the usual strike air.
 
 Listen for the **last note of a ping** once Moonpearl or rarer veins come into range. One sustained note means the same column, two taps mean left, three mean right. This works in mono. The icon and arrows give the remaining tiles. The cue points to the most valuable rare vein that answered, preferring the closest of equal value. A monster or low air takes priority.
 
-Start with a short dive. Sell the surplus at Echo's stall, keep at least three minerals, and listen to the recipe at the anvil. Pump on the four circles, wait through the little melody, then play it back in the same slots. Missed notes still produce a tool. Return with a forged pick, raise the tank capacity, find deep ore for Echo and follow the shaft to the singing vein.
+The lamp reveals nearby minerals. A ping lights farther veins for 2.5 seconds after each reply. Follow a sideways bearing for rarer ingredients. Loose rock may settle in old shafts in the current region. A single blow clears it and pays no second reward. Finished regions stay open.
+
+Start with a short dive. Sell the surplus at Echo's stall, keep at least three minerals, and listen to the recipe at the anvil. The forge previews how one more piece changes a grade I tool. Compare the signed readings before spending your ore. Pump on the four circles, wait through the little melody, then play it back in the same slots. Missed notes still produce a tool. Return with a forged pick, raise the tank capacity, find deep ore for Echo and follow the shaft to the singing vein.
 
 Breaking the first seal opens the **Brass Deeps** on the next dive. The second leads into **the Hush**, where almost all colour disappears until you ping. The three Motherlodes on floors 6, 20 and 36 take 6, 8 and 10 resonant hits. A miss costs air. If a seam is too hard, take the loose sample back and forge a stronger tool. A short trip to the regrown first floor always gives you materials to try again.
 

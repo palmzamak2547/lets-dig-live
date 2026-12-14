@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import { player } from './player.ts'
+import { ceiling } from '../src/ui/device.ts'
 import { checkpoints } from './descent.ts'
 import { BEAT, slots } from '../src/core/beat.ts'
 import { sum } from '../src/core/dna.ts'
@@ -60,8 +61,11 @@ const pressIn=async()=>{
   const start=await state()
   assert.equal(start.world.light,true)
   assert.equal(start.world.quality,'low')
-  assert.ok(Math.max(start.world.height,start.world.width)<=1280)
-  assert.ok(Math.min(start.world.height,start.world.width)<=720)
+  // This device uses a two-times display. Check both dimensions against
+  // the rotation-safe Low budget and the separate low-power cap.
+  const {width,height}=page.viewportSize()!
+  const scale=Math.min(2,(ceiling(start.display)===0?1280:1600)/Math.max(width,height))
+  assert.deepEqual([start.world.width,start.world.height],[Math.round(width*scale),Math.round(height*scale)])
   assert.equal(await page.locator('html').getAttribute('data-input'),'touch')
   for(let i=0;i<4;i++){await click('strike');await wait(248)}
   await phase('camp')
@@ -91,6 +95,7 @@ const fire=async()=>{
   assert.ok((await state()).grade>=3)
   await shot('11-first-word',873)
   await shot('12-pick',3103)
+  assert.ok(await page.locator('#panel .dock .camp-return').isVisible())
 }
 let ok=false
 try{
@@ -102,6 +107,15 @@ try{
   await click('dive')
   await phase('mine')
   await shot('03-meet',1490)
+  assert.equal(await page.locator('#breath-left').innerText(),await page.locator('#air-percent').innerText())
+  assert.ok(await page.locator('#beat-help').isVisible())
+  assert.ok(await page.locator('#rhythm').evaluate(el=>{
+    const r=el.getBoundingClientRect()
+    const target=document.querySelector('#aim')!.getBoundingClientRect()
+    const speech=document.querySelector('#speech')!.getBoundingClientRect()
+    return r.y<innerHeight*.7 && r.bottom<innerHeight*.8 && r.top>=target.bottom &&
+      (!speech.height||r.bottom<=speech.top)
+  }))
   await click('ping')
   await shot('04-ping',608)
   await move(3)
@@ -155,6 +169,8 @@ try{
   await click('forge')
   await phase('forge')
   await shot('08-recipe',630)
+  assert.ok(await page.locator('#panel .forge-panel .camp-return').isVisible())
+  assert.ok(await page.locator('#panel .ore-forecast').first().isVisible())
   if(land&&quick){
     const list=page.locator('.forge-body')
     const body=await list.boundingBox()

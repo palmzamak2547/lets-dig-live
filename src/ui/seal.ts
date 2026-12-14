@@ -64,8 +64,8 @@ type Seal=Pick<Settings,'lang'|'stage'|'motion'|'keys'|'pad'>
 export function strikeHint(prefs:Seal,n:number,resuming=false){
   const mode=document.documentElement.dataset.input
   const button=mode==='pad'?padButtons[prefs.pad.confirm]:codeTitle(prefs.keys.strike)
-  return resuming?['เล่นต่อ','Continue']:n>=4?['ลงเหมือง','Dive']:n>0?['ตีอีกที','Strike again']:
-    mode==='touch'?['แตะเพื่อตีทั่ง','Tap to strike']:[`กด ${button} เพื่อตีทั่ง`,`Press ${button} to strike`]
+  return resuming?['เล่นต่อ','Continue']:n>=4?['ลงเหมือง','Dive']:n>0?['ตีตามแสงอีก '+(4-n)+' ครั้ง',n===3?'One more on the pulse':(4-n)+' more on the pulse']:
+    mode==='touch'?['แตะเพื่อตีทั่ง 4 ครั้ง','Tap to strike 4 times']:[`กด ${button} เพื่อตีทั่ง 4 ครั้ง`,`Press ${button} to strike 4 times`]
 }
 export function strikePrompt(prefs:Seal,n:number,loading=false,resuming=false){
   const hint=strikeHint(prefs,n,resuming)

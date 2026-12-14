@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { BEAT, beatError, calibrate, grade, onBeat, scoreFor, slots, tapScore } from '../src/core/beat.ts'
 import { alloyPercentages, chord, firstWords, hash, isDNA, nameOf, quantize, stats, sum, type DNA } from '../src/core/dna.ts'
-import { CHIME_END as BOTTOM, BOSS_HITS, EMPTY, ROWS, at, capacity, climbCost, drainRate, grid, hardness, tankRate, tile } from '../src/core/mine.ts'
+import { CHIME_END as BOTTOM, BOSS_HITS, EMPTY, ROWS, at, capacity, returnMargin, drainRate, grid, hardness, tankRate, tile } from '../src/core/mine.ts'
 import { DigGame, ECHO_COST, TANK_COST } from '../src/core/game.ts'
 import { counts, fresh, restore, validProfile } from '../src/core/profile.ts'
 import { packDNA, sigil, sigilWave, unpackDNA } from '../src/chain/codec.ts'
@@ -85,17 +85,62 @@ const mine = () => {
 function wait(g:DigGame,dt:number) {
   for (let t = 0; t < dt - 1e-8; t += .04) g.tick(Math.min(.04,dt-t))
 }
-test('a nonzero reserve buys a real climb, depletion mid-climb loses half and banks Echo', () => {
+test('four consecutive calibrated strikes halve just the fourth air charge and never create free ore',()=>{
+  const g=mine()
+  g.latency=.092
+  for(let i=1;i<=4;i++){
+    wait(g,i*BEAT+g.latency-g.time)
+    assert.equal(g.onPulse,true)
+    const air=g.air
+    g.dig(0,1)
+    assert.equal(g.combo,i)
+    assert.ok(Math.abs(air-g.air-g.tool.strikeAir*(i===4?.5:1))<1e-6)
+    g.dig(0,1)
+    assert.equal(g.combo,i)
+  }
+  wait(g,2*BEAT)
+  assert.equal(g.combo,0)
+  g.dig(0,1)
+  assert.equal(g.combo,1)
+  wait(g,BEAT*.46)
+  assert.equal(g.onPulse,false)
+  g.dig(0,1)
+  assert.equal(g.combo,0)
+  g.climb()
+  wait(g,2)
+  g.dive()
+  assert.equal(g.combo,0)
+})
+test('last breath protects the full haul even across large frames or repeated inputs',()=>{
+  for(const oxygen of [.001,.1,1,2,6]){
+    const g=mine()
+    g.air=oxygen
+    g.bag=counts([4,3,0,0])
+    g.climb()
+    g.climb()
+    g.dig(0,1)
+    g.tick(1.299)
+    assert.equal(g.phase,'return')
+    assert.equal(g.air,oxygen)
+    g.tick(5)
+    assert.equal(g.phase,'camp')
+    assert.equal(g.p.history.length,1)
+    assert.equal(g.p.history[0].count,7)
+    assert.equal(g.p.history[0].lost,false)
+    assert.equal(g.p.marks.length,0)
+  }
+})
+test('running dry before boarding loses half and banks Echo, any positive air protects the next haul', () => {
   const g = mine()
   assert.ok(drainRate(30,0)>drainRate(1,0))
   assert.ok(drainRate(27,1)<drainRate(27,0))
   assert.ok(capacity(1)>capacity(0))
-  assert.ok(climbCost(34,0)>climbCost(5,0))
+  assert.ok(returnMargin(34,0)>returnMargin(5,0))
   wait(g,10)
   assert.equal(g.helped,1)
   g.bag = counts([2,1,1,1])
   g.shadow = 1
-  g.air = g.reserve
+  g.air = 0
   g.climb()
   wait(g,1.32)
   assert.equal(g.air,0)
@@ -108,14 +153,14 @@ test('a nonzero reserve buys a real climb, depletion mid-climb loses half and ba
   assert.equal(g.p.best,0)
   g.dive()
   g.bag = counts([3,0,0,0])
-  g.air = g.reserve + .01
+  g.air = .01
   g.climb()
   wait(g,1.4)
   assert.equal(g.p.record,1)
   assert.equal(sum(g.p.stock)+g.p.shadows,7)
   assert.ok(validProfile(g.p))
 })
-test('the sonar clock, claimable return air and token waveform match what is drawn',()=>{
+test('the sonar clock, protected ascent and token waveform match what is drawn',()=>{
   const g=mine()
   g.ping()
   const reply=g.arrival(0,1)
@@ -126,10 +171,10 @@ test('the sonar clock, claimable return air and token waveform match what is dra
   assert.ok(g.events.some(e=>e.type==='ore' && e.i===0 && e.x===0 && e.y===1))
   assert.ok(Math.abs(g.flash[at(0,1)]-reply)<.002)
   g.climb()
-  const free=g.air-g.reserve
+  const boarded=g.air
   wait(g,.52)
-  assert.ok(g.ascentLeft>0 && g.ascentLeft<g.reserve)
-  assert.ok(Math.abs(g.air-g.ascentLeft-free)<1e-7)
+  assert.equal(g.phase,'return')
+  assert.equal(g.air,boarded)
   const wave=sigilWave(dna)
   assert.equal(wave.length,21)
   assert.ok(sigil(dna).includes(wave.map((h,i)=>'M'+(38+9*i)+' '+(128-h)+'v'+(2*h)).join('')))

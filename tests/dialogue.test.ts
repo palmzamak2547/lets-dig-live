@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { Dialogue } from '../src/core/dialogue.ts'
 import { DigGame } from '../src/core/game.ts'
 import { fresh } from '../src/core/profile.ts'
+import { echoWords } from '../src/audio/facts.ts'
 
 function start() {
   const game=new DigGame(fresh(1),true)
@@ -31,6 +32,15 @@ test('let dialogue finish, ditch stale tutorials, never talk through the collaps
   q.line(4.7,'again')
   assert.equal(q.next(g,0),undefined)
 })
+test('late mining alerts expire the moment a player boards',()=>{
+  const g=start(),q=new Dialogue()
+  g.climb()
+  assert.equal(g.phase,'return')
+  for(const id of ['low','hurt','hard','boss','forgeReady'] as const){
+    q.line(g.time,id)
+    assert.equal(q.next(g,0),undefined,id)
+  }
+})
 test('an urgent line cannot arrive on the safe side of the lift',()=>{
   const g=start(),q=new Dialogue()
   q.line(g.time,'low',.48)
@@ -38,6 +48,80 @@ test('an urgent line cannot arrive on the safe side of the lift',()=>{
   g.tick(1.31)
   assert.equal(g.phase,'camp')
   assert.equal(q.next(g,0),undefined)
+})
+test('short captions get time to read even when a clip finishes early or sound is off',()=>{
+  const g=start(),q=new Dialogue()
+  q.line(0,'who')
+  assert.equal(q.next(g,0)?.line,'who')
+  const read=q.captionTime(g.time,1.16,19)
+  assert.ok(read>=2.65)
+  q.line(0,'meet',2.06)
+  g.time=2.06
+  assert.equal(q.next(g,0),undefined)
+  g.time=read
+  assert.equal(q.next(g,0)?.line,'meet')
+  const muted=q.captionTime(g.time,0,56)
+  assert.ok(muted>=4)
+  q.line(g.time,'perfect')
+  g.time+=.4
+  assert.equal(q.next(g,0),undefined)
+  g.time+=muted
+  assert.equal(q.next(g,0),undefined,'discard a compliment whose moment passed')
+})
+test('reading time never delays the air alarm or the call to answer the forge',()=>{
+  const g=start(),q=new Dialogue()
+  q.captionTime(0,2.75,43)
+  q.line(0,'answer',3.1)
+  g.time=3.1
+  assert.equal(q.next(g,0)?.line,'answer')
+  q.captionTime(g.time,2,26)
+  q.line(g.time,'low')
+  assert.equal(q.next(g,2)?.line,'low')
+})
+test('a return recap is optional and never talks over the start of a new dive',()=>{
+  const g=start(),q=new Dialogue()
+  const memory={type:'remark',kind:'memory',coins:0,collapsed:false,floor:4} as const
+  const recap=()=>q.line(g.time,'again',0,memory)
+  recap()
+  g.lastStrike=g.time
+  assert.equal(q.next(g,0),undefined)
+  g.time=4
+  g.jump(2)
+  recap()
+  assert.equal(q.next(g,0)?.line,'again')
+  q.clear()
+  g.time+=15
+  recap()
+  assert.equal(q.next(g,0),undefined,'another dive does not reset the reminder cooldown')
+  q.line(g.time,'forgeReady')
+  assert.equal(q.next(g,0)?.line,'forgeReady')
+  g.time+=60
+  recap()
+  assert.equal(q.next(g,0)?.line,'again')
+  q.clear()
+  const freshSession=start()
+  q.line(0,'again',0,memory)
+  assert.equal(q.next(freshSession,0)?.line,'again')
+})
+test('a lost dive has a summary without another warning at the next start',()=>{
+  const g=start(),q=new Dialogue()
+  const facts={type:'remark',kind:'memory',floor:13,coins:0,collapsed:true} as const
+  q.line(0,'again',0,facts)
+  assert.equal(q.next(g,0),undefined)
+  const copy=echoWords(facts)
+  assert.match(copy.en,/floor 13.*before.*air/i)
+  assert.match(copy.th,/ชั้น 13.*ก่อน.*อากาศ/)
+})
+test('rapid re-entry to the same counter avoids a second greeting but keeps the actual sale',()=>{
+  const g=start(),q=new Dialogue()
+  q.line(0,'shop')
+  assert.equal(q.next(g,0)?.line,'shop')
+  q.clear()
+  g.time=6
+  q.line(g.time,'shop')
+  assert.equal(q.next(g,0),undefined)
+  q.line(g.time,'rich',0,{type:'remark',kind:'haul',floor:1,coins:32,collapsed:false})
+  assert.equal(q.next(g,0)?.facts?.coins,32)
 })
 test('a fast ping advances teaching and sales use the actual coins',()=>{
   const g=start(),q=new Dialogue()

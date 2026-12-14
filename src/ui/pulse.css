@@ -1,0 +1,78 @@
+/* A small brass instrument just below the working face of the mine. */
+#hud .rhythm{
+  top:61%;bottom:auto;
+  width:clamp(221px,17.2rem,322px);max-width:92vw;
+  display:flex;flex-direction:column;gap:0;
+  font-size:clamp(13px,1.017rem,19px);
+  text-shadow:0 1px 2px #040d0f;
+  pointer-events:none;
+}
+#hud .pulse-line{
+  display:flex;align-items:center;gap:1em;width:100%;padding:0 1.04em;
+  height:2.28em;box-sizing:border-box;
+  background:linear-gradient(#3d3625ee,#161f1cf5 29%,#0b1618f7 76%,#342718f5);
+  border:1px solid #bb944f;box-shadow:inset 0 0 0 2px #0e1515c4;
+  clip-path:var(--cut);
+}
+#hud .rhythm-track{
+  width:auto;flex:1;--run:clamp(52px,4.05rem,78px);height:2px;
+  background:linear-gradient(90deg,transparent,#a7f9ed88 14% 86%,transparent);
+}
+#hud .rhythm-track i{width:.28em;height:1.08em;background:#9affe9;box-shadow:0 0 .35em #6afadabf}
+#hud .rhythm-track i:first-child{transform:translate3d(calc(-50% - var(--swing,1)*var(--run)),-50%,0) skewX(-13deg)}
+#hud .rhythm-track i:nth-child(2){transform:translate3d(calc(-50% + var(--swing,1)*var(--run)),-50%,0) skewX(-13deg)}
+#hud .rhythm-track span{width:.8em;height:.8em;border-color:#ffce76}
+#hud .pulse .rhythm-track span{border-color:#fff4ce;background:#ffc350;box-shadow:0 0 .48em #ffb832}
+#hud .breath{
+  display:grid;grid-template-columns:1fr auto;gap:.16em .45em;align-items:center;
+  font:700 .91em/1 var(--display);font-variant-numeric:tabular-nums;
+  color:var(--aqua);width:5.24em;padding-left:.78em;border-left:1px solid #96826087;
+}
+#hud .breath b{font:inherit;letter-spacing:0}
+#hud .breath i{grid-column:1/-1;height:.24em;background:linear-gradient(to right,currentColor var(--remaining,100%),#5d5446 var(--remaining,100%))}
+#hud.low .breath{color:#ffc45f}
+#hud.danger .breath{color:#ff855f}
+#hud #beat-help{
+  font:700 1em/1.35 var(--display);color:var(--paper);text-align:center;
+  padding:.12em .79em .18em;max-width:100%;
+  background:#0b1719ec;border-bottom:1px solid #917541;clip-path:var(--cut);
+}
+#hud #beat-help:empty{display:none}
+#hud .earned #beat-help{color:#8ffde1;border-color:var(--aqua)}
+#hud .mine-keys .on-beat{outline:2px solid #fff4c2;outline-offset:-4px}
+#hud[data-phase=return] .cost-line{font-size:0}
+#hud[data-phase=return] #cost{font-size:1rem}
+#hud .mast .tagline{font-size:clamp(13px,1.13rem,20px);padding-inline:.67em}
+#hud .mast .tagline:before,#hud .mast .tagline:after{display:none}
+@media (orientation:portrait){
+  #hud[data-phase=mine] :is(#speech,.lesson){bottom:calc(var(--in-b) + max(132px,20vmin) + 1.33rem)}
+}
+@media (orientation:landscape) and (min-height:561px){
+  #hud .rhythm{top:65%}
+}
+@media (orientation:landscape) and (max-height:560px){
+  #hud .rhythm{top:65%;font-size:12px}
+  #hud .pulse-line{height:2em}
+  #hud[data-phase=mine] :is(#speech,.lesson){bottom:calc(var(--in-b) + .85rem)}
+}
+@media (orientation:portrait) and (max-height:690px){
+  #hud .rhythm{top:59.5%;font-size:12px}
+  #hud .pulse-line{height:1.95em}
+  #hud[data-phase=mine] :is(#speech,.lesson){bottom:calc(var(--in-b) + 129px)}
+}
+@media (orientation:portrait) and (max-height:610px){
+  #hud[data-phase=mine] #speech{
+    bottom:calc(var(--in-b) + 124px);
+    padding:.3rem .48rem;gap:.4rem;max-width:calc(100% - 1rem);
+  }
+  #hud[data-phase=mine] #speech .speaker .ic{display:none}
+  #hud .rhythm:has(#beat-help:empty){top:57.5%}
+}
+@media(max-height:360px) and (orientation:landscape){
+  #hud.says .rhythm #beat-help{display:none}
+}
+html[data-motion=false] #hud .rhythm-track i{transform:translate(-50%,-50%);opacity:0}
+html[data-motion=false] #hud .rhythm:not(.pulse) .rhythm-track i:first-child{transform:translate(-3em,-50%);opacity:1}
+html[data-motion=false] #hud .rhythm:not(.pulse) .rhythm-track i:nth-child(2){transform:translate(3em,-50%);opacity:1}
+html[data-flash=false] #hud .pulse .rhythm-track span{box-shadow:none}
+html[data-flash=false] #hud .mine-keys .on-beat{outline:none}

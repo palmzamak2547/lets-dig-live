@@ -20,8 +20,19 @@ html,body{width:100%;height:100%;margin:0;background:#000;overflow:hidden}
 .striker>*{pointer-events:none}
 /* Keep the four strike marks immediately legible. Echo's repeat hint
    appears only if the next hit has not arrived. No movement on reveal. */
-.striker:is([data-hits="1"],[data-hits="2"],[data-hits="3"]) :is(b,small){animation:again-prompt .12s 1.42s both}
-@keyframes again-prompt{from{opacity:0}to{opacity:1}}
+.striker:is([data-hits="1"],[data-hits="2"],[data-hits="3"]) :is(b,small){animation:again-prompt .12s both}
+@keyframes again-prompt{from{opacity:.8}to{opacity:1}}
+/* The next unlit stud teaches the 600 ms interval after each real strike. */
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-flash=false]) .striker.ringing:is([data-hits="1"],[data-hits="2"],[data-hits="3"]) :is(.notches,.strokes) .on+i:not(.on){
+    animation:next-stud .6s ease-out infinite;
+  }
+}
+@keyframes next-stud{
+  0%,30%{border-color:#ad935b;box-shadow:none}
+  86%,100%{border-color:#fff9d6;background:#efab45;box-shadow:0 0 8px #e3a647}
+}
+
 .striker .strokes{display:flex;position:relative;align-items:center;justify-content:center;gap:7px;height:12px;margin:1.1vh 0 .55vh}
 .strokes::before,.strokes::after{content:'';width:clamp(42px,8vmin,85px);height:1px;background:linear-gradient(90deg,transparent,#c9975d)}
 .strokes::after{transform:scaleX(-1)}

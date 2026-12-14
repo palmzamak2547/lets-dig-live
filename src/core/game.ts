@@ -3,7 +3,7 @@ import { FORMS, ORES, clamp, hash, quantize, stats, sum, type DNA } from './dna.
 import { contents, isGeode, type Opened } from './geode.ts'
 import { SHADES, shadowed, lockedOn, pursue, species, type Monster } from './shades.ts'
 import type { LineId } from './lines.ts'
-import { CHIME_END, LODE_HITS, SEALS, MAX_LEVEL, stratumAt, requiredPower, coreSample, echoPeriod, voiceFloor, BOTTOM, EDGE, EMPTY, FLOORS, ROCK, ROWS, SEAL, SIDE, WIDTH, at, capacity, climbCost, drainRate, floorAt, grid, hardness, pingReach, tankRate } from './mine.ts'
+import { CHIME_END, LODE_HITS, SEALS, MAX_LEVEL, stratumAt, requiredPower, coreSample, echoPeriod, voiceFloor, BOTTOM, EDGE, EMPTY, FLOORS, ROCK, ROWS, RUBBLE, SEAL, SIDE, WIDTH, at, capacity, returnMargin, drainRate, floorAt, grid, hardness, pingReach, settle, tankRate } from './mine.ts'
 import { blank, counts, fresh, type History, type Profile } from './profile.ts'
 
 export type Phase = 'cold' | 'camp' | 'mine' | 'return' | 'collapse' | 'shop' | 'forge' | 'fire' | 'quench' | 'birth' | 'hall' | 'vista' | 'geode'
@@ -42,6 +42,7 @@ export const SHADE_ID = ORES.length
 export const PING_DELAY = 3.6
 export const QUENCH = 2.15
 export const CLIMB = 1.3
+export const COMBO_STEP = 4
 export const QUICK_MAX = 2
 export const DROP = .106
 export const DOWN = {x: 0, y: 1}
@@ -100,8 +101,7 @@ export class DigGame {
   private rareReplies: EchoReply[] = []
   private finalNote = Infinity
   private source?: EchoReply
-  private returnAir = 0
-  private returnCost = 0
+  combo = 0
   private firedReply = false
   lastPing = NO_TIME
   lastStrike = NO_TIME
@@ -144,10 +144,10 @@ export class DigGame {
   }
   get floor() { return floorAt(this.y) }
   get cap() { return capacity(this.p.tank) }
-  get reserve() { return climbCost(this.y, this.p.tank) }
-  get ascentLeft() {
-    return this.phase === 'return' ? this.returnCost * (1-clamp(this.age/CLIMB)) : this.reserve
-  }
+  get reserve() { return returnMargin(this.y, this.p.tank) }
+  get hitWindow() { return this.tool.window + (this.stage ? .032 : 0) }
+  get onPulse() { return onBeat(this.time, this.hitWindow, this.latency) }
+  get alarmAt() { return Math.max(this.cap * .29, this.reserve + 8) }
   get echoSwing() {
     const beat=this.p.helper?2.75:3
     const offset=(this.nextHelp-this.time)%beat
@@ -233,6 +233,7 @@ export class DigGame {
   dive(announce = true) {
     if (!['camp','birth'].includes(this.phase)) return
     this.grid = grid(this.p)
+    settle(this.grid,this.p)
     this.damage.fill(0)
     this.flash.fill(NO_TIME)
     this.bag = blank()
@@ -241,7 +242,7 @@ export class DigGame {
     this.shadow = 0
     this.assist = this.assist || this.stage
     this.air = this.cap
-    this.returnCost=this.returnAir=0
+    this.combo=0
     this.helped = 0
     this.y = this.x = this.deepest = 0
     this.dir = DOWN
@@ -309,12 +310,11 @@ export class DigGame {
     return this.grid[at(x,y)]
   }
   canBreak(y: number) { return this.tool.power + .001 >= requiredPower(y) }
-  private resonant() { return onBeat(this.time, this.tool.window + (this.stage ? .032 : 0), this.latency) }
   private spendAir(cost: number) { this.air = Math.max(0, this.air - cost * tankRate(this.p.tank)) }
   private cut(x: number, y: number) {
     const index = at(x,y)
+    if (y >= ROWS && this.grid[index]!==RUBBLE) this.p.cleared.push(index)
     this.grid[index] = EMPTY
-    if (y >= ROWS) this.p.cleared.push(index)
     this.emit({type:'mineChanged'})
   }
   private move(x: number, y: number) {
@@ -417,11 +417,20 @@ export class DigGame {
     }
     if (this.time - this.lastStrike < .225) return
     if (tile === EDGE && !fight) { this.cue('blocked'); return }
-    const perfect = this.resonant()
+    const perfect = this.onPulse
+    const beat = (time:number) => Math.round((time-this.latency)/BEAT)
+    const gap = beat(this.time)-beat(this.lastStrike)
+    // Only one playable strike per beat advances the chain. A second tap
+    // on the same pulse cannot earn another discount.
+    const canCut = tile===RUBBLE || this.canBreak(y)
+    const playable = fight || tile===SEAL || canCut
+    if(!perfect || !playable || gap===0)this.combo=0
+    else this.combo=gap===1?this.combo+1:1
+    const discount=this.combo>0 && this.combo%COMBO_STEP===0
     this.lastStrike = this.time
     this.lastSwing = {x:dx,y:dy}
     this.strikeCount++
-    this.spendAir(this.tool.strikeAir)
+    this.spendAir(this.tool.strikeAir*(discount?.5:1))
     if (!this.air) { this.collapse(); return }
     if (fight) { this.hitMonster(perfect); return }
     if (tile === SEAL) {
@@ -429,7 +438,7 @@ export class DigGame {
       if (this.air <= 0) this.collapse()
       return
     }
-    if (!this.canBreak(y)) {
+    if (!canCut) {
       this.fx('error')
       this.hard = true
       if(this.pick && this.sampled<0 && y>CHIME_END){
@@ -454,7 +463,7 @@ export class DigGame {
     // Forms never skip sealed floors or trigger an extra boss strike.
     const extra=(cx:number,cy:number,fraction:number)=>{
       const id=this.get(cx,cy)
-      if(id<ROCK || !this.canBreak(cy)||this.air<tool.strikeAir*2)return false
+      if(this.air<tool.strikeAir*2 || (id!==RUBBLE && (id<ROCK || !this.canBreak(cy))))return false
       this.spendAir(tool.strikeAir*(form===1?.82:.71))
       return this.breakTile(cx,cy,id,perfect,fraction)
     }
@@ -471,12 +480,12 @@ export class DigGame {
     const roll=hash(this.p.seed ^ this.strikeCount ^ this.p.dives * 719 ^ index * 91)
     const main=fraction===1,discord=tool.trait==='discord' && roll%4===0
     this.damage[index]+=tool.power*(perfect?1.78:1)*(discord?1.8:1)*fraction
-    const broke=this.damage[index]+.001>=hardness(y)
+    const broke=tile===RUBBLE || this.damage[index]+.001>=hardness(y)
     let amount=0
     if(perfect)this.lastPerfect=this.time
     if(broke){
       this.cut(x,y)
-      if(isGeode(this.p.seed,x,y)){
+      if(tile!==RUBBLE && isGeode(this.p.seed,x,y)){
         this.stones.push(index)
         this.emit({type:'geode',action:'found',i:index})
       }
@@ -524,15 +533,14 @@ export class DigGame {
   }
   climb() {
     if (this.phase !== 'mine' && this.phase !== 'vista') return
-    this.returnAir = this.air
-    this.returnCost = this.reserve
+    // Boarding is the last decision. The lift animation is always safe.
+    if(this.air<=0){this.collapse();return}
     this.mob = null
     this.phaseTo('return')
     this.fx('return')
   }
   get failure(){
     if(this.phase!=='collapse')return null
-    if(this.returnCost>0)return 'lift'
     if(this.lastDamage===this.entered)return 'shade'
     if(this.lastStrike===this.entered)return 'strike'
     return 'air'
@@ -882,7 +890,8 @@ export class DigGame {
         }
         this.updateMonster(dt)
         this.air = Math.max(0,this.air - dt * drainRate(this.y,this.p.tank))
-        if (!this.low && this.air < Math.max(this.cap * .29, this.reserve + 8)) {
+        if(this.combo && this.time-this.lastStrike>BEAT+2*this.hitWindow)this.combo=0
+        if (!this.low && this.air <= this.alarmAt) {
           this.low = true
           this.lowAt = this.time
           this.cue('low')
@@ -893,9 +902,7 @@ export class DigGame {
         break
       }
       case 'return':
-        this.air = Math.max(0, this.returnAir - this.returnCost * clamp(this.age / CLIMB))
-        if (this.air <= 0) this.collapse()
-        else if (this.age >= CLIMB) this.bank(false)
+        if (this.age >= CLIMB) this.bank(false)
         break
       case 'collapse':
         if (this.age >= 1.96) { this.bank(true); this.fx('collapse') }

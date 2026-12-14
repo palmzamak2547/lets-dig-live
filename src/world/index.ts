@@ -741,7 +741,7 @@ export class World {
     film.gain.value=cave?shop?1:.96:vista?.88:.94
     film.cave.value=cave?1:0
     film.heat.value=motion && (vista&&g.zone===0||cave&&!shop&&layer===1)?.01+t:0
-    const shortfall=Math.max(sat(1-air*2.81),sat(1-(g.air-g.ascentLeft)*.1))
+    const shortfall=phase==='return'?0:Math.max(sat(1-air*2.81),sat(1-(g.air-g.reserve)*.1))
     film.alarm.value=cave && !shop?(shortfall*(this.prefs.flash?.56+pulse*.44:.7)+base.hurt*(this.prefs.flash?.437:.26))*.91:0
     film.blue.value=cave?sat(1-(g.time-g.lastPing)/1.94)*.55:0
     const eclipse=cave && !shop && layer===2 || vista && g.zone===1

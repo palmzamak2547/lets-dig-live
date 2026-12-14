@@ -1,6 +1,6 @@
 import { shadowed } from '../core/shades.ts'
 import { ORES, hash } from '../core/dna.ts'
-import { at, BOTTOM, CHIME_END, EDGE, EMPTY, SEAL, ROWS, SIDE, WIDTH, stratumAt } from '../core/mine.ts'
+import { at, BOTTOM, CHIME_END, EDGE, EMPTY, ROCK, RUBBLE, SEAL, ROWS, SIDE, WIDTH, stratumAt, visibleOre } from '../core/mine.ts'
 import type { DigGame } from '../core/game.ts'
 import { Batch, C, PI, T, TAU, V, box, cyl, gradientTexture, polygon, rng, sat, sphere } from './kit.ts'
 
@@ -240,14 +240,17 @@ export function geology(parent:T.Group) {
     for(let j=lo; j<=hi; j++){
       for(let x=-SIDE;x<=SIDE;x++){
         if(portrait&&Math.abs(x-game.x)>6&&game.phase==='mine')continue
-        const index=at(x,j), value=game.get(x,j)
-        if (value===EMPTY || value===EDGE || value===SEAL) continue
+        const index=at(x,j), tile=game.get(x,j)
+        if (tile===EMPTY || tile===EDGE || tile===SEAL) continue
+        // Conceal the mineral before computing light bounce, silhouettes and
+        // accessibility marks. A passing wave alone cannot reveal muted cells.
+        const ago=game.time-game.flash[index]
+        const value=tile>=0 && !visibleOre(x-game.x,j-game.y,ago)?ROCK:tile
         const zone=stratumAt(j)
         const salt=hash(index^game.p.seed), side=(Math.abs(x)/SIDE)**3
         const near=Math.hypot(x-game.x,j-game.y), local=1-sat((near-.48)*.28)
         const wave=ringing&&!shadowed(game.mob,x,j)?sat(1-Math.abs(ox-game.arrival(x,j))*4.2):0
-        const ago=game.time-game.flash[index]
-        const hit=sat(1-ago/1.83)
+        const hit=sat(1-ago/2.5)
         const exposed=game.get(x,j-1)===EMPTY
         const left=game.get(x-1,j)===EMPTY,right=game.get(x+1,j)===EMPTY,over=game.get(x,j+1)===EMPTY
         const rim=exposed || left || right || over
@@ -258,7 +261,8 @@ export function geology(parent:T.Group) {
         color.multiplyScalar(ambient*(rim?1.233:.833)+local*.808)
         // Short bounce from the floor, the singing mineral and the lamp.
         const neighbour=game.get(x,j+1)
-        if(neighbour>=0)color.lerp(tones[neighbour],.075*lit)
+        if(neighbour>=0 && visibleOre(x-game.x,j+1-game.y,game.time-game.flash[index+WIDTH]))color.lerp(tones[neighbour],.075*lit)
+        if(value===RUBBLE)color.lerp(tones[1],.31)
         if(zone===1&&over)color.lerp(tones[4],.314)
         if (wave>0) color.lerp(high, .65*wave).multiplyScalar(1+wave*2.4)
         if (hit>0 && value>=0) color.lerp(tones[value],hit*.45).multiplyScalar(1+hit*.82)
@@ -291,7 +295,7 @@ export function geology(parent:T.Group) {
             drop.put(mist,px+a*.721,y-.33*a,.294,k*.81)
           }
         }
-        if (game.damage[index]>0) dents.put(white,x,-j,.342,1,(salt%6)*PI/6)
+        if (game.damage[index]>0 || value===RUBBLE) dents.put(white,x,-j,.342,1,(salt%6)*PI/6)
         if (wave>.02) washes.put(shade.copy(light).multiplyScalar(wave),x,-j,.278,1.87)
         if (value<0)continue
         const k=(((salt>>>6)%79)-39)/274, visible=sat((2.07-near)*.865)

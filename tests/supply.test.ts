@@ -32,7 +32,9 @@ function fixture(link=true){
     g.deepest=215;g.y=193;g.x=-1
     g.air=lost?.01:g.cap
     g.bag[light]=4;g.gems[light]=3
-    g.climb();g.tick(CLIMB+.01)
+    if(lost)g.tick(.01)
+    else g.climb()
+    g.tick(CLIMB+.01)
     if(lost)g.tick(2.1)
     const bank=g.events.find(e=>e.type==='bank')!
     assert.equal(bank.type,'bank')

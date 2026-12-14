@@ -62,7 +62,6 @@
 .urgent{display:flex;align-items:center;gap:.675rem;position:absolute;left:50%;top:14%;transform:translateX(-50%);padding:.63rem 1.182rem;border-radius:.6rem;box-shadow:0 .25rem 1.5rem #410000b3;font:700 1.21rem var(--display)}
 .urgent kbd{background:#601917;color:white}
 .danger .urgent{color:#fff4e9;border-color:#ffa689;background:#882932}
-.danger .urgent kbd{display:none}
 .bossbar{position:absolute;top:5.348rem;left:50%;transform:translateX(-50%);background:#15102cee;border:1px solid #e276aa73;border-radius:.57rem;display:flex;align-items:center;gap:.844rem;padding:.643rem 1.059rem;color:#ffaddb}
 .bossbar div{display:flex;gap:.328rem}
 .bossbar i{display:inline-block;width:1.414rem;height:.61rem;border:1px solid #df88ae;background:#512952}

@@ -3,7 +3,7 @@ import test from 'node:test'
 import { effectNotes } from '../src/audio/score.ts'
 import { BEAT } from '../src/core/beat.ts'
 import { DigGame } from '../src/core/game.ts'
-import { at, climbCost, ROCK } from '../src/core/mine.ts'
+import { at, returnMargin, ROCK } from '../src/core/mine.ts'
 import { fresh } from '../src/core/profile.ts'
 import { SHADES, pursue, shadowed, species, type Monster, type ShadeId } from '../src/core/shades.ts'
 
@@ -37,7 +37,7 @@ test('each shadow has its own approach, air intake and resonant hit count',()=>{
     assert.equal(g.mob,null)
     assert.equal(g.shadow,SHADES[id].loot)
     assert.equal(g.y,0)
-    assert.ok(g.air>climbCost(g.y,0))
+    assert.ok(g.air>returnMargin(g.y,0))
   }
   assert.equal(paths.size,6)
   assert.equal(sounds.size,6)

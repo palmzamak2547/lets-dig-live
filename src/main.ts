@@ -44,6 +44,7 @@ import './ui/archive.css'
 import './ui/returning.css'
 import './ui/bench.css'
 import './ui/chime.css'
+import './ui/pulse.css'
 
 const seed=()=>crypto.getRandomValues(new Uint32Array(1))[0]
 let prepared=false
@@ -172,6 +173,7 @@ function syncDisplay(){
   root.dataset.touch=String(device.touch&&device.narrow)
   root.dataset.hand=prefs.hand
   root.dataset.motion=String(prefs.motion)
+  root.dataset.flash=String(prefs.flash)
   root.dataset.size=prefs.size==='auto'?(device.narrow?'large':'normal'):prefs.size
   root.dataset.contrast=String(prefs.contrast)
   root.dataset.colour=String(prefs.colour)
@@ -233,7 +235,7 @@ function speak(id:LineId){
   if(g.air<=0)return
   const entry=LINES[id]
   const seconds=audio.say(id)
-  hud.say(entry,entry.speaker,Math.max(2.29,seconds+.53,entry[prefs.lang].length/16))
+  hud.say(entry,entry.speaker,dialogue.captionTime(g.time,seconds,entry[prefs.lang].length))
 }
 function event(e: GameEvent) {
   world.event(e,g,audio.level,e.type==='fx'&&e.id==='anvil'&&audio.starting)
@@ -248,7 +250,7 @@ function event(e: GameEvent) {
       if(e.phase==='vista'){
         if(audio.voiceRemaining>1.55){audio.stopVoice(.23);hud.silence()}
         else if(!audio.voiceRemaining)hud.silence()
-      }else if(['cold','fire','quench','collapse','geode'].includes(e.phase)){audio.stopVoice();hud.silence()}
+      }else if(['cold','fire','quench','collapse','geode','return'].includes(e.phase)){audio.stopVoice();hud.silence()}
       if(e.phase==='hall'&&!g.attract)void chain.refresh()
       break
     case 'fx':
@@ -288,7 +290,9 @@ function event(e: GameEvent) {
       if(saves.check())remember(g,e,chain,save)
       break
     case 'remark':
-      dialogue.line(g.time,e.kind==='memory'?'again':e.coins>=20?'rich':'poor',.09,e)
+      // Leave two beats for a player to start digging or ping before a recap.
+      if(e.kind==='memory')dialogue.line(g.time,'again',2*BEAT,e)
+      else dialogue.line(g.time,e.coins>=20?'rich':'poor',.09,e)
       break
     case 'chord':audio.chord(g.mix);break
     case 'quench':
@@ -321,7 +325,7 @@ function flush(){
   const facts={kind:e.kind,coins:e.coins,floor:e.floor,collapsed:e.collapsed}
   const line=recordedRemark(facts)
   void audio.remark(facts,line,!g.attract).then(words=>{
-    if(words)hud.say(words,'echo',Math.max(2.65,audio.voiceRemaining+.35,words[prefs.lang].length/14))
+    if(words)hud.say(words,'echo',dialogue.captionTime(g.time,audio.voiceRemaining,words[prefs.lang].length))
   })
 }
 function changeGame(next:DigGame) {
@@ -409,10 +413,14 @@ function lesson(){
   pause(false)
   dialogue.clear()
   audio.stopVoice()
+  if(g.phase==='collapse'){
+    hud.announce(pair('กดกลับค่ายก่อนอากาศหมด ขาขึ้นปลอดภัย','Choose Ascend before your air runs out. The ride up is safe.'),4)
+    return
+  }
   const voice:LineId=g.phase==='mine'?g.low?'low':g.hard?'hard':g.atBoss?'boss':g.mob?'monster':
     sum(g.bag)>=3?'forgeReady':g.lastPing<g.entered?'meet':'ping':
     g.phase==='fire'?g.listening?'answer':'fire':g.phase==='forge'?'alloy':
-    g.phase==='collapse'?'again':g.phase==='shop'?'shop':g.phase==='birth'?'awaken':'open'
+    g.phase==='shop'?'shop':g.phase==='birth'?'awaken':'open'
   updateAudio()
   speak(voice)
 }
@@ -1052,7 +1060,7 @@ function diagnosticsApi(){
   const api={
     view:()=>({
       phase:g.phase,stage:g.stage,day:g.stage?'':prefs.day,seed:g.p.seed,attract:g.attract,lang:prefs.lang,paused:g.paused,time:g.time,age:g.age,
-      strikes:g.strikes,lastStrike:g.lastStrike,x:g.x,y:g.y,air:g.air,cap:g.cap,reserve:g.reserve,low:g.low,bag:g.bag,gems:g.gems,
+      strikes:g.strikes,lastStrike:g.lastStrike,x:g.x,y:g.y,air:g.air,cap:g.cap,reserve:g.reserve,combo:g.combo,low:g.low,bag:g.bag,gems:g.gems,
       mob:g.mob,help:g.helped,grade:g.pick?.dna.grade,stock:g.p.stock,flawless:g.p.flawless,
       coins:g.p.coins,tank:g.p.tank,helper:g.p.helper,mix:g.mix,heat:g.heat,history:g.p.history,
       landmarkCount:g.landmarks.length,light:g.p.light,geodes:g.p.geodes.length,stones:g.stones.length,geode:g.stone,prize:g.prize,guess:g.guess,

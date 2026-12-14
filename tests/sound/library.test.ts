@@ -142,7 +142,7 @@ test('every first word and remembered depth has the correct recording and actor'
   assert.equal(recordedRemark({...facts,floor:7}),'backBrass')
   assert.equal(recordedRemark({...facts,floor:20}),'backBrass')
   assert.equal(recordedRemark({...facts,floor:21}),'backHush')
-  assert.equal(recordedRemark({...facts,collapsed:true}),'backLost')
+  assert.equal(recordedRemark({...facts,collapsed:true}),'lost')
   for(const [n,line] of [[0,'emptyStall'],[19,'poor'],[20,'rich']] as const)
     assert.equal(recordedRemark({...facts,kind:'haul',coins:n}),line)
 })

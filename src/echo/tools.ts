@@ -60,7 +60,7 @@ function mark(g:DigGame,request:string):EchoResult {
 }
 function memory(g:DigGame):EchoResult {
   const h=g.p.history[0]
-  if(!h)return say('ครั้งแรกของเราเลยนะ เผื่ออากาศไว้ขากลับด้วยครับ','Our first trip. Save enough air for the lift.')
+  if(!h)return say('ครั้งแรกของเราเลยนะ กดกลับค่ายก่อนอากาศหมดนะครับ','Our first trip. Head back before your air runs out.')
   const pieces=(n:number)=>n===1?'1 piece':n+' pieces'
   if(h.lost){
     const m=g.p.marks[0]
@@ -69,8 +69,8 @@ function memory(g:DigGame):EchoResult {
     return h.bonus?
       say('คราวก่อนอากาศหมดที่ชั้น '+h.floor+th+' ผมเก็บแร่ไว้ให้ '+h.bonus+' ชิ้น คราวนี้กลับเร็วขึ้นนิดนะครับ',
         'We ran dry on floor '+h.floor+en+'. I saved '+pieces(h.bonus)+'. Earlier lift this time?'):
-      say('คราวก่อนอากาศหมดที่ชั้น '+h.floor+th+' คราวนี้เผื่อลมขากลับไว้หน่อยนะครับ',
-        'We ran dry on floor '+h.floor+en+'. Save a breath for the lift this time.')
+      say('คราวก่อนอากาศหมดที่ชั้น '+h.floor+th+' คราวนี้กดกลับค่ายก่อนลมหมดนะครับ',
+        'We ran dry on floor '+h.floor+en+'. Head back before your air runs out.')
   }
   const duration=h.seconds===1?'1 second':h.seconds+' seconds'
   const trip='Floor '+h.floor+' in '+duration+' last time.'
@@ -98,11 +98,13 @@ export function respond(g:DigGame,cmd:EchoAction|undefined,input='',consent=fals
     case 'mark':return mark(g,input)
     case 'alloy':return alloy(g)
     case 'air':{
-      if(g.phase!=='mine')return say('ถังเต็ม '+g.cap+' หน่วย พร้อมลงเหมืองครับ','A full tank holds '+g.cap+' O₂. Ready for the next dive.')
-      const spare=Math.floor(g.air-g.reserve)
-      if(g.air<=g.reserve)return say('ลมไม่พอขึ้นแล้ว ผมจะเก็บส่วนที่ขุดได้ไว้ให้นะครับ','The lift costs more than you have left. I’ll keep my share safe for you.')
-      return say('ขึ้นใช้ '+g.reserve+' เหลือเผื่อ '+spare+' หน่วย'+(spare<10?' กดกลับค่ายเลยครับ':' ดูเส้นสีทองไว้นะครับ'),
-        'It costs '+g.reserve+' O₂ to climb. '+spare+' to spare. '+(spare<10?'Take the lift now.':'Watch the gold line.'))
+      if(g.phase==='return')return say('ขึ้นลิฟต์แล้ว ปลอดภัยครับ','You’re safe aboard the lift.')
+      if(g.phase==='collapse')return say('อากาศหมดแล้ว รอบหน้ากดกลับค่ายก่อนถึงศูนย์นะครับ','Out of air. Next time, ascend before zero.')
+      if(g.phase!=='mine'&&g.phase!=='vista')return say('ถังเต็ม '+g.cap+' หน่วย พร้อมลงเหมืองครับ','A full tank holds '+g.cap+' O₂. Ready for the next dive.')
+      const air=Math.ceil(g.air)
+      if(g.air<=g.alarmAt)return say('เหลือ '+air+' หน่วย กดกลับค่ายตอนนี้ยังทันครับ','Only '+air+' O₂ left. Ascend now and you’re safe.')
+      return say('เหลือ '+air+' หน่วย กดกลับค่ายก่อนหมดก็ปลอดภัยครับ',
+        'You have '+air+' O₂. Ascend before zero and you’re safe.')
     }
     case 'ping':{
       if(g.phase!=='mine')return diveFirst()
@@ -126,8 +128,8 @@ export function respond(g:DigGame,cmd:EchoAction|undefined,input='',consent=fals
 /** Only bounded gameplay facts, never guest identifiers, receipts or chat. */
 export function summary(g:DigGame) {
   const pick=g.pick
-  return JSON.stringify({scene:g.phase,floor:g.inPit?g.floor:0,air:g.inPit?Math.floor(g.air):g.cap,
-    ascent:g.inPit?g.reserve:0,cargo:sum(g.bag),coins:g.p.coins,tank:g.p.tank,helper:g.p.helper,
+  return JSON.stringify({scene:g.phase,floor:g.inPit?g.floor:0,air:g.inPit?Math.ceil(g.air):g.cap,
+    ascent:0,cargo:sum(g.bag),coins:g.p.coins,tank:g.p.tank,helper:g.p.helper,
     notes:g.phase==='forge'?g.mix.map((n,i)=>n?ORES[i].note+' x'+n:'').filter(Boolean):[],
     pick:pick?nameOf(pick.dna,pick.reroll).en:null,threat:!!g.mob,assisted:g.stage,
     recent:g.p.history.slice(0,3).map(h=>({floor:h.floor,lost:h.lost,count:h.count,seconds:h.seconds,assisted:h.assisted}))})

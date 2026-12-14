@@ -201,22 +201,25 @@ test('an opened geode stays paid once, including the final shell and correct pit
   assert.equal(prize.p.geodes.length, 0)
 })
 
-test('air reaching zero on the ascent resumes as collapse and banks the loss once', () => {
+test('last-breath boarding survives reloading on the lift and banks the full haul once', () => {
   const { g, saves, issues } = setup()
   g.dive()
   g.tick(.6)
   g.dig(0, 1)
-  g.air = g.reserve
+  g.air = .001
   g.climb()
   g.tick(.83)
   const a = roundTrip(g)
-  a.tick(.48)
-  assert.equal(a.phase, 'collapse')
+  assert.equal(a.phase,'return')
+  assert.equal(a.air,.001)
+  a.climb()
   const b = roundTrip(a)
+  b.tick(.48)
   b.tick(2.1)
   assert.equal(b.p.dives, 1)
-  assert.equal(b.p.history[0].lost, true)
-  assert.equal(b.p.marks.length, 1)
+  assert.equal(b.p.history[0].lost, false)
+  assert.equal(b.p.history[0].count, g.bag.reduce((a,v)=>a+v,0))
+  assert.equal(b.p.marks.length, 0)
   assert.equal(b.phase, 'camp')
   assert.ok(!saves.flush(b), 'a game from a different load cannot overwrite the active slot')
   assert.deepEqual(issues, [])

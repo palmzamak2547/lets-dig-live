@@ -2,6 +2,18 @@
 
 [เล่นเกม](https://lets-dig.palmzamak2547.workers.dev/) and [Play in English](https://lets-dig.palmzamak2547.workers.dev/en). Live since 09:39 UTC. The public profile uses recorded sound and a local queue.
 
+## Player feedback on 14 December 2026
+
+Work started at 13:18 UTC from 0d17cf2. The owner approved updating the same public link with the existing system at no additional cost after checks. Keep the spending pause, zero caps, baked voice, local queue and private credentials. Do not publish any tester identities or screenshots of their conversations.
+
+* `src/core/game.ts`, `src/storage/run.ts` and `src/echo/tools.ts` now protect a boarded lift with any positive oxygen. The gold risk marker is advice. Preserve half loss before boarding, one settlement across reloads and compatibility with previously saved shafts. The timed lap now stays underground to exercise real exhaustion.
+* `src/ui/seal.ts`, `panels.ts`, `hud.ts` and `pulse.css` teach the opening strokes and goals. The movable notches, diamond and Dig control share the calibrated beat. A legal strike on each consecutive beat builds a combo. Each fourth strike costs half the normal strike air. The smaller air gauge stays beside the rhythm cue. Avoid covering it with speech or covering the first pump with the closing recipe.
+* `src/core/mine.ts` and `src/world/geology.ts` limit ore visibility to nearby cells and 2.5 seconds after a real reply, including marks and reflected light. Rarer ingredients reward branching off the main shaft. One-hit loose rock on old cuts in the current zone pays nothing twice. Completed zones remain fast to cross.
+* `src/ui/forecast.ts` compares an added ingredient using the actual normalized recipe with the same grade I, shape and gift. The forge and finished pick have an additional reachable camp button on touch layouts. `src/core/dialogue.ts` protects ordinary captions for at least 2.7 seconds, suppresses repeated chatter and keeps urgent interruptions. No new audio or credits.
+* See `tests/exploration.test.ts`, `tests/core.test.ts`, `tests/resume.test.ts`, `tests/return.test.ts`, `tests/dialogue.test.ts`, `tests/plates.test.ts` and the [guide](docs/PLAY.md). All 1,800 simulated descents reached the final seal. Physical play, comprehension and long-term engagement require player observation.
+
+Current checks and release receipts are in progress. The phone rendering record below describes the previous version.
+
 ## Phone and tablet rendering on 14 December 2026
 
 The owner approved updating the same live URL through the existing deployment system after checks, with no extra cost. Keep the recorded bank, paused spending, zero ceilings and on-device etching queue. No new accounts, services, credentials, domains or paid features.
@@ -10,7 +22,7 @@ The old portrait renderer capped the long side at 1,080 pixels before applying d
 
 The renderer in `src/world/index.ts` tracks budget changes. `src/world/film.ts` reuses the existing final pass to smooth high-contrast edges without added defocus, shadow passes or multisampling on Low. Preserve the cheap fallback under load. Check `tests/device.test.ts` for rotation, scale, recovery and desktop invariants. Hardware measurements use a Windows GPU with emulated touch viewports. They cannot establish iOS performance.
 
-The current game is `b108a8c5879269d71681` from fd77c16. The full gate passed at 12:12:34 UTC in 172.818 seconds, with 288 unit checks, 39 contract tests, 3,000 simulations and 38 screens per language. Checked the clock at 12:12:38 UTC for the source commit. The [delivery revision](https://github.com/palmzamak2547/lets-dig-live/commit/6480be4c246232694f478efac98d7886b5d81851) matched all 404 objects. Server promoted at 12:13:05 and client at 12:13:36 UTC on the same host. Six changed files used 530,693 bytes.
+The display release was `b108a8c5879269d71681` from fd77c16. The full gate passed at 12:12:34 UTC in 172.818 seconds, with 288 unit checks, 39 contract tests, 3,000 simulations and 38 screens per language. Checked the clock at 12:12:38 UTC for the source commit. The [delivery revision](https://github.com/palmzamak2547/lets-dig-live/commit/6480be4c246232694f478efac98d7886b5d81851) matched all 404 objects. Server promoted at 12:13:05 and client at 12:13:36 UTC on the same host. Six changed files used 530,693 bytes.
 
 Paired 30 Windows Chrome samples by device, scene and seed. The [offline comparison](outputs/Display/index.html) shows the 18 Low and Medium pairs. Phone portrait scene sizes grew from 287 by 621 to 554 by 1,200 at Low and from 359 by 778 to 728 by 1,575 at Medium. Tablet portrait grew from 432 by 621 to 834 by 1,200 and from 541 by 778 to 1,050 by 1,511. Chrome and WebKit verified all 24 live checks of orientation and quality, with no horizontal overflow and the saved choice intact after reload.
 

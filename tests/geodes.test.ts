@@ -37,12 +37,12 @@ test('unopened geodes cost a bag slot, drop once per rock and cannot create Last
   assert.equal(g.stones.length,0)
   assert.ok(validProfile(g.p))
 })
-test('a dry ascent loses half including the geode without a duplication route',()=>{
+test('running dry in the mine loses half including the geode without a duplication route',()=>{
   const g=dig()
   const all=sum(g.bag)+g.stones.length
   g.air=.01
-  g.climb()
   g.tick(.2)
+  g.climb()
   g.tick(2)
   assert.equal(g.p.geodes.length,0)
   assert.equal(g.p.history[0].count,Math.floor(all/2))

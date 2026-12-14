@@ -12,7 +12,7 @@ export type EchoFacts = {
  * there is no timely network response. Never read an invented amount or floor. */
 export function recordedRemark({ kind, floor, coins, collapsed }: EchoFacts): LineId {
   if (kind === 'haul') return !coins ? 'emptyStall' : coins >= 20 ? 'rich' : 'poor'
-  if (collapsed) return 'backLost'
+  if (collapsed) return 'lost'
   return floor > BRASS_FLOORS ? 'backHush' : floor > CHIME_FLOORS ? 'backBrass' : 'backSafe'
 }
 
@@ -20,8 +20,8 @@ export function echoWords({ kind, floor, coins, collapsed }: EchoFacts): Text {
   if (kind === 'memory') {
     if (collapsed) {
       return {
-        th: 'คราวก่อนอากาศหมดที่ชั้น ' + floor + ' เลยนะ คราวนี้เผื่อขากลับด้วยสิครับ',
-        en: 'Out of air on floor ' + floor + ' last time. Save a breath for the ride back!'
+        th: 'คราวก่อนอากาศหมดที่ชั้น ' + floor + ' คราวนี้กดกลับค่ายก่อนอากาศหมดก็ปลอดภัยครับ',
+        en: 'You ran out of air on floor ' + floor + '. Choose Ascend before your air runs out and you’re safe.'
       }
     }
     return {

@@ -20,11 +20,14 @@ export const ROCK = -1
 export const EMPTY = -2
 export const SEAL = -3
 export const EDGE = -4
+export const RUBBLE = -5
 export const floorAt = (row: number) => Math.min(FLOORS, Math.floor(Math.max(row, 0) / ROWS) + 1)
 export const at = (x: number, y: number) => y * WIDTH + x + SIDE
 export const capacity = (level: number) => [52,80,110,144,182][level]
 export const tankRate = (level: number) => [1,.85,.737,.66,.566][level]
-export const climbCost = (row: number, tank: number) => Math.ceil((2 + Math.max(0, row) * .55) * tankRate(tank))
+// The gold needle is advice about strike and shade risk, never a lift fare.
+export const returnMargin = (row: number, tank: number) =>
+  Math.min(Math.floor(capacity(tank)*.14),Math.ceil((2 + Math.max(0, row) * .55) * tankRate(tank)))
 export const drainRate = (row: number, tank: number) => (.88 + floorAt(row) * .12) * tankRate(tank)
 export const hardness = (row: number) => row <= ROWS ? 1 : row <= 10 ? 1.48 :
   row <= CHIME_END ? 1.65 + row * .043 : row<=BRASS_END?3.55+(row-CHIME_END)*.108:13+(row-BRASS_END)*.119
@@ -37,23 +40,35 @@ export const coreSample=(row:number)=>row<=CHIME_END?0:row<=90?4:row<=132?7:row<
 export const pingReach = (helper: number) => [6,10,13,16,19][helper]
 export const echoPeriod = (helper: number) => [9,5.5,4.6,3.8,3.15][helper]
 export const voiceFloor = (helper:number) => [2,7,15,24,36][helper]
+// A reply only lights the tile once the sound actually arrives. Keep the
+// final note visible for as long as its bearing, even outside the lamp.
+export function visibleOre(dx:number,dy:number,sinceReply:number){
+  return dx*dx+dy*dy<=5 || (sinceReply>=0 && sinceReply<=2.5)
+}
+function veinSide(seed:number,y:number){
+  return hash(seed ^ (y * 17041))&1 ? 1 : -1
+}
 function deepTile(seed:number,x:number,y:number) {
   const zone=stratumAt(y)
   const row=y-zoneStart(zone),lo=4*zone,end=SEALS[zone]
   if(y===end-1 || row===1)return EMPTY
-  if(y===end-2 && Math.abs(x)<=3)return lo+3
+  if(y===end-2 && Math.abs(x)<=3)return lo+(x===2*veinSide(seed,y)?3:x===0?1:2)
   // A side vein is always reachable from the first stop under a newly broken bell.
   if(row<=5 && Math.abs(x)<=2)return lo+Number((x+row)%3===0)
-  if(requiredPower(y+1)>requiredPower(y) && Math.abs(x)<=3 && x!==0)return coreSample(y+1)
+  if(requiredPower(y+1)>requiredPower(y) && Math.abs(x)<=3 && x!==0){
+    return Math.abs(x)<=2 ? coreSample(y+1) : lo+1
+  }
   const d=end-zoneStart(zone)
   const r=hash(seed ^ at(x,y)*91997 ^ (zone<<28))
   if((row%13===6 && Math.abs(x)<5) || (r%13===0 && row>6))return EMPTY
   const rank=row<d*.22?1:row<d*.47?2:row<d*.73?3:4
-  if(x===0 && row%6===3 || (Math.abs(x)===3 && row%9===5))return lo+rank-1
-  if((r>>>6)%100>49)return ROCK
+  if(x===0 && row%6===3)return lo+Math.min(rank-1,1)
+  const lateral=x*veinSide(seed,y)
+  if(row%9===5 && (lateral===2 || lateral===3))return lo+rank-1
+  if((r>>>6)%100>=(x===0?34:Math.abs(x)<3?54:61))return ROCK
   const q=(r>>>15)%100
-  if(rank===4 && q>(zone===2?89:70))return lo+3
-  if(rank>=3 && q>53)return lo+2
+  if(x!==0 && rank===4 && q>(zone===2?95:86))return lo+3
+  if(rank>=3 && q>(x===0?83:62))return lo+2
   if(rank>=2 && q>26)return lo+1
   return lo
 }
@@ -67,17 +82,34 @@ export function tile(seed: number, x: number, y: number, dives: number) {
   // This seam guarantees a first tool, a second sound and an escape from a poor haul.
   if (x === 0 && y < 7) return [EMPTY, 0, 1, ROCK, 0, 1, 0][y]
   if (y <= 3 && Math.abs(x) === 1) return (x + y + 1) % 2
-  if (y === CHIME_END - 2 && Math.abs(x) < 3) return 3
-  if (x === 0 && [15, 25, 31].includes(y)) return y === 31 ? 3 : 2
+  // The first optional pearl is one step beyond the guaranteed starter.
+  // Keep natural gaps in the same places so an old dive can resume in one.
+  if (y===ROWS && x===veinSide(seed,y))return 2
+  if (y === CHIME_END - 2 && Math.abs(x) < 3) return Math.abs(x)===2?3:1
+  if (x === 0 && [15, 25, 31].includes(y)) return y === 15 ? 2 : 1
   const r = hash(seed ^ (at(x, y) * 91771) ^ (y < ROWS ? 13 * dives : 0))
   if ((y === 8 || y === 17 || y === 26) && Math.abs(x) < 5) return EMPTY
   if (y > 6 && r % 11 === 0) return EMPTY
-  if ((r >>> 7) % 100 >= 44) return ROCK
+  if(y>ROWS && y%ROWS===3 && x===veinSide(seed,y)*2)return f>=5?3:2
+  if ((r >>> 7) % 100 >= (y<ROWS?44:x===0?30:51)) return ROCK
   const n = (r >>> 15) % 100
-  return f >= 5 && n > 63 ? 3 : f >= 3 && n > 52 ? 2 : n > 33 ? 1 : 0
+  return x!==0 && f >= 5 && n > 84 ? 3 : f >= 3 && n > (x===0?89:62) ? 2 : n > 33 ? 1 : 0
 }
 
 export type Pit = { seed: number; cleared: number[]; dives: number; opened: boolean; seals?:number }
+// At the start of a dive, loose rock can settle on previously mined
+// ledges in the active stratum. Cleared strata stay fast to cross.
+export function ledge(y:number){
+  const row=y-zoneStart(stratumAt(y))
+  return row%(3*ROWS)===ROWS
+}
+export function settle(a:Int8Array,pit:Pit){
+  const zone=pit.seals??Number(pit.opened)
+  for(const i of pit.cleared){
+    const y=Math.floor(i/WIDTH)
+    if(stratumAt(y)===zone && ledge(y))a[i]=RUBBLE
+  }
+}
 export function grid(pit: Pit) {
   const a = new Int8Array((BOTTOM + 1) * WIDTH)
   for (let y = 0; y <= BOTTOM; y++) for (let x = -SIDE; x <= SIDE; x++) {

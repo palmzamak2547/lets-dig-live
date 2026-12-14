@@ -3,7 +3,7 @@ import { FORMS, ORES } from '../core/dna.ts'
 import { DigGame, MAX_MIX, MIN_MIX, type Monster, type Phase, type Vec } from '../core/game.ts'
 import { contents, isGeode, type Opened } from '../core/geode.ts'
 import { LINES } from '../core/lines.ts'
-import { at, BOTTOM, EMPTY, LODE_HITS, ROWS, SEAL, SEALS, SIDE, tile, WIDTH } from '../core/mine.ts'
+import { at, BOTTOM, EMPTY, ledge, LODE_HITS, ROWS, RUBBLE, SEAL, SEALS, SIDE, tile, WIDTH } from '../core/mine.ts'
 import { validCounts } from '../core/profile.ts'
 import { SHADES } from '../core/shades.ts'
 
@@ -13,7 +13,7 @@ type Reply = Vec & { at: number; i: number; distance: number }
 // explicit so storage can never install a callback, event queue or Stage control.
 type Internals = {
   nextEncounter: number; nextHelp: number; inAt: number; strikeCount: number; lastMove: number
-  lastGravity: number; lastBossBeat: number; lowAt: number; returnAir: number; returnCost: number
+  lastGravity: number; lastBossBeat: number; lowAt: number
   firedReply: boolean; taught: Set<string>; wave: Reply[]; rareReplies: Reply[]
   finalNote: number; source?: Reply
 }
@@ -28,7 +28,6 @@ const values = [
 ] as const
 const counters = [
   'nextEncounter', 'nextHelp', 'inAt', 'strikeCount', 'lastMove', 'lastGravity', 'lastBossBeat', 'lowAt',
-  'returnAir', 'returnCost',
 ] as const
 const flags = ['bossKnown', 'low', 'hard', 'archive'] as const
 const phases: Phase[] = ['cold', 'mine', 'return', 'collapse', 'shop', 'forge', 'fire', 'quench', 'birth', 'hall', 'vista', 'geode']
@@ -71,15 +70,16 @@ export function interruptible(g: DigGame) {
 export function capture(g: DigGame) {
   const r = inner(g)
   return {
-    values: select(g, values), flags: select(g, flags), counters: select(r, counters),
+    values: select(g, values), flags: select(g, flags), counters: select(r, counters), combo:g.combo,
     phase: g.phase, from: g.from, dir: vector(g.dir), lastSwing: vector(g.lastSwing), pingOrigin: vector(g.pingOrigin),
     bag: [...g.bag], gems: [...g.gems], mix: [...g.mix], heat: heat(g.heat), firedReply: r.firedReply,
     stones: [...g.stones], prize: g.prize && { cell: g.prize.cell, bonus: g.prize.bonus },
     mob: g.mob && monster(g.mob), taught: [...r.taught],
     wave: r.wave.map(reply), rare: r.rareReplies.map(reply), source: r.source ? reply(r.source) : null,
     finalNote: r.finalNote === Infinity ? null : r.finalNote,
-    // Deeper cuts already live in Profile.cleared. Only the renewing shallows
-    // and the current dive's seal faces can differ from grid(profile).
+    // Store only the loose rocks still blocking old cuts. A resumed dive
+    // must never settle fresh rubble under the player.
+    rubble:g.p.cleared.filter(index=>g.grid[index]===RUBBLE),
     shallows: Array.from(g.grid.subarray(WIDTH, ROWS * WIDTH)),
     seals: SEALS.map(y => g.grid[at(0, y)]),
     damage: sparse(g.damage, 0), flash: sparse(g.flash, noTime),
@@ -109,6 +109,10 @@ function restorePit(g: DigGame, frame: Frame) {
     shallows.every((v, i) => v === EMPTY || v === g.grid[i + WIDTH] || (!g.inPit && g.p.dives > 0 &&
       v === tile(g.p.seed, i % WIDTH - SIDE, 1 + Math.floor(i / WIDTH), g.p.dives - 1))))
   g.grid.set(shallows, WIDTH)
+  const rubble=frame.rubble===undefined?[]:frame.rubble
+  ensure(Array.isArray(rubble) && rubble.length<=g.p.cleared.length &&
+    rubble.every(id=>whole(id,WIDTH*ROWS,end-1) && ledge(Math.floor(id/WIDTH)) && g.p.cleared.includes(id)))
+  for(const id of rubble)g.grid[id]=RUBBLE
   ensure(Array.isArray(seals) && seals.length === SEALS.length)
   for (const [i, y] of SEALS.entries()) {
     ensure(seals[i] === SEAL || (seals[i] === EMPTY && i < g.p.seals && y !== BOTTOM))
@@ -150,7 +154,9 @@ export function resume(g: DigGame, frame: Frame) {
   ensure(within(c.inAt, 0, v.time) && whole(c.strikeCount, 0, 100_000) && within(c.lastGravity, 0, v.time + 1e-6))
   ensure(within(c.lastMove, noTime, v.time) && within(c.lowAt, noTime, v.time) &&
     whole(c.lastBossBeat, noTime, Math.ceil(v.time / BEAT) + 1))
-  ensure(within(c.returnAir, 0, g.cap) && within(c.returnCost, 0, 150))
+  // Older saves contain a pending lift cost. Never charge it after a reload.
+  g.combo = frame.combo === undefined ? 0 : frame.combo
+  ensure(whole(g.combo, 0, c.strikeCount))
   ensure(flags.every(key => typeof frame.flags[key] === 'boolean') && typeof frame.firedReply === 'boolean')
   for (const key of values) g[key] = v[key]
   for (const key of counters) r[key] = c[key]
