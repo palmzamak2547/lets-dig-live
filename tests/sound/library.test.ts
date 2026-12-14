@@ -2,7 +2,9 @@ import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 import { Library } from '../../src/audio/library.ts'
-import type { DNA } from '../../src/core/dna.ts'
+import { firstWordId, firstWords, type DNA } from '../../src/core/dna.ts'
+import { recordedRemark } from '../../src/audio/facts.ts'
+import { LINES, spiritLines, usesBronzeVoice } from '../../src/core/lines.ts'
 import { levelSpeech } from '../../scripts/sound/local.ts'
 
 const dna: DNA = { alloy:[12,1,0,3], seed:87, grade:4, version:1, form:0 }
@@ -58,6 +60,15 @@ test('cache-only replay cannot mint audio and late birth clips upgrade a determi
   lib.prepare(dna,'th','birth',true)
   await setImmediate()
   assert.equal(calls.length,count)
+  const stage = new Library()
+  const baked = { origin: 'baked' as const, buffer: { duration: 1 } as AudioBuffer }
+  stage.samples.set('voice.'+firstWordId(dna)+'.th',baked)
+  stage.samples.set('voice.rich.th',baked)
+  stage.prepare(dna,'th','local',true)
+  assert.equal(stage.spirit(dna,'th'),baked)
+  await stage.remark({kind:'haul',coins:44,floor:1,collapsed:false},'th',false)
+  await setImmediate()
+  assert.equal(calls.length,count,'an offline performance should not load the OS voice')
   const unavailable = new Library()
   unavailable.prepare(dna,'en','birth',true)
   const facts = {kind:'memory' as const, floor:4, coins:28, collapsed:false}
@@ -110,4 +121,28 @@ test('the local PCM path trims conservatively, keeps RIFF sizes valid and reject
   assert.equal(levelSpeech(body.subarray(0, 1000)),null)
   body.writeUInt32LE(1,24)
   assert.equal(levelSpeech(body),null)
+})
+
+test('every first word and remembered depth has the correct recording and actor', () => {
+  const all = new Set<string>()
+  for (let ore = 0; ore < 12; ore++) {
+    for (let seed=1;seed<80;seed++) {
+      const tool: DNA = {...dna, seed, version:2,alloy:Array.from({length:12},(_,i)=>i===ore?16:0)}
+      const id=firstWordId(tool)
+      all.add(id)
+      assert.ok(spiritLines[ore].some(key=>key===id))
+      assert.equal(usesBronzeVoice(id),[1,3,4,5,7,8].includes(ore))
+      assert.equal(LINES[id].speaker,'spirit')
+      for (const lang of ['en','th'] as const) assert.equal(firstWords(tool)[lang],LINES[id][lang])
+    }
+  }
+  assert.equal(all.size,24)
+  const facts={kind:'memory' as const, floor:6, coins:0, collapsed:false}
+  assert.equal(recordedRemark(facts),'backSafe')
+  assert.equal(recordedRemark({...facts,floor:7}),'backBrass')
+  assert.equal(recordedRemark({...facts,floor:20}),'backBrass')
+  assert.equal(recordedRemark({...facts,floor:21}),'backHush')
+  assert.equal(recordedRemark({...facts,collapsed:true}),'backLost')
+  for(const [n,line] of [[0,'emptyStall'],[19,'poor'],[20,'rich']] as const)
+    assert.equal(recordedRemark({...facts,kind:'haul',coins:n}),line)
 })

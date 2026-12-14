@@ -17,9 +17,7 @@ The team supplied four references in [assets/mascots](assets/mascots/). The mode
 
 ## Sound and speech
 
-The [108-clip bank](public/audio/manifest.json) comes from [original synthesis](scripts/sound/synth.ts). It contains eight musical beds, four ambiences, 33 effects, three interface sounds and 60 wordless cues for [30 lines in Thai and English](src/core/lines.ts). The [Web Audio mixer](src/audio/) arranges them during play. FFmpeg handles local mastering. The initial bake used **0 ElevenLabs credits** and includes no provider audio.
-
-On Windows the [local speech helper](scripts/sound/local.ts) can read the script using installed voices. Rehearsals used Microsoft Pattara, Mark, Zira and David. Voice data and cached Windows speech stay on the host. For a later provider bake, check the [audio guide](docs/AUDIO.md) and each clip's source in the manifest.
+The [166-clip bank](public/audio/manifest.json) was made for this game using ElevenLabs. It contains eight music beds, four ambiences, 33 effects, three interface sounds and [59 scripts in each of Thai and English](src/core/lines.ts). Voice Design created `letsdig-echo`, `letsdig-kubit`, `letsdig-spirit` and `letsdig-bronze`. The manifest records each prompt, model, transcription and asset hash. The team’s [mastering code](scripts/bake/master.ts) and FFmpeg prepare the samples. The [Web Audio mixer](src/audio/) arranges them during play. The project includes no API credentials, voice IDs or Windows voice data.
 
 ## Type and software
 

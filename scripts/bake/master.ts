@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { unzipSync } from 'fflate'
 import { AudioIssue } from '../../server/audio/files.ts'
+import { mineral } from './mineral.ts'
 import type { Alignment } from '../../server/audio/provider.ts'
 
 export const RATE = 48000
@@ -135,6 +136,29 @@ export function loopSeconds(input: Float32Array, duration: number) {
 export function loop(input: Float32Array, duration: number) {
   loopSeconds(input, duration)
   const length = Math.round(RATE * duration)
+  // Some composers print a complete fade-out in the last bar. Cover
+  // that gap with the corresponding half of this same eight-bar take.
+  // The two windows are exactly four bars apart and both stay on the grid.
+  if (duration === 19.2) {
+    const audio = resample(input, length)
+    const edge = length / 16
+    const power = (start: number, n: number) => {
+      let sum = 0
+      for (let i = 2*start; i < 2*(start+n); i++) sum += audio[i]*audio[i]
+      return sum/n
+    }
+    const centre = power(length/2-edge,2*edge)
+    if (Math.min(power(0,edge),power(length-edge,edge)) < centre*.15 && centre > 1e-8) {
+      const out = audio.slice()
+      for (let i=-4*edge; i<4*edge; i++) {
+        const t = Math.min(1,Math.max(0,(Math.abs(i)/edge-1.1)/2.9))
+        const theta = .5*Math.PI*t*t*(3-2*t)
+        const o = ((length+i)%length)*2, j = length+2*i
+        for(let c=0;c<2;c++)out[o+c]=audio[o+c]*Math.sin(theta)+audio[j+c]*Math.cos(theta)
+      }
+      return out
+    }
+  }
   const fade = Math.min(Math.floor(length / 8), Math.round(RATE * .10))
   const audio = resample(input, length + fade)
   const out = audio.slice(0, length * 2)
@@ -203,6 +227,7 @@ export function align(timing: Alignment, offset: number, duration: number): Alig
 }
 
 export type MasterSpec = {
+  id?: string
   seconds: number
   bus: Bus
   loop: boolean
@@ -228,6 +253,9 @@ export function master(input: Buffer | Float32Array, options: MasterSpec) {
     const clipped = trim(data)
     offset += clipped.offset
     data = clipped.audio
+  }
+  if (options.hz && !options.fallback && /^ore(?:[0-9]|1[01])$/.test(options.id ?? '')) {
+    data = mineral(data,RATE,options.hz,options.seconds,Number(options.id!.slice(3)),spectrum(data).peakHz)
   }
   if (options.hz) {
     const ratio = spectrum(data).pitchHz / options.hz

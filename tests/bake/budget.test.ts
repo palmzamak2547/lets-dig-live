@@ -86,3 +86,26 @@ test('bad quota, held costs without headers and price drift all fail conservativ
   await assert.rejects(() => api.effect('should refuse', 1, false), /price-review/)
   assert.equal(calls.length, requests)
 })
+
+test('a batch snapshot charges intervening reservations and refreshes without leaking into live checks', async t => {
+  const dir = await scratch(t)
+  const { state, calls, book, config } = mock(dir)
+  const api = new Provider(book)
+  const other = new Provider(new CreditBook(config))
+  const reads = () => calls.filter(c => c.path === '/v1/user/subscription').length
+  state.available = 5000
+  await book.estimate({ scenes: 120 })
+  state.available = 95
+  state.now += 12500
+  await api.effect('bell', 1, false)
+  await other.effect('sonar', 1, false)
+  await assert.rejects(() => api.effect('tap', 1, false), /insufficient-credits/)
+  assert.equal(reads(), 3)
+  state.available = 124
+  await book.estimate({ birth: 40 }, 'live')
+  assert.equal(reads(), 4)
+  state.now += 1700
+  state.available = 0
+  await assert.rejects(() => api.effect('tap', 1, false), /insufficient-credits/)
+  assert.equal(reads(), 5)
+})

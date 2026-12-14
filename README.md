@@ -13,9 +13,9 @@ npm install
 npm run dev
 ```
 
-Open [127.0.0.1:4317](http://127.0.0.1:4317/) in Chrome. A new checkout works without an `.env`. For the event use **`npm run stage`** instead of dev. It rebuilds production and enables the PA mix, both caption languages, assisted scene keys and the idle performance. Press F11 for a projector and wait for the anvil prompt. Press Ctrl+C in the server terminal when finished.
+Open [127.0.0.1:4317](http://127.0.0.1:4317/) in Chrome. A new checkout works without an `.env`. For the event use **`npm run stage`**. On Windows, double-click **`Play-Lets-Dig.cmd`** to launch Stage with paid calls disabled. It rebuilds production and enables the PA mix, both caption languages, assisted scene keys and the idle performance. Press F11 for a projector and wait for the anvil prompt. Press Ctrl+C in the server terminal when finished.
 
-The submitted configuration has **no provider key and no funded deployment**. Every packaged audio asset is marked `fallback`. The local game works through a network outage. It will never invent an etch, a guest's best dive or a rival. Follow [Audio setup](#audio-setup) and [Put a Hall on KUB Testnet](#put-a-hall-on-kub-testnet) for the live version.
+**The bundled sound is ready to play offline.** All 166 clips come from ElevenLabs, including 59 lines in each language and the possible first words of all twelve ores. The game loads its own recordings on Windows, macOS and Linux. No key is needed for playback. The public Hall still needs a funded deployment. Follow [Audio setup](#audio-setup) for optional fresh generation and [Put a Hall on KUB Testnet](#put-a-hall-on-kub-testnet) for public records.
 
 ## First lap
 
@@ -65,7 +65,7 @@ See [the bilingual three-minute script](PITCH.md) for the stage route and networ
 
 ## Audio setup
 
-- [The review desk](http://127.0.0.1:4317/review/index.html) plays both languages, shows transcript checks and builds an operator command for edited lines. This machine has Windows voices for Thai and English. Local speech is generated into the private cache and may take a little longer on first use. Other machines without these voices use character sounds and captions.
+- [The review desk](http://127.0.0.1:4317/review/index.html) plays both languages, shows transcript checks and builds an operator command for edited lines. The four residual differences between the recordings and the transcripts are listed in [the audio notes](docs/AUDIO.md). The local speech helper is only a contingency for missing material in a subsequent bake.
 - `npm run bake -- --estimate` prints the estimated single-pass reservations offline. To enable licensed generation after the build window, set a server-only `ELEVENLABS_API_KEY` and a considered daily credit ceiling in `ELEVEN_DAILY_CAP`. Default 0. Then run `npm run bake`. An unchanged bake makes zero calls. Keep the private ledger and caches on disk.
 - [Echo's radio](docs/AGENT.md) works locally after the first meeting. Optional ElevenAgents setup requires a verified per-minute limit and explicit mic opt-in on this laptop. Language changes, closing the panel and leaving a scene end the call.
 - [Audio operations](docs/AUDIO.md) covers voice slots, loudness, transcript checks, service limits and recovery. [Mix notes](docs/MIX.md) describe the 100 BPM clock, PA routing, air and signal tests. A room check and a Thai speaker's review are still needed.
@@ -127,9 +127,9 @@ Keep **Auto** on the Intel panel. In a visible fullscreen Chrome 148.0.7778.168 
 
 Each run covers ten scenes from the anvil through the Hall. The script times successive animation callbacks without a recorder. It measures page start after the server and Chrome have launched. It rejects a software renderer, a hidden window, a different output size and console errors. All ten scenes met both targets on Auto and High. Ultra fell short during the forge and had four long frames across the lap. Avoid Ultra on this adapter. Earlier builds had intermittent first-use stalls, including one 57.2 ms gap on High. Run `npm run build` and `npm run verify:performance -- --strict` in the room before the show.
 
-A separate checkout with an empty voice cache and no credentials reached the first playable prompt in **3.96 s** from launching `npm run stage`, including the production build. A second launch took 4.20 s. Dev took 4.64 s with a cold Vite cache. These checks used fresh pages in an open Chrome window, the normal root URL and no test hooks. All four opening strikes, a dive and the first ping worked. The GPU compiles its scene and postprocessing programs together, then draws the key views behind black. The optional Windows voice helper starts during the build. A first launch on different hardware may take longer.
+Before the expanded audio release, a separate checkout with an empty voice cache and no credentials reached the first playable prompt in **3.96 s** from launching `npm run stage`, including the production build. A second launch took 4.20 s. Dev took 4.64 s with a cold Vite cache. These checks used fresh pages in an open Chrome window, the normal root URL and no test hooks. All four opening strikes, a dive and the first ping worked. The GPU compiles its scene and postprocessing programs together, then draws the key views behind black. After the upgrade, the final offline Chrome test reached the prompt in 3.53 s from page load and loaded 166 clips with zero OS voices. A first launch on different hardware may take longer.
 
-The trailer recorder uses the game canvas and HUD from one isolated Chrome tab. It streams the game's own mix, with no desktop or microphone recording. The two deeper takes start from saves earned by the simulation. All four takes use Stage assists, no deployed contract and no paid calls. The last card reuses the game logo, anvil and chord. The audio runs on the same clock as the action. Review the cuts in `work/reel/edit.json` after a new take. Spoken timing varies with the installed voices.
+The trailer recorder uses the game canvas and HUD from one isolated Chrome tab. It streams the game's own mix, with no desktop or microphone recording. The two deeper takes start from saves earned by the simulation. All four takes use Stage assists, no deployed contract and no paid calls. The last card reuses the game logo, anvil and chord. The audio runs on the same clock as the action. Review the cuts in `work/reel/edit.json` after a new take. The recorded voice files set spoken timing.
 
 ## Local operation and hosting
 

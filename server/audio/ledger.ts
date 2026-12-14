@@ -97,6 +97,7 @@ export class CreditBook {
   private readonly options: BudgetOptions
   private readonly now: () => number
   private readonly journal: string
+  private batch?: { key: string; revision: number; at: number; quota: Quota }
   private prepared?: { key: string; revision: number; at: number; quota: Quota }
   requests = 0
   paid = 0
@@ -167,7 +168,7 @@ export class CreditBook {
     return !existing || (Math.min(existing.starting, this.options.dailyCap) - used(existing) >= amount)
   }
 
-  private async period(usePreflight = false) {
+  private async period(usePreflight = false, startBatch = false) {
     const { key, journal, existing } = await this.localPeriod()
     if (existing?.pauseUntil && existing.pauseUntil > this.now()) {
       const pause = existing.pauseUntil - this.now()
@@ -180,7 +181,25 @@ export class CreditBook {
     this.prepared = undefined
     const canReuse = usePreflight && prepared && prepared.key === key &&
       prepared.revision === existing?.charges.length && this.now() - prepared.at < 1500
-    const quota = canReuse ? prepared.quota : await this.subscription()
+    // On a large bake a GET for every clip plus every transcript can exhaust
+    // the subscription route's rate limit. For at most 12 seconds, deduct
+    // every intervening reservation from the snapshot, including other writers.
+    // Live audio and agent books do not start batches.
+    const snapshot = this.batch
+    const age = snapshot ? this.now() - snapshot.at : Infinity
+    let quota: Quota
+    if (snapshot && snapshot.key === key && age >= 0 && age < 12000 && existing &&
+        existing.charges.length >= snapshot.revision) {
+      const added = existing.charges.slice(snapshot.revision)
+      quota = {
+        remaining: Math.max(0, snapshot.quota.remaining - added.reduce((n, c) => n + Math.max(c.debit, c.reserved), 0)),
+        slots: Math.max(0, snapshot.quota.slots - added.filter(c => c.purpose.startsWith('save-')).length)
+      }
+    } else if (canReuse && !snapshot) quota = prepared.quota
+    else {
+      quota = await this.subscription()
+      if (startBatch || snapshot) this.batch = { key, revision: existing?.charges.length ?? 0, at: this.now(), quota }
+    }
     const initialCap = key === 'build' ? Math.floor(quota.remaining * 0.60) : this.options.dailyCap
     const period: Period = existing ?? {
       starting: quota.remaining, cap: Math.min(initialCap, quota.remaining), charges: []
@@ -198,7 +217,8 @@ export class CreditBook {
   async estimate(plan: Record<string, number>, scope: 'bake' | 'live' | 'agent' = 'bake') {
     if (this.blocked) throw new AudioIssue(this.blocked)
     return exclusive(this.dir, 'credits', async () => {
-      const { key, journal, period, quota, available } = await this.period()
+      if (scope !== 'bake') this.batch = undefined
+      const { key, journal, period, quota, available } = await this.period(false, scope === 'bake')
       const estimate = {
         key, starting: period.starting, cap: period.cap, held: used(period),
         available, slots: quota.slots, plan,

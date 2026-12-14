@@ -8,7 +8,7 @@ Stage Mode narrows the stereo image, removes rumble below 73 Hz, lifts speech pr
 
 ## What plays
 
-The client decodes 108 files at 48 kHz from `public/audio/manifest.json`. All are marked `fallback` because the build had no ElevenLabs credential. See [the bake guide](AUDIO.md) for the provider, credit guard, review page, pitch measurements and regeneration procedure. Listen again after a provider bake.
+The client decodes 166 ElevenLabs clips at 48 kHz from `public/audio/manifest.json`. The four Voice Design characters keep their natural speed. Kubit gets a short, quiet return from his visor. The spirit gets two low-level reflections and a high-cut tail. See [the bake guide](AUDIO.md) for the sources, transcript differences, budget and pitch measurements.
 
 The four opening strikes climb in pitch against a long hall reflection. Eight musical beds last 32 beats each, and four ambiences last 16 beats each. The game owns the 100 BPM clock and schedules rhythmic parts from one-shots. The loops use FLAC because Chrome exposed up to 704 extra decoded frames on the first Vorbis masters. Chrome 148 decoded all twelve FLAC files to their exact lengths.
 
@@ -31,11 +31,13 @@ The four opening strikes climb in pitch against a long hall reflection. Eight mu
 
 When a spoken file is marked as a fallback, the loopback server can read its game script through [Windows' installed speech voices](https://learn.microsoft.com/en-us/uwp/api/windows.media.speechsynthesis.voiceinformation?view=winrt-28000). On this machine that included Thai Pattara and English Mark, Zira and David. The helper starts one hidden Windows PowerShell process with a limited environment. It accepts only game-derived sentences. No Windows voice data is packaged, and no audio is sent to a web TTS service. Local fixed lines may be cached in the ignored `.local/voices/` directory. The helper does not write dynamic facts or pick lines to that cache.
 
-The single Thai voice plays naturally for Echo. Kubit speaks through a higher-pitched intercom, while the pick spirit speaks lower with layered reflections. Without a suitable local voice, on a remote host or if PowerShell is unavailable, the offline package plays original wordless character syllables. The captions supply the words.
+The released bank includes all spoken cues. Windows narration is dormant when those recordings are present. For a trade or remembered dive, the offline game selects a prerecorded remark from the actual result. Exact values remain in the game UI. A delayed live request cannot replace a phrase halfway through.
 
 ## Rehearsal checks
 
-During the December 14 Bangkok run we listened to the new ore tones, the loops across their joins and the Windows readings of all 30 scripts in each language. Request native Thai review, especially “อีเต้อ” in `forgeReady` and `hard`, and “เป๊ะ” in `perfect`. The English `shop` and `etched` lines were reworded and heard again. No Scribe comparison was possible without a provider key.
+The new Stage run used the packaged cast and zero OS voices. The uncut Thai performance lasted 176.867 s, with an integrated level of −17.5 LUFS and a peak at −2.0 dBTP in the AAC export. The 48 kHz stereo MP3 measured −17.5 LUFS and −1.9 dBTP. The intentional pause between quench and birth measured 0.94 s below −50 dB. The mix leaves up to 1.55 s of the outgoing warning before the vista line at 1.85 s. Longer interruptions fade under the impact. Four Scribe differences are listed in [the audio guide](AUDIO.md). The Chrome rehearsal captures the game’s stereo signal after limiting. It cannot establish room acoustics or PA intelligibility.
+
+## Previous reference takes · before the ElevenLabs bake
 
 An isolated Chrome 148 rehearsal recorded the post-limiter Stage Mode stream using MediaRecorder. Both takes included the cold open, all three seals, two births, Hall playback, a dense ping and loss of air. FFmpeg measured silence below −50 dB. The birth column shows the shorter of the two pauses.
 

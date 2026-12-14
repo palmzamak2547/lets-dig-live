@@ -37,7 +37,7 @@ try{
   await p.goto(app.origin+'/?qa=1')
   await p.locator('.cold-prompt').waitFor()
   const ready=performance.now()-startLoad
-  await p.waitForFunction(()=>window.__dig.view().audio.loaded>=108)
+  await p.waitForFunction(()=>{const {audio}=window.__dig.view();return audio.expected>0 && audio.loaded===audio.expected})
   const info=await p.evaluate(()=>({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,screen:[screen.width,screen.height],hidden:document.hidden,quality:window.__dig.view().world.quality}))
   const first=await state()
   const renderer=first.world.renderer

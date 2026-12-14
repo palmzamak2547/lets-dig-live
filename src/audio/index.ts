@@ -129,7 +129,7 @@ export class Sound {
   get status() {
     return {
       state: this.graph?.ctx.state ?? 'locked',
-      loaded: this.lib.samples.size, localVoices: this.lib.localCount,
+      loaded: this.lib.samples.size, expected: this.lib.assets.size, localVoices: this.lib.localCount,
       provider: this.lib.enabled, issues: [...this.lib.issues],
       loops: [...this.lib.assets.values()].filter(a => a.loop).map(a =>
         ({ id: a.id, expected: a.seconds, actual: this.lib.samples.get(a.id)?.buffer.duration })),
@@ -406,13 +406,13 @@ export class Sound {
     const doubles: Playing[] = []
     if (speaker === 'spirit') {
       // Two faint reflections disagree about the pitch of a newborn tool.
-      doubles.push(g.play(clip.buffer, 'voice', amount * .31, rate * .975, -.64, .047))
-      doubles.push(g.play(clip.buffer, 'voice', amount * .24, rate * 1.029, .69, .098))
-      doubles.push(g.play(clip.buffer, 'voice', amount * .14, rate, -.21, .186, false, 0, {lowpass:1490}))
+      doubles.push(g.play(clip.buffer, 'voice', amount * .13, rate * .994, -.64, .047))
+      doubles.push(g.play(clip.buffer, 'voice', amount * .10, rate * 1.007, .69, .098))
+      doubles.push(g.play(clip.buffer, 'voice', amount * .065, rate, -.21, .186, false, 0, {lowpass:1490}))
     } else if (speaker === 'kubit') {
-      doubles.push(g.play(clip.buffer, 'voice', amount * .28, rate, .31, .012))
+      doubles.push(g.play(clip.buffer, 'voice', amount * .13, rate, .31, .012))
       for (const [offset, speed] of [[0,1.8],[.055,2.63]]) {
-        const bleep = this.play({ ...note('ui',.19,speed,-.12,offset,'voice'), shape:{release:.13} })
+        const bleep = this.play({ ...note('ui',.08,speed,-.12,offset,'voice'), shape:{release:.13} })
         if (bleep) doubles.push(bleep)
       }
     }
@@ -445,18 +445,19 @@ export class Sound {
     this.waitingUntil = performance.now() / 1000 + 1
     const id = this.speechId
     const words = echoWords(facts)
-    const clip = await this.lib.remark(facts, this.lang, this.live && request)
+    const clip = await this.lib.remark(facts, this.lang, this.live && request, fallbackLineId)
     if (this.speechId !== id || this.destroyed) return null
-    this.speak(clip ?? this.lib.line(fallbackLineId, this.lang, false), 'echo', words[this.lang])
-    return clip ? words : null
+    const actual = clip ? words : LINES[fallbackLineId]
+    this.speak(clip ?? this.lib.line(fallbackLineId, this.lang, false), 'echo', actual[this.lang])
+    return actual
   }
 
-  stopVoice() {
+  stopVoice(fade = .032) {
     this.speechId++
     this.waitingUntil = 0
     this.phrase = undefined
-    this.voice?.sound.stop(.032)
-    this.voice?.doubles.forEach(layer => layer.stop(.032))
+    this.voice?.sound.stop(fade)
+    this.voice?.doubles.forEach(layer => layer.stop(fade))
     this.voice = undefined
     this.voiceLevel = 0
   }

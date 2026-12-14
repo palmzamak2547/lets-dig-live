@@ -35,7 +35,7 @@ export const catalog: SoundSpec[] = [
   fx('hammer', 0.95, 'One crisp metal tap on a glowing blank, woody clack followed by singing steel. Close, dry, satisfying with a soft body.'),
   fx('beat', 0.55, 'One rounded deep felt mallet pulse on a large wooden drum. Warm thump with an articulate rim click, dry and short.'),
   room('cave', 'Seamless atmosphere of a massive cathedral-like crystal cave. Cool air rushing through stone organ pipes, small glass water drops in the far distance, deep soft hum. No melody, no voices.'),
-  bed('mineBed', 'Turquoise light ripples through underground organ pipes. Whispered bowed glass, very soft open choir-like synthesizer, floating high strings, minimal harmonic motion.'),
+  bed('mineBed', 'An underground lake under midnight-blue crystal arches. Airy bass flutes and a warm, wide bed of muted strings in a single slowly breathing orchestral swell. Exclude bells, ticks, chimes, plucks, piano, ostinatos and melodic runs.', 'Sustain an uninterrupted low C and G pedal. Free-time, legato, weightless, still.'),
   bed('forgeBed', 'Subtle rising furnace warmth. Slow cello swells against sustained reed organ, glowing suspended seconds, close and intimate.'),
   bed('bossBed', 'Colossal dark tension without drums. Tremolo violas, breathy low brass, one sustained crystalline high harmonic above a deep pedal.'),
   bed('surfaceBed', 'Comforting first light in an ancient foundry. Airy harmonium, soft strings, warm woodwind harmonics, a gentle sense of discovery.'),

@@ -71,7 +71,8 @@ try{
     const start=await state()
     assert.equal(start.seals,zone)
     assert.equal(start.history.length,out[index].history.length)
-    assert.equal(start.audio.loaded,108)
+    assert.ok(start.audio.expected>0)
+    assert.equal(start.audio.loaded,start.audio.expected)
     assert.deepEqual(start.audio.issues,[])
     console.log('Entering zone',zone,'after',out[index].dives,'earned dives. Tank',start.cap,'power',start.power)
     if(zone===2){

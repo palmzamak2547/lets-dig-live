@@ -37,7 +37,57 @@ export const LINES = {
   below: line('ระฆังหยุดแล้ว ฟังสิครับ… ไม่มีเสียงอะไรเลย', 'The bells have stopped. Listen… nothing.'),
   last: line('ได้ยินแล้วครับ! คุณพาเสียงกลับคืนมาแล้ว', 'I can hear it! You brought the sound back.'),
   etched: line('เสียงนี้จะอยู่ในหอเสียงสะท้อนตลอดไป', 'The Hall of Echoes remembers that sound.'),
+  emptyStall: line('ไม่มีอะไรจะขายเหรอครับ ไม่เป็นไร เดี๋ยวผมช่วยขุด', 'Empty pockets? Good thing you’ve got me digging too.'),
+  backSafe: line('คราวก่อนกลับมาได้สวยเลย รอบนี้ลองลงลึกอีกหน่อยไหมครับ', 'That was a good run. How about going a little deeper?'),
+  backBrass: line('คราวก่อนได้ยินเสียงระฆังด้วยใช่ไหมครับ', 'You reached the bells last time. Did you hear them?'),
+  backHush: line('คราวก่อนลงไปลึกจนผมแทบไม่ได้ยินเลย ระวังตัวด้วยนะครับ', 'Last time I could barely hear you down there. Take care.'),
+  backLost: line('คราวก่อนอากาศหมด รอบนี้อย่าลืมเผื่อขากลับนะครับ', 'You ran out of air last time. Save some for the ride up.'),
+  spirit0A: line('ข้าจำได้ทุกเสียงสะท้อน', 'I remember every echo.', 'spirit'),
+  spirit0B: line('ให้หินได้ขับขานเถิด', 'Let the stone sing.', 'spirit'),
+  spirit1A: line('ข้าพาไฟยามเช้ามาด้วย', 'I carry the morning fire.', 'spirit'),
+  spirit1B: line('ตีประกายตะวันขึ้นมาสิ', 'Strike a little sun.', 'spirit'),
+  spirit2A: line('จันทร์สอนเพลงนี้ให้ข้า', 'The moon taught me this song.', 'spirit'),
+  spirit2B: line('ข้าได้ยินสายน้ำในหิน', 'I hear a river in the stone.', 'spirit'),
+  spirit3A: line('แม้ความมืดก็มีเสียง', 'Even the dark has a voice.', 'spirit'),
+  spirit3B: line('ข้าจะทลายความเงียบเอง', 'I can break the silence.', 'spirit'),
+  spirit4A: line('ปลุกระฆังที่หลับใหล', 'Ring the sleeping bells.', 'spirit'),
+  spirit4B: line('ข้าได้ยินระฆังใบแรก', 'I heard the first bell.', 'spirit'),
+  spirit5A: line('ข้าจะรักษาไฟไว้', 'I keep the embers warm.', 'spirit'),
+  spirit5B: line('แสงของข้าเป็นของเจ้า', 'My light is yours.', 'spirit'),
+  spirit6A: line('ข้ายังจำเสียงฝนได้', 'I remember the rain.', 'spirit'),
+  spirit6B: line('ให้ไอน้ำลอยขึ้นไป', 'Let the steam rise.', 'spirit'),
+  spirit7A: line('หัวใจข้าคือเตาหลอม', 'My heart is a furnace.', 'spirit'),
+  spirit7B: line('ข้าเกิดในเปลวเพลิง', 'I was born in flame.', 'spirit'),
+  spirit8A: line('ฟังความเงียบระหว่างเสียงสิ', 'Hear the hush between notes.', 'spirit'),
+  spirit8B: line('ข้าจะขวางความมืดไว้', 'I will hold the dark.', 'spirit'),
+  spirit9A: line('มีมหาสมุทรรออยู่เบื้องล่าง', 'An ocean waits below.', 'spirit'),
+  spirit9B: line('ข้าสัมผัสได้ถึงทะเลไกล', 'I taste a distant sea.', 'spirit'),
+  spirit10A: line('ปลุกข้าด้วยบทเพลง', 'Wake me with a song.', 'spirit'),
+  spirit10B: line('ข้าเคยฝันถึงเจ้า', 'I have dreamed of you.', 'spirit'),
+  spirit11A: line('แสงสุดท้ายยังอยู่ตรงนี้', 'The last light is still here.', 'spirit'),
+  spirit11B: line('พาข้ากลับไปหาท้องฟ้า', 'Bring me back to the sky.', 'spirit'),
 } as const
+
+// The phrase index is part of the existing pick DNA. Keep these pairs in ore order.
+export const spiritLines = [
+  ['spirit0A', 'spirit0B'],
+  ['spirit1A', 'spirit1B'],
+  ['spirit2A', 'spirit2B'],
+  ['spirit3A', 'spirit3B'],
+  ['spirit4A', 'spirit4B'],
+  ['spirit5A', 'spirit5B'],
+  ['spirit6A', 'spirit6B'],
+  ['spirit7A', 'spirit7B'],
+  ['spirit8A', 'spirit8B'],
+  ['spirit9A', 'spirit9B'],
+  ['spirit10A', 'spirit10B'],
+  ['spirit11A', 'spirit11B'],
+] as const
+
+export const bronzeOres = new Set([1, 3, 4, 5, 7, 8])
+const bronzeLines = new Set<string>(spiritLines.flatMap((pair,i) => bronzeOres.has(i) ? [...pair] : []))
+export function usesBronzeVoice(line: string) { return bronzeLines.has(line) }
+
 export type LineId = keyof typeof LINES
 for (const [id, patch] of Object.entries(edits)) {
   if (Object.hasOwn(LINES, id)) Object.assign(LINES[id as LineId], patch)

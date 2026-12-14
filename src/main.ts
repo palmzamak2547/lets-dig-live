@@ -5,7 +5,8 @@ import './ui/hum.css'
 import './ui/day.css'
 import { Hum } from './input/hum.ts'
 import { direction,PadMenu,pollPads,type Control } from './input/pad.ts'
-import { Sound, echoWords, type Scene } from './audio/index.ts'
+import { recordedRemark } from './audio/facts.ts'
+import { Sound, type Scene } from './audio/index.ts'
 import { discover,reconcile,remember } from './records.ts'
 import { ChainClient, packDNA } from './chain/index.ts'
 import { BEAT, calibrate } from './core/beat.ts'
@@ -124,7 +125,12 @@ function event(e: GameEvent) {
       held=''
       contact=-1
       dialogue.clear()
-      if(['cold','quench','collapse','vista','geode'].includes(e.phase)){audio.stopVoice();hud.silence()}
+      // The first vista line is 1.85 s after the fracture. Leave a short
+      // warning tail intact, and ease a longer call out under the impact.
+      if(e.phase==='vista'){
+        if(audio.voiceRemaining>1.55){audio.stopVoice(.23);hud.silence()}
+        else if(!audio.voiceRemaining)hud.silence()
+      }else if(['cold','quench','collapse','geode'].includes(e.phase)){audio.stopVoice();hud.silence()}
       if(e.phase==='hall'&&!g.attract)void chain.refresh()
       break
     case 'fx':
@@ -187,9 +193,10 @@ function flush(){
   const e=next.facts
   if(!e){speak(next.line);return}
   const facts={kind:e.kind,coins:e.coins,floor:e.floor,collapsed:e.collapsed}
-  const words=echoWords(facts)
-  hud.say(words,'echo',Math.max(3.5,words[prefs.lang].length/13))
-  void audio.remark(facts,next.line,!g.attract)
+  const line=recordedRemark(facts)
+  void audio.remark(facts,line,!g.attract).then(words=>{
+    if(words)hud.say(words,'echo',Math.max(2.65,audio.voiceRemaining+.35,words[prefs.lang].length/14))
+  })
 }
 function changeGame(next:DigGame) {
   hum.close()

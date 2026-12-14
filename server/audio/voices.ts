@@ -9,6 +9,9 @@ export type Library = {
   voices: Partial<Record<Slot, { name: string; id: string; credits: number }>>
 }
 
+// Zero-based takes selected by listening to the original Thai auditions.
+const takes: Record<Slot, number> = { echo: 1, kubit: 1, spirit: 0, bronze: 1 }
+
 export const DESIGNS: { slot: Slot; description: string; preview: string }[] = [
   {
     slot: 'echo',
@@ -48,7 +51,7 @@ export async function buildLibrary(api: Provider, slots: number, warnings: strin
     if (current.voices[item.slot]) continue
     if (slots < 1) { warnings.push('no-slot/' + item.slot); continue }
     try {
-      current.voices[item.slot] = await api.design('letsdig-' + item.slot, item.description, item.preview, 31415 + index)
+      current.voices[item.slot] = await api.design('letsdig-' + item.slot, item.description, item.preview, 31415 + index, takes[item.slot])
       slots--
       await save()
     } catch (error) { warnings.push('voice-' + item.slot + '/' + reason(error)) }

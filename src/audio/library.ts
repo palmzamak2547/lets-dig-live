@@ -1,6 +1,6 @@
-import { isDNA, type DNA } from '../core/dna.ts'
+import { firstWordId, isDNA, type DNA } from '../core/dna.ts'
 import { LINES, type Lang, type LineId, type Speaker, type Text } from '../core/lines.ts'
-import type { EchoFacts } from './facts.ts'
+import { recordedRemark, type EchoFacts } from './facts.ts'
 import type { Bus } from './score.ts'
 import { colourBuffer } from './colour.ts'
 
@@ -143,7 +143,10 @@ export class Library {
     const speechKey = key + '.' + lang
     const entry = this.dna.get(speechKey) ?? {}
     this.dna.set(speechKey, entry)
-    if (withSpeech && !entry.voice && !entry.local && !this.requested.has('local:' + speechKey)) {
+    // Every possible first phrase is packaged. A delayed birth request must
+    // never switch a mastered character to Windows speech or read different words.
+    const recorded = withSpeech && this.line(firstWordId(dna), lang, false)?.origin === 'baked'
+    if (withSpeech && !recorded && !entry.voice && !entry.local && !this.requested.has('local:' + speechKey)) {
       this.requested.add('local:' + speechKey)
       void this.local({kind:'birth', dna, lang}).then(clip => { if (clip) entry.local = clip })
     }
@@ -160,14 +163,16 @@ export class Library {
 
   spirit(dna: DNA, lang: Lang) {
     const entry = this.dna.get(keyOf(dna) + '.' + lang)
-    return entry?.voice ?? entry?.local
+    const take = this.line(firstWordId(dna), lang, false)
+    return entry?.voice ?? (take?.origin === 'baked' ? take : entry?.local ?? take)
   }
 
   signature(dna: DNA) { return this.dna.get(keyOf(dna))?.signature }
 
-  async remark(facts: EchoFacts, lang: Lang, permit: boolean) {
+  async remark(facts: EchoFacts, lang: Lang, permit: boolean, fallback = recordedRemark(facts)) {
     const payload = { ...facts, lang }
-    const local = this.local(payload)
+    const recorded = this.line(fallback, lang, false)?.origin === 'baked'
+    const local = recorded ? undefined : this.local(payload)
     if (permit && this.provider) {
       const generated = json('/api/audio/echo', payload, 7_500).then(data => this.liveClip(data?.voice))
       const quick = await Promise.race([
@@ -175,6 +180,7 @@ export class Library {
       ])
       if (quick) return quick
     }
+    if (!local) return
     return await Promise.race([local, new Promise<undefined>(ok => setTimeout(() => ok(undefined), 480))])
   }
 

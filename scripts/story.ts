@@ -49,7 +49,10 @@ try{
   const enter=async()=>{
     await page.goto(app.origin+'/?qa=1'+(lang==='en'?'&lang=en':''))
     await page.locator('.cold-prompt').waitFor()
-    await page.waitForFunction(()=>window.__dig.view().network.status==='online'&&window.__dig.view().audio.loaded>=108)
+    await page.waitForFunction(()=>{
+      const {audio,network}=window.__dig.view()
+      return network.status==='online' && audio.expected>0 && audio.loaded===audio.expected
+    })
     const v=await view()
     assert.equal(v.lang,lang)
     assert.equal(v.stage,false)

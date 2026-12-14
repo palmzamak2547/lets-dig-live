@@ -2,16 +2,23 @@
 
 ## Packaged build · 14 December 2026, Bangkok
 
-No ElevenLabs credential was present when the build started. The run had **zero paid calls, zero credits spent and no account creations**. No authenticated subscription, voice, transcription, music or effects request was made. The provider checks below used local responses with the installed SDK.
+The follow-up bake uses the team’s ElevenLabs account. The [manifest](../public/audio/manifest.json) contains **166 provider recordings** with no fallback. The 33 effects, 3 interface sounds, 4 ambiences and 8 music beds accompany 59 scripts in each language. The scripts cover both possible first words for each ore. The packaged cast works without credentials or an OS voice. Tracked files contain no provider voice IDs. See [the mixing notes](MIX.md).
 
-All 108 entries in [the manifest](../public/audio/manifest.json) are labeled `fallback`. The three strata share a bank of 33 effects, 3 interface sounds, 4 ambiences, 8 music beds and 60 vocal cues. The short vocal cues use original character syllables. The local Windows helper can speak the 30 Thai and 30 English scripts using installed voices. [Mix and rehearsal notes](MIX.md) explain how to listen and which words merit another check. Scribe has reviewed **0 of 60** lines. All 60 remain in `unverifiedLines` even though the discrepancy list is empty.
+Scribe checked all **118** spoken files. It matched 114 after punctuation and tag normalization. After three takes per flagged cue, four differences remain in the review desk. The two English pairs sound alike. The Thai readings were auditioned and still merit a native review, particularly the tool and anvil names.
+
+| Cue | Script | Scribe |
+| --- | --- | --- |
+| voice.forgeReady.th | อีเต้อ | อีสเตอร์ |
+| voice.hard.th | อีเต้อที่ทั่งยักษ์ | อีเตอร์ที่ถ้ำยักษ์ |
+| voice.low.en | air | heir |
+| voice.lost.en | haul | hall |
 
 ## Operator workflow
 
 Use Node 24 and FFmpeg 8 on the build machine. Run commands from the project root. The packaged bank is ready for offline use without an account.
 
 1. `npm run bake -- --estimate` prints credit reservations for a fresh single pass without calling the service. Allow for extra attempts and live cues. The displayed total is a planning figure.
-2. To enable the provider after this run, put the key in `ELEVENLABS_API_KEY` and an intentional positive daily credit limit in `ELEVEN_DAILY_CAP` in the ignored `.env`. The default of zero keeps paid requests disabled. The original build had no starting quota, so the gate remains closed through 07:19:34 ICT on 14 December.
+2. To enable the provider after this run, put the key in `ELEVENLABS_API_KEY` and an intentional positive daily credit limit in `ELEVEN_DAILY_CAP` in the ignored `.env`. The default of zero keeps paid requests disabled.
 3. `npm run bake` uses the active provider when configured. The first priority is the anvil, sonar, low-air pulse, quench, awakening, fracture, reveal and four opening minerals. Dialogue, adaptive beds and deeper strata follow. The baker checks reusable files by hash before any API request, including a quota read. The next unchanged invocation makes zero requests. `npm run bake -- --fallback` renders missing or changed sources locally.
 4. Start or restart `npm run dev` and open [the local review desk](http://127.0.0.1:4317/review/index.html). Use either language, play the packaged clips, and compare local Windows speech when available. Search by cue, character or phrase. The Review filter includes mismatched and unchecked lines.
 5. Edit a Thai or English field, select **Build command** and run the displayed command in PowerShell in this project. The command encodes only edited fields, writes [the overrides](../src/audio/lineEdits.json) and rerenders changed inputs. The two speakers of a dialogue share a take, so editing either updates their pair. Position timings and captions follow the new script. Restart the game after rendering. Rebuild with `npm run stage` before the presentation.
@@ -40,9 +47,9 @@ The [signature template](../server/audio/live.ts) preserves the original four-or
 
 ## Credit controls and recovery
 
-The [credit ledger](../server/audio/ledger.ts) is shared by the bake command and server in `.local/eleven/`. The build limit is 60% of known starting quota, which was unavailable for this run. A new period after the build starts at Bangkok midnight. Each reservation is bounded by both the daily cap and observed remaining subscription credits. The code does not count overdraft or pay-as-you-go capacity.
+The [credit ledger](../server/audio/ledger.ts) is shared by the bake command and server in `.local/eleven/`. The authorized follow-up started with 161,542 remaining (60% limit of 96,925). A lower cap of 32,500 applied. The final quota snapshot was 152,268, a decrease of 9,274. The local ledger conservatively counted 20,312 across all attempts, including one live Thai birth with a signature. The manifest alone counts 15,351 for retained material and designs. The figures overlap. A new period after the build starts at Bangkok midnight. Each reservation is bounded by both the daily cap and observed remaining subscription credits. The code does not count overdraft or pay-as-you-go capacity.
 
-- `estimate-*-bake.json`, `estimate-*-live.json` and `estimate-*-agent.json` record the plan before paid work. The offline estimate for a fresh pass is **20,694 credits**. This includes 4,785 for effects and ambience, 7,680 for composition, 2,880 for stems, 2,475 for speech and dialogue, 2,400 for transcription and 474 for voice design. No credits were reserved with ElevenLabs. A live strike adds a 48-credit hold for 1.2 seconds, plus a separate hold for the first words if available.
+- `estimate-*-bake.json`, `estimate-*-live.json` and `estimate-*-agent.json` record the plan before paid work. The offline estimate for a fresh pass is **24,548 credits**. This includes 4,785 for effects and ambience, 7,680 for composition, 2,880 for stems, 4,009 for speech and dialogue, 4,720 for transcription and 474 for voice design. A live strike adds a 48-credit hold for 1.2 seconds, plus a separate hold for the first words if available.
 - `ledger.json` records local reservations before transmission. The request transport admits only known endpoints at `https://api.elevenlabs.io`, rejects redirects and disables automatic retries. Concurrent writers use one exclusive lock. The concurrency headers and service backoff are recorded.
 - A reported `character-cost` replaces a generation hold. Missing cost headers and interrupted attempts keep the reservation. If the provider reports more than the hold, further calls for that period are blocked. An agent token keeps the full session hold even on a zero-cost response. The token is never cached. Pricing is plan-dependent. Confirm the account's current terms before enabling the daily cap.
 - The [pricing guide](https://elevenlabs.io/pricing), [timed sound pricing](https://elevenlabs.io/docs/overview/capabilities/sound-effects) and [voice design guide](https://elevenlabs.io/docs/eleven-creative/voices/voice-design/) informed the holds. The code reserves one credit per input character, at least 40 per timed effect with 40 per second, ten per second of transcription with a minimum of 30, and 50 per second each for composition and stem separation. These are conservative application settings. The voice estimate assumes four seconds per line. Actual transcript reservations use the decoded duration. A longer instrumental increases the stem hold before upload. If it exceeds the cap, the original mix can still be used.
@@ -53,24 +60,24 @@ The [credit ledger](../server/audio/ledger.ts) is shared by the bake command and
 
 [Mastering](../scripts/bake/master.ts) trims one-shot silence, corrects transcript offsets, measures EBU R128 loudness and true peak, checks spectral peaks with a Hann-window FFT and retunes all twelve minerals. Targets are −22 LUFS music, −26 ambience, −18 effects, −21 interface and −16 voice. Short impacts preserve peak headroom. A rejected output can be regenerated up to three attempts total. Where possible, a missing variation reuses a generated cue before local synthesis.
 
-The first Vorbis loop renders exposed up to 704 extra decoded frames in Chrome. The twelve production loops use lossless 48 kHz FLAC. The 96 one-shots use Ogg Vorbis. A fresh FFmpeg decode of all 108 packaged files matched the manifest's levels and peaks. FFmpeg and Chrome 148 both decoded each ambience to 460,800 frames (16 beats) and each music bed to 921,600 frames (32 beats). The rhythmic layer uses one-shots on the game's 100 BPM clock. Repeating the fallback bake left the manifest hash unchanged, rendered zero clips and made zero requests.
+The first Vorbis loop renders exposed up to 704 extra decoded frames in Chrome. The twelve production loops use lossless 48 kHz FLAC. The 154 one-shots use Ogg Vorbis. Each room has 460,800 frames (16 beats) and each music bed has 921,600 frames (32 beats). The music loops blend two windows spaced four bars apart to keep a musical tail through the splice. Rhythmic strikes are scheduled by the game at 100 BPM. An unchanged bake returned zero renders and zero requests.
 
-Each loop's manifest entry reports the correlation of adjacent samples across an 8 ms splice window and the last-to-first step relative to neighboring differences. On the rehearsal bank, the minimum correlation was 0.986231 and the largest step was 2.763 times the local RMS difference. The loudest packaged true peak was −1.9 dBTP.
+The loop splice metrics in the manifest have an 8 ms window. The lowest adjacent-sample correlation was 0.834394, the largest step was 2.354 times the local RMS difference and the highest packaged true peak was −1.3 dBTP. Each pitched ore uses material from its generated file. [The tuning pass](../scripts/bake/mineral.ts) preserves contact and shimmer and builds a stable fundamental from cycles aligned to the target note.
 
 | Ore | Target | Measured fundamental | Error |
 | --- | ---: | ---: | ---: |
-| Chimeglass | C4 | 261.609 Hz | −0.110 cent |
-| Sunbrass | E4 | 329.625 Hz | −0.013 cent |
-| Moonpearl | G4 | 391.977 Hz | −0.081 cent |
-| Night Opal | F♯4 | 369.975 Hz | −0.091 cent |
-| Bell Copper | D4 | 293.671 Hz | +0.037 cent |
-| Kiln Amber | A3 | 220.023 Hz | +0.181 cent |
-| Steam Jade | B3 | 246.926 Hz | −0.110 cent |
-| Heartfire | C♯4 | 277.207 Hz | +0.152 cent |
-| Hushsteel | F3 | 174.630 Hz | +0.157 cent |
+| Chimeglass | C4 | 261.610 Hz | −0.103 cent |
+| Sunbrass | E4 | 329.630 Hz | +0.013 cent |
+| Moonpearl | G4 | 391.979 Hz | −0.073 cent |
+| Night Opal | F♯4 | 370.072 Hz | +0.363 cent |
+| Bell Copper | D4 | 293.670 Hz | +0.031 cent |
+| Kiln Amber | A3 | 220.002 Hz | +0.016 cent |
+| Steam Jade | B3 | 246.927 Hz | −0.103 cent |
+| Heartfire | C♯4 | 277.266 Hz | +0.521 cent |
+| Hushsteel | F3 | 174.610 Hz | −0.041 cent |
 | Void Salt | A♭3 | 207.636 Hz | −0.136 cent |
 | Sleep Quartz | B♭3 | 233.094 Hz | +0.090 cent |
-| Last Light | E♭4 | 311.136 Hz | +0.050 cent |
+| Last Light | E♭4 | 311.090 Hz | −0.206 cent |
 
 Run `node --import tsx --test tests/bake/*.test.ts` for the offline checks. They cover every public hash, measured pitch and beat length, the SDK's serialized request formats, malformed stems, voice slot exhaustion, late transcription, duplicate submission, budget failures, version 1 cache compatibility and all 180 version 2 combinations of dominant ore, form and grade.
 

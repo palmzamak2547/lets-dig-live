@@ -1,6 +1,6 @@
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { LINES } from '../../src/core/lines.ts'
+import { LINES, usesBronzeVoice } from '../../src/core/lines.ts'
 import { AudioIssue, hash, reason } from '../../server/audio/files.ts'
 import { MODEL, type Provider, type Speech } from '../../server/audio/provider.ts'
 import type { Library } from '../../server/audio/voices.ts'
@@ -37,7 +37,7 @@ export type Asset = Cue & Track['metrics'] & Notes & {
 export const plainScript = (text: string) => text.normalize('NFC').toLowerCase().replace(/[\p{P}\p{Z}\s]/gu, '')
 
 function speaker(cue: Voice, library: Library) {
-  const voice = library.voices[cue.speaker]
+  const voice = (usesBronzeVoice(cue.line) ? library.voices.bronze : undefined) ?? library.voices[cue.speaker]
   if (!voice) throw new AudioIssue('missing-voice-slot')
   return voice
 }

@@ -1,10 +1,19 @@
-import type { Text } from '../core/lines.ts'
+import { CHIME_FLOORS, BRASS_FLOORS } from '../core/mine.ts'
+import type { Text, LineId } from '../core/lines.ts'
 
 export type EchoFacts = {
   kind: 'haul' | 'memory'
   floor: number
   coins: number
   collapsed: boolean
+}
+
+/** A real sale or previous landing chooses a matching recorded line when
+ * there is no timely network response. Never read an invented amount or floor. */
+export function recordedRemark({ kind, floor, coins, collapsed }: EchoFacts): LineId {
+  if (kind === 'haul') return !coins ? 'emptyStall' : coins >= 20 ? 'rich' : 'poor'
+  if (collapsed) return 'backLost'
+  return floor > BRASS_FLOORS ? 'backHush' : floor > CHIME_FLOORS ? 'backBrass' : 'backSafe'
 }
 
 export function echoWords({ kind, floor, coins, collapsed }: EchoFacts): Text {

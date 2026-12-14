@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { LINES, type Lang, type Speaker, type LineId } from '../../src/core/lines.ts'
+import { LINES, usesBronzeVoice, type Lang, type Speaker, type LineId } from '../../src/core/lines.ts'
 import { AudioIssue, hash, readJson, writeJson } from '../../server/audio/files.ts'
 import { PRICE, MODEL } from '../../server/audio/provider.ts'
 import { DESIGNS } from '../../server/audio/voices.ts'
@@ -82,11 +82,12 @@ export async function fingerprints() {
     model: intendedModel(cue),
     settings: cue.bus === 'voice' ? {
       designs: DESIGNS.map(d => d.description),
+      ...(usesBronzeVoice(cue.line) ? { voice: 'bronze' } : {}),
       transcript: MODEL.transcript,
       dialogue: cue.line === 'who' || cue.line === 'meet' ? exchange.map(id => LINES[id][cue.lang]) : undefined
     } : cue.bus === 'music' ? {
-      forceInstrumental: true, detailed: detailedMusic(cue), stems: detailedMusic(cue) ? MODEL.separation : undefined
-    } : { promptInfluence: .65 },
+      loopMix: 2, forceInstrumental: true, detailed: detailedMusic(cue), stems: detailedMusic(cue) ? MODEL.separation : undefined
+    } : { promptInfluence: .65, ...(cue.hz ? { mineral: 2 } : {}) },
     fallbackRevision: fallback ? fallbackRevision : undefined
   })
 }

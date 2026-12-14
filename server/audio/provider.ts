@@ -93,7 +93,7 @@ export class Provider {
     return (preferred ?? data.environments.find(env => /room/i.test(env.environmentId)))?.environmentId
   }
 
-  async design(name: string, description: string, text: string, seed: number) {
+  async design(name: string, description: string, text: string, seed: number, choice = 0) {
     if (!/^letsdig-[a-z-]+$/.test(name) || text.length < 100 || text.length > 1000) {
       throw new AudioIssue('invalid-design')
     }
@@ -101,7 +101,8 @@ export class Provider {
     const preview = await this.invoke({
       path: '/v1/text-to-voice/design', params, purpose: 'design-' + name, reserve: PRICE.voice(text)
     }, client => client.textToVoice.design(params))
-    const generatedVoiceId = preview.data.previews.find(p => p.durationSecs > 0)?.generatedVoiceId
+    const preferred = preview.data.previews[choice]
+    const generatedVoiceId = (preferred?.durationSecs > 0 ? preferred : preview.data.previews.find(p => p.durationSecs > 0))?.generatedVoiceId
     if (!generatedVoiceId) throw new AudioIssue('design-preview')
     const create = { voiceName: name, voiceDescription: description, generatedVoiceId }
     const saved = await this.invoke({

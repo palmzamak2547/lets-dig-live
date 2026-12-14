@@ -1,4 +1,4 @@
-import type { Text } from './lines.ts'
+import { LINES, spiritLines, type Text } from './lines.ts'
 
 export type DNA = { alloy: number[]; form: number; grade: number; seed: number; version: 1 | 2 }
 export const ORES = [
@@ -111,22 +111,12 @@ export function nameOf(d: DNA, reroll = 0): Text {
   const [c, e] = endings[ix & 7]
   return { en: a + c, th: e + b }
 }
-export function firstWords(d: DNA): Text {
+export function firstWordId(d: DNA) {
   const { dominant, roll } = stats(d)
-  const words = [
-    [['I remember every echo.', 'ข้าจำได้ทุกเสียงสะท้อน'], ['Let the stone sing.', 'ให้หินได้ขับขานเถิด']],
-    [['I carry the morning fire.', 'ข้าพาไฟยามเช้ามาด้วย'], ['Strike a little sun.', 'ตีประกายตะวันขึ้นมาสิ']],
-    [['The moon taught me this song.', 'จันทร์สอนเพลงนี้ให้ข้า'], ['I hear a river in the stone.', 'ข้าได้ยินสายน้ำในหิน']],
-    [['Even the dark has a voice.', 'แม้ความมืดก็มีเสียง'], ['I can break the silence.', 'ข้าจะทลายความเงียบเอง']],
-    [['Ring the sleeping bells.', 'ปลุกระฆังที่หลับใหล'], ['I heard the first bell.', 'ข้าได้ยินระฆังใบแรก']],
-    [['I keep the embers warm.', 'ข้าจะรักษาไฟไว้'], ['My light is yours.', 'แสงของข้าเป็นของเจ้า']],
-    [['I remember the rain.', 'ข้ายังจำเสียงฝนได้'], ['Let the steam rise.', 'ให้ไอน้ำลอยขึ้นไป']],
-    [['My heart is a furnace.', 'หัวใจข้าคือเตาหลอม'], ['I was born in flame.', 'ข้าเกิดในเปลวเพลิง']],
-    [['Hear the hush between notes.', 'ฟังความเงียบระหว่างเสียงสิ'], ['I will hold the dark.', 'ข้าจะขวางความมืดไว้']],
-    [['An ocean waits below.', 'มีมหาสมุทรรออยู่เบื้องล่าง'], ['I taste a distant sea.', 'ข้าสัมผัสได้ถึงทะเลไกล']],
-    [['Wake me with a song.', 'ปลุกข้าด้วยบทเพลง'], ['I have dreamed of you.', 'ข้าเคยฝันถึงเจ้า']],
-    [['The last light is still here.', 'แสงสุดท้ายยังอยู่ตรงนี้'], ['Bring me back to the sky.', 'พาข้ากลับไปหาท้องฟ้า']],
-  ]
-  const [en, th] = words[dominant][(roll >> 4) & 1]
+  return spiritLines[dominant][(roll >> 4) & 1]
+}
+
+export function firstWords(d: DNA): Text {
+  const { en, th } = LINES[firstWordId(d)]
   return { en, th }
 }

@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { firstWords, isDNA, ORES, stats, type DNA } from '../../src/core/dna.ts'
-import type { Text, Lang } from '../../src/core/lines.ts'
+import { bronzeOres, type Text, type Lang } from '../../src/core/lines.ts'
 import { echoWords, type EchoFacts } from '../../src/audio/facts.ts'
 import { AudioIssue, atomicWrite, hash, reason } from './files.ts'
 import { MODEL, PRICE, Provider } from './provider.ts'
@@ -60,7 +60,6 @@ const attack = [
   'A drill bites into crystal at once. One short dry rotary rasp, then a tight stop.',
   'One broad heavy hammer hit on stone, an immediate low thump with a spreading metallic crack.'
 ]
-const bronze = new Set([1, 3, 4, 5, 7, 8])
 
 export function signaturePrompt(dna: DNA) {
   const { trait, gift, dominant } = stats(dna)
@@ -127,7 +126,7 @@ export class LiveAudio {
 
     try {
       const { voices, room } = await library(this.api.book.dir)
-      const spirit = (bronze.has(dominant) ? voices.bronze : undefined) ?? voices.spirit
+      const spirit = (bronzeOres.has(dominant) ? voices.bronze : undefined) ?? voices.spirit
       const duration = 1.2
       await this.api.book.estimate({
         signature: result.signature ? 0 : PRICE.effect(duration),
