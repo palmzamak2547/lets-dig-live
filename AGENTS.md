@@ -43,6 +43,8 @@ Keep spending paused with both ceilings at zero. The daily counts include QA. Te
 
 Use [the owner summary](outputs/Live/index.html), [launch report](outputs/Live/REPORT.md), [per-device measurements](outputs/Live/Verification.json), [capture archive](outputs/Live/Checks.zip) and [verified QR code](outputs/Live/Lets-Dig-QR.png). Only share the game URL and QR publicly. None of the operator material belongs in static assets. Earlier milestone notes below describe their historical builds.
 
+The public delivery and current client have no signer reference. A wider check found the funding address in local historical documentation. Removed that link from the current pitch and chain notes. Keep the pre-existing private Git history private. It contains the public testnet address in older documents, with no signing key. The owner report retains funding instructions.
+
 ### Launch index and setup
 
 - Opening and input live in `src/first.ts` and `src/main.ts`. Use `src/ui/` for strings and layouts, `src/core/` for rules, `src/world/` for the 3D scene, `src/audio/` for playback and `src/chain/` for the queue and guest. Authoring and playback data are separate.

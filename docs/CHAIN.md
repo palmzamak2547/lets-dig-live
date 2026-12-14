@@ -2,7 +2,7 @@
 
 **Use only KUB Testnet with chain ID 25925 and tKUB.**
 
-On 14 December 2026 in Bangkok the generated relayer [[operator address omitted]](https://testnet.kubscan.com/address/[operator address omitted]) held 0 tKUB. This run made no public deployment, source verification, etch, discovery, landing or transfer. Public gas spent was zero. The offline build keeps gameplay available and shows the chain status. Every successful transaction in the automated tests belongs to a disposable local Anvil chain.
+On 14 December 2026 in Bangkok the generated relayer listed in the private operator report held 0 tKUB. This run made no public deployment, source verification, etch, discovery, landing or transfer. Public gas spent was zero. The offline build keeps gameplay available and shows the chain status. Every successful transaction in the automated tests belongs to a disposable local Anvil chain.
 
 ## Bring the Hall online
 

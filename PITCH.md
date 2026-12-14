@@ -6,7 +6,7 @@
 
 **Listen before you dig.**
 
-**Build status.** This is an unofficial entry. The team supplied the heroes. Stage preloads 166 ElevenLabs recordings. The recorded rehearsal ran offline. No contract is publicly deployed yet. The prepared relayer [`[operator address omitted]`](https://testnet.kubscan.com/address/[operator address omitted]) had **0 tKUB**. Only use the live lines below after checking the actual bake manifest, deployment and receipts.
+**Build status.** This is an unofficial entry. The team supplied the heroes. Stage preloads 166 ElevenLabs recordings. The recorded rehearsal ran offline. No contract is publicly deployed yet. The prepared relayer listed in the private operator report had **0 tKUB**. Only use the live lines below after checking the actual bake manifest, deployment and receipts.
 
 No public scorecard was established. This running order follows the team's four priorities. Let the anvil own the opening, make the air bet legible, let the jury hear a recipe become a tool, and end on an independently checkable record when one exists.
 
