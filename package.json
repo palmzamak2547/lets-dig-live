@@ -1,0 +1,16 @@
+{
+  "name": "lets-dig-public-checks",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "fflate": "0.8.4",
+    "playwright-core": "1.66.0",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  },
+  "allowScripts": {
+    "esbuild": false,
+    "fsevents": false
+  }
+}
