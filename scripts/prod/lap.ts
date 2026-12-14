@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util'
 import { join } from 'node:path'
 import { chromium,firefox,webkit,type BrowserContextOptions } from 'playwright-core'
 import { zipSync } from 'fflate'
-import { memory,observe,safeError,throttle,type Case,type Engine,type Proof } from './evidence.ts'
+import { failureState,memory,observe,safeError,throttle,type Case,type Engine,type Proof } from './evidence.ts'
 import { play,type Seat } from './journey.ts'
 
 const deployed='https://lets-dig.palmzamak2547.workers.dev'
@@ -91,8 +91,11 @@ async function run(engine:Engine,onlySlow=false){
   if(!cases.length)return
   const driver=drivers[engine]
   const executablePath=process.env['LETSDIG_TEST_'+engine.toUpperCase()]||driver.executablePath()
+  const mesa=process.platform==='linux'&&engine==='chromium'&&values.headed&&process.env.LETSDIG_CHROMIUM_GL==='mesa'
+  const args=engine==='chromium'?['--mute-audio','--no-first-run','--disable-background-networking','--enable-precise-memory-info']:[]
+  if(mesa)args.push('--use-gl=angle','--use-angle=gl')
   const server=await driver.launchServer({executablePath,headless:!values.headed,host:'127.0.0.1',env:cleanEnv,timeout:25000,
-    args:engine==='chromium'?['--mute-audio','--no-first-run','--disable-background-networking','--enable-precise-memory-info']:[]})
+    args})
   const pid=server.process().pid!
   pids.push(pid)
   console.log('Started',engine,pid)
@@ -104,7 +107,7 @@ async function run(engine:Engine,onlySlow=false){
       const [width,height]=slow?[360,640]:phone?[390,844]:[1366,768]
       const locale=lang==='th'?'th-TH':'en-US'
       const proof:Proof={name,version:browser.version(),width,height,touch:phone,locale,errors:[],warnings:[],
-        headed:!!values.headed,userAgentEmulation:!!spec.userAgent,
+        headed:!!values.headed,userAgentEmulation:!!spec.userAgent,glBackend:mesa?'mesa':'default',
         steps:[],requests:0,apiRequests:0,reloadRequests:0}
       results.push(proof)
       const seat=focus?seats[focus]:undefined
@@ -130,7 +133,9 @@ async function run(engine:Engine,onlySlow=false){
         if(!proof.errors.length)proof.at='passed'
       }catch(error){
         proof.errors.push(safeError(error))
-        await (context.pages().at(-1)||page).screenshot({type:'jpeg',quality:80,scale:'css',timeout:3500})
+        const active=context.pages().at(-1)||page
+        await failureState(active,proof,began)
+        await active.screenshot({type:'jpeg',quality:80,scale:'css',timeout:3500})
           .then(image=>{images[name+'/failure.jpg']=image}).catch(()=>{})
       }finally{
         Object.assign(proof,await stopMemory())

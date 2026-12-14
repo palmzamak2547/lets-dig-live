@@ -15,7 +15,15 @@ export async function play(page:Page,spec:Case,url:string,proof:Proof,finish:()=
   const wait=(ms:number)=>page.waitForTimeout(ms)
   const phase=async(name:string,timeout=28000)=>{
     proof.at='enter '+name
-    await page.locator('#hud:not([inert])[data-phase="'+name+'"]').waitFor({timeout})
+    // Check the displayed HUD in the page, including intermediate phases
+    // shorter than a round trip through a software-rendered browser.
+    const ready=await page.waitForFunction(expected=>{
+      const hud=document.getElementById('hud')
+      if(!hud||hud.hasAttribute('inert')||hud.dataset.phase!==expected)return false
+      const box=hud.getBoundingClientRect()
+      return !!box.width&&!!box.height&&getComputedStyle(hud).visibility==='visible'
+    },name,{timeout,polling:35})
+    await ready.dispose()
   }
   const press=async(selector:string,key?:string)=>{
     proof.at='press '+selector
@@ -91,42 +99,64 @@ export async function play(page:Page,spec:Case,url:string,proof:Proof,finish:()=
       proof.hallNotes={expected,captions:true}
       return
     }
+    // The sound engine adopts the new scene on a frame. On a busy
+    // software driver, seeing the Hall panel can precede that frame.
+    const sample=await page.evaluate(()=>Reflect.get(window,'lapTrace').rendered.length as number)
+    await page.waitForFunction(n=>Reflect.get(window,'lapTrace').rendered.length>n,sample)
     // A single ore lights for 420 ms. Playwright retries a locator at up
     // to 500 ms intervals, so arm a DOM observer before the real strike.
     const watcher=await page.evaluateHandle(count=>{
+      const trace=Reflect.get(window,'lapTrace')
       const heard=new Set<string>()
-      const playback=new Promise<string[]>(resolve=>{
-        const observer=new MutationObserver(changes=>{
+      const before=trace.clock()
+      const frames=trace.rendered.length
+      let observer!:MutationObserver
+      const playback=new Promise<void>(resolve=>{
+        observer=new MutationObserver(changes=>{
           for(const {target} of changes){
             if(!(target instanceof HTMLElement)||!target.matches('.stand-notes [data-note].sounding'))continue
             if(target.getClientRects().length&&getComputedStyle(target).visibility!=='hidden')heard.add(target.dataset.note!)
           }
-          if(heard.size===count){
-            clearTimeout(timer)
-            observer.disconnect()
-            resolve([...heard])
-          }
+          if(heard.size===count)resolve()
         })
         observer.observe(document.getElementById('panel')!,{subtree:true,attributes:true,attributeFilter:['class']})
-        const timer=setTimeout(()=>{observer.disconnect();resolve([...heard])},12000)
       })
-      return {playback}
+      return {before,frames,heard,observer,playback}
     },expected.length)
     try{
       await act('sound-pick','q')
       proof.at='Hall notes'
-      const actual=await watcher.evaluate(data=>data.playback)
+      // Start the deadline after Playwright has delivered the real input,
+      // not while the button may still be scrolling or becoming stable.
+      const {actual,...clock}=await watcher.evaluate(async data=>{
+        const trace=Reflect.get(window,'lapTrace')
+        let timer:number|undefined
+        try{
+          await Promise.race([data.playback,new Promise<void>(resolve=>{timer=window.setTimeout(resolve,12000)})])
+          return {actual:[...data.heard],before:data.before,after:trace.clock(),draws:trace.rendered.length-data.frames}
+        }finally{
+          window.clearTimeout(timer)
+          data.observer.disconnect()
+        }
+      })
       proof.hallNotes={expected,actual}
+      proof.hallClock=clock
+      if(!actual.length&&clock.after.ms===clock.before.ms)throw Error('Hall audio clock did not advance')
       assert.deepEqual(actual,expected,'Timed ore responses in Hall')
     }finally{await watcher.dispose()}
   }
   const enter=async()=>{
     proof.at='open'
     await page.goto(url,{waitUntil:'commit',timeout:30000})
-    await page.locator('.striker, .emergency').first().waitFor({timeout:30000})
-    if(await page.locator('.emergency').count())return
     const started=performance.now()
-    await snap('cold')
+    if(slow){
+      proof.at='cold'
+      if(!await readScreen(page,'cold',proof,true))return
+    }else{
+      await page.locator('.striker, .emergency').first().waitFor({timeout:30000})
+      if(await page.locator('.emergency').count())return
+      await snap('cold')
+    }
     if(replay.focus==='cold')return
     for(let i=0;i<4;i++){
       proof.at='strike '+(i+1)
@@ -137,20 +167,35 @@ export async function play(page:Page,spec:Case,url:string,proof:Proof,finish:()=
       else await page.keyboard.press('Space')
       if(i===0){
         await page.locator('.striker[data-hits="1"]').waitFor()
-        const hit=await page.evaluate(()=>({
-          accepted:Reflect.get(window,'lapTrace').firstHit as number,
-          confirmed:Math.round(performance.now())
-        }))
+        const hit=await page.evaluate(()=>{
+          const trace=Reflect.get(window,'lapTrace')
+          return {accepted:trace.firstHit as number,first:trace.firstFrame as number,confirmed:Math.round(performance.now())}
+        })
         assert.ok(hit.accepted>0&&hit.accepted<=hit.confirmed,'Unobserved first strike')
+        if(hit.first)proof.firstPlayableMs=hit.first
         proof.firstHitMs=hit.accepted
         proof.firstHitConfirmedMs=hit.confirmed
         await snap('contact')
         if(replay.focus==='contact')return
+      }else if(i<3){
+        const accepted=await page.waitForFunction(n=>{
+          const strike=document.querySelector<HTMLElement>('.striker')
+          return Number(strike?.dataset.hits)===n||!!document.querySelector('.emergency')
+        },i+1,{timeout:38000,polling:30})
+        await accepted.dispose()
       }
       if(i<3)await wait(slow?304:225)
     }
-    await page.waitForFunction(()=>performance.getEntriesByName('dig-ready').length||document.querySelector('.emergency'),undefined,{timeout:38000})
+    proof.at='world handoff'
+    const transition=await page.waitForFunction(()=>{
+      if(!performance.getEntriesByName('dig-ready').length&&!document.querySelector('.emergency'))return false
+      return Reflect.get(window,'lapTrace').snapshot()
+    },undefined,{timeout:38000,polling:35})
     proof.handoffMs=Math.round(performance.now()-started)
+    const state=await transition.jsonValue()
+    await transition.dispose()
+    proof.bootState=state
+    if(state.firstFrame)proof.firstPlayableMs=state.firstFrame
   }
   if(replay.focus&&replay.seat&&replay.seat.phase!=='camp'){
     await page.goto(url,{waitUntil:'commit'})
@@ -193,9 +238,11 @@ export async function play(page:Page,spec:Case,url:string,proof:Proof,finish:()=
     if(replay.focus==='hall')await listen()
     return
   }
-  await phase('camp')
-  assert.equal(await page.locator('html').getAttribute('lang'),spec.lang,'Wrong document language')
-  assert.equal(await page.locator('html').getAttribute('data-input'),spec.phone?'touch':'keys','Wrong default input')
+  await phase('camp',45000)
+  proof.at='camp input'
+  const device=await page.evaluate(()=>({lang:document.documentElement.lang,input:document.documentElement.dataset.input}))
+  assert.equal(device.lang,spec.lang,'Wrong document language')
+  assert.equal(device.input,spec.phone?'touch':'keys','Wrong default input')
   await snap('camp',410)
   await act('dive','Space')
   await phase('mine')
