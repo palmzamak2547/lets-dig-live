@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-type Row = { version:string; integrity?:string }
+type Row = { version:string; integrity?:string; deprecated?:string; hasInstallScript?:boolean }
 const lock:Record<string,Row> = JSON.parse(readFileSync('package-lock.json','utf8')).packages
 const direct = JSON.parse(readFileSync('package.json','utf8'))
 
@@ -15,6 +15,16 @@ test('a clean install uses the same direct versions and integrity hashes', () =>
   for(const [path,pkg] of Object.entries(lock)){
     if(path)assert.match(pkg.integrity??'',/^sha(?:256|384|512)-[A-Za-z0-9+/]+=*$/,path)
   }
+})
+
+test('direct tooling carries no deprecation warnings in the locked install', () => {
+  const names = Object.keys({...direct.dependencies,...direct.devDependencies,...direct.optionalDependencies})
+  assert.deepEqual(names.filter(name=>lock['node_modules/'+name]?.deprecated),[])
+})
+
+test('dependency install hooks are covered without granting a postinstall', () => {
+  const hooks=Object.entries(lock).filter(([,pkg])=>pkg.hasInstallScript)
+  for(const [path] of hooks)assert.equal(direct.allowScripts?.[path.split('node_modules/').at(-1)!],false,path)
 })
 
 test('the Paris toolchain excludes affected Bytes and temporary-file versions', () => {

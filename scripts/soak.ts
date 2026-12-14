@@ -29,7 +29,7 @@ const issues:string[]=[]
 const requested=new Map<string,number>()
 const trace=new Recordings()
 const M=1048576
-let laps=0,actions=0,elapsed=0,clock=0
+let laps=0,actions=0,elapsed=0
 let rand=29976
 const random=(n:number)=>Math.floor((rand=Math.imul(rand,1664525)+1013904223>>>0)*n/4294967296)
 const browserVersion=browser.version()
@@ -127,7 +127,7 @@ try {
   await reset()
   const initial=await memory(true)
   await begin(p)
-  clock=performance.now()
+  const clock=performance.now()
   const lapTimes:number[]=[]
   do {
     const t0=performance.now()

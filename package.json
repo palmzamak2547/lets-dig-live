@@ -16,13 +16,13 @@
     "viem": "2.58.13"
   },
   "devDependencies": {
-    "@eslint/js": "9.39.2",
+    "@eslint/js": "10.0.1",
     "@gltf-transform/core": "4.5.1",
     "@gltf-transform/extensions": "4.5.1",
     "@types/node": "24.19.5",
     "@types/qrcode": "1.5.6",
     "@types/three": "0.187.0",
-    "eslint": "9.39.2",
+    "eslint": "10.17.0",
     "playwright-core": "1.66.0",
     "sharp": "0.35.6",
     "solc": "0.8.28",
@@ -37,6 +37,10 @@
     "@foundry-rs/anvil-linux-amd64": "1.7.1",
     "@foundry-rs/anvil-linux-arm64": "1.7.1",
     "@foundry-rs/anvil-win32-amd64": "1.7.1"
+  },
+  "allowScripts": {
+    "esbuild": false,
+    "fsevents": false
   },
   "overrides": {
     "solc": {

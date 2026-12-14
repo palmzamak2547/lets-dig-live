@@ -42,8 +42,14 @@ try{
    assert.equal(await sound.getAttribute('aria-pressed'),'false')
    await settings.tap()
    assert.equal(await settings.getAttribute('aria-pressed'),'true')
+   await p.keyboard.press('Space')
+   assert.equal(await early.getAttribute('aria-disabled'),'true')
+   assert.match(await early.innerText(),/Paused/i)
+   assert.equal(await early.getAttribute('data-hits'),'0','a pending pause owns the next press')
+   assert.equal(await settings.getAttribute('aria-pressed'),'true')
    await p.keyboard.press('Escape')
    assert.equal(await settings.getAttribute('aria-pressed'),'false')
+   assert.equal(await early.getAttribute('aria-disabled'),'false')
    assert.equal(await early.getAttribute('data-hits'),'0')
    assert.ok(await face.evaluate(d=>d.isConnected),'a preference must not replay the hammer')
    await p.touchscreen.tap(187,442)
@@ -120,6 +126,61 @@ try{
  assert.equal(start.bag.reduce((a:number,b:number)=>a+b,0),0)
  console.log('Practice keeps time while loading and hands off one dive without spending a pick stroke')
  await slow.close()
+ // A switch reader may only send click. A held controller button must survive
+ // the real model delay without a fresh edge as the game takes control.
+ const buttons=await browser.newPage({viewport:{width:960,height:540},locale:'en-GB'})
+ const padErrors:string[]=[]
+ buttons.on('pageerror',e=>padErrors.push(e.name))
+ buttons.on('console',m=>{if(['warning','error','assert'].includes(m.type()))padErrors.push(m.text().slice(0,125))})
+ await buttons.addInitScript(()=>{
+   const pad={connected:true,index:0,mapping:'standard',axes:[0,0],
+     buttons:Array.from({length:17},()=>({pressed:false,value:0}))}
+   Object.defineProperty(navigator,'getGamepads',{value(){return [pad,null,null,null]}})
+ })
+ let done!:()=>void
+ const blocked=new Promise<void>(resolve=>{done=resolve})
+ await buttons.route(/\/models\//,async route=>{await blocked;await route.continue().catch(()=>undefined)})
+ const hold=async(index:number,down:boolean)=>{
+   await buttons.evaluate(async({index,down})=>{
+     Object.assign(navigator.getGamepads()[0]!.buttons[index],{pressed:down,value:Number(down)})
+     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+   },{index,down})
+ }
+ try{
+   await buttons.goto(app.origin+'/?qa=1&lang=en',{waitUntil:'domcontentloaded'})
+   const first=buttons.locator('#first-tap')
+   await first.waitFor()
+   await first.focus()
+   await first.evaluate(el=>(el as HTMLButtonElement).click())
+   assert.equal(await first.getAttribute('data-hits'),'1','activate with a click that has no pointerdown')
+   assert.ok(await first.evaluate(el=>el===document.activeElement))
+   await buttons.waitForTimeout(170)
+   await buttons.keyboard.press('Space')
+   assert.equal(await first.getAttribute('data-hits'),'2')
+   assert.equal(await first.locator('.strokes').evaluate(el=>getComputedStyle(el).outlineStyle),'solid')
+   assert.ok(await first.evaluate(el=>el===document.activeElement))
+   assert.ok(await buttons.evaluate(()=>document.hasFocus()&&navigator.getGamepads()[0]?.mapping==='standard'),padErrors.join(', '))
+   await hold(8,true)
+   await hold(8,false)
+   assert.equal(await buttons.locator('html').getAttribute('lang'),'th')
+   await buttons.waitForTimeout(170)
+   await hold(0,true)
+   await buttons.waitForTimeout(204)
+   assert.equal(await first.getAttribute('data-hits'),'3')
+   assert.equal(await buttons.locator('html').getAttribute('data-input'),'pad')
+ }finally{done()}
+ await buttons.waitForFunction(()=>Boolean(window.__dig))
+ await buttons.waitForTimeout(258)
+ assert.equal((await buttons.evaluate(()=>window.__dig.view())).strikes,3)
+ assert.equal(await buttons.locator('html').getAttribute('data-input'),'pad')
+ assert.ok(await buttons.locator('.cold-prompt').evaluate(el=>el===document.activeElement))
+ await hold(0,false)
+ await hold(0,true)
+ await hold(0,false)
+ assert.equal((await buttons.evaluate(()=>window.__dig.view())).phase,'camp')
+ assert.deepEqual(padErrors,[])
+ console.log('Click-only, keyboard, held pad and new pad press span loading and camp exactly once')
+ await buttons.close()
  const denied=await browser.newPage({locale:'th-TH',hasTouch:true,viewport:{width:360,height:640}})
  await denied.addInitScript("window.AudioContext=class{constructor(){throw new DOMException('Hardware denied','NotSupportedError')}}")
  const gone:string[]=[]

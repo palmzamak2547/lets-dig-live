@@ -5,6 +5,7 @@ import { Sound } from './audio/index.ts'
 import { strikeControls,strikeHint,strikePrompt } from './ui/seal.ts'
 import { BEAT,onBeat } from './core/beat.ts'
 import { scan } from './ui/scan.ts'
+import { boundControl,pollPads,type Control } from './input/pad.ts'
 import { profileSlot } from './core/day.ts'
 import { preferences,buses,read,keep,settingsKey } from './ui/settings.ts'
 
@@ -18,7 +19,16 @@ export const audio=new Sound({lang:prefs.lang,stage:prefs.stage,live:!qa})
 const touch=matchMedia('(pointer:coarse)').matches
 const root=document.documentElement
 root.lang=prefs.lang
-root.dataset.input=touch?'touch':'keys'
+type Input='keys'|'touch'|'pad'
+let input:Input=touch?'touch':'keys'
+function device(mode:Input){
+ input=mode
+ root.dataset.input=prefs.controls==='auto'?mode:prefs.controls
+ if(mode==='pad'&&navigator.userActivation?.hasBeenActive===false)root.dataset.unlock='true'
+ else if(root.dataset.unlock)delete root.dataset.unlock
+}
+device(input)
+export const readPad=pollPads()
 const title=()=>{document.title="Let's Dig · "+(prefs.lang==='th'?'ฟังให้ดี แล้วขุดให้ลึก':'Listen before you dig.')}
 title()
 audio.mute(prefs.muted)
@@ -50,7 +60,7 @@ function practice(now:number){
    streak=index===beat+1?streak+1:1
    beat=index
  }else streak=0
- audio.practice(streak)
+ if(!root.dataset.unlock)audio.practice(streak)
 }
 let last=0
 let status=0
@@ -77,16 +87,21 @@ function show(labelsOnly=false){
  const hits=(carry||0)+times.length
  if(opened&&labelsOnly){
    // Keep the dies in place. Recreating the SVG would replay a strike.
-   const hint=strikeHint(prefs,hits,carry===4),l=Number(prefs.lang==='en')
+   const hint=opening?['พักเกม','Paused']:strikeHint(prefs,hits,carry===4),l=Number(prefs.lang==='en')
+   opened.setAttribute('aria-disabled',String(opening))
    opened.querySelector('b')!.textContent=hint[l]
    const other=opened.querySelector('small')
    if(other)other.textContent=hint[1-l]
  }else{
    const markup=strikePrompt(prefs,hits,true,carry===4)
-   if(opened)opened.outerHTML=markup
+   if(opened){
+     const restore=opened===document.activeElement
+     opened.outerHTML=markup
+     if(restore)boot.querySelector<HTMLElement>('#first-tap')?.focus({preventScroll:true})
+   }
    else boot.innerHTML=markup+'<span class="filings" role="status" hidden></span>'+strikeControls(prefs,true)
  }
- if(next){
+ if(next&&!opening){
    const btn=boot.querySelector('button')!
    btn.dataset.streak=String(streak)
    const cues=['ตีตามจังหวะ','Keep the beat']
@@ -116,7 +131,7 @@ function adjust(id:string){
  }else return
  show(true)
  if(id!=='settings')keep(settingsKey,prefs)
- if(!prefs.muted){audio.unlock();audio.ui(id)}
+ if(!prefs.muted&&!root.dataset.unlock){audio.unlock();audio.ui(id)}
  const focus=document.activeElement
  const ref=focus instanceof HTMLElement&&focus.closest('.cold-tools')?focus.dataset.first:''
  boot.querySelector('.cold-tools')!.outerHTML=strikeControls(prefs,true,opening)
@@ -126,25 +141,36 @@ function hit(e:KeyboardEvent|PointerEvent){
  const tile=e.target instanceof Element&&e.target.closest<HTMLElement>('[data-first]')
  if(e instanceof KeyboardEvent){
    if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||/^(Tab|Shift|Control|Alt|Meta|F\d)/.test(e.code))return
-   root.dataset.input='keys'
+   device('keys')
    if(tile&&(e.code==='Space'||e.code==='Enter'))return
    const id=e.code===prefs.keys.mute?'mute':e.code===prefs.keys.language?'language':
      e.code===prefs.keys.settings||e.code==='Escape'?'settings':''
    if(id){e.preventDefault();adjust(id);return}
  }else{
    if(e.button!==0)return
-   root.dataset.input=e.pointerType==='touch'?'touch':'keys'
+   device(e.pointerType==='touch'?'touch':'keys')
    if(tile){e.preventDefault();adjust(tile.dataset.first!);return}
  }
  e.preventDefault()
+ strike()
+}
+function earlyPad(button:Control,repeat=false){
+ if(repeat)return
+ device('pad')
+ const c=boundControl(button,prefs.pad)
+ if(c==='mute'||c==='language')adjust(c)
+ else if(c==='pause'||(c==='back'&&opening))adjust('settings')
+ else if(c==='confirm'||c==='strike')strike()
+ else show(true)
+}
+function strike(){
  const now=performance.now()
- if(last&&now-last<105)return
+ if(opening||last&&now-last<105)return
  last=now
- if(opening){opening=false;boot.querySelector('[data-first=settings]')?.setAttribute('aria-pressed','false')}
- audio.unlock()
+ if(!root.dataset.unlock)audio.unlock()
  if(times.length+(carry||0)<4){
    times.push(now)
-   audio.fx('anvil',.68+(times.length+(carry||0))*.14)
+   if(!root.dataset.unlock)audio.fx('anvil',.68+(times.length+(carry||0))*.14)
  }else practice(now)
  show()
 }
@@ -154,6 +180,7 @@ boot.addEventListener('click',e=>{
  if(e.detail||!(e.target instanceof Element))return
  const tile=e.target.closest<HTMLElement>('[data-first]')
  if(tile)adjust(tile.dataset.first!)
+ else if(e.target.closest('#first-tap'))strike()
 },{signal:arm.signal})
 const watch=window.setTimeout(()=>{
  const state=boot.querySelector<HTMLElement>('.filings')
@@ -163,7 +190,9 @@ export function takeOver(){
  arm.abort()
  clearTimeout(watch)
  clearTimeout(deadline)
- return {times,next,opening}
+ const focused=document.activeElement as HTMLElement|null
+ const focus=focused&&boot.contains(focused)?focused.dataset.first||(focused.id==='first-tap'?'strike':''):''
+ return {times,next,opening,input,focus}
 }
 
 let failed=false
@@ -185,7 +214,12 @@ show()
 window.addEventListener('keydown',hit,{signal:arm.signal})
 window.addEventListener('pointerdown',hit,{signal:arm.signal})
 performance.mark('first-playable')
-const countRefresh=(now:number)=>{if(!scan.tick(now)&&!failed)requestAnimationFrame(countRefresh)}
+const countRefresh=(now:number)=>{
+ if(failed)return
+ if(!scan.fps)scan.tick(now)
+ if(!arm.signal.aborted)readPad(now,earlyPad)
+ if(!scan.fps||!arm.signal.aborted)requestAnimationFrame(countRefresh)
+}
 requestAnimationFrame(countRefresh)
 export const localBank=audio.preload(prefs.stage||qa).then(()=>performance.mark('audio-bank'))
 // Paint the interactive stamp before asking the driver to open WebGL.

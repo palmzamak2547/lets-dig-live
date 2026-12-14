@@ -9,7 +9,7 @@ if not exist "server\start.ts" (
 )
 if not exist "node_modules\tsx\package.json" (
   echo Installing the dependencies for the first play...
-  call npm install
+  call npm ci --include=dev
   if errorlevel 1 (
     pause
     exit /b 1

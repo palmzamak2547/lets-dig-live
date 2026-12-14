@@ -5,10 +5,10 @@ import './ui/phone.css'
 import './ui/hum.css'
 import './ui/day.css'
 import { Hum } from './input/hum.ts'
-import { direction,PadMenu,pollPads,type Control } from './input/pad.ts'
+import { boundControl,direction,PadMenu,type Control } from './input/pad.ts'
 import { recordedRemark } from './audio/facts.ts'
 import { occlusion, type Scene, type SoundFrame } from './audio/index.ts'
-import { qa,prefs,canvas,audio,localBank,boot,takeOver,rescue,progress } from './first.ts'
+import { qa,prefs,canvas,audio,localBank,boot,readPad,takeOver,rescue,progress } from './first.ts'
 import { discover,reconcile,remember } from './records.ts'
 import { ChainClient, packDNA } from './chain/index.ts'
 import { BEAT, calibrate } from './core/beat.ts'
@@ -608,7 +608,6 @@ function setInputMode(mode:Cabinet['input']){
   stopMoving()
 }
 const bindings=Object.keys(keyCodes) as Binding[]
-const controls=Object.keys(prefs.pad) as Control[]
 function canonical(code:string){
   let occupied=false
   for(const k of bindings){
@@ -626,7 +625,7 @@ function handlePad(c:Control,repeating=false){
     if(!repeating&&bindKey(desk,prefs,c)){audio.ui('bind');applyPrefs();hud.draw()}
     return
   }
-  for(const k of controls)if(prefs.pad[k]===c){c=k;break}
+  c=boundControl(c,prefs.pad)
   if(repeating&&(!direction(c)||!g.paused&&g.phase==='mine'&&(prefs.repeat==='toggle'||prefs.repeat==='single')))return
   if(modal){if(c==='confirm')takeSeat();return}
   if(photo.busy){
@@ -682,7 +681,6 @@ function handlePad(c:Control,repeating=false){
   }else menu.move(c)
   afterInput()
 }
-const readPad=pollPads(handlePad)
 function latch(code:string){
   if(held===code){held='';return}
   held=code
@@ -985,7 +983,7 @@ let pixel:((value:number[])=>void)|undefined
 function frame(stamp:number){
   if(!prepared)return
   const now=performance.now()
-  readPad(now)
+  readPad(now,handlePad)
   if(photo.open||document.hidden){
     lastTime=now
     lastDraw=0
@@ -1089,9 +1087,10 @@ async function bootGame(){
   performance.mark('hud-ready')
   hud=new Hud(data,world)
   syncClaims()
+  const early=takeOver()
+  inputMode=desk.input=early.input
   applyPrefs()
   if(!publicBuild&&qa)diagnosticsApi()
-  const early=takeOver()
   const continuing=saves.resumed&&g.phase!=='cold'
   restoreGreeting=!prefs.stage&&saves.awayMs>0&&g.p.met
   // A reload takes longer than the anti-repeat window. Honour the first tap.
@@ -1129,6 +1128,7 @@ async function bootGame(){
   diagnostics.ready=lastTime
   performance.mark('dig-ready')
   boot.remove()
+  if(early.focus&&!g.paused&&g.phase==='cold')document.querySelector<HTMLButtonElement>('#hud [data-do="'+early.focus+'"]')?.focus({preventScroll:true})
   if(issue)reportSave()
   if(document.hidden)shelter()
   else if(!saves.conflict&&continuing&&!early.next&&!early.opening)renderNotice('continue')

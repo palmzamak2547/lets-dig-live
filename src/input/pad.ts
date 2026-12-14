@@ -139,7 +139,14 @@ export class PadMenu {
   }
 }
 
-export function pollPads(press:(key:Control,repeat?:boolean)=>void){
+export function boundControl(button:Control,map:Record<Control,Control>):Control{
+  for(const key in map)if(map[key as Control]===button)return key as Control
+  return button
+}
+
+// Keep one edge detector for the loading stamp and the 3D game. A held
+// button must not generate another press when the second handler takes over.
+export function pollPads(){
   const reader=new PadReader()
   let enabled=false,index=-1,blocked=false
   function listen(){
@@ -153,7 +160,7 @@ export function pollPads(press:(key:Control,repeat?:boolean)=>void){
   listen()
   window.addEventListener('gamepadconnected',listen)
   window.addEventListener('gamepaddisconnected',()=>{reader.reset();index=-1;listen()})
-  return (now:number)=>{
+  return (now:number,press:(key:Control,repeat?:boolean)=>void)=>{
     if(!enabled||blocked||document.hidden||!document.hasFocus())return
     let pads:ReturnType<typeof navigator.getGamepads>
     try{pads=navigator.getGamepads()}catch{blocked=true;return}

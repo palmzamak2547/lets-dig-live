@@ -8,10 +8,10 @@ Read the [Thai and English player guide](docs/PLAY.md) for the first dive and ho
 
 ## Play here
 
-Install Node 24, npm, Google Chrome, FFmpeg and FFprobe. Put both media tools on PATH. The first Vite build uses FFmpeg to prepare the four anvil hits for immediate playback. Keep npm optional dependencies enabled for the pinned native Anvil test chain.
+Install Node 24, npm, Google Chrome, FFmpeg and FFprobe. Put both media tools on PATH. The first Vite build uses FFmpeg to prepare the four anvil hits for immediate playback. Keep npm optional dependencies enabled for native esbuild and the pinned Anvil test chain. On npm 11.19.1 the project declines both dependency install hooks. A fresh Windows installation uses the locked platform binary.
 
 ```powershell
-npm install
+npm ci --include=dev
 npm run dev
 ```
 
@@ -120,7 +120,7 @@ The local test chain is created and destroyed inside the test commands. It never
 | `npm run mascots` | Regenerate optimized GLBs from the four supplied references |
 | `npm run motion` | Retarget and bake 27 clips for each hero. Use [the motion notes](docs/MOTION.md) and [local turntable](http://127.0.0.1:4317/turntable.html) |
 | `npm run reflections` | Refresh the five room maps after changing lighting. See [lighting](docs/LIGHT.md) |
-| `npm run verify:open`, `verify:counter`, `verify:interruptions` | After a local build, delayed assets, handoff, failure screens, first shop and recovery cases |
+| `npm run verify:open`, `verify:counter`, `verify:interruptions` | After a local build, delayed assets, click-only activation, held pad through handoff, failure screens, first shop and recovery cases |
 | `npm run verify:cabinet`, `verify:language`, `verify:journeys` | Device and manual settings, fifty language changes, five scripted first picks |
 | `npm run test:pressure` | Thirty minutes of hostile simulation |
 | `npm run verify:soak -- --low` | Thirty minutes in one Chrome tab. Add `--window` for visible fullscreen or choose `--ultra` in place of `--low`. Keep other GPU work off the machine |

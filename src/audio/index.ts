@@ -93,7 +93,7 @@ export class Sound {
     // or resume a suspended context here. Opening the driver in the press
     // handler can cost hundreds of milliseconds on a slow web view.
     const host=typeof navigator==='undefined'?undefined:navigator as Navigator&{getAutoplayPolicy?:(kind:'audiocontext')=>string}
-    let wait=false
+    let wait:boolean
     try{wait=!!host&&!host.userActivation?.hasBeenActive&&host.getAutoplayPolicy?.('audiocontext')==='disallowed'}
     catch{wait=true}
     if(!this.destroyed&&!wait){
