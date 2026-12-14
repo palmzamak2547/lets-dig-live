@@ -61,6 +61,6 @@ try{
   await phase('camp')
   assert.equal((await state()).geodes,r.geodes)
   assert.deepEqual((await state()).stock,r.stock)
-  console.log('Geodes earned',p.geodes.length,'match / miss / reload OK',ORES[stone.ore].note,ORES[next.ore].note)
+  console.log('Geodes earned',p.geodes.length,'match, miss and reload passed',ORES[stone.ore].note,ORES[next.ore].note)
   passed=true
 }finally{await close(passed)}

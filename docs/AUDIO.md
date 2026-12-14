@@ -1,6 +1,6 @@
 # Let's Dig audio operations
 
-## Packaged build · 14 December 2026, Bangkok
+## Build packaged on 14 December 2026, Bangkok
 
 The follow-up bake uses the team’s ElevenLabs account. The [manifest](../public/audio/manifest.json) contains **166 provider recordings** with no fallback. The 33 effects, 3 interface sounds, 4 ambiences and 8 music beds accompany 59 scripts in each language. The scripts cover both possible first words for each ore. The packaged cast works without credentials or an OS voice. Tracked files contain no provider voice IDs. See [the mixing notes](MIX.md).
 
@@ -35,7 +35,7 @@ The [ElevenLabs documentation index](https://elevenlabs.io/docs/llms.txt) and [m
 | Sound generation | `eleven_text_to_sound_v3` | Timed one-shots, twelve mineral tones, looping rooms and the live alloy strike |
 | Music | `music_v2_5` | Eight instrumental beds. All three Motherlodes use composition planning, detailed multipart output and six-stem separation. The ZIP reader enumerates actual entries and removes identified drums and vocals when possible. Invalid stems fall back to the original instrumental if it passes mastering. |
 | Speech | `eleven_v4` | Baked bilingual lines with character timings. The opening and awakening can use a catalog reverb and microphone distance. |
-| Dialogue | `eleven_v4` | One Kubit/Echo exchange per language, split at voice boundaries into independent cues |
+| Dialogue | `eleven_v4` | One exchange between Kubit and Echo per language, split at voice boundaries into independent cues |
 | Voice design | `eleven_ttv_v3` | Bake-time names in slot order are `letsdig-echo`, `letsdig-kubit`, `letsdig-spirit` and `letsdig-bronze`. Creation stops when slots run out. |
 | Live speech | `eleven_v4_turbo` | Seeded first words and scripted remarks derived from recorded dive or trade facts |
 | Speech recognition | `scribe_v3` | Transcribe each generated spoken clip and compare lowercase NFC text while preserving Thai combining marks |

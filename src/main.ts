@@ -173,7 +173,7 @@ function syncDisplay(){
   root.dataset.size=prefs.size==='auto'?(device.narrow?'large':'normal'):prefs.size
   root.dataset.contrast=String(prefs.contrast)
   root.dataset.colour=String(prefs.colour)
-  document.title="Let's Dig · "+(prefs.lang==='th'?'ฟังให้ดี แล้วขุดให้ลึก':'Listen before you dig.')
+  document.querySelector('meta[name="description"]')?.setAttribute('content',prefs.lang==='th'?'ฟังให้ดี แล้วขุดให้ลึก':'Listen before you dig.')
   prompts(prefs)
   forceDraw=true
 }
@@ -470,7 +470,7 @@ function action(id:string){
     save()
     audio.fx('ui')
     hud.announce(prefs.day?
-      pair('เหมืองประจำวัน · '+prefs.day+' UTC','Daily mine · '+prefs.day+' UTC'):
+      pair('เหมืองประจำวันที่ '+prefs.day+' UTC','Daily mine for '+prefs.day+' UTC'):
       pair('กลับเหมืองเดิมแล้ว','Story restored'),2.44,'good')
     return
   }
@@ -532,7 +532,7 @@ function action(id:string){
     data.heard=packDNA(focus.dna)
     audio.listen(focus.dna)
     world.strum(g.time)
-    hud.announce(pair('กำลังฟัง · '+focus.name.th,'Listening · '+focus.name.en),2.07,'good')
+    hud.announce(pair('กำลังฟัง '+focus.name.th,'Listening to '+focus.name.en),2.07,'good')
     hud.invalidate()
   }
   else if (id==='ping')g.ping()
@@ -1121,7 +1121,7 @@ async function bootGame(){
   hud.draw()
   const activate=document.createElement('button')
   activate.id='pad-audio'
-  activate.textContent='แตะเพื่อเปิดเสียง · Tap for audio'
+  activate.textContent=prefs.lang==='th'?'แตะเพื่อเปิดเสียง':'Tap for audio'
   document.body.append(activate)
   prepared=true
   lastTime=lastUse=performance.now()

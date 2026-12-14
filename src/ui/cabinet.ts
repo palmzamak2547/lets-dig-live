@@ -25,7 +25,7 @@ const english:Record<string,[string,string]>={
 }
 const format=(k:Choice,v:string,t:Translate)=>english[v]?t(...english[v]):v+(k==='fps'?' fps':'%')
 export const labels:Record<Binding,[string,string]>={
-  strike:['ขุด / ตี','Strike'],ping:['ส่งเสียง','Ping'],climb:['กลับค่าย','Ascend'],forge:['ตีอีเต้อ','Forge'],
+  strike:['ขุดและตี','Strike'],ping:['ส่งเสียง','Ping'],climb:['กลับค่าย','Ascend'],forge:['ตีอีเต้อ','Forge'],
   shop:['ร้านค้า','Shop'],hall:['หอเสียง','Hall'],left:['ซ้าย','Left'],right:['ขวา','Right'],up:['ขึ้น','Up'],down:['ลง','Down'],
   radio:['คุยกับเอคโค','Talk to Echo'],photo:['ถ่ายภาพ','Photo'],stones:['ผ่าหิน','Geode'],language:['ภาษา','Language'],
   mute:['ปิดเสียง','Mute'],settings:['ตั้งค่า','Settings'],
@@ -57,7 +57,7 @@ export function settings({prefs:p,desk:m,notice,noOutput}:PanelState) {
   }
   const select=(k:Choice,label:string,why:string,sampled:string)=>'<label class="setting-row">'+describe(label,why)+
     '<select aria-label="'+label+'" data-var="'+k+'">'+choices[k].map(v=>'<option value="'+v+'"'+(p[k]===v?' selected':'')+'>'+
-    (v==='auto'?t('ออโต้','Auto')+' · '+sampled:format(k,v,t))+'</option>').join('')+'</select></label>'
+    (v==='auto'?t('อัตโนมัติ ','Auto at ')+sampled:format(k,v,t))+'</option>').join('')+'</select></label>'
   const small=(th:string,en:string)=>'<p class="panel-tip">'+t(th,en)+'</p>'
   const busNames=[t('เสียงหลัก','Master'),t('ดนตรี','Music'),t('บรรยากาศ','Ambience'),t('เอฟเฟกต์','Effects'),t('เสียงพูด','Voice'),t('ปุ่มและเมนู','Interface')]
   const section=(caption:string,content:string)=>'<section class="cabinet-body" data-leaf="'+name+'"><h2>'+caption+'</h2>'+content+'</section>'
@@ -94,12 +94,12 @@ export function settings({prefs:p,desk:m,notice,noOutput}:PanelState) {
       '<div class="presets">'+Object.entries(names).map(([id,[ic,caption]])=>
         button('preset-'+id,caption,ic,'',p.preset===id)).join('')+'</div>'+
       '<div class="device-read"><b>'+esc(d.renderer.replace(/^ANGLE \(.+?, /,'').split(' Direct3D')[0].slice(0,54))+'</b>'+
-      '<small>'+[caps,d.ram?d.ram+' GB':'',display,d.lowData?t('ประหยัดดาต้า','Data saver'):''].filter(Boolean).join(' · ')+'</small>'+
+      '<small class="readings">'+[caps,d.ram?d.ram+' GB':'',display,d.lowData?t('ประหยัดดาต้า','Data saver'):''].filter(Boolean).map(v=>'<span>'+v+'</span>').join(' ')+'</small>'+
       '<strong data-read="cost"></strong></div>'+
       button('more-picture',t('ปรับทีละค่า','Fine controls'),m!.details?'minus':'settings','wide-btn',m!.details)+
       (m!.details?
         select('quality',t('ระดับภาพ','Graphics'),natural,format('quality',tierNames[q.tier],t))+
-        select('resolution',t('ความละเอียด','Resolution'),fit+' · '+current,current)+
+        select('resolution',t('ความละเอียด','Resolution'),fit+t(' ที่ ',' at ')+current,current)+
         select('fps',t('เฟรมต่อวินาที','Frame rate'),t('จอ ','Panel ')+display,String(q.limit)+' fps')+
         select('detail',t('ประกายและควัน','Sparks & smoke'),natural,format('detail',q.effects?'full':'light',t))+
         select('shade',t('เงา','Shadows'),natural,format('shade',q.shadow?'soft':'contact',t)):'')+
@@ -142,9 +142,9 @@ export function settings({prefs:p,desk:m,notice,noOutput}:PanelState) {
       small('ปิดโหมดเวทีเพื่อย้ายเซฟจริงไปเครื่องอื่น','Switch off Stage Mode before moving story or daily progress.'))
     const k=m!.code
     const title=t('รหัสเซฟ','Progress code')
-    const place=p.day?t('รายวัน · ','Daily · ')+p.day+' UTC':t('เนื้อเรื่อง','Story')
+    const place=p.day?t('รายวัน ','Daily for ')+p.day+' UTC':t('เนื้อเรื่อง','Story')
     const allow=!m!.busy
-    return section(title+' · '+place,small('เก็บรหัสไว้ก่อนปิดหน้านี้ โดยเฉพาะถ้าเปิดจาก LINE','Copy a code before leaving an in-app browser. It can clear local storage.')+
+    return section(title+' <small>'+place+'</small>',small('เก็บรหัสไว้ก่อนปิดหน้านี้ โดยเฉพาะถ้าเปิดจาก LINE','Copy a code before leaving an in-app browser. It can clear local storage.')+
       '<div class="binder">'+button('code-export',t('สร้างรหัส','Get code'),'record','',k==='out',!allow)+
       button('code-in',t('ใช้รหัส','Enter code'),'bag','',k==='in'||k==='replace',!allow)+'</div>'+
       (k&&k!=='replace'?'<textarea id="journey-code" rows="5" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="'+title+'"'+
@@ -184,8 +184,8 @@ export function meters(el:HTMLElement,p:PanelState){
   const rate=q.fps>0?Math.round(q.fps)+' fps':t('กำลังวัด…','Measuring…')
   replace('fps',rate)
   const wait=q.seconds
-  replace('auto',wait?t(`กำลังลอง · ${wait} วินาที`,`Testing · ${wait} ${wait===1?'second':'seconds'}`):
-    format('quality',tierNames[q.tier],t)+' · '+Math.round(q.scale*100)+'%')
+  replace('auto',wait?t(`กำลังทดสอบอีก ${wait} วินาที`,`Testing for ${wait} ${wait===1?'second':'seconds'}`):
+    format('quality',tierNames[q.tier],t)+t(' ที่ ',' at ')+Math.round(q.scale*100)+'%')
   const previous=q.baseline?Math.round(q.baseline)+' → '+rate+' ('+(q.delta>0?'+':'')+q.delta+')':t('ตอนนี้ ','Now ')+rate
   replace('cost',previous)
 }

@@ -1,3 +1,4 @@
+import { wordList } from '../core/words.ts'
 import { shadowed } from '../core/shades.ts'
 import { ORES, nameOf, stats, sum } from '../core/dna.ts'
 import type { DigGame } from '../core/game.ts'
@@ -63,12 +64,13 @@ function memory(g:DigGame):EchoResult {
   const pieces=(n:number)=>n===1?'1 piece':n+' pieces'
   if(h.lost){
     const m=g.p.marks[0]
-    const note=m?' · '+(m.x<0?'←':m.x>0?'→':'↓')+Math.abs(m.x)+' / '+m.y:''
+    const th=m?' แถว '+m.y+(m.x?' ทาง'+(m.x<0?'ซ้าย':'ขวา')+' '+Math.abs(m.x)+' ช่อง':' ตรงกลาง'):''
+    const en=m?', row '+m.y+(m.x?', '+Math.abs(m.x)+(Math.abs(m.x)===1?' step':' steps')+' to the '+(m.x<0?'left':'right'):', in the middle'):''
     return h.bonus?
-      say('คราวก่อนอากาศหมดที่ชั้น '+h.floor+note+' ผมเก็บแร่ไว้ให้ '+h.bonus+' ชิ้น คราวนี้กลับเร็วขึ้นนิดนะครับ',
-        'We ran dry on floor '+h.floor+note+'. I saved '+pieces(h.bonus)+'. Earlier lift this time?'):
-      say('คราวก่อนอากาศหมดที่ชั้น '+h.floor+note+' คราวนี้เผื่อลมขากลับไว้หน่อยนะครับ',
-        'We ran dry on floor '+h.floor+note+'. Save a breath for the lift this time.')
+      say('คราวก่อนอากาศหมดที่ชั้น '+h.floor+th+' ผมเก็บแร่ไว้ให้ '+h.bonus+' ชิ้น คราวนี้กลับเร็วขึ้นนิดนะครับ',
+        'We ran dry on floor '+h.floor+en+'. I saved '+pieces(h.bonus)+'. Earlier lift this time?'):
+      say('คราวก่อนอากาศหมดที่ชั้น '+h.floor+th+' คราวนี้เผื่อลมขากลับไว้หน่อยนะครับ',
+        'We ran dry on floor '+h.floor+en+'. Save a breath for the lift this time.')
   }
   const duration=h.seconds===1?'1 second':h.seconds+' seconds'
   const trip='Floor '+h.floor+' in '+duration+' last time.'
@@ -85,8 +87,9 @@ function alloy(g:DigGame):EchoResult {
   const dna=recipe?g.dna(1):g.pick?.dna
   if(!dna)return say('ผสมแก้วกังวานกับทองตะวัน เสียงที่เข้ากันช่วยให้ตีตรงจังหวะง่ายขึ้นครับ','Try Chimeglass with Sunbrass. A consonant chord gives you more room on the beat.')
   const trait=stats(dna).trait
-  const notes=ORES.filter((_,i)=>dna.alloy[i]).map(o=>o.note).join(' + ')
-  return {message:pair(labels[trait].th+' · '+notes+' · '+traits[trait].th, labels[trait].en+' · '+notes+' · '+traits[trait].en),chord:dna.alloy.slice()}
+  const notes=ORES.filter((_,i)=>dna.alloy[i]).map(o=>o.note)
+  return {message:pair('สูตรนี้ให้'+labels[trait].th+' จากเสียง '+wordList(notes,'th')+' '+traits[trait].th,
+    'I hear '+wordList(notes,'en')+'. That gives you '+labels[trait].en+'. '+traits[trait].en),chord:dna.alloy.slice()}
 }
 export function respond(g:DigGame,cmd:EchoAction|undefined,input='',consent=false):EchoResult{
   if(!available(g))return say('ไว้คุยกันตอนถึงร้านนะครับ','Catch me back at the stall.')

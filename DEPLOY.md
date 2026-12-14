@@ -100,21 +100,21 @@ To roll back, run `activate_letsdig_release "$previous"` with the previous verif
 
 ## Optional providers and cost for 1,000 players
 
-Set `LETSDIG_OFFLINE=0` only when provider access is intended. Optional server settings are `ELEVENLABS_API_KEY` with a positive whole-credit `ELEVEN_DAILY_CAP`, and `KUB_DEPLOYER_PRIVATE_KEY` with a positive decimal `KUB_DAILY_TKUB_CAP`. Keep them in the restricted service environment. Live voices require the private voice library. The public host disables live companion sessions. KUB is **Testnet 25925 only**. Follow [chain setup](docs/CHAIN.md) and [operations](docs/OPERATIONS.md). Restart the service after changing settings.
+Set `LETSDIG_OFFLINE=0` only when provider access is intended. Optional server settings are `ELEVENLABS_API_KEY` with a positive whole-credit `ELEVEN_DAILY_CAP`, and `KUB_DEPLOYER_PRIVATE_KEY` with a positive decimal`KUB_DAILY_TKUB_CAP`. Keep them in the restricted service environment. Live voices require the private voice library. The public host disables live companion sessions. KUB is **Testnet 25925 only**. Follow [chain setup](docs/CHAIN.md) and [operations](docs/OPERATIONS.md). Restart the service after changing settings.
 
 | Workload | Estimated total before caps |
 | --- | ---: |
 | Packaged playback and offline game | 0 fresh credits, 0 tKUB |
 | 1,000 uncached birth effects without a live voice library | 48,000 credits |
-| 1,000 distinct uncached birth effects and generated first phrases | 63,000–74,000 Thai or 66,000–77,000 English credits |
+| 1,000 distinct uncached birth effects and generated first phrases | 63,000 to 74,000 Thai or 66,000 to 77,000 English credits |
 | 1,000 ordinary subsequent markers | 2.42469 tKUB |
-| 1,000 World Firsts, safe bests with allocations and voluntary etches | 17.30562–17.30634 tKUB |
+| 1,000 World Firsts, safe bests with allocations and voluntary etches | 17.30562 to 17.30634 tKUB |
 | One additional wallet release per player | 3.33291 tKUB |
 
 Gas uses the local Paris samples at 30 gwei. Setup adds about 0.13523 tKUB for one probe, deployment and hidden etch. Actual state, prices and daily supply vary. The server reserves 48 credits per effect. With a live spirit voice configured, a new recipe and language can also trigger voice generation even when a recording exists in the client. Additional generated remarks cost their own text allowance. Hosting and bandwidth depend on the operator’s plan.
 
 The largest controllable savings come from three choices.
 
-1. Keep live speech off and use the recorded first phrases and remarks in both languages. This avoids 15,000–29,000 credits per 1,000 generated first phrases alone.
+1. Keep live speech off and use the recorded first phrases and remarks in both languages. This avoids 15,000 to 29,000 credits per 1,000 generated first phrases alone.
 2. Reuse birth audio by recipe, reject duplicate requests and keep the private cache across releases. Each avoided 1,000 effect generations saves up to 48,000 reserved credits.
 3. Keep etching voluntary and reuse confirmed receipts. Each 1,000 unnecessary public etches avoided saves about 8.3508 tKUB at the sample price.

@@ -24,9 +24,9 @@ The four opening strikes climb in pitch against a long hall reflection. Eight mu
 
 | Floors | Ore pitches in inventory order | Listen for | Motherlode |
 | --- | --- | --- | --- |
-| 1–6 · Chime Caverns | C4, E4, G4, F♯4 | Bowed glass, water drops and a long crystal reflection | Six upward cracks open into the brass city. |
-| 7–20 · Brass Deeps | D4, A3, B3, C♯4 | Horns and pump organ over a turning 3+3+2 gear rhythm, with a shorter metallic reflection | Eight blows split the bell. Its last note cuts off in the Hush. |
-| 21–36 · Hush | F3, A♭3, B♭3, E♭4 | Bowed strings, a vessel flute and close fabric rustle with all room reflections closed | Ten impacts bring back a high voice. A short silence gives way to the opening glass and horns together. |
+| Floors 1 to 6 in Chime Caverns | C4, E4, G4, F♯4 | Bowed glass, water drops and a long crystal reflection | Six upward cracks open into the brass city. |
+| Floors 7 to 20 in Brass Deeps | D4, A3, B3, C♯4 | Horns and pump organ over a turning 3+3+2 gear rhythm, with a shorter metallic reflection | Eight blows split the bell. Its last note cuts off in the Hush. |
+| Floors 21 to 36 in Hush | F3, A♭3, B♭3, E♭4 | Bowed strings, a vessel flute and close fabric rustle with all room reflections closed | Ten impacts bring back a high voice. A short silence gives way to the opening glass and horns together. |
 
 - A ping opens 1.48 seconds for the first ore replies at the stall. The window grows with distance and reach to just under two seconds. Noncritical tips wait. During speech, a softer ping and a 4.8 dB cut at 1,730 Hz in the effects leave room for Echo's warning. The ore fundamentals stay below the cut.
 - Each reply traces the intervening mine cells. Distance reduces the level and brightness. Solid rock softens the attack and absorbs the higher partials. The ore keeps its tuning, position and timing. The last directional call remains clear through a wall.
@@ -68,11 +68,11 @@ In the paired opening recordings, the 110 ms mono RMS levels of the four desk st
 
 The decoded 176.85 s AAC rehearsal measured −17.5 LUFS and −2.2 dBTP. The stereo MP3 measured −17.5 LUFS and −2.0 dBTP. The intentional drop before the first words stayed below −50 dB for 1.024 s. No decoded frame reached full scale in the two rehearsal files, the trailer, the fallback film or either comparison recording. These are file measurements. Use the operator check above in the room.
 
-## Earlier full rehearsal · before the second sound pass
+## Earlier full rehearsal before the second sound pass
 
 This Stage run used the packaged cast and zero OS voices. The uncut Thai performance lasted 176.867 s, with an integrated level of −17.5 LUFS and a peak at −2.0 dBTP in the AAC export. The 48 kHz stereo MP3 measured −17.5 LUFS and −1.9 dBTP. The intentional pause between quench and birth measured 0.94 s below −50 dB. The mix leaves up to 1.55 s of the outgoing warning before the vista line at 1.85 s. Longer interruptions fade under the impact. Four Scribe differences are listed in [the audio guide](AUDIO.md). The Chrome rehearsal captures the game’s stereo signal after limiting. It cannot establish room acoustics or PA intelligibility.
 
-## Previous reference takes · before the ElevenLabs bake
+## Previous reference takes before the ElevenLabs bake
 
 An isolated Chrome 148 rehearsal recorded the post-limiter Stage Mode stream using MediaRecorder. Both takes included the cold open, all three seals, two births, Hall playback, a dense ping and loss of air. FFmpeg measured silence below −50 dB. The birth column shows the shorter of the two pauses.
 

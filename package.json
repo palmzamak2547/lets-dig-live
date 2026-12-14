@@ -58,7 +58,7 @@
     "stage": "node --env-file-if-exists=.env --import tsx server/start.ts --stage",
     "start": "node --env-file-if-exists=.env --import tsx server/start.ts",
     "build": "vite build",
-    "release": "npm run motion && vite build --mode public && node --import tsx scripts/release.ts",
+    "release": "npm run motion && vite build --mode public && node --import tsx scripts/release.ts && npm run verify:writing -- dist-public",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src server scripts tests vite.config.ts",
     "test": "node --import tsx --test tests/*.test.ts tests/sound/*.test.ts tests/bake/*.test.ts tests/animation/*.test.ts",
@@ -75,6 +75,7 @@
     "deploy": "npm run test:chain && node --env-file-if-exists=.env --import tsx scripts/chain/deploy.ts",
     "trailer": "npm run build && node --import tsx scripts/film/index.ts",
     "verify:chain": "node --env-file-if-exists=.env --import tsx scripts/chain/live.ts",
+    "verify:writing": "node --import tsx scripts/writing.ts",
     "verify:browser": "node --import tsx scripts/lap.ts",
     "verify:show": "node --import tsx scripts/show.ts",
     "verify:hall": "node --import tsx scripts/gallery.ts",
@@ -99,6 +100,6 @@
     "verify:soak": "node --import tsx scripts/soak.ts",
     "verify:performance": "node --import tsx scripts/performance.ts",
     "verify:live": "node scripts/live.mjs",
-    "verify": "npm run typecheck && npm run lint && npm test && npm run test:chain && npm run sim && npm run build && npm run verify:browser && npm run verify:voice"
+    "verify": "npm run typecheck && npm run lint && npm test && npm run test:chain && npm run sim && npm run build && npm run verify:writing && npm run verify:browser && npm run verify:browser -- --en && npm run verify:voice"
   }
 }

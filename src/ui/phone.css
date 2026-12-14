@@ -151,6 +151,17 @@
   .lesson{font-size:1.061rem;max-width:95%;white-space:normal;line-height:1.22;width:max-content}
   .rhythm{bottom:calc(var(--in-b) + max(132px,20vmin) + 1.57rem)}
   .rhythm-track{width:18rem}
+  /* Narrow windows can still have a physical keyboard or controller. */
+  html:not([data-input=touch]):not([data-touch=true]) .mine-keys{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.48rem;
+    inset-inline:0;margin-inline:auto;width:min(95%,32rem);bottom:calc(var(--in-b) + .93rem)
+  }
+  html:not([data-input=touch]):not([data-touch=true]) .mine-keys .dig-controls{
+    grid-area:1/1/2/3;justify-content:space-between;gap:.36rem
+  }
+  html:not([data-input=touch]):not([data-touch=true]) .mine-keys .btn{
+    min-width:0;justify-content:center;gap:.4rem;padding-inline:.6rem
+  }
   .rhythm b{font-size:.925rem}
   .cutline,.quenching{width:94%}
   .cutline .chapter,.quenching .chapter{font-size:1.56rem}

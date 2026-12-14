@@ -57,7 +57,10 @@ const draw = canvas.getContext('2d')
 let mode = 'all', cues = [], waveform = [], serial = 0, active, playing, preparedUrl
 const unchecked = a => a.check !== 'match'
 const fieldKey = a => a.line + '.' + a.lang
-const shortTime = seconds => Number.isFinite(seconds) ? seconds.toFixed(1) + ' s' : '—'
+function showTrack(a, label) {
+  $('#now').replaceChildren(el('strong', a.line), ' ', el('span', a.lang.toUpperCase()), ' ', el('span', label))
+}
+const shortTime = seconds => Number.isFinite(seconds) ? seconds.toFixed(1) + ' s' : '…'
 
 function paint() {
   const fraction = audio.duration ? audio.currentTime / audio.duration : 0
@@ -108,7 +111,7 @@ async function play(a, local, button) {
   active = button
   playing = button.dataset.track
   $('#toggle').disabled = $('#position').disabled = true
-  $('#now').textContent = a.line + ' · ' + a.lang.toUpperCase() + ' · ' + button.textContent
+  showTrack(a, button.textContent)
   try {
     if (!/^\/audio\/[\w.-]+\.(ogg|flac)$/.test(a.url)) throw new Error()
     const response = local
@@ -147,7 +150,7 @@ function refresh() {
   }
   $('#empty').hidden = visible > 0
   $('#empty').textContent = t('empty')
-  $('[data-show="changed"]').textContent = t('changed') + ' · ' + changes.size
+  $('[data-show="changed"]').replaceChildren(t('changed'), ' ', el('strong', String(changes.size)))
   $('#command').disabled = !changes.size || !!$('textarea[aria-invalid="true"]')
 }
 
@@ -157,14 +160,15 @@ function voice(a) {
   tools.dataset.lang = a.lang.toUpperCase()
   const state = el('span', t({ match: 'match', review: 'mismatch' }[a.check] || 'todo'), unchecked(a) ? 'unverified' : 'match')
   const playButton = local => {
-    const label = local ? t('local') : (a.fallback ? t('fallback') : t('recorded')) + ' · ' + shortTime(a.duration)
+    const label = local ? t('local') : (a.fallback ? t('fallback') : t('recorded'))
     const button = el('button', label)
-    button.setAttribute('aria-label', [label, a.line, a.lang].join(' '))
+    if (!local) button.append(' ', el('span', shortTime(a.duration)))
+    button.setAttribute('aria-label', [button.textContent, a.line, a.lang].join(' '))
     button.dataset.track = a.id + (local ? '.local' : '.baked')
     if (playing === button.dataset.track) {
       active = button
       active.classList.toggle('active', !audio.paused)
-      $('#now').textContent = a.line + ' · ' + a.lang.toUpperCase() + ' · ' + label
+      showTrack(a, button.textContent)
     }
     button.onclick = () => play(a, local, button)
     tools.append(button)
@@ -203,13 +207,13 @@ function voice(a) {
   }
   undo.onclick = () => { input.value = a.text; update(); refresh(); input.focus() }
   cell.append(tools, input)
-  if (a.transcription && unchecked(a)) cell.append(el('div', 'Scribe · ' + a.transcription, 'check'))
+  if (a.transcription && unchecked(a)) cell.append(el('div', 'Scribe\n' + a.transcription, 'check'))
   return cell
 }
 
 function render() {
   document.documentElement.lang = locale ? 'en' : 'th'
-  document.title = "Let's Dig · " + t('title')
+  document.title = locale ? "Let's Dig voice review" : "ตรวจบทพากย์ของ Let's Dig"
   $$('[data-i]').forEach(node => { node.textContent = t(node.dataset.i) })
   $('#locale').textContent = locale ? 'TH' : 'EN'
   $('#locale').lang = locale ? 'th' : 'en'

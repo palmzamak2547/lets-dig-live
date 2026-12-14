@@ -95,7 +95,7 @@ export async function bake(options: BakeOptions = {}) {
           asset.credits += result.debit
           if (!result.reported) asset.estimated = true
         }
-      } catch (error) { warnings.push(asset.id + '/stt/' + reason(error)) }
+      } catch (error) { warnings.push(asset.id + ' transcription failed with ' + reason(error)) }
     }
     const voices = await library(api.book.dir)
     const renderer = new Renderer(api, voices, Object.values(keep), scratch)
@@ -109,7 +109,7 @@ export async function bake(options: BakeOptions = {}) {
       const { asset, bytes } = await renderer.render(cue, blocked, key, Object.values(keep), root)
       await atomicWrite(join(root, basename(asset.url)), bytes)
       keep[cue.id] = asset
-      if (index < 2 || (index + 1) % 10 === 0) log((index + 1) + '/' + plan.length + ' ' + cue.id + ' ' + asset.model)
+      if (index < 2 || (index + 1) % 10 === 0) log((index + 1) + ' of ' + plan.length + ' ' + cue.id + ' ' + asset.model)
     }
 
     const assets = Object.fromEntries(items.map(cue => [cue.id, keep[cue.id]]))

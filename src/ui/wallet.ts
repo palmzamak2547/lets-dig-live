@@ -129,9 +129,9 @@ export class WalletDialog {
     const name=nameOf(pick.dna,pick.reroll)[this.prefs.lang]
     const title=r?t('ตรวจสอบก่อนย้าย','Review transfer'):t('ย้ายไปกระเป๋าของฉัน','Move to my wallet')
     const destination=t('ที่อยู่กระเป๋าปลายทาง','Destination address')
-    this.modal.innerHTML='<header><div><div class="eyebrow">KUB TESTNET · 25925</div><h2 id="wallet-title">'+title+'</h2></div>'+
+    this.modal.innerHTML='<header><div><div class="eyebrow"><span class="readings"><span>KUB TESTNET</span> <span>'+t('เชน ','Chain ')+'25925</span></span></div><h2 id="wallet-title">'+title+'</h2></div>'+
       '<button class="btn" data-wallet="language" aria-label="'+t('เปลี่ยนเป็นภาษาอังกฤษ','Switch to Thai')+'">'+t('EN','ไทย')+'</button></header>'+
-      '<div class="wallet-tool">'+icon('pick')+' #'+this.token+' · '+esc(name)+'<i></i>'+icon('wallet')+'</div>'+
+      '<div class="wallet-tool">'+icon('pick')+' <span>#'+this.token+'</span> <strong>'+esc(name)+'</strong>'+'<i></i>'+icon('wallet')+'</div>'+
       '<p>'+t('จากกระเป๋าผู้เล่นในเครื่องนี้','From your guest wallet on this device')+'</p><code>'+address(this.owner)+'</code>'+
       (r?'<p>'+destination+'</p><code class="wallet-to">'+address(this.recipient)+'</code>'+
         '<label class="consent"><input type="checkbox"><span>'+t('ฉันควบคุมกระเป๋านี้และตรวจที่อยู่ครบแล้ว การโอนเรียกคืนไม่ได้',

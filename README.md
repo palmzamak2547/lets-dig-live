@@ -43,13 +43,13 @@ The six shades approach differently. A wisp follows you, a hollow moth weaves, a
 | Daily mine | O at camp, outside Stage. Toggle between Story and the shared daily map. Each has a separate local save. |
 | Photo | I or the camera captures camp, the mine, a reveal or an awakened tool. Zoom and drag. Save a clean image or a share card in the selected language. I or Esc returns to play. |
 | Hum | Optional at the anvil. Close the radio, press V or tap the mic, allow local input, then hum the displayed note in any octave. Follow the arrows until the needle turns green. Start the forge and hold for four pumps. Tap the three replies as usual. V stops the mic. |
-| Forge | F. Click an ore or + to add it, use − to remove it. Click the chord to replay it. Outside Stage Mode, 1–4 add and Shift plus a number removes. Click the gift to reroll for ore. G offers a lower-ceiling quick forge after the first pick |
-| Geodes | B at camp after finding a geode. Left and right choose a stone. Q shakes it. Click notes to compare or press 1–4 in Story. Space cracks it. Matching the note adds a flawless piece. A closed geode counts as one item in a dive and breaks first during a collapse |
+| Forge | F. Click an ore or + to add it, use − to remove it. Click the chord to replay it. Outside Stage Mode, 1 to 4 add and Shift plus a number removes. Click the gift to reroll for ore. G offers a lower-ceiling quick forge after the first pick |
+| Geodes | B at camp after finding a geode. Left and right choose a stone. Q shakes it. Click notes to compare or press 1 to 4 in Story. Space cracks it. Matching the note adds a flawless piece. A closed geode counts as one item in a dive and breaks first during a collapse |
 | Ore and form | [ and ] or the location tabs switch ores at the stall and anvil. X cycles the three tool forms at the anvil |
 | Collection | P, then left or right to equip. N rolls a new name before queuing. E requests the etch for the current pick |
 | Hall | H. Select a waveform, then press Q to hear it again. The strike rings first and the individual minerals answer. Follow a confirmed receipt or scan its QR |
 | Thai and English, mute | L and M at any time |
-| Pause, options, back | / opens settings. Esc backs out or pauses. Adjust the master and five buses, input offset, graphics, motion, shake, flashes and captions |
+| Pause, options, back | The slash key opens settings. Esc backs out or pauses. Adjust the master and five buses, input offset, graphics, motion, shake, flashes and captions |
 
 The **daily mine** uses a common UTC date for terrain, geodes and first-floor regrowth, with a separate tool roll on each device. Everyone starts empty. It changes at 00:00 UTC (07:00 Bangkok). An open run keeps its date until you reload or switch out and back at camp. Daily dives are unassisted. The guest, discovery ledger and global Last Light allowance are shared. Use `?stage=0&daily=1` for today, `?stage=0&daily=0` for Story or `?stage=0&daily=YYYY-MM-DD` to reopen a saved day on this device. A missing or invalid archive returns to Story.
 
@@ -96,7 +96,8 @@ The local test chain is created and destroyed inside the test commands. It never
 
 | Command | Scope |
 | --- | --- |
-| `npm run verify` | Offline types, lint, units, real contracts on an isolated local chain, balance simulation, Vite build, Chrome stage lap, rendered pixels, browser console, disconnect and queue recovery |
+| `npm run verify` | Offline types, lint, units, real contracts on an isolated local chain, balance simulation, Vite build, source and built copy checks, Thai and English Chrome laps, visible text, narrow controls, rendered pixels, browser console, disconnect and queue recovery |
+| `npm run verify:writing` | After building, check source and output for writing regressions. The browser laps save the text of each screen in `work/verification/` and report the exact file and line on failure. |
 | `npm run verify:browser -- --capture` | Save 1920 × 1080 Thai stage frames, mix and event log under `work/verification/`. Add `--en` for English. Receipts here belong to the temporary test chain |
 | `npm run verify:show` | Rehearse the entire 177-second script in real time with no deployment. Saves 23 stills, audio and the actual offline queue state. Add `-- --en` or `-- --projector` for English or 1280 × 720. |
 | `npm run verify:hall` | Check the empty Hall, then mint nine test instruments on a disposable local chain. Hear their notes, refresh during playback, page, disconnect and resize. No public calls. |
@@ -131,13 +132,19 @@ The local test chain is created and destroyed inside the test commands. It never
 
 Choose **Low** for this Intel UHD panel. Chrome 148 used ANGLE Direct3D 11 with a 1536 × 864 CSS viewport at 125% scale and 1920 × 1080 output. These runs span ten scenes and about 56.5 seconds each. The HUD stays at display resolution. With full effects, Ultra resolves contact shading and bloom at one quarter of each dimension. High uses one fifth. Each link has the callback, input, scene, task and memory samples.
 
-| Tier | Frames | Average fps | p95 | p99 | Worst | Over 33 / 50 ms | Full Stage ready |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Low](docs/benchmarks/low.json) | 4,816 | 85.15 | 13.5 ms | 18.6 ms | 49.6 ms | 6 / 0 | 4.65 s |
-| [Auto](docs/benchmarks/auto.json) | 4,707 | 83.17 | 15.6 ms | 21.8 ms | 64.1 ms | 11 / 4 | 4.75 s |
-| [Ultra](docs/benchmarks/ultra.json) | 3,712 | 65.64 | 23.0 ms | 29.8 ms | 85.8 ms | 17 / 2 | 3.69 s |
+| Tier | Frames | Average fps | p95 | p99 | Worst | Over 33 ms | Over 50 ms | Full Stage ready |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Low](docs/benchmarks/low.json) | 4,816 | 85.15 | 13.5 ms | 18.6 ms | 49.6 ms | 6 | 0 | 4.65 s |
+| [Auto](docs/benchmarks/auto.json) | 4,707 | 83.17 | 15.6 ms | 21.8 ms | 64.1 ms | 11 | 4 | 4.75 s |
+| [Ultra](docs/benchmarks/ultra.json) | 3,712 | 65.64 | 23.0 ms | 29.8 ms | 85.8 ms | 17 | 2 | 3.69 s |
 
-Full Stage ready is the game marker with all 166 sounds loaded. The first anvil is playable earlier. In Low / Auto / Ultra order, the browser driver observed readiness in 5.03 / 5.01 / 3.83 seconds. The respective long-task counts were 0 / 0 / 0, and shader compilation counts were 0 / 0 / 0. The p99 for input to render submission was 17.7 / 17.7 / 32.7 ms. Browser Event Timing recorded 6 / 9 / 8 events above 50 ms. Some callbacks exceeded 8 ms, and there were 6 / 11 / 17 intervals above 33 ms. There is no physical input or speaker measurement here.
+Full Stage ready is the game marker with all 166 sounds loaded. The first anvil is playable earlier. No long tasks or shader compilations were recorded. Some callbacks exceeded 8 ms. These measurements cover browser activity only.
+
+| Tier | Browser ready in seconds | Input to submission p99 in ms | Events over 50 ms |
+| --- | ---: | ---: | ---: |
+| Low | 5.03 | 17.7 | 6 |
+| Auto | 5.01 | 17.7 | 9 |
+| Ultra | 3.83 | 32.7 | 8 |
 
 Check the actual projector with `npm run build` and `npm run verify:performance -- --low --strict`. That command checks 60 fps per scene, no frame over 50 ms and a ready time under five seconds. The [earlier High sample](docs/benchmarks/high.json) predates this pass.
 
@@ -161,4 +168,13 @@ For a three-hour run use the first 15 minutes for the rubric, keys, fonts, rig c
 
 ## Files
 
-[Player guide](docs/PLAY.md) · [Pitch](PITCH.md) · [Credits](CREDITS.md) · [Third-party notices](public/THIRD-PARTY-NOTICES.txt) · [Handoff](AGENTS.md) · [Core rules](src/core/) · [World](src/world/) · [Speech and music](src/audio/) · [Client chain boundary](src/chain/) · [Contract](contracts/HallOfEchoes.sol)
+- [Player guide](docs/PLAY.md)
+- [Pitch](PITCH.md)
+- [Credits](CREDITS.md)
+- [Third-party notices](public/THIRD-PARTY-NOTICES.txt)
+- [Handoff](AGENTS.md)
+- [Core rules](src/core/)
+- [World](src/world/)
+- [Speech and music](src/audio/)
+- [Client chain boundary](src/chain/)
+- [Contract](contracts/HallOfEchoes.sol)

@@ -59,7 +59,7 @@ export function render(clips:Edit[],output=here+'/Lets-Dig-Trailer.mp4'){
   const proc=spawnSync('ffmpeg',['-v','error','-y',...args,'-filter_complex_threads','3','-filter_complex',graph.join(';'),
     '-map','[v]','-map','[a]','-c:v','libx264','-preset','medium','-crf','19','-maxrate','12M','-bufsize','18M','-threads','6','-pix_fmt','yuv420p',
     '-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-g','60','-movflags','+faststart',
-    '-c:a','aac','-b:a','256k','-ar','48000','-metadata','title=Let’s Dig · ฟังให้ดี แล้วขุดให้ลึก',
+    '-c:a','aac','-b:a','256k','-ar','48000','-metadata','title=Let’s Dig','-metadata','description=ฟังให้ดี แล้วขุดให้ลึก',
     '-metadata','comment=Local Stage rehearsal with Thai speech and bilingual captions. Unofficial hackathon entry.',
     output],{windowsHide:true,stdio:'inherit'})
   if(proc.status!==0)throw Error('Could not render the trailer')

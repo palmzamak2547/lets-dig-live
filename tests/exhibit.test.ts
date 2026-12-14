@@ -44,7 +44,7 @@ test('Hall selection follows exact DNA across refresh, cache, firsts and paginat
   const archive={...listed,totalFirsts:1,firsts:[{owner:'unit-test',block:4,url:'',dna:a}]}
   assert.equal(instrument(true,local,archive)?.source,'first')
   assert.equal(instrument(true,local,archive)?.number,4)
-  assert.equal(instrument(true,local,archive)?.name.th,'C4 · E4 · G4')
+  assert.equal(instrument(true,local,archive)?.name.th,'C4 E4 และG4')
 })
 
 test('each applied mineral gets one timed reply at the recorded pitch after the strike',()=>{

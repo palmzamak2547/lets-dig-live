@@ -1,6 +1,10 @@
-# Let's Dig · Three minutes on stage
+# Let's Dig
 
-**ฟังให้ดี แล้วขุดให้ลึก** · **Listen before you dig.**
+## Three minutes on stage
+
+**ฟังให้ดี แล้วขุดให้ลึก**
+
+**Listen before you dig.**
 
 **Build status.** This is an unofficial entry. The team supplied the heroes. Stage preloads 166 ElevenLabs recordings. The recorded rehearsal ran offline. No contract is publicly deployed yet. The prepared relayer [`[operator address omitted]`](https://testnet.kubscan.com/address/[operator address omitted]) had **0 tKUB**. Only use the live lines below after checking the actual bake manifest, deployment and receipts.
 
@@ -18,17 +22,17 @@ No public scorecard was established. This running order follows the team's four 
 
 | Time | Operator | บทพูดภาษาไทย | English delivery |
 | --- | --- | --- | --- |
-| 0–8 s | Four taps on **Space**, one per beat. Let the title land. | *(เงียบ ให้เสียงทั่งเปิดเวที)* | *(Silence. Let the anvil open the show.)* |
-| 8–19 s | **Space** to dive. Meet Echo. Let **Q** ring out before 19 s. | ได้ยินไหมครับ แร่แต่ละชนิดร้องคนละเสียง | Hear that? Each kind of ore sings a different note. |
-| 19–36 s | Tap **S** on the pulse three times. Pause for the hole in the mix. **Q**, then **Space** on the beat. | เสียงตรงนั้นหายไป มีเงาซ่อนอยู่ ส่งเสียงให้มันหยุด แล้วตีให้ตรงจังหวะ | The music just lost a piece. A shade is hiding there. Ping to stun it, then hit on the beat. |
-| 36–51 s | **5** for the low-air cue. Wait for the warning, then **R** while the tank is above the gold mark. | ฟังเสียงที่บางลง เส้นสีทองคืออากาศที่ต้องใช้ขากลับ ถ้าหมดกลางทาง ของหายครึ่งกระเป๋า | Hear the mine getting thinner? The gold line is our fare home. Run dry on the way up and half the bag is gone. |
-| 51–71 s | **T**, listen, **Space** sells surplus. **U** buys the tank if affordable. **6** primes the deep-ore trade. **E** upgrades Echo. | เอคโคขุดช่วยเราอยู่ข้างบน ขายแร่เอาเงินไปขยายถัง ส่วนเอคโคขอแร่จากชั้นลึก | Echo keeps digging while we're below. Coins buy a bigger tank. Echo wants ore from the depths. |
-| 71–88 s | **F**. Press the chord to audition. Add a mineral with **+**. Hear the change. | ลองฟังก่อน แล้วเพิ่มแร่อีกก้อน สูตรที่ได้ยินจะกลายเป็นนิสัยของอีเต้อ | Hear how the chord changes? It gives this pick its temperament. |
-| 88–108 s | **Space** to start. Tap on four circles. Wait through the phrase. Answer on the marked beats. Stop talking for the steam, hush and first words. | สูบลมสี่ครั้ง ฟังให้จบ แล้วตีตอบ *(เว้นให้เสียงอีเต้อดังขึ้น)* | Four pumps. Listen to the whole phrase, then play it back. *(Leave the birth to the pick.)* |
-| 108–124 s | Play its strike. **N** once before etching. **9** to the first Motherlode. | เปลี่ยนชื่อได้ แต่เสียงกับลายคลื่นยังเหมือนเดิม ลองเอาไปตีสายแร่ใหญ่กันครับ | We can change its name. Its voice and waveform stay the same. Let's take it to the Motherlode. |
-| 124–145 s | Six **Space** hits as the rings meet. Hold the reveal. If necessary **−** cuts straight to the vista. | ยิ่งตีตรงจังหวะ เสียงยิ่งเต็ม พอสายแร่แตก เราก็เห็นว่าใต้เหมืองยังมีอะไรอีก | Every good hit brings another layer back. When the vein breaks, look underneath. |
-| 145–164 s | Finish the climb. **=** opens the actual equipped pick. **E** once. Point to the state, then use the applicable line below. | เรากดครั้งเดียว เล่นต่อได้เลย ระหว่างรอเครือข่ายยืนยัน | One press. We can keep playing while the network confirms. |
-| 164–177 s | **H**. Select a waveform or point out the local label. Press **Q** at 172 s. Let the minerals answer. | คนอื่นได้ยินอีเต้อเล่มนี้จากสูตรเดียวกัน ฟังให้ดี แล้วขุดให้ลึก | Someone else can hear the same pick from its recipe. Listen before you dig. |
+| 0 to 8 s | Four taps on **Space**, one per beat. Let the title land. | *(เงียบ ให้เสียงทั่งเปิดเวที)* | *(Silence. Let the anvil open the show.)* |
+| 8 to 19 s | **Space** to dive. Meet Echo. Let **Q** ring out before 19 s. | ได้ยินไหมครับ แร่แต่ละชนิดร้องคนละเสียง | Hear that? Each kind of ore sings a different note. |
+| 19 to 36 s | Tap **S** on the pulse three times. Pause for the hole in the mix. **Q**, then **Space** on the beat. | เสียงตรงนั้นหายไป มีเงาซ่อนอยู่ ส่งเสียงให้มันหยุด แล้วตีให้ตรงจังหวะ | The music just lost a piece. A shade is hiding there. Ping to stun it, then hit on the beat. |
+| 36 to 51 s | **5** for the low-air cue. Wait for the warning, then **R** while the tank is above the gold mark. | ฟังเสียงที่บางลง เส้นสีทองคืออากาศที่ต้องใช้ขากลับ ถ้าหมดกลางทาง ของหายครึ่งกระเป๋า | Hear the mine getting thinner? The gold line is our fare home. Run dry on the way up and half the bag is gone. |
+| 51 to 71 s | **T**, listen, **Space** sells surplus. **U** buys the tank if affordable. **6** primes the deep-ore trade. **E** upgrades Echo. | เอคโคขุดช่วยเราอยู่ข้างบน ขายแร่เอาเงินไปขยายถัง ส่วนเอคโคขอแร่จากชั้นลึก | Echo keeps digging while we're below. Coins buy a bigger tank. Echo wants ore from the depths. |
+| 71 to 88 s | **F**. Press the chord to audition. Add a mineral with **+**. Hear the change. | ลองฟังก่อน แล้วเพิ่มแร่อีกก้อน สูตรที่ได้ยินจะกลายเป็นนิสัยของอีเต้อ | Hear how the chord changes? It gives this pick its temperament. |
+| 88 to 108 s | **Space** to start. Tap on four circles. Wait through the phrase. Answer on the marked beats. Stop talking for the steam, hush and first words. | สูบลมสี่ครั้ง ฟังให้จบ แล้วตีตอบ *(เว้นให้เสียงอีเต้อดังขึ้น)* | Four pumps. Listen to the whole phrase, then play it back. *(Leave the birth to the pick.)* |
+| 108 to 124 s | Play its strike. **N** once before etching. **9** to the first Motherlode. | เปลี่ยนชื่อได้ แต่เสียงกับลายคลื่นยังเหมือนเดิม ลองเอาไปตีสายแร่ใหญ่กันครับ | We can change its name. Its voice and waveform stay the same. Let's take it to the Motherlode. |
+| 124 to 145 s | Six **Space** hits as the rings meet. Hold the reveal. If necessary **−** cuts straight to the vista. | ยิ่งตีตรงจังหวะ เสียงยิ่งเต็ม พอสายแร่แตก เราก็เห็นว่าใต้เหมืองยังมีอะไรอีก | Every good hit brings another layer back. When the vein breaks, look underneath. |
+| 145 to 164 s | Finish the climb. **=** opens the actual equipped pick. **E** once. Point to the state, then use the applicable line below. | เรากดครั้งเดียว เล่นต่อได้เลย ระหว่างรอเครือข่ายยืนยัน | One press. We can keep playing while the network confirms. |
+| 164 to 177 s | **H**. Select a waveform or point out the local label. Press **Q** at 172 s. Let the minerals answer. | คนอื่นได้ยินอีเต้อเล่มนี้จากสูตรเดียวกัน ฟังให้ดี แล้วขุดให้ลึก | Someone else can hear the same pick from its recipe. Listen before you dig. |
 
 Fallback scene keys are **1** camp, **2** meeting, **3** sonar, **4** shade, **5** air, **6** shop, **7** anvil, **8** quench, **9** Motherlode, **−** vista, **=** pick, **H** Hall. A jump to the pick is a preview until **E**. No shortcut creates a receipt.
 
@@ -47,18 +51,21 @@ If the Hall is empty, the instrument on the left says *On this device*. The two 
 
 The fixed manifest has **166 ElevenLabs clips** and **zero substitutes**. They play from disk. A previous live test generated a Thai birth and its strike. This pass read the same pair from cache. The stage can play all 24 first-word scripts, twelve per language without waiting for a request. The hosted companion stays off.
 
-| Capability | Where and how | Delivered count and path |
-| --- | --- | --- |
-| Sound effects · `eleven_text_to_sound_v3` | Anvil, ore notes, shade, pressure pulse, steam, UI and rooms. A new strike can replace its layered version after birth | 40 generated sounds including four room loops and three interface cues. One live signature per DNA when enabled |
-| Music · `music_v2_5` | Eight instrumental beds with a game-sequenced 100 BPM layer. Motherlode plan, detailed composition and ZIP stem separation | Eight compositions, three separated Motherlode mixes |
-| Speech · `eleven_v4` | Character speech, timestamp data and effects for distance and space | 59 scripts in two languages. 114 individual readings and four dialogue parts |
-| Text to dialogue · `eleven_v4` | Kubit meets Echo, split by speaker | One exchange per language, four of the 118 spoken files |
-| Voice design · `eleven_ttv_v3` | Echo, Kubit and two possible spirits. Bake only | Four saved voices, prefixed `letsdig-` |
-| Live speech · `eleven_v4_turbo` | Seeded first words, last-dive memory and sale price | Thai first words and a signature verified live. Repeat playback used the cache |
-| Speech recognition · `scribe_v3` | Compare each generated spoken cue against its script | 118 transcribed. Four differences flagged for review |
-| ElevenAgents · `@elevenlabs/client` | C for Echo. Six local bilingual tools, optional hold-to-talk via WebRTC, real game context and last dives | Text works offline. No account, real mic or paid session used. [Setup](docs/AGENT.md) |
+| Capability | Model or client | Where and how | Delivered count and path |
+| --- | --- | --- | --- |
+| Sound effects | `eleven_text_to_sound_v3` | Anvil, ore notes, shade, pressure pulse, steam, UI and rooms. A new strike can replace its layered version after birth | 40 generated sounds including four room loops and three interface cues. One live signature per DNA when enabled |
+| Music | `music_v2_5` | Eight instrumental beds with a game-sequenced 100 BPM layer. Motherlode plan, detailed composition and ZIP stem separation | Eight compositions, three separated Motherlode mixes |
+| Speech | `eleven_v4` | Character speech, timestamp data and effects for distance and space | 59 scripts in two languages. 114 individual readings and four dialogue parts |
+| Text to dialogue | `eleven_v4` | Kubit meets Echo, split by speaker | One exchange per language, four of the 118 spoken files |
+| Voice design | `eleven_ttv_v3` | Echo, Kubit and two possible spirits. Bake only | Four saved voices, prefixed `letsdig-` |
+| Live speech | `eleven_v4_turbo` | Seeded first words, last-dive memory and sale price | Thai first words and a signature verified live. Repeat playback used the cache |
+| Speech recognition | `scribe_v3` | Compare each generated spoken cue against its script | 118 transcribed. Four differences flagged for review |
+| ElevenAgents | `@elevenlabs/client` | C for Echo. Six local bilingual tools, optional hold-to-talk via WebRTC, real game context and last dives | Text works offline. No account, real mic or paid session used. [Setup](docs/AGENT.md) |
 
-No paid endpoint is needed for idle animation, Hall replay or the offline gate. The client can regenerate the strike from the alloy even without the server cache. [Audio guide](docs/AUDIO.md) · [Manifest](public/audio/manifest.json)
+No paid endpoint is needed for idle animation, Hall replay or the offline gate. The client can regenerate the strike from the alloy even without the server cache.
+
+- [Audio guide](docs/AUDIO.md)
+- [Manifest](public/audio/manifest.json)
 
 ## What the chain remembers
 

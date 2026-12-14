@@ -1,3 +1,4 @@
+import { wordList } from '../core/words.ts'
 import { packDNA } from '../chain/codec.ts'
 import type { HallPage } from '../chain/protocol.ts'
 import { nameOf, ORES, type DNA } from '../core/dna.ts'
@@ -25,6 +26,6 @@ export function instrument(archive:boolean, local?:Pick, page?:HallPage, selecte
   const item=items[row]
   const token=!archive&&page?.picks[row]
   if(token)return {source:'pick',name:token.name,dna:token.dna,number:token.tokenId,row}
-  const notes=ORES.flatMap((o,i)=>item.dna.alloy[i]?[o.note]:[]).join(' · ')
-  return {source:'first',name:{en:notes,th:notes},number:item.block,dna:item.dna,row}
+  const notes=ORES.flatMap((o,i)=>item.dna.alloy[i]?[o.note]:[])
+  return {source:'first',name:{en:wordList(notes,'en'),th:wordList(notes,'th')},number:item.block,dna:item.dna,row}
 }

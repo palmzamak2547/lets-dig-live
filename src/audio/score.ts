@@ -443,7 +443,7 @@ export function veinNotes(index: number, gain: number, pan: number): Note[] {
 }
 
 /** The 66 Hz source is nearly lost after Stage EQ. Two shorter stretches
- * put weight around 120–190 Hz, in front of the fracture pressure drop. */
+ * put weight around 120 to 190 Hz, in front of the fracture pressure drop. */
 function fallingMass(zone:0|1|2):Note[] {
   return [
     layer('beat',.72,[1.88,1.69,2.16][zone],0,.006,{bend:487,slide:.022,hold:.055,release:.39}),

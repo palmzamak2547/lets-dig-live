@@ -78,7 +78,9 @@ export async function title(){
           c.fillText('Listen before you dig.',0,314+12*(1-c.globalAlpha))
           c.globalAlpha=event
           c.letterSpacing='4.4px';c.font='23px F2';c.fillStyle='#e9bf74'
-          c.fillText('AI ARCADE ON KUB CHAIN    /    BANGKOK  2026',0,497)
+          c.fillText('AI ARCADE ON KUB CHAIN',0,462)
+          c.font='20px F2'
+          c.fillText('BANGKOK 2026',0,501)
           c.restore()
           return canvas.toDataURL('image/jpeg',.98).split(',')[1]
         },[time,smooth((time-.21)/.38),smooth((time-.38)/.37),smooth((time-.56)/.42)])

@@ -54,7 +54,7 @@ export async function buildLibrary(api: Provider, slots: number, warnings: strin
       current.voices[item.slot] = await api.design('letsdig-' + item.slot, item.description, item.preview, 31415 + index, takes[item.slot])
       slots--
       await save()
-    } catch (error) { warnings.push('voice-' + item.slot + '/' + reason(error)) }
+    } catch (error) { warnings.push('voice-' + item.slot + ' failed with ' + reason(error)) }
   }
   await save()
   return current

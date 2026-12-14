@@ -114,11 +114,11 @@ export class Hum {
     if(!el)return
     const t=textFor(this.prefs.lang)
     const settled=Number.isFinite(this.since)
-    const direction=!Number.isFinite(this.cents)?'···':settled?'✓':this.cents<0?'↑':'↓'
+    const direction=!Number.isFinite(this.cents)?'…':settled?'✓':this.cents<0?'↑':'↓'
     const note=ORES[this.target]?.note??''
     const title=this.pending?t('รอไมค์','Mic…'):note+' '+direction
-    const caption=note+' · '+(!Number.isFinite(this.cents)?t('ฮัมค้างไว้','Hold a hum'):settled?t('ตรงเสียง','In tune'):
-      this.cents<0?t('สูงขึ้น','Higher'):t('ต่ำลง','Lower'))
+    const caption=(!Number.isFinite(this.cents)?t('ฮัมเสียง '+note,'Hold '+note):settled?t('ตรงเสียง '+note,note+' in tune'):
+      this.cents<0?t('สูงขึ้นถึง '+note,'Higher to '+note):t('ต่ำลงถึง '+note,'Lower to '+note))
     const stamp=title+caption
     const label=el.querySelector<HTMLElement>('span')!
     if(this.last!==el || this.display!==stamp){

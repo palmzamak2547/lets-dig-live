@@ -54,7 +54,7 @@ function play(enabled:boolean) {
 function updateTime() {
   const seconds=actions[state][0]
   field('time').value=String(Math.round(p*10000))
-  const readout=(p*seconds).toFixed(3)+' / '+seconds.toFixed(3)
+  const readout=(p*seconds).toFixed(3)+tr(' จาก ',' of ')+seconds.toFixed(3)
   if (find('seconds').textContent!==readout) {
     find('seconds').textContent=readout
     field('time').setAttribute('aria-valuetext',readout+tr(' วินาที',' seconds'))
@@ -100,7 +100,7 @@ function choose(id:State,restart:boolean) {
   if (contact) marker.style.left='calc('+contact*100+'% + '+(7-16*contact)+'px)'
   let i=0
   for (const item of list.children) item.setAttribute('aria-current',String(states[i++]===id))
-  find('count').textContent=index(states.indexOf(state)+1)+' / '+states.length
+  find('count').textContent=index(states.indexOf(state)+1)+tr(' จาก ',' of ')+states.length
   list.querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'})
   updateTime()
   refresh()
@@ -110,7 +110,7 @@ function localize() {
   document.documentElement.lang=lang?'en':'th'
   const text=(id:string,th:string,en:string)=>{find(id).textContent=tr(th,en)}
   text('title','แท่นหมุน','Turntable')
-  document.title=find('title').textContent+' · Let’s Dig'
+  document.title=tr('แท่นหมุนของ Let’s Dig','Let’s Dig Turntable')
   text('language','English','ไทย')
   button('language').lang=lang?'th':'en'
   text('take-label','ท่าที่','Action')

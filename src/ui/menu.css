@@ -69,7 +69,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:1.082rem;height:1.
 .hall .hall-grid{min-height:11rem}
 .hall .hall-grid>section{min-height:11rem;touch-action:pan-y;scroll-padding-top:3.03rem}
 .hall .hall-empty{min-height:11.11rem}
-.hall .hall-row>button span:nth-child(2){flex:1}
+.hall .hall-row>button>span:nth-child(2){flex:1}
 .hall .hall-row small,.marker small{display:block}
 .hall .marker span{font-size:.962rem}
 .marker small{font-size:.804rem;color:var(--muted)}
@@ -90,7 +90,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:1.082rem;height:1.
 .hall.split .hall-row,.hall.split .rank,.hall.split .hall-row>button{gap:.51rem}
 .hall.split .hall-row,.hall.split .rank{padding-inline:.63rem}
 .hall.split .hall-row>button{min-width:0}
-.hall.split .hall-row>button span:nth-child(2){min-width:0;overflow-wrap:anywhere}
+.hall.split .hall-row>button>span:nth-child(2){min-width:0;overflow-wrap:anywhere}
 .hall.split .hall-tabs .supply{font-size:.86rem}
 .hall.split .hall-tabs button{padding-inline:.68rem;flex-shrink:0}
 .hall .hall-row.current{background:linear-gradient(90deg,#1b676792,#102b3370);box-shadow:inset .208rem 0 var(--aqua)}

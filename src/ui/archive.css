@@ -1,4 +1,4 @@
-/* Die No. 6 · counterweight, return, and the tuning bench */
+/* Die No. 6 uses a counterweight, return, and the tuning bench */
 #hud[data-phase=collapse] :is(.mine-keys,.thumbpad,.rhythm,.dig-controls,.guide,#announcement,.urgent,#speech){display:none}
 #hud[data-phase=collapse] .air-meter{opacity:.82}
 #hud .collapse-title{

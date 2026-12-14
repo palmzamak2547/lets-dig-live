@@ -37,9 +37,9 @@ async function budgets() {
     const [{ deployment }, { dailyCap, usage }] = await Promise.all([import('./chain/deployment.ts'), import('./chain/budget.ts')])
     const hall = deployment()
     const data = hall ? (await import('./chain/kub.ts')).gasSummary(hall.relayer) : usage(undefined, dailyCap(), Date.now())
-    const info = data.units + ' gas used' + (data.uncertain ? ' · uncertain fees retained' : '')
+    const info = data.units + ' gas used' + (data.uncertain ? '. Uncertain fees retained.' : '')
     return {
-      day: data.day, label: 'KUB Testnet · tKUB', used: data.charged + data.held, cap: data.capWei,
+      day: data.day, label: 'KUB Testnet fees in tKUB', used: data.charged + data.held, cap: data.capWei,
       held: data.held + data.uncertain, events: data.count, note: hall ? info : 'No Hall installed',
     }
   }
@@ -56,12 +56,12 @@ function budget(data: Budget | null, gas: boolean) {
   }
   const ratio = data.cap ? Number(data.used * 1000n / data.cap) / 10 : 0
   const warning = !data.cap ? 'Daily spending disabled' : ratio >= 100 ? 'Daily limit reached' :
-    ratio >= 80 ? 'Alert · at least 80% of daily allowance used' : ''
-  return '<section><h2>' + data.label + '</h2><strong>' + number(data.used) + ' / ' + number(data.cap) +
+    ratio >= 80 ? 'At least 80% of the daily allowance has been used.' : ''
+  return '<section><h2>' + data.label + '</h2><strong>' + number(data.used) + ' of ' + number(data.cap) +
     '</strong><meter min="0" max="100" value="' + Math.min(ratio, 100) + '"></meter>' +
     (warning ? '<p role="alert">' + warning + '</p>' : '') +
-    '<small>' + data.day + ' · ' + data.events + ' entries · includes ' + number(data.held) +
-    ' held<br>' + data.note + '</small></section>'
+    '<small>Day ' + data.day + '<br>Entries ' + data.events + '<br>Held ' + number(data.held) +
+    '<br>' + data.note + '</small></section>'
 }
 
 /** Only fixed labels and numeric summaries enter the bounded event buffer or the optional JSON sink. */
@@ -107,7 +107,7 @@ export class Operations {
         row.degraded + '</td><td>' + (row.total / row.requests).toFixed(2) + '</td><td>' + p95.toFixed(2) + '</td></tr>'
     }).join('')
     return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-      '<title>Foundry log · Let’s Dig</title><style>' +
+      '<title>Let’s Dig foundry log</title><style>' +
       '*{box-sizing:border-box}body{background:#141719;color:#f5eacf;margin:5vh auto;padding:0 4vw;max-width:1120px;font:16px/1.55 Georgia,serif}' +
       'h1,h2{margin:1em 0 .3em}h1{font-size:clamp(2.2rem,6vw,4.6rem);line-height:1}h2{font-size:1.35em;color:#eac78d}' +
       'article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:18px;margin-top:2em}' +
@@ -115,10 +115,10 @@ export class Operations {
       'meter{display:block;width:100%;height:22px;accent-color:#98dbba;margin-block:6px}small{color:#c9bdab}p[role=alert]{color:#ffb378;font-weight:bold}' +
       'div{overflow:auto}table{border-collapse:collapse;width:100%;text-align:right}th:first-child{text-align:left}th,td{padding:.45em;border-bottom:1px solid #655740}' +
       'td,pre{font:14px/1.7 ui-monospace,Consolas,monospace}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#9de3c6}</style>' +
-      '<h1>Foundry log</h1><small>Let’s Dig · Local operator view · <a href="/ops/">Refresh</a></small>' +
+      '<h1>Foundry log</h1><small>Local operator view for Let’s Dig<br><a href="/ops/">Refresh</a></small>' +
       '<article>' + budget(audio, false) + budget(gas, true) + '</article>' +
       '<p>Limits reset at midnight in Bangkok. Reservations include uncertain requests.</p>' +
-      '<h2>Requests since restart</h2><small>' + this.started + ' · Times in ms · p95 uses the last 128 samples per route.</small>' +
+      '<h2>Requests since restart</h2><small>Started ' + this.started + '<br>Times are in milliseconds. The 95th percentile uses the last 128 samples per route.</small>' +
       '<div><table><tr><th>Route</th><th>Requests</th><th>Errors</th><th>Degraded</th><th>Mean</th><th>p95</th></tr>' +
       rows + '</table></div><h2>Recent events</h2><pre>' + (this.recent.join('\n') || 'No API activity yet.') + '</pre></html>'
   }

@@ -102,7 +102,7 @@ export class Renderer {
         notes.check = plainScript(cue.text) === plainScript(transcript.data) ? 'match' : 'review'
       } catch (error) {
         notes.check = 'unverified'
-        this.warnings.push(cue.id + '/stt/' + reason(error))
+        this.warnings.push(cue.id + ' transcription failed with ' + reason(error))
       }
     } else if (cue.bus === 'music') {
       const detailed = detailedMusic(cue)
@@ -126,7 +126,7 @@ export class Renderer {
             separatedTrack = master(mixed, options)
             notes.retained = chosen
           }
-        } catch (error) { this.warnings.push(cue.id + '/stems/' + reason(error)) }
+        } catch (error) { this.warnings.push(cue.id + ' stems failed with ' + reason(error)) }
       }
       result = separatedTrack ?? master(original, options)
     } else {
@@ -184,7 +184,7 @@ export class Renderer {
           if (providerOutput.notes.check !== 'review') break
         } catch (error) {
           fallbackReason = reason(error)
-          this.warnings.push(cue.id + '/' + fallbackReason)
+          this.warnings.push(cue.id + ' used fallback due to ' + fallbackReason)
           if (!['clip-too-short', 'seam', 'loop-length', 'headroom', 'tone-out-of-range',
             'tuning', 'silence', 'empty-segment', 'ffmpeg-invalid-input'].includes(fallbackReason)) break
         }

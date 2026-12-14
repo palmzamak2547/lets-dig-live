@@ -34,7 +34,7 @@ export function decode(input: Buffer) {
 }
 
 function encode(data: Float32Array, cyclic: boolean) {
-  // Chromium's Vorbis decoder can retain a final partial packet (~12–15 ms).
+  // Chromium's Vorbis decoder can retain a final partial packet (~12 to 15 ms).
   // FLAC carries an exact number of samples for the phase-locked beds.
   const codec = cyclic ? ['-c:a', 'flac', '-sample_fmt', 's16', '-compression_level', '8', '-f', 'flac']
     : ['-c:a', 'libvorbis', '-q:a', '5', '-f', 'ogg']

@@ -139,5 +139,5 @@ try{
   await p.locator('#speech').waitFor()
   assert.deepEqual(issues,[])
   assert.deepEqual(clipped,[])
-  console.log('Cabinet: cold, pause, controls, warning, reset, Echo replay, code rejection/cancel/restore and reload passed.')
+  console.log('Cabinet: cold, pause, controls, warning, reset, Echo replay, code rejection, cancellation, restoration and reload passed.')
 }finally{await browser.close();await app.close()}

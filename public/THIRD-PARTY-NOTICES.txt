@@ -1,4 +1,5 @@
-LET'S DIG  /  THIRD-PARTY NOTICES
+LET'S DIG
+THIRD-PARTY NOTICES
 
 This is an unofficial hackathon entry. KUB Chain's robot and ElevenLabs'
 creature appear as Kubit and Echo, names chosen by the game team. The
@@ -10,7 +11,8 @@ The initial audio bank was synthesized for this game. Installed Windows
 voices may provide local speech. No Windows voice data or cached readings
 are distributed with the game.
 
-FONTS  /  SIL OPEN FONT LICENSE 1.1
+FONTS
+SIL OPEN FONT LICENSE 1.1
 
 Chakra Petch, Copyright 2018 The Chakra Petch Project Authors
 See fonts/CHAKRA-LICENSE.txt for the full notice and license.
@@ -19,7 +21,8 @@ IBM Plex Sans Thai, Copyright 2019 IBM Corp. All rights reserved.
 See fonts/IBM-PLEX-LICENSE.txt for the full notice and license.
 
 
-MIT  /  BROWSER COMPONENTS
+MIT
+BROWSER COMPONENTS
 
 three 0.187.0, including GLTFLoader, BufferGeometryUtils, SkeletonUtils
 and RoundedBoxGeometry
@@ -51,7 +54,8 @@ Copyright (c) 2024-present VoidZero Inc. & Contributors
 See also https://github.com/rolldown/rolldown/blob/main/THIRD-PARTY-LICENSE
 
 
-MIT  /  CONTRACT, SERVER AND LOCAL RUNTIME DEPENDENCIES
+MIT
+CONTRACT, SERVER AND LOCAL RUNTIME DEPENDENCIES
 
 These packages are used by the source project or installed with its runtime.
 This list includes dependencies of optional features.
@@ -108,7 +112,8 @@ esbuild 0.28.2
 Copyright (c) 2020 Evan Wallace
 
 
-MIT LICENSE  /  APPLIES TO BOTH MIT GROUPS ABOVE
+MIT LICENSE
+APPLIES TO BOTH MIT GROUPS ABOVE
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -137,7 +142,8 @@ Christer Ericson, Morgan Kaufmann Publishers, (c) 2005 Elsevier Inc.,
 chapter 5.1.5.
 
 
-ISC LICENSE  /  EARCUT POLYGON TRIANGULATION IN THREE.JS
+ISC LICENSE
+EARCUT POLYGON TRIANGULATION IN THREE.JS
 
 Mapbox Earcut 3.0.2
 https://github.com/mapbox/earcut/tree/v3.0.2
@@ -156,7 +162,8 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 
-OPTIONAL ECHO COMPANION  /  CLIENT AND DEPENDENCIES
+OPTIONAL ECHO COMPANION
+CLIENT AND DEPENDENCIES
 
 The browser's wire chunk bundles and minifies @elevenlabs/client and the
 LiveKit JavaScript client. LiveKit already includes other modules in its
@@ -165,7 +172,8 @@ including type declarations. The versions embedded by LiveKit differ from
 the separately installed versions of jose and sdp. Both are listed below.
 
 
-MIT LICENSE  /  COMPANION
+MIT LICENSE
+COMPANION
 
 @elevenlabs/client 1.42.0 and @elevenlabs/types 0.34.0
 Copyright (c) 2025 ElevenLabs
@@ -218,7 +226,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-0BSD  /  TYPESCRIPT HELPERS
+0BSD
+TYPESCRIPT HELPERS
 
 tslib 2.8.1 and tslib 2.9.1
 
@@ -236,7 +245,8 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 
 
-BSD-3-CLAUSE  /  WEBRTC ADAPTER
+BSD-3-CLAUSE
+WEBRTC ADAPTER
 
 webrtc-adapter 9.0.6
 Copyright (c) 2016 The WebRTC project authors. All Rights Reserved.
@@ -275,7 +285,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-BSD-3-CLAUSE  /  GOOGLE PROTOCOL BUFFERS CODE IN @bufbuild/protobuf 1.10.1
+BSD-3-CLAUSE
+GOOGLE PROTOCOL BUFFERS CODE IN @bufbuild/protobuf 1.10.1
 
 Copyright 2008 Google Inc.  All rights reserved.
 
@@ -311,7 +322,8 @@ standalone and requires a support library to be linked with it.  This
 support library is itself covered by the above license.
 
 
-APACHE LICENSE 2.0  /  COMPANION
+APACHE LICENSE 2.0
+COMPANION
 
 livekit-client 2.26.3 and @livekit/mutex 1.1.1
 LiveKit

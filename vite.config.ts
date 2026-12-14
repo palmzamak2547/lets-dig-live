@@ -12,6 +12,18 @@ const privateFolders=excluded.map(dir=>normalizePath(resolve(dir)).replace(/[()[
 export default defineConfig(({mode})=>({
   define:{__PUBLIC_GAME__:JSON.stringify(mode==='public'),__COLD_HIT__:JSON.stringify(strikePack())},
   plugins:[publicAssets(),{
+    name:'dependency-copy',
+    renderChunk(code){
+      // LiveKit ships this diagnostic in the optional voice bundle.
+      const retry=' '+String.fromCodePoint(8211)+' Retrying'
+      if(code.includes('Initial connection failed:') && code.includes(retry))
+        code=code.replaceAll(retry,'. Retrying')
+      return code.replace(/THREE\.GLTFLoader: Missing min\/max properties/g,'THREE.GLTFLoader: Missing minimum and maximum properties')
+        .replace(/RPC data stream malformed:.{0,400}? not set\./g, message =>
+          message.replace(/ \/ (?=[^/]+$)/,', and ').replace(/ \/ /g,', '))
+        .replace(/invalid length\/literal/,'invalid length or literal')
+    },
+  },{
     name:'lets-dig-mark',
     // Chrome may re-request the favicon when the title changes language.
     transformIndexHtml(html){

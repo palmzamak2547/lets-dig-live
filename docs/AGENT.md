@@ -13,7 +13,7 @@ The pinned browser SDK normally opens the microphone before its first notificati
 ## Enable after the build
 
 1. Keep the service on the same laptop as the game. In the ignored `.env`, set `ELEVENLABS_API_KEY` and the shared `ELEVEN_DAILY_CAP`. Reuse the [baked](AUDIO.md) `letsdig-echo` voice or set `ELEVEN_AGENT_VOICE_ID` to an existing voice you may use.
-2. Set `ELEVEN_AGENT_MAX_MINUTES` to 1–5 whole minutes per session. Set `ELEVEN_AGENT_CREDITS_PER_MINUTE` to a **verified upper bound** for your plan, including voice, LLM usage, rounding and other charges. Both default to zero. Leave them at zero if the plan cannot supply a reliable bound. A token response does not reveal the final invoice.
+2. Set `ELEVEN_AGENT_MAX_MINUTES` to 1 to 5 whole minutes per session. Set `ELEVEN_AGENT_CREDITS_PER_MINUTE` to a **verified upper bound** for your plan, including voice, LLM usage, rounding and other charges. Both default to zero. Leave them at zero if the plan cannot supply a reliable bound. A token response does not reveal the final invoice.
 3. Run `npm run agent:setup` once, then restart the server. This is the only registration command. It creates one private [ElevenAgent](https://elevenlabs.io/docs/eleven-agents/api-reference/agents/create) named `letsdig-echo-companion` and saves the ID and verified version in `.local/eleven/agent.json`. Repeating a completed setup makes no API calls. A failed readback can be retried. If creation itself was interrupted, check the account and [ledger](AUDIO.md) before any manual recovery. Preserve both files.
 
 ## What a session permits

@@ -60,7 +60,7 @@ const ores=[
   '<path fill="#22bbef" d="M23 2 9 6 2 16l5 10 12 4 9-5-12-4-3-9z"/><path fill="#a7f8ff" d="M23 2 9 6l-7 10 6 6 5-10Z"/><path fill="white" d="m22 8 4 6-4 6-4-6z"/>',
   '<circle cx="16" cy="16" r="10" fill="none" stroke="#ffd470"/><path fill="#ffe587" d="m16 0 3 11 8-6-5 9 10 2-10 2 5 9-8-6-3 11-3-11-8 6 5-9-10-2 10-2-5-9 8 6z"/><path fill="#fffbe8" d="m16 2 2 12 12 2-12 2-2 12-2-12-12-2 12-2z"/>',
 ]
-// The assay marks carry the same 1–4 count on the bank, buttons and rock.
+// The assay marks carry the same count from 1 to 4 on the bank, buttons and rock.
 const assay=Array.from({length:4},(_,k)=>{
   let path=''
   for(let i=0;i<=k;i++)path+='M'+(15+(2*i-k)*3)+' 22h2v8h-2Z'
@@ -69,7 +69,7 @@ const assay=Array.from({length:4},(_,k)=>{
 export function gem(i:number){
   return '<svg viewBox="0 0 32 32" class="gem" aria-hidden="true" style="--tint:'+ORES[i].hue+'">'+ores[i]+assay[i%4]+'</svg>'
 }
-const faces:Record<string,Control>={Q:'ping',R:'ascend',Space:'confirm',Esc:'back',C:'radio',L:'language',M:'mute','/':'pause'}
+const faces:Record<string,Control>={Q:'ping',R:'ascend',Space:'confirm',Esc:'back',C:'radio',L:'language',M:'mute',Slash:'pause'}
 const names:Record<string,string>={}
 let controls:Settings['pad']|undefined
 export { codeTitle }

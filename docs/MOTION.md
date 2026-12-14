@@ -6,7 +6,7 @@ The baker writes three files to `public/models/`. The two full, skinned GLBs con
 
 ## Review one action
 
-Open `/turntable.html` on the running local server. Choose either performer or both. Drag the stage or press the left and right arrows to rotate. Use Space to play or pause, comma and full stop for 1/60 s steps, and **Contact** to jump to the marked event. The action list works with the up and down arrows. A non-looping action stops on the last pose. Reduced motion starts paused.
+Open `/turntable.html` on the running local server. Choose either performer or both. Drag the stage or press the left and right arrows to rotate. Use Space to play or pause, comma and full stop for steps of one sixtieth of a second, and **Contact** to jump to the marked event. The action list works with the up and down arrows. A non-looping action stops on the last pose. Reduced motion starts paused.
 
 **Baked rig** shows the embedded animation before the game adds costumes, screens, tools and live contact constraints. The team’s original Echo is a single welded surface. Its discs flex with the upper body. The separate glass discs in the game stay rigid.
 

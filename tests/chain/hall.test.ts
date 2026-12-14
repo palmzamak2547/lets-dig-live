@@ -17,7 +17,7 @@ const action = (dna: DNA, reroll = 0) => ({ kind: 'etch' as const, dna: packDNA(
 const dive = (floor: number) => ({ kind: 'dive' as const, floor, assisted: false as const })
 const guest = () => guestFor(memoryStore())
 
-test('Paris EVM • contract, guest relay, Hall and cache', async t => {
+test('Paris EVM contract, guest relay, Hall and cache', async t => {
   mkdirSync('work/chain', { recursive: true })
   const dir = mkdtempSync('work/chain/anvil-')
   const local = await localChain()
@@ -60,7 +60,7 @@ test('Paris EVM • contract, guest relay, Hall and cache', async t => {
     assert.deepEqual(result.hall?.dives, [])
     assert.deepEqual(result.hall?.picks, [])
     assert.equal(result.hall?.pages, 1)
-    t.diagnostic('Local gas • Probe ' + deployed.probe.gas + ', Hall ' + deployed.hall.gas)
+    t.diagnostic('Local gas for Probe ' + deployed.probe.gas + ', Hall ' + deployed.hall.gas)
   })
 
   await t.test('ERC-721 and metadata interfaces, signer-only writes, duplicate and input guards', async () => {
@@ -79,7 +79,7 @@ test('Paris EVM • contract, guest relay, Hall and cache', async t => {
     await assert.rejects(rpc.readContract({ address, abi, functionName: 'page', args: [0n, 33n] }))
     const hidden = await hall.smoke(pick)
     assert.equal(hidden.tokenId, 1)
-    t.diagnostic('Local gas • hidden smoke ' + (await rpc.getTransactionReceipt({ hash: hidden.hash as Hex })).gasUsed)
+    t.diagnostic('Local gas for hidden smoke ' + (await rpc.getTransactionReceipt({ hash: hidden.hash as Hex })).gasUsed)
     await assert.rejects(write(signer, BigInt(packDNA(pick))))
     await metadata(1, pick)
     assert.equal((await hall.smoke(pick)).hash, hidden.hash)
@@ -184,7 +184,7 @@ test('Paris EVM • contract, guest relay, Hall and cache', async t => {
     assert.equal(Number(receipt.blockNumber), live.state.lastEtch?.block)
     assert.equal(receipt.blockHash, live.state.lastEtch?.blockHash)
     const firstDive = await rpc.getTransactionReceipt({ hash: live.state.lastDive!.hash as Hex })
-    t.diagnostic('Local gas • first public etch ' + receipt.gasUsed + ', first dive ' + firstDive.gasUsed)
+    t.diagnostic('Local gas for first public etch ' + receipt.gasUsed + ', first dive ' + firstDive.gasUsed)
     await metadata(2, vector, 11)
     live.stop()
     const cached = new ChainClient(undefined, store, offline)

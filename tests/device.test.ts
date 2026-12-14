@@ -74,7 +74,7 @@ test('every manual tier stays fixed, except a real ten-second deficit returns to
   frames(2000,7)
   assert.equal(q.tier,0)
 })
-test('display pacing respects 30–165Hz targets, force-draw for input, and heat recovery',()=>{
+test('display pacing respects 30 to 165 Hz targets, force-draw for input, and heat recovery',()=>{
   const s=english(),d=laptop(),q=new FramePolicy(d,s,()=>{})
   for(const [hz,screen] of [[30,90],[60,120],[60,144],[120,120],[90,165],[144,165],[165,165]]){
     d.refresh=screen
@@ -120,5 +120,5 @@ test('auto pace reserves display time for a busy compositor without changing a p
   deliver(164,3)
   assert.equal(q.limit,165)
   deliver(63,4)
-  assert.equal(q.limit,66,'use a 2/3 refresh cadence instead of an unstable 60 on a 165Hz display')
+  assert.equal(q.limit,66,'use alternating two and three refresh intervals instead of an unstable 60 on a 165Hz display')
 })

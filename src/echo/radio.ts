@@ -174,15 +174,15 @@ export class Radio {
     this.lastState=state
     const el=this.el
     el.querySelector<HTMLElement>('#voice-link')!.hidden=!this.enabled
-    el.querySelector('#channel')!.textContent=a.connected?'AI · '+a.seconds+'s':t('ข้อความ','Text')
+    el.querySelector('#channel')!.textContent=a.connected?t('คุยกับ AI อีก ','AI time left ')+a.seconds+'s':t('ข้อความ','Text')
     el.querySelector('[data-connect]')!.textContent=a.connected?t('วางสาย','End call'):a.started?t('ยกเลิก','Cancel'):
-      t('เปิดไมค์คุย AI','Connect mic to AI')+' · '+this.enabled+'s'
+      t('คุยกับ AI ได้ ','Talk to AI for ')+this.enabled+'s'
     const b=el.querySelector<HTMLElement>('[data-ptt]')!
     b.hidden=!a.connected
     b.classList.toggle('active',a.held)
     b.querySelector('span')!.textContent=a.held?t('ฟังอยู่…','Listening…'):t('กดค้างพูด','Hold to talk')
     el.querySelector('footer')!.textContent=a.error?t('เสียงขาดไป พิมพ์คุยได้ครับ','Voice link lost. Text still works.'):
-      this.enabled?a.started?a.connected?t('ปล่อยเพื่อปิดไมค์ · ElevenLabs','Release to mute · ElevenLabs'):t('กำลังเชื่อมต่อ…','Connecting…'):
+      this.enabled?a.started?a.connected?t('ปล่อยเพื่อปิดไมค์ที่เชื่อมกับ ElevenLabs','Release to mute your mic on ElevenLabs'):t('กำลังเชื่อมต่อ…','Connecting…'):
         t('ส่งเสียงและสถานะเกมไปที่ ElevenLabs','Shares voice and game state with ElevenLabs'):
       this.scene==='mine'?t('ลมยังลดอยู่ระหว่างคุย','Your tank keeps draining while we talk.'):
       t('ใช้ข้อมูลในเครื่องเท่านั้น','On this device only')

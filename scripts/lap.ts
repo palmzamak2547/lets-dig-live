@@ -1,3 +1,4 @@
+import { assertCopy } from './writing.ts'
 import assert from 'node:assert/strict'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium, type Page } from 'playwright-core'
@@ -40,9 +41,9 @@ async function lap(){
   const app=await startServer({port:0,stage:true,chain:local.chainApi}).catch(async e=>{await local.close();throw e})
   const browser=await chromium.launch({channel:'chrome',headless:!headed,args:['--no-first-run','--disable-background-networking']}).catch(async e=>{await app.close();await local.close();throw e})
   const p=await browser.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:1})
-  p.setDefaultTimeout(8500)
-  p.on('console',m=>{if(['error','warning','assert'].includes(m.type()))fail(m.type()+' · '+m.text().slice(0,230))})
-  p.on('pageerror',e=>fail('Page exception · '+e.message))
+  p.setDefaultTimeout(20000)
+  p.on('console',m=>{if(['error','warning','assert'].includes(m.type()))fail(m.type()+' in browser. '+m.text().slice(0,230))})
+  p.on('pageerror',e=>fail('Page exception. '+e.message))
   p.on('response',r=>{if(r.status()>=400)fail(r.status()+' '+r.url().slice(0,160))})
   p.on('request',r=>{
     const url=new URL(r.url())
@@ -63,6 +64,23 @@ async function lap(){
       return network.status!=='checking' && audio.expected>0 && audio.loaded===audio.expected
     })
   }
+  const checkScreen=async(label:string)=>{
+    const copy=await p.evaluate(()=>{
+      const values=[document.title,document.querySelector<HTMLMetaElement>('meta[name=description]')?.content,document.body.innerText]
+      for(const el of document.querySelectorAll<HTMLElement>('[title],[aria-label],[aria-description],[alt],[placeholder],button,li')){
+        if(!el.getClientRects().length||getComputedStyle(el).visibility==='hidden')continue
+        for(const key of ['title','aria-label','aria-description','alt','placeholder'])values.push(el.getAttribute(key)??'')
+        for(const pseudo of ['::before','::after','::marker']){
+          const value=getComputedStyle(el,pseudo).content
+          if(value.startsWith('"'))values.push(value.slice(1,-1))
+        }
+      }
+      return values.filter(Boolean).join('\n')
+    })
+    const file=root+'/'+label+'.rendered'
+    await writeFile(file,copy)
+    assertCopy(file,copy)
+  }
   const capture=async(label:string,wait=0)=>{
     if(wait)await delay(wait)
     const state=await view(p)
@@ -73,6 +91,7 @@ async function lap(){
       return r.width>0 && r.height>0 && getComputedStyle(el).visibility!=='hidden' && !el.closest('[hidden]') && (r.left< -2 || r.right>innerWidth+2 || r.top< -2 || r.bottom>innerHeight+2)
     }).map(el=>el.getAttribute('data-do')||el.className).slice(0,8))
     assert.deepEqual(over,[],label+' off screen '+over.join(','))
+    await checkScreen(label)
     events.push({label,clock:+state.time.toFixed(2),phase:state.phase,floor:state.y,air:+state.air.toFixed(1),pixels})
     if(record)await p.screenshot({path:root+'/'+label+'.png',timeout:8000})
   }
@@ -86,7 +105,7 @@ async function lap(){
   const cold=async(art:boolean)=>{
     for(let i=1;i<=4;i++){
       await press('Space')
-      if(art && i<4 && record)await capture('0'+i+'-strike',93)
+      if(art && i<4)await capture('0'+i+'-strike',record?93:355)
       else if(i<4)await delay(art?410:192)
     }
     await phase('camp')
@@ -95,8 +114,8 @@ async function lap(){
   try{
     await enter(true)
     const initial=await view(p)
-    console.log('Chrome',browser.version(),'·',initial.world.renderer)
-    console.log('Ready',Math.round(initial.boot),'ms ·',initial.audio.loaded,'clips ·',initial.audio.localVoices,'OS voices')
+    console.log('Chrome',browser.version(),'using',initial.world.renderer)
+    console.log('Ready',Math.round(initial.boot),'ms with',initial.audio.loaded,'clips and',initial.audio.localVoices,'OS voices')
     assert.equal(initial.network.status,'online')
     assert.equal(initial.network.hall?.totalPicks,0)
     assert.equal(initial.network.hall?.totalDives,0)
@@ -113,6 +132,12 @@ async function lap(){
     await step('Space')
     await phase('mine')
     await capture('05-meet',record?2890:367)
+    if(!record){
+      await p.setViewportSize({width:390,height:844})
+      await capture('05-narrow',300)
+      await p.setViewportSize({width:1920,height:1080})
+      await delay(220)
+    }
     await step('q')
     await capture('06-ping',551)
     await p.locator('#scene').click({position:{x:957,y:609}})
@@ -159,12 +184,12 @@ async function lap(){
     await press('Space')
     await phase('fire')
     const heat=(await view(p)).heat
-    if(record)await capture('14-fire',141)
+    await capture('14-fire',record?141:75)
     for(let i=0;i<4;i++)await beat(heat.start+i*BEAT)
-    if(record)await capture('15-listen',1520)
+    await capture('15-listen',record?1520:794)
     for (const n of heat.pattern)await beat(heat.start+(REPLY_AT+n)*BEAT)
     await phase('quench')
-    if(record)await capture('16-quench',681)
+    await capture('16-quench',681)
     await phase('birth')
     const born=await view(p)
     assert.ok(born.grade>=3,'Expected rhythmic forging success. Got '+JSON.stringify(born.heat))
@@ -217,12 +242,15 @@ async function lap(){
     assert.equal(chain.totalPicks,1)
     assert.equal(packDNA(chain.picks[0].dna),confirmed.dna)
     assert.match(sigil(chain.picks[0].dna),/^<svg/)
+    await p.locator('[data-do="archive"]').click()
+    await capture('21-records',290)
+    await p.locator('[data-do="archive"]').click()
     const timed=(await view(p)).time
     if(record){
       const base64=await p.evaluate(()=>window.__dig.stop())
       await writeFile(root+'/master.webm',Buffer.from(base64,'base64'))
     }
-    console.log('Stage lap',Math.round(timed*10)/10,'game seconds · local mint block',confirmed.job?.receipt?.block,'· no assisted record')
+    console.log('Stage lap',Math.round(timed*10)/10,'game seconds, local mint block',confirmed.job?.receipt?.block,'with no assisted record')
     assert.ok(timed<180)
     local.setOffline(true)
     await enter(true)
@@ -249,6 +277,10 @@ async function lap(){
     await step('Escape',111)
     assert.ok((await view(p)).paused)
     await capture('24-pause')
+    for(const tab of ['picture','sound','play','save','stage']){
+      await p.locator('[data-do="tab-'+tab+'"]').click()
+      await checkScreen('24-'+tab)
+    }
     await step('Escape')
     await step('0')
     await phase('cold')
@@ -278,6 +310,17 @@ async function lap(){
     assert.equal(observed.dives[0].floor,1)
     assert.equal(observed.totalPicks,1)
     await capture('26-normal-record',399)
+    await step('/',296)
+    await p.locator('[data-do="tab-save"]').click()
+    await capture('27-save',253)
+    await step('Escape',300)
+    await step('c',551)
+    await capture('28-echo',226)
+    await step('Escape',155)
+    await step('h',500)
+    await capture('29-hall',452)
+    await p.locator('[data-do="archive"]').click()
+    await capture('30-markers',405)
     console.log('Recall, collapse, restored queue and unassisted local dive verified.')
     result={initial:initial.world,browser:browser.version(),loadMs:initial.boot,audio:initial.audio,lapSeconds:timed,
       chain:'isolated local Anvil',testReceipt:confirmed.job?.receipt?.block,testDive:normal.network.lastDive?.block}

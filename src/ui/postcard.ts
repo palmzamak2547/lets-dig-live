@@ -51,6 +51,19 @@ function type(c:Brush,value:string,x:number,y:number,maxWidth:number,height:numb
   c.fillText(value,x,y,maxWidth)
 }
 
+// Measure each run in the final font. Preserve the air between fields even on portrait cards.
+function row(c:Brush,parts:string[],x:number,y:number,width:number,size:number,color:string){
+  c.font='700 '+size+'px Plex'
+  const gap=size*.87
+  const widths=parts.map(v=>c.measureText(v).width)
+  const fit=Math.min(1,(width-gap*(parts.length-1))/widths.reduce((a,b)=>a+b,0))
+  parts.forEach((value,i)=>{
+    const w=widths[i]*fit
+    type(c,value,x,y,w,size,color,'Plex')
+    x+=w+gap
+  })
+}
+
 export function letterpress(c:Brush,g:DigGame,lang:Lang,pictures:Awaited<ReturnType<typeof illustrations>>,receipt:ReturnType<typeof imprint>,day=''){
   const t=textFor(lang),w=c.canvas.width,h=c.canvas.height,portrait=h>w
   const p=g.pick,dna=p?.dna,details=dna&&stats(dna)
@@ -59,10 +72,10 @@ export function letterpress(c:Brush,g:DigGame,lang:Lang,pictures:Awaited<ReturnT
   const place=g.phase==='vista'?(region[g.zone+1]??labels.song):
     g.atBoss&&g.inPit?lodes[g.zone]:g.inPit?region[g.zone]:labels.camp
   const title=p?nameOf(p.dna,p.reroll)[lang]:place[lang]
-  const line1=(g.inPit?floor+'   /   ':'')+(p?place[lang]:g.inPit?HEROES.kubit+'   +   '+HEROES.echo:HEROES.kubit)
-  const notes=dna?.alloy.map((v,i)=>v?ORES[i].note:'').filter(Boolean).join(' ')
-  const line2=details?FORMS[dna.form][lang]+'   ·   '+labels[details.trait][lang]+'   ·   '+t('ขั้น ','Grade ')+
-    ['I','II','III','IV','V'][dna.grade-1]+'   /   '+notes:t('ฟังให้ดี แล้วขุดให้ลึก','Listen before you dig.')
+  const line1=[g.inPit?floor:'',p?place[lang]:g.inPit?HEROES.kubit+t(' และ',' and ')+HEROES.echo:HEROES.kubit].filter(Boolean)
+  const notes=dna?.alloy.flatMap((v,i)=>v?[ORES[i].note]:[]).join(' ')
+  const line2=details?[FORMS[dna.form][lang],labels[details.trait][lang],t('ขั้น ','Grade ')+
+    ['I','II','III','IV','V'][dna.grade-1],notes??'']:[t('ฟังให้ดี แล้วขุดให้ลึก','Listen before you dig.')]
   // Keep the middle of the frame intact. Burn down the edges like a print.
   const edge=c.createLinearGradient(0,0,0,h)
   edge.addColorStop(0,'#020b18b0')
@@ -96,9 +109,9 @@ export function letterpress(c:Brush,g:DigGame,lang:Lang,pictures:Awaited<ReturnT
   const barTop=portrait?base-212:base-190
   if(seal)c.drawImage(seal,72,portrait?base-192:base-196,portrait?150:206,portrait?150:206)
   const textWidth=w-left-(receipt?portrait?369:679:80)
-  type(c,line1,left,barTop+22,textWidth,portrait?31:34,details?.tint??amber,'Plex')
+  row(c,line1,left,barTop+22,textWidth,portrait?31:34,details?.tint??amber)
   type(c,title,left,base-48,textWidth,portrait?77:88)
-  type(c,line2,left,base+12,textWidth,portrait?30:36,'#f4e9d5','Plex')
+  row(c,line2,left,base+12,textWidth,portrait?30:36,'#f4e9d5')
   c.shadowBlur=0
   if(receipt){
     const size=stamp(c,receipt.url,w-70,h-70)
@@ -106,7 +119,7 @@ export function letterpress(c:Brush,g:DigGame,lang:Lang,pictures:Awaited<ReturnT
     const y=portrait?h-132-size:base-95
     c.textAlign=portrait?'center':'right'
     c.shadowBlur=12
-    type(c,'KUB Testnet   /   #'+receipt.tokenId,x,y-41,portrait?340:322,portrait?28:32)
+    type(c,'KUB Testnet #'+receipt.tokenId,x,y-41,portrait?340:322,portrait?28:32)
     type(c,t('บล็อก ','Block ')+receipt.block,x,y,portrait?340:322,30,amber)
     type(c,receipt.cached?t('ข้อมูลที่บันทึกไว้','Cached receipt'):'KUBScan',x,y+39,portrait?340:322,27,'#aee5df','Plex')
     c.shadowBlur=0

@@ -180,7 +180,7 @@ test('a truncated separated track reuses the original 32-beat composition withou
   assert.equal(asset.model, 'music_v2_5')
   assert.equal(asset.loopFrames, 921600)
   assert.equal(asset.retained, undefined)
-  assert.deepEqual(renderer.warnings, ['hushBossBed/stems/loop-length'])
+  assert.deepEqual(renderer.warnings, ['hushBossBed stems failed with loop-length'])
   assert.deepEqual(calls.filter(c => c.path.startsWith('/v1/music')).map(c => c.path),
     ['/v1/music/plan', '/v1/music/detailed', '/v1/music/stem-separation'])
 })
@@ -196,7 +196,7 @@ test('a longer Motherlode render must fit the actual stem hold before any upload
   assert.equal(asset.fallback, false, asset.fallbackReason)
   assert.equal(asset.loopFrames, 921600)
   assert.equal(asset.credits, 3)
-  assert.deepEqual(renderer.warnings, ['brassBossBed/stems/insufficient-credits'])
+  assert.deepEqual(renderer.warnings, ['brassBossBed stems failed with insufficient-credits'])
   assert.deepEqual(calls.filter(c => c.path.startsWith('/v1/music')).map(c => c.path),
     ['/v1/music/plan', '/v1/music/detailed'])
 })

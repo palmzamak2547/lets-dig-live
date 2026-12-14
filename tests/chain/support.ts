@@ -1,3 +1,4 @@
+import { assertCopy } from '../../scripts/writing.ts'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
@@ -46,6 +47,9 @@ export async function checkMetadata(hall: Hall, id: number, dna: DNA, reroll = 0
   assert.equal(info.name, nameOf(dna, reroll).en)
   assert.equal(info.name_th, nameOf(dna, reroll).th)
   assert.match(info.image, /^data:image\/svg\+xml;base64,/)
-  assert.equal(Buffer.from(info.image.split(',')[1], 'base64').toString('utf8'), sigil(dna))
+  const svg = Buffer.from(info.image.split(',')[1], 'base64').toString('utf8')
+  assert.equal(svg, sigil(dna))
+  assertCopy('contracts/HallOfEchoes.sol.token'+id+'.svg', svg)
+  assertCopy('contracts/HallOfEchoes.sol.token'+id+'.json', JSON.stringify({...info, image:undefined},null,2))
   return info
 }

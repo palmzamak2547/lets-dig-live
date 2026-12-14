@@ -59,7 +59,7 @@ test('World Firsts, dive sites, Last Light and releases on a real Paris EVM', as
     const code = await rpc.getCode({ address: contract })
     const size = (code!.length - 2) / 2
     assert.ok(size > 0 && size < 24_576)
-    t.diagnostic('Paris contract • init bytes ' + (artifact.bytecode.length - 2) / 2 + ', runtime bytes ' + size)
+    t.diagnostic('Paris contract size, init bytes ' + (artifact.bytecode.length - 2) / 2 + ', runtime bytes ' + size)
     await verifyEtch(hall, signer)
     const etch = await relay({ kind: 'etch', dna: packDNA(hammer), reroll: 4 }, rival)
     assert.equal(etch.status, 'confirmed')
@@ -72,7 +72,7 @@ test('World Firsts, dive sites, Last Light and releases on a real Paris EVM', as
     assert.equal(first.status, 'confirmed')
     assert.equal(first.receipt?.alloy, alloyKey(classic))
     assert.equal(await nonce(), n + 1)
-    t.diagnostic('Local gas • World First ' + await gas(first.receipt!))
+    t.diagnostic('Local gas for World First ' + await gas(first.receipt!))
     const same = await fresh().relay(await guest.sign(discover(hammer), contract))
     assert.equal(same.receipt?.hash, first.receipt!.hash)
     assert.equal((await relay(discover(hammer), rival)).reason, 'already-discovered')
@@ -150,7 +150,7 @@ test('World Firsts, dive sites, Last Light and releases on a real Paris EVM', as
     const ordinary = await relay(land(3, { floor: 33, y: 0, x: 0, rare: 2 }))
     assert.equal(ordinary.receipt?.granted, 0)
     assert.equal(ordinary.receipt?.best, false)
-    t.diagnostic('Local gas • safe best and allocation ' + await gas(first.receipt!) +
+    t.diagnostic('Local gas for safe best and allocation ' + await gas(first.receipt!) +
       ', partial lost ' + await gas(partial.receipt!) + ', subsequent ordinary ' + await gas(ordinary.receipt!))
     const book = await page()
     assert.deepEqual(book.supply, { day: Number(day), cap: DAILY_CAP, remaining: 0 })
@@ -282,7 +282,7 @@ test('World Firsts, dive sites, Last Light and releases on a real Paris EVM', as
     assert.equal(await owner(), signer)
     assert.equal(game.state.hall?.picks[0].owner, signer)
     await checkMetadata(hall, tokenId, dna)
-    t.diagnostic('Local gas • signed wallet release ' + await gas(released.receipt!))
+    t.diagnostic('Local gas for signed wallet release ' + await gas(released.receipt!))
     assert.equal((await fresh().relay(proof)).receipt?.hash, released.receipt?.hash)
     assert.equal((await relay({ ...move, to: rival.address }, player)).reason, 'already-moved')
     assert.equal(await nonce(), n + 1)

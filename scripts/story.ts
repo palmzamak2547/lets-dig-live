@@ -110,7 +110,7 @@ try{
     const h=returned.history[0]
     assert.ok(h && h.assisted===false)
     history.push(h)
-    console.log('Dive',i,JSON.stringify(h),'vault',returned.stock.join('/'),'coins',returned.coins)
+    console.log('Dive',i,JSON.stringify(h),'vault',returned.stock.join(', '),'coins',returned.coins)
     await page.waitForTimeout(2032)
     await press('t',1969)
     await phase('shop')
@@ -143,7 +143,7 @@ try{
       assert.equal((await chain.hall.read(0)).hall?.totalPicks,0)
       assert.equal(await page.locator('.qr').count(),0)
       await shot('07-disconnected',219)
-      console.log('Earned first pick',birth.toFixed(2),'s · grade',v.grade,'· network unavailable and request queued')
+      console.log('Earned first pick',birth.toFixed(2),'s, grade',v.grade,'with network unavailable and request queued')
       chain.setOffline(false)
       await press('h')
       await phase('hall')
@@ -191,7 +191,7 @@ try{
   await page.waitForFunction(n=>window.__dig.view().landmarkCount===n,history.length)
   assert.equal(await page.locator('.marker').count(),history.length)
   assert.equal(await page.locator('.marker.safe').count(),best.history.filter(h=>!h.lost).length)
-  assert.ok((await page.locator('.supply').textContent())!.includes('144 / 144'))
+  assert.ok((await page.locator('.supply').textContent())!.includes(lang==='th'?'144 จาก 144':'144 of 144'))
   await shot('09-local-firsts')
   assert.equal(await page.locator('.listening-stand').getAttribute('data-source'),'first')
   await press('Escape')
@@ -265,5 +265,5 @@ try{
   assert.deepEqual(errors,[])
   const summary={browser:browser.version(),renderer:first.world.renderer,initMs:first.boot,lang,muted,seconds,birth,history,chain:'isolated Anvil',firsts:moved.totalFirsts,markers:moved.totalMarkers,guestTransfer:true,saved:true,reminders,errors}
   await writeFile(dir+'/run.json',JSON.stringify(summary,null,2))
-  console.log('Unassisted lap',seconds.toFixed(2),'s · persisted kit, dive history, guest, local NFT and verified best floor',FLOORS)
+  console.log('Unassisted lap',seconds.toFixed(2),'s. Verified persisted kit, dive history, guest, local NFT and verified best floor',FLOORS)
 }finally{await browser.close();await app.close();await chain.close()}

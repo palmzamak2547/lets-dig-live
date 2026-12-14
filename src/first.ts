@@ -29,7 +29,7 @@ function device(mode:Input){
 }
 device(input)
 export const readPad=pollPads()
-const title=()=>{document.title="Let's Dig · "+(prefs.lang==='th'?'ฟังให้ดี แล้วขุดให้ลึก':'Listen before you dig.')}
+const title=()=>{document.querySelector('meta[name="description"]')?.setAttribute('content',prefs.lang==='th'?'ฟังให้ดี แล้วขุดให้ลึก':'Listen before you dig.')}
 title()
 audio.mute(prefs.muted)
 for(const bus of buses)audio.volume(bus,prefs.levels[bus])

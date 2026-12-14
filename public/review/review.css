@@ -114,6 +114,9 @@ footer {
 .play { width: 2.52rem; height: 2.52rem; padding: 0; border-radius: 50%; display:grid; place-items:center; color: var(--mint) }
 .play::before { content:''; border: .41rem solid transparent; border-right: 0; border-left: .66rem solid currentColor; margin-left: 3px }
 .play.pause::before { border: 0; border-inline: .21rem solid currentColor; height: .85rem; width: .21rem; margin-left: 0 }
+#now { display:flex; flex-wrap:wrap; gap:.1em .75em }
+.tools button span, [data-show="changed"] strong { margin-inline-start:.4em; color:var(--mint) }
+.check { white-space:pre-line }
 #now { width: min(18rem, 25vw); color: var(--muted); font-size: .88rem; overflow-wrap: anywhere }
 .track { flex: 1; position: relative; height: 2.7rem }
 canvas,input[type=range] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0 }

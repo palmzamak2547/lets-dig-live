@@ -74,7 +74,7 @@ export async function prepareHud({prefs,net,wide,desk}:PanelState,world:World,gp
   put('#air-number','52')
   put('#air-percent','62%')
   put('#floor','02')
-  put('#row','02 / 06')
+  put('#row','02 of 06')
   put('#cost','7 O₂')
   put('#link-strength','▮▮▮▮')
   await document.fonts.ready
@@ -187,7 +187,7 @@ export class Hud {
       if(ore>=0)row.querySelector('[data-note="'+ore+'"]')?.classList.add('sounding')
     }else if(ore>=0){
       const o=ORES[ore]
-      this.announce(pair(o.th+' · '+o.note,o.en+' · '+o.note),.595,'pinging')
+      this.announce(pair(o.th+' เสียง '+o.note,o.en+' plays '+o.note),.595,'pinging')
     }
   }
   invalidate(){this.redraw=true}
@@ -227,7 +227,7 @@ export class Hud {
     }
     if(e.type==='cue'){
       if(e.id==='sample'){
-        this.announce(pair('ตัวอย่าง'+ORES[e.n].th+' · ขุดด้านข้างเพิ่มได้',ORES[e.n].en+' sample · Try the side veins'),2.23,'good')
+        this.announce(pair('ตัวอย่าง'+ORES[e.n].th+' ขุดด้านข้างเพิ่มได้',ORES[e.n].en+' sample. Try the side veins.'),2.23,'good')
         return
       }
       const emergency=['low','lost','hurt','hard','monster','echoOre'].includes(e.id)
@@ -236,10 +236,10 @@ export class Hud {
     }
     if(e.type==='geode'){
       this.invalidate()
-      if(e.action==='found')this.announce(pair('ได้จีโอด · กลับไปเขย่าที่ค่าย','Geode found · Shake it at camp'),2.3,'good')
+      if(e.action==='found')this.announce(pair('ได้จีโอดแล้ว กลับไปเขย่าที่ค่าย','Geode found. Shake it at camp.'),2.3,'good')
       if(e.action==='shake'){
         const note=ORES[e.i].note
-        this.announce(pair('เสียงในหิน · '+note,'The stone sings · '+note),1.8,'pinging')
+        this.announce(pair('หินนี้ให้เสียง '+note,'The stone sings '+note),1.8,'pinging')
       }
     }
     if(e.type==='ore' && g.phase==='mine'){
@@ -340,7 +340,7 @@ export class Hud {
       node('.reserve-arc').setAttribute('stroke-dasharray',safe+' 100')
     }
     put('#floor',digit(g.floor))
-    put('#row',digit(g.floor)+' / '+FLOORS)
+    put('#row',digit(g.floor)+t(' จาก ',' of ')+FLOORS)
     for(let i=g.zone*4;i<(g.zone+1)*4;i++)put(oreLabels[i],g.bag[i])
     if(g.zone){
       let earlier=0
@@ -363,14 +363,14 @@ export class Hud {
     if (low) {
       const left=Math.ceil(g.air-reserve)
       put('#urgent b',danger?t('ลมไม่พอขึ้นแล้ว','Not enough air to climb'):
-        t(`กลับค่ายตอนนี้ · เหลือลมเผื่ออีก ${left} หน่วย`,`Climb now · ${left} ${left===1?'unit':'units'} to spare`))
+        t(`กลับค่ายตอนนี้ ยังเหลือลมอีก ${left} หน่วย`,`Climb now with ${left} ${left===1?'unit':'units'} to spare`))
     }
     const boss=node('#bossbar')
     if(boss.hidden===(g.atBoss&&g.phase==='mine'))boss.hidden=!g.atBoss||g.phase!=='mine'
     if(g.atBoss&&g.bossHits!==this.bossCount){
       this.bossCount=g.bossHits
       boss.querySelectorAll('i').forEach((el,i)=>el.classList.toggle('filled',i<g.bossHits))
-      put('#boss-count',g.bossHits+' / '+g.needed)
+      put('#boss-count',g.bossHits+t(' จาก ',' of ')+g.needed)
     }
     if(g.phase!=='mine')return
     const r=this.world.projection
@@ -394,17 +394,17 @@ export class Hud {
     const lesson=node('#lesson'), targetVein=g.bearing
     let html=''
     const idle=g.time-Math.max(g.entered,g.lastStrike,g.lastStep,g.lastPing)>1.64
-    if (g.hard) html=key('R')+t(' กลับไปตีใหม่ · ต้องใช้แรงขุด '+g.resistance,' Forge a tool with '+g.resistance+' power')
+    if (g.hard) html=key('R')+t(' กลับไปตีใหม่ ต้องใช้แรงขุด '+g.resistance,' Forge a tool with '+g.resistance+' power')
     else if(g.mob && g.time-g.mob.born>.46){
       const foe=SHADES[g.mob.kind],hits=Math.ceil(g.mob.hp/3)
-      const progress=foe[l]+' · '+'◆'.repeat(hits)+'◇'.repeat(Math.ceil(foe.hp/3)-hits)
+      const progress=foe[l]+' <span>◆'.repeat(hits)+'◇'.repeat(Math.ceil(foe.hp/3)-hits)+'</span>'
       if(g.targeting)html=key('Space')+t(' ฟาด ',' Strike ')+progress
       else if(!cool)html=key('Q')+t(' หยุด ',' Stun ')+progress
-      else html=progress+t(' · ส่งเสียงใน ',' · Ping in ')+cool+'s'
+      else html=progress+t(' ส่งเสียงใน ',' Ping in ')+cool+'s'
     }
     else if(targetVein){
       const dx=targetVein.x-g.x,dy=targetVein.y-g.y,o=ORES[targetVein.i]
-      html=gem(targetVein.i)+o[l]+' · '+o.note+
+      html=gem(targetVein.i)+o[l]+' <strong>'+o.note+'</strong>'+
         (dx?' '+(dx<0?'←':'→')+Math.abs(dx):'')+(dy?' '+(dy<0?'↑':'↓')+Math.abs(dy):'')
     }
     else if(idle&&!g.pick && sum(g.bag)>=3 && g.y>=4)html=key('R')+t(' เก็บแร่ไปตีอีเต้อ',' Bank this haul to forge')

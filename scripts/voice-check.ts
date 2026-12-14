@@ -32,5 +32,5 @@ try {
   assert.deepEqual(data,{closed:true,audible:true,muted:true,reply:true,released:true,textOnly:false,
     seconds:60,spoken:['อากาศ'],issues:[],lang:'th',context:true,clientTool:true})
   assert.deepEqual(issues,[])
-  console.log('Chrome, ElevenLabs client and in-memory room passed. Synthetic mic silent / held / released, return audio, Thai transcript, tool and context. No live calls.')
+  console.log('Chrome, ElevenLabs client and in-memory room passed. Synthetic mic silent, held and released, return audio, Thai transcript, tool and context. No live calls.')
 }finally{await browser.close()}

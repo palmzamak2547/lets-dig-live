@@ -1,4 +1,4 @@
-# Let's Dig · Credits
+# Credits for Let's Dig
 
 **Let's Dig is an unofficial hackathon entry.** The KUB Chain robot and the ElevenLabs creature belong to their respective brands. Kubit and Echo are the team's names for them in this game. All marks remain with their owners. No endorsement or permission to reuse the mascots separately is implied.
 
@@ -10,8 +10,8 @@ The team supplied four references in [assets/mascots](assets/mascots/). The mode
 
 | Character | Supplied files | In the game |
 | --- | --- | --- |
-| Kubit · KUB Chain | `kubit.glb`, `kubit-sprite-sheet.png` | Optimized rig with corrected weights, the original chest mark, a live screen and a helmet lamp |
-| Echo · ElevenLabs | `echo.glb`, `echo-sprite-sheet.png` | The animated rig drives [a separate costume](src/world/heroes.ts) with shell fur and glass discs that respond to sound. The [turntable](turntable.html) also shows the full skinned model. |
+| Kubit from KUB Chain | `kubit.glb`, `kubit-sprite-sheet.png` | Optimized rig with corrected weights, the original chest mark, a live screen and a helmet lamp |
+| Echo from ElevenLabs | `echo.glb`, `echo-sprite-sheet.png` | The animated rig drives [a separate costume](src/world/heroes.ts) with shell fur and glass discs that respond to sound. The [turntable](turntable.html) also shows the full skinned model. |
 
 [Model processing](scripts/animation/geometry.ts) uses glTF Transform and Sharp. The game authors created the mine, foundry, lighting, tools and effects in [world code](src/world/). The [interface artwork](src/ui/symbols.ts), [pick icon](public/mark.svg) and [collectible illustrations](contracts/HallOfEchoes.sol) are original to this entry.
 

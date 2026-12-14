@@ -176,7 +176,7 @@ function motionTests(dir:string) {
     }
   })
 
-  test('forge y/z contact, support grip and drill clearance across forms, seeds and grades',async () => {
+  test('forge contact on y and z, support grip and drill clearance across forms, seeds and grades',async () => {
     const {scene,animations} = await load(await io.read(join(dir,'kubit.glb')))
     const pivot = new Group()
     const rig = new KubitRig(pivot,scene,animations)

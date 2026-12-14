@@ -14,7 +14,7 @@ async function run() {
   const app = await startServer({ port, stage, dev, lan, publicBuild, origins: process.env.LETSDIG_PUBLIC_ORIGINS })
   const mode = publicBuild ? 'Public' : stage ? 'Stage' : dev ? 'Dev' : 'Production'
   if (publicBuild) console.info(JSON.stringify({ event: 'listening', mode, port }))
-  else console.log("Let's Dig · " + mode + '  ' + app.origin + (lan ? '   LAN enabled' : ''))
+  else console.log("Let's Dig is running in " + mode + ' mode at ' + app.origin + (lan ? '\nLAN enabled' : ''))
   let stopped = false
   const stop = async () => {
     if (stopped) return

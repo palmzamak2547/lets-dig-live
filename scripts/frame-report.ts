@@ -94,7 +94,7 @@ export class Recordings {
       const long=this.animation.find(overlap)
       const compile=this.compiles.find(overlap)
       const key=this.inputs.find(e=>e.at<=until&&e.at>=from-2)?.key
-      const last=x.game>=x.draw&&x.game>=x.ui?'simulation / sound':x.draw>x.ui?'render submission':'HUD'
+      const last=x.game>=x.draw&&x.game>=x.ui?'simulation and sound':x.draw>x.ui?'render submission':'HUD'
       const cause=compile?'shader compilation':task?'long task':x.js>8?'slow '+last:
         long?.scripts.some(s=>s.forced>4)?'forced layout':
         long?.layout&&until-long.layout>15?'layout and paint window':

@@ -10,7 +10,7 @@ import { FORMS, ORES, nameOf, type DNA } from '../../src/core/dna.ts'
 import { localTestChain } from './harness.ts'
 import { checkMetadata, gateway, memoryStore } from './support.ts'
 
-test('three strata • both DNA versions share one local Hall', async t => {
+test('both DNA versions share one local Hall across three strata', async t => {
   const local = await localTestChain()
   t.after(local.close)
   const { hall } = local
@@ -35,10 +35,10 @@ test('three strata • both DNA versions share one local Hall', async t => {
     assert.equal(one.hash, two.hash)
     assert.equal(await nonce(), n + 1)
     assert.deepEqual((await hall.read(0)).hall!.picks, [])
-    t.diagnostic('Local gas • v2 twelve-ore hidden etch ' + one.gas)
+    t.diagnostic('Local gas for v2 twelve-ore hidden etch ' + one.gas)
   })
 
-  await t.test('the Paris contract independently rejects malformed v1/v2 data and floors beyond the Hush', async () => {
+  await t.test('the Paris contract independently rejects malformed data in v1 and v2 and floors beyond the Hush', async () => {
     const artifact = compile('HallOfEchoes')
     const params = { abi: artifact.abi, address, account: signer }
     const etch = (bits: bigint) => rpc.simulateContract({
@@ -95,7 +95,7 @@ test('three strata • both DNA versions share one local Hall', async t => {
     assert.notEqual(current.hash, legacy.hash)
     await checkMetadata(hall, 2, v2, 23)
     await checkMetadata(hall, 3, v1, 3)
-    t.diagnostic('Local gas • first public v2 etch ' + await gas(current) + ', floor 36 ' + await gas(online.state.lastDive!))
+    t.diagnostic('Local gas for first public v2 etch ' + await gas(current) + ', floor 36 ' + await gas(online.state.lastDive!))
     assert.equal(await nonce(), n + 3)
     online.stop()
 
