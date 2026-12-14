@@ -10,6 +10,7 @@ import { stillBell } from './deep.ts'
 import { awakening } from './awakening.ts'
 import { surfaceReady } from './stone.ts'
 import { Reflections } from './reflections.ts'
+import { KeyShadow } from './sun.ts'
 import { Film } from './film.ts'
 import { tierNames,type FramePolicy } from '../ui/device.ts'
 import { crucible } from './crucible.ts'
@@ -35,6 +36,7 @@ export class World {
   readonly camera=new T.PerspectiveCamera(34,16/9,.08,130)
   private reflections=new Reflections(this.scene)
   private film:Film
+  private shadows:KeyShadow
   private halo=new T.HemisphereLight(0xeafaff,0xd69b69,1.34)
   private sun=new T.DirectionalLight(0xffdfb1,1.96)
   private rim=new T.DirectionalLight(0x6fe2ff,2.31)
@@ -106,7 +108,7 @@ export class World {
   get info(){
     return {renderer:this.rendererName,light:this.mobile,quality:tierNames[this.policy.tier],adjustments:this.policy.changes,
       width:this.renderer.domElement.width,height:this.renderer.domElement.height,internalHeight:this.glHeight,
-      calls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,ready:this.started}
+      shadows:this.policy.shadow,detail:this.qualityFx,calls:this.renderer.info.render.calls,triangles:this.renderer.info.render.triangles,ready:this.started}
   }
   constructor(canvas:HTMLCanvasElement,private prefs:Look,private policy:FramePolicy) {
     this.renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance',stencil:false})
@@ -116,7 +118,7 @@ export class World {
     this.policy.configure()
     this.scene.background=new T.Color(0x142333)
     this.scene.fog=this.fog
-    this.sun.position.set(5,9,6)
+    this.shadows=new KeyShadow(this.renderer,this.scene,this.sun)
     this.rim.position.set(-5,4,-5)
     this.scene.add(this.halo,this.rim,this.sun,this.key,this.fill,this.impact,this.camp.root,this.mine.root,this.other.root,this.silent.root)
     this.camp.root.visible=this.mine.root.visible=this.other.root.visible=this.silent.root.visible=false
@@ -131,7 +133,7 @@ export class World {
     this.resize()
     window.addEventListener('resize',()=>this.resize())
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();this.active=false})
-    canvas.addEventListener('webglcontextrestored',()=>{this.resize();this.active=true})
+    canvas.addEventListener('webglcontextrestored',()=>{this.shadows.restore();this.resize();this.active=true})
   }
   async load(g:DigGame){
     const [kubit]=await Promise.all([makeKubit(this.scene),surfaceReady(),this.echo.ready,this.reflections.ready])
@@ -141,6 +143,7 @@ export class World {
     const silent={level:0,voiceLevel:0,speaking:null}
     this.camp.root.visible=this.mine.root.visible=this.other.root.visible=this.plinth.visible=this.orbit.visible=true
     this.itemTool()
+    this.shadows.prepare(this.scene,[this.bot.root,this.echo.root,this.geode.root,this.pot.root])
     await this.film.prepare(this.scene,this.camera)
     performance.mark('programs-ready')
     // ANGLE often defers shader work and first uploads to the draw itself.
@@ -530,7 +533,7 @@ export class World {
         this.bot.root.scale.setScalar(forge?(ph?.906:.995):.856)
       } else if(quench || birth) {
         target.set(0,2.589,0)
-        pos.set(.534*Math.sin(t*.19),2.53,(birth?ph?10.163:9.303:6.27)-kick)
+        pos.set(motion?.534*Math.sin(t*.19):0,2.53,(birth?ph?10.163:9.303:6.27)-kick)
       } else if(geode) {
         target.set(ph?0:1.627,2.48,.4)
         pos.set(ph?.123:1.757,3.31,8.715-kick)
@@ -546,6 +549,13 @@ export class World {
         target.set(0,2.674,0)
         pos.set(motion?.176*Math.sin(t*.217):0,3.631,13.767+shot*.772-kick)
       }
+    }
+    if(motion&&!cold&&!birth&&!show){
+      // Shift the lens around the target. The near silhouettes travel farther
+      // than the haze beyond them. The ray and the reticle use this matrix.
+      const span=shop?.033:cave?.059:.075
+      pos.x+=span*(Math.sin(t*.67)*.68+Math.sin(t*.357)*.32)
+      pos.y+=span*.412*Math.sin(t*.82)
     }
     const jumpDistance=this.look.distanceTo(this.focal)
     const hardCut=this.was==='init'||warm||jumpDistance>8.5||cut && (shop || this.was==='shop'|| g.inPit && !['mine','return'].includes(this.was) || camp && this.was!=='cold')
@@ -607,7 +617,7 @@ export class World {
     }
     this.echoImpact=echoHits
     if(cave)this.mine.update(g,t,this.focal.y,pulse,this.echo.heads,a.level,!motion,ph,!!this.prefs.colour)
-    else if(!vista)this.camp.update(t,pulse,this.ding*(this.prefs.flash?1:.18),forge?.28+g.layers*.111:quench?1:0,forge,quench||birth||show)
+    else if(!vista)this.camp.update(motion?t:0,pulse,this.ding*(this.prefs.flash?1:.18),forge?.28+g.layers*.111:quench?1:0,forge,quench||birth||show)
     this.geode.root.visible=geode
     if(geode){
       this.geode.update(g,t,!motion,a.level)
@@ -627,7 +637,7 @@ export class World {
     if (birth||quench||show) {
       this.itemTool(show?this.exhibit:g.pick?.dna)
       const grow=show?1:birth?smooth(0,.65,age):0
-      const spin=show?(motion?t*.68:0):t
+      const spin=motion?(show?t*.68:t):0
       const accent=show&&motion?Math.sin(sat(resonance/.37)*Math.PI)*.11:0
       this.plinth.position.set(0,2.3+.512*grow+.048*Math.sin(spin*2.23)+accent,.703)
       this.itemGroup.rotation.set(.218+.124*Math.cos(spin),.325*Math.sin(spin*1.093)+TAU*(1-grow),-.671+.138*Math.sin(spin*1.413)-accent)
@@ -657,6 +667,10 @@ export class World {
     const film=this.film.params
     const highlight=cold?this.project(0,1.8,.3):cave?this.project(g.x,-g.y,.48):this.project(0,birth||show?2.8:1.82,.4)
     film.center.value.set(highlight.x/this.width,1-highlight.y/this.height)
+    this.shadows.frame(this.policy.shadow,t,cut||warm,!!anim||!!walking||!!this.freeze||birth||forge,
+      shop?SHOP_X:cave?g.x:0,shop?.78:cave?-lowered:vista?-.74:1.4)
+    film.focus.value=Math.max(1,this.eye.distanceTo(this.focal)-(birth||show?.75:cave?.35:.23))
+    film.aperture.value=shop||birth||show||geode?.85:cave?.18:forge||cold?.64:.44
     film.gain.value=cave?shop?1:.96:vista?.88:.94
     film.cave.value=cave?1:0
     film.heat.value=motion && (vista&&g.zone===0||cave&&!shop&&layer===1)?.01+t:0

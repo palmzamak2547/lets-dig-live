@@ -1,5 +1,8 @@
 import { Batch,C,PI,T,TAU,V,atmosphere,box,cyl,glow,group,mesh,pipe,polygon,rng,sat,shadow,sphere } from './kit.ts'
 
+import { pennants } from './pennants.ts'
+import { mineralMaterial } from './stone.ts'
+
 const gold=0xe99745, brass=0x956039, iron=0x23303e, dark=0x101925, fire=0xffb43c, hot=0xffed96, blue=0x83ffec
 
 export function sky(parent:T.Object3D,far:number,top:number,bottom:number,bloom:number) {
@@ -73,7 +76,7 @@ function grandBell(parent:T.Object3D) {
     b.beam(0x120e11,p,q,.123-i*.007,.105-i*.007,6)
     l.beam(0xffc16d,[p[0],p[1],p[2]+.113-i*.004],[q[0],q[1],q[2]+.113-i*.004],.052-i*.004,.047-i*.004,5)
   }
-  b.bake(shell,'metal')
+  mesh(shell,b.geom(),mineralMaterial(false))
   l.bake(shell,'unlit')
   const clapper=group(shell,0,3.76,0),weight=new Batch(),trim=new Batch()
   weight.cyl(0x4f3032,0,-1.81,0,.187,4.27,14)
@@ -124,8 +127,8 @@ export function anvil(parent:T.Object3D) {
   const icon=[-2,-1,0,1,2]
   for (const i of icon) shine.box(blue,.082*i,1.139,.732,.039,.405-.147*Math.abs(i),.024)
   shine.add(box(2.186,.017,.23,.023),hot,0,1.85,0)
-  b.bake(root,'metal')
-  steel.bake(root,'metal')
+  mesh(root,b.geom(),mineralMaterial(false)).castShadow=true
+  mesh(root,steel.geom(),mineralMaterial(false)).castShadow=true
   shine.bake(root,'unlit')
   glow(root,0x34ffdf,1.048,0,1.139,.822,.47)
   const flare=glow(root,0xff782b,3.2,0,1.883,.217,.51)
@@ -170,6 +173,8 @@ export function foundry() {
   const root=new T.Group(), rand=rng(733)
   sky(root,48,0x091327,0x8e321d,0x883916)
   const bell=grandBell(root)
+  const cloth=pennants(root)
+  const lamps:T.Object3D[]=[]
   const b=new Batch(),l=new Batch(),floor=new Batch(), trim=new Batch(), silhouettes=new Batch()
   const gears:T.Group[]=[],fires:((t:number)=>void)[]=[]
   const jewel=anvil(root)
@@ -190,7 +195,7 @@ export function foundry() {
     const a=TAU*i/14
     lift.box(0xa0633a,.603*Math.sin(a),.337,.603*Math.cos(a),.162,.384,.146,0,a)
   }
-  lift.bake(smith,'metal')
+  mesh(smith,lift.geom(),mineralMaterial(false)).castShadow=true
   l.ring(0xff9c4f,-2.294,.48,.592,.631,.024,PI/2)
   shadow(root,-2.294,.006,.592,2.37,1.85,.92)
   for(const s of [-1,1]){
@@ -221,12 +226,18 @@ export function foundry() {
     gears.push(spinner)
     for(const [x,y,z,r] of [[3.24,.48,-4.51,.91],[6.1,3.2,-7.28,1.46],[1.83,-.53,-3.32,.56]])gear(b,x*s,y,z,r,0x5b4133)
     for (const [x,y,z] of [[4.23,2.924,-.73],[3.51,3.93,-1.15],[6.88,3.81,1.27],[2.21,4.7,-1.61]]) {
-      chain(b,x*s,y,z,7)
-      b.cyl(dark,x*s,y,z,.221,.17,8)
-      b.cyl(gold,x*s,y-.496,z,.205,.147,8)
-      l.cyl(hot,x*s,y-.263,z,.137,.397,8)
-      for (const k of [-1,1]) b.cyl(brass,x*s+k*.129,y-.242,z+.09,.022,.443,6)
-      glow(root,0xff862a,1.88,x*s,y-.257,z+.162,.47)
+      const swings=x===4.23
+      const pivot=swings?group(root,x*s,y+7,z):root
+      if(swings)lamps.push(pivot)
+      const ironwork=swings?new Batch():b, lens=swings?new Batch():l
+      const xx=swings?0:x*s,yy=swings?-7:y,zz=swings?0:z
+      chain(ironwork,xx,yy,zz,7)
+      ironwork.cyl(dark,xx,yy,zz,.221,.17,8)
+      ironwork.cyl(gold,xx,yy-.496,zz,.205,.147,8)
+      lens.cyl(hot,xx,yy-.263,zz,.137,.397,8)
+      for(const k of [-1,1])ironwork.cyl(brass,xx+k*.129,yy-.242,zz+.09,.022,.443,6)
+      glow(pivot,0xff862a,1.88,xx,yy-.257,zz+.162,.47)
+      if(swings){ironwork.bake(pivot,'metal');lens.bake(pivot,'unlit')}
     }
     for(const [x,y,z,r] of [[4.947,.912,.729,.55],[4.391,.648,-1.535,.39],[3.64,1.631,-3.54,.322],[5.56,2.345,-3.513,.355]]) {
       b.cyl(iron,x*s,y-.9,z,.19,1.7,10)
@@ -246,12 +257,6 @@ export function foundry() {
       b.beam(brass,[1.54*s,y,-2.65],[6.39*s,y,-2.65],.051)
       b.beam(gold,[6.23*s,y+.44,-2.65],[7.4*s,y+.44,1.5],.064)
     }
-    // Hanging pennants with a split tip and a foundry diamond.
-    const xx=4.66*s
-    b.add(polygon([[-.439,0],[.439,0],[.439,-2.154],[0,-2.549],[-.439,-2.154]],.033),0x07646c,xx,5.321,-2.79)
-    trim.add(ringSquare(.478,.041),gold,xx,3.732,-2.715,0,0,PI/4)
-    trim.box(gold,xx,3.732,-2.694,.203,.203,.053,PI/4)
-    for(const j of [-1,1]) trim.box(0xd19c53,xx+j*.375,4.242,-2.734,.017,2.187,.019)
     atmosphere(root,0xffbc70,V(s*3.41,9,-3.81),V(-s*.1,-1,-3.28),2.76,.18)
     atmosphere(root,0x4cdbe1,V(s*7.21,7,.41),V(s*3.83,-1,0),2.81,.103)
     glow(root,0xff8334,11,s*2.51,1.45,-11,.42)
@@ -287,7 +292,7 @@ export function foundry() {
     lumps.bake(coal)
   }
   for (const bld of [b,silhouettes,floor]) bld.bake(root)
-  trim.bake(root,'metal')
+  mesh(root,trim.geom(),mineralMaterial(false))
   l.bake(root,'unlit')
   const flash=glow(root,0xffd16a,2.91,0,1.917,.902,0,true)
   const glare=glow(root,0xffaf4d,9,0,2.143,0,0)
@@ -296,6 +301,11 @@ export function foundry() {
     flash.position.set(tip.x,tip.y,tip.z+.074)
     glare.position.copy(flash.position)
   },update(t:number,pulse:number,anvilHit:number,heat:number,tuning:boolean,forged:boolean){
+    cloth.value=t
+    for(let i=0;i<lamps.length;i++){
+      lamps[i].rotation.z=.013*Math.sin(t*1.18+i*2.4)+.004*Math.cos(t*.66+1.51*i)
+      lamps[i].rotation.x=.008*Math.cos(t*1.153+i*.541)
+    }
     bell.shell.rotation.z=-.098+.017*Math.sin(t*.481)
     bell.clapper.rotation.z=(forged?-.883:-.39)+.163*Math.sin(t*1.732)+anvilHit*.041
     billet.visible=tuning
@@ -309,9 +319,4 @@ export function foundry() {
     jewel.pool.material.opacity=.27+.097*pulse+heat*.425+anvilHit*.513
     jewel.flare.material.opacity=sat(.49+heat*.31+anvilHit+.14*Math.sin(t*3))
   }}
-}
-function ringSquare(size:number,w:number) {
-  const b=new Batch()
-  for(const s of [-1,1]) b.box(0xffffff,s*size*.5,0,0,w,size,.036).box(0xffffff,0,s*size*.5,0,size,w,.036)
-  return b.geom()
 }

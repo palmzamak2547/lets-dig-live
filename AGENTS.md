@@ -75,6 +75,11 @@
 
 - `work/pass2/gate6.log` passed 25 landscape 640×360 screens with scroll and hit testing, 206 unit and 39 contract tests, 3,000 simulations, a 34.3 s Chrome Stage lap, normal play and the voice double. This closes the ranked visual fixes. Recapture the final grade on the same beats before delivery.
 
+- Soft shadow preview previously changed the preference but had no live caster. `src/world/sun.ts` now keeps a stable 1024² close shadow around the player. `tests/light.test.ts` checks 4,097 focal points, tier switches and restoration. `src/world/film.ts` combines depth contact, graded focus and edge resolution. The first shader build went black because Three already exports luminance. The real Chrome pixel and console checks caught it. Kept the built-in function and checked the face, lettering, anvil, crystals and every jump again.
+- Two lamps swing about the actual hanging points, cloth follows the draft, cold water falls to the first exposed lip, the fur gains backlight and the anvil and bell use worn triplanar brass. Enabled a separate painted-contact path at light detail. `docs/LIGHT.md` records approximations. In matched short inspection windows at 1920×1080, Chrome 148 ANGLE Intel UHD D3D11, forge 56.4 → 71.1 fps and birth 51.5 → 63.2 fps with a single-sample lens replacing MSAA. A 33.2 ms mine frame still occurred. See `work/pass2/glance-pre.log`, `gl-pre-2.log`, `gl-worn.log`. These are spot checks, not a sustained benchmark.
+
+- Gate 7 passed. Refreshed five maps, 102,812 bytes. `npm run verify` 208 unit, 39 chain, 3,000 simulations, 166 cues, 34.1 s clean Stage lap including real local block 3 and mock voice. `work/pass2/gate7.log`.
+
 ## Run and boundaries
 
 - Bangkok, 14 Dec 2026. Started 01:19:34 ICT (13 Dec 18:19:34 UTC). Spine checkpoint 03:19, final feature freeze 06:34, hard stop 07:19:34 ICT. Six hours from start. Local commits only. Inspect the working tree before changing it.

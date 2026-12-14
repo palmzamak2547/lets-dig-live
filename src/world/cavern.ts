@@ -6,6 +6,7 @@ import { lower } from './deep.ts'
 import { at, BRASS_END, CHIME_END, EMPTY, SIDE } from '../core/mine.ts'
 import type { DigGame } from '../core/game.ts'
 import { Batch,C,PI,T,TAU,V,atmosphere,box,cyl,flat,glow,gradientTexture,group,mesh,pipe,polygon,ring,rng,sat,shadow,smooth,sphere } from './kit.ts'
+import { mineralMaterial } from './stone.ts'
 import { bell,chain,gear,sky } from './foundry.ts'
 import { crystal,geology,outcrops } from './geology.ts'
 
@@ -63,8 +64,8 @@ function stall(parent:T.Group) {
     for(let k=0;k<2;k++)l.add(pipe([[x*(.201+k*.064),2.307,.874],[x*(.252+k*.063),2.407,.874],[x*(.205+k*.064),2.516,.874]],.016,7,5),0x6dfadf)
   }
   l.add(pipe([[-.109,2.22,.865],[0,2.167,.871],[.109,2.22,.865]],.018,9,6),0xffedc9)
-  b.bake(root)
-  trim.bake(root,'metal')
+  b.bake(root).castShadow=true
+  mesh(root,trim.geom(),mineralMaterial(false)).castShadow=true
   l.bake(root,'unlit')
   glow(root,0x73ffd5,1.63,0,2.384,.89,.31)
   shadow(root,0,.141,.131,1.82,1.03)
@@ -248,13 +249,13 @@ export function cavern() {
     deep(still?0:t,shop?0:camY,game.x,pulse,openTo)
     town.visible=shop || game.y<10
     town.position.x=SHOP_X
-    rock.update(game,camY,pulse,t,portrait,colour)
+    rock.update(game,camY,pulse,still?0:t,portrait,colour,still)
     monster(game,still?0:t,still)
     boss(game,t,pulse,still)
     sonar(game,heads,energy,still)
     starter.visible=!shop && game.y===0 && game.get(0,1)!==EMPTY && game.grid[at(0,1)]>=0 && game.p.dives===0
-    starter.position.set(0,-.486+.067*Math.sin(t*4),.611)
-    starter.rotation.y=t*1.9
+    starter.position.set(0,-.486+(still?0:.067*Math.sin(t*4)),.611)
+    starter.rotation.y=still?0:t*1.9
     well.position.set(game.x,-game.y,-.536)
     well.material.opacity=(.22+.14*pulse)*sat(game.air/15)
   }
@@ -287,7 +288,7 @@ export function brassDeeps() {
     const wheel=group(root,5.9*s,-1.53,.684)
     const gearwork=new Batch()
     gear(gearwork,0,0,0,2.41,0x6c392b,28)
-    gearwork.bake(wheel,'metal')
+    mesh(wheel,gearwork.geom(),mineralMaterial(false))
     wheels.push(wheel)
     for(const x of [2.176,3.1,7.52]){
       b.add(pipe([[s*(x+2),8,-3.28],[s*(x+2),5,-3.28],[s*x,4.24,-3.28],[s*x,3.46,-3.28]],.236,18),0x693121)

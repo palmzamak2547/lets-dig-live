@@ -73,8 +73,8 @@ export function pickaxe(parent:T.Object3D, dna?:DNA) {
     fire.add(new T.OctahedronGeometry(.095),tint,0,-.458,0,0,0,0,.81,1.14,.81)
     for (let i=0;i<dna!.grade;i++) fittings.add(sphere(.015,.014,.016,6),0xffe4aa,0,h-.23-i*.051,.046)
   }
-  steel.bake(mount,'dull')
-  fittings.bake(mount,'metal')
+  steel.bake(mount,'dull').castShadow=true
+  fittings.bake(mount,'metal').castShadow=true
   fire.bake(mount,'unlit')
   return mount
 }

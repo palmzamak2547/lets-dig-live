@@ -238,9 +238,12 @@ function furEgg(body:T.Group) {
     float noise(vec2 p) {vec3 p3=fract(p.xyx*.1031); p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
     void main(){
       float n=noise(floor(vUv*vec2(650.,350.)));if(n<.28+shell*.66)discard;
-      float l=clamp(dot(normalize(vNormal),vec3(-.49,.65,.54))*.5+.48,.0,1.);
+      vec3 N=normalize(vNormal);
+      float l=clamp(dot(N,vec3(-.49,.65,.54))*.5+.48,.0,1.);
+      float rim=pow(1.-abs(N.z),2.1)*(.54+.46*N.y);
+      vec3 sheen=mix(vec3(.264,.73,1.),vec3(1.,.58,.167),N.x*.5+.5);
       vec3 c=mix(vec3(.58,.423,.393),vec3(1.,.956,.83),l)+vec3(.06*shell);
-      gl_FragColor=vec4(c,.106+.03*l);
+      gl_FragColor=vec4(c+.86*sheen*rim,.105+.03*l+rim*.18);
       #include <colorspace_fragment>
     }`,transparent:true,depthWrite:false,
   }),5)

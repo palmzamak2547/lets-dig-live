@@ -67,7 +67,7 @@ vec3 mineral(vec3 p,vec3 n){
 export function mineralMaterial(earth:boolean){
   void surfaceReady()
   const m=new T.MeshStandardMaterial({vertexColors:true,metalness:earth?.09:.61,roughness:earth?.76:.37})
-  m.customProgramCacheKey=()=>earth?'vein-2':'brass-2'
+  m.customProgramCacheKey=()=>earth?'vein-3':'brass-3'
   m.onBeforeCompile=shader=>{
     shader.uniforms.bed={value:relief}
     shader.vertexShader='varying vec3 vRock; varying vec3 vRockNormal;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -93,15 +93,23 @@ export function mineralMaterial(earth:boolean){
         samplePos.y+=sin(vRock.x*.49+vRock.z*.3)*.072;
         vec3 grain=mineral(samplePos,vRockNormal);
         float vein=grain.b-.48;
+        ${earth?`// Thin wet bands catch the lamp across adjoining stones.
+        float wet=smoothstep(.557,.687,grain.g+.064*sin(vRock.x*4.3+vRock.y*.91));
+        diffuseColor.rgb*=1.-.167*wet;`:`// Directional scuffs from the buffing wheel and uneven touch polish.
+        vec2 scrape=vec2(vRock.x+vRock.z*.53,vRock.y+vRock.x*.039);
+        vec2 marks=texture2D(bed,scrape*vec2(.185,2.313)).gb;
+        float polished=smoothstep(.34,.664,marks.x-grain.b*.32+.167);
+        float heat=smoothstep(.564,.717,grain.r+marks.y*.219-.088);
+        diffuseColor.rgb*=vec3(1.,1.,1.)-heat*vec3(.199,.09,.067)+polished*.106;`}
         diffuseColor.rgb*=clamp(1.+vein*${earth?'3.12':'1.41'},.53,1.78);
       `)
       .replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
-        roughnessFactor=clamp(roughnessFactor-vein*1.67+grain.g*.08-.064,.195,.878);
+        roughnessFactor=clamp(roughnessFactor-vein*1.39+grain.g*.08-.064+${earth?'-.227*wet':'.153-.26*polished+heat*.169'},.202,.894);
       `)
       .replace('#include <normal_fragment_maps>',`
         #include <normal_fragment_maps>
-        vec3 normalOffset=vec3((grain.rg-.5)*${earth?'.87':'.206'},0.);
+        vec3 normalOffset=vec3((grain.rg-.5)*${earth?'.76':'.244'},0.);
         normal=normalize(normal+normalOffset-normal*dot(normal,normalOffset));
       `)
   }

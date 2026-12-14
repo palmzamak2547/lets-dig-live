@@ -132,6 +132,7 @@ function pool(root:T.Group,g:T.BufferGeometry,m:T.Material,n=WIDTH*27) {
   instances.setColorAt(0,C(0xffffff))
   instances.instanceColor!.setUsage(T.DynamicDrawUsage)
   root.add(instances)
+  const matrixRange={start:0,count:0},colorRange={start:0,count:0}
   const result={
     instances,
     reset(){instances.count=0},
@@ -141,7 +142,20 @@ function pool(root:T.Group,g:T.BufferGeometry,m:T.Material,n=WIDTH*27) {
       instances.setMatrixAt(i,matrix)
       instances.setColorAt(i,color)
     },
-    flush(){instances.instanceMatrix.needsUpdate=true;instances.instanceColor!.needsUpdate=true},
+    flush(){
+      instances.visible=instances.count>0
+      if(!instances.visible)return
+      // One contiguous upload per populated batch. Never resend unused rows.
+      const matrix=instances.instanceMatrix,colors=instances.instanceColor!
+      matrix.clearUpdateRanges()
+      colors.clearUpdateRanges()
+      matrixRange.count=instances.count*16
+      colorRange.count=instances.count*3
+      matrix.updateRanges.push(matrixRange)
+      colors.updateRanges.push(colorRange)
+      matrix.needsUpdate=true
+      colors.needsUpdate=true
+    },
   }
   return result
 }
@@ -211,16 +225,18 @@ export function geology(parent:T.Group) {
   // instanced batch is enough for all four patterns and every stratum.
   const notches=pool(root,new Batch().box(0xfff3ce,0,0,0,.039,.134,.015).geom(),ink,WIDTH*27*4)
   const stamps=pool(root,new Batch().box(0x100f0d,0,0,0,.379,.192,.019).geom(),ink)
-  const all:Pool[]=[stamps,notches,...rocks,...ores,rimRock,vines,veins,gleam,points,dents,washes,marks,endings]
+  const drop=pool(root,new T.OctahedronGeometry(.021,1),new T.MeshBasicMaterial(),128)
+  const mist=C(0x87e7ed)
+  const all:Pool[]=[drop,stamps,notches,...rocks,...ores,rimRock,vines,veins,gleam,points,dents,washes,marks,endings]
   const color=C(0xffffff),shade=C(0xffffff), white=C(0xffffff), high=C(0xb0fff6), light=C(0x83dafe)
   const tones=ORES.map(o=>C(o.hue))
-  function update(game:DigGame,yCam:number,pulse:number,t:number,portrait:boolean,colour=false){
+  function update(game:DigGame,yCam:number,pulse:number,t:number,portrait:boolean,colour=false,still=false){
     const rows=portrait?12:6
     const limit=game.get(0,game.seal)===SEAL?game.seal:BOTTOM
     const lo=Math.max(1,Math.floor(-yCam)-rows),hi=Math.min(limit-1,Math.ceil(-yCam)+rows)
-    for (const p of all)p.reset()
+    for(let i=0;i<all.length;i++)all[i].reset()
     const ox=game.time-game.lastPing, air=sat(game.air/game.cap)
-    const lit=.9+.36*air
+    const lit=.9+.36*air, ringing=ox<4.27&&ox>=0
     for(let j=lo; j<=hi; j++){
       for(let x=-SIDE;x<=SIDE;x++){
         if(portrait&&Math.abs(x-game.x)>6&&game.phase==='mine')continue
@@ -229,9 +245,7 @@ export function geology(parent:T.Group) {
         const zone=stratumAt(j)
         const salt=hash(index^game.p.seed), side=(Math.abs(x)/SIDE)**3
         const near=Math.hypot(x-game.x,j-game.y), local=1-sat((near-.48)*.28)
-        const distance=ox-game.arrival(x,j)
-        const shadeNear=shadowed(game.mob,x,j)
-        const wave=ox<4.27 && ox>=0 && !shadeNear?sat(1-Math.abs(distance)*4.2):0
+        const wave=ringing&&!shadowed(game.mob,x,j)?sat(1-Math.abs(ox-game.arrival(x,j))*4.2):0
         const ago=game.time-game.flash[index]
         const hit=sat(1-ago/1.83)
         const exposed=game.get(x,j-1)===EMPTY
@@ -258,6 +272,25 @@ export function geology(parent:T.Group) {
         if(left)rimRock.put(color,x,-j,.018,.892+(salt%11)*.012,PI/2)
         if(right)rimRock.put(color,x,-j,.019,.966-(salt%9)*.009,-PI/2)
         if(over && zone===0 && salt%4!==0)vines.put(color,x,-j,.031,.938,0,.77+(salt%21)*.014)
+        // Condensation clings, accelerates down a real open shaft and
+        // breaks into two droplets on the first solid lip below it.
+        if(!still&&over&&zone===0&&salt%3!==0&&drop.instances.count<=124){
+          const phase=(t+(salt%1031)*.019)%(2.74+(salt%79)*.021)-.46
+          const px=x-.314+(salt%41)*.015
+          let gap=1
+          while(gap<6&&game.get(x,j+gap+1)===EMPTY)gap++
+          const fall=Math.sqrt((gap-.102)/5.63)
+          if(phase<fall){
+            const k=phase<0?sat(1+phase*2.173):1
+            const age=Math.max(phase,0)
+            drop.put(mist,px,-j-.539-5.63*age*age,.296,k*.91,0,1+k*.53+1.53*age)
+          }else if(phase<fall+.171&&gap<6){
+            const a=phase-fall,k=.73-3.94*a
+            const y=-j-gap-.451+1.39*a-7.71*a*a
+            drop.put(mist,px-a*.842,y,.316,k)
+            drop.put(mist,px+a*.721,y-.33*a,.294,k*.81)
+          }
+        }
         if (game.damage[index]>0) dents.put(white,x,-j,.342,1,(salt%6)*PI/6)
         if (wave>.02) washes.put(shade.copy(light).multiplyScalar(wave),x,-j,.278,1.87)
         if (value<0)continue
@@ -288,7 +321,7 @@ export function geology(parent:T.Group) {
     for(const m of game.landmarks)if(m.y>=lo-1 && m.y<=hi){
       endings.put(m.lost?fallen:safe,m.x-.371,-m.y+(m.lost?.409:.064),.648,1.02,-.072)
     }
-    for(const p of all)p.flush()
+    for(let i=0;i<all.length;i++)all[i].flush()
   }
   return {root,update}
 }
