@@ -67,7 +67,7 @@ export async function deployedDuet(read=readDuet):Promise<Address|undefined>{
     if(code!=='0x')throw Error('wrong-code')
   }
 }
-async function member(read:Read,address:Address,miner:Address,digest:Hex){
+export async function member(read:Read,address:Address,miner:Address,digest:Hex){
   const fn={abi:duetAbi,functionName:'hasEngraved'} as const
   const data=encodeFunctionData({...fn,args:[miner,digest]})
   return decodeFunctionResult({...fn,data:await read('eth_call',[{to:address,data},'latest']) as Hex})
@@ -120,6 +120,9 @@ async function quote(miner:Address,to:Address|undefined,data:Hex,read:Read):Prom
 }
 export type DuetProof={contract:Address;tx:Hex;miner:Address;first:Address;count:bigint}
 function obj(x:unknown):x is Record<string,unknown>{return !!x&&typeof x==='object'}
+export class Included extends Error {
+  constructor(readonly block:bigint){super('pending')}
+}
 async function confirmed(read:Read,tx:Hex){
   if(!validHash(tx))throw Error('bad-proof')
   const [receipt,head]=await Promise.all([read('eth_getTransactionReceipt',[tx]),read('eth_blockNumber'),network(read)])
@@ -127,7 +130,8 @@ async function confirmed(read:Read,tx:Hex){
   if(!obj(receipt)||receipt.transactionHash!==tx||!validHash(receipt.blockHash))throw Error('bad-proof')
   if(receipt.status==='0x0')throw Error('reverted')
   if(receipt.status!=='0x1')throw Error('bad-proof')
-  if(quantity(head)<=quantity(receipt.blockNumber))throw Error('pending')
+  const block=quantity(receipt.blockNumber)
+  if(quantity(head)<=block)throw new Included(block)
   return receipt
 }
 export async function deploymentProof(tx:Hex,miner:Address,read=readDuet){
@@ -194,7 +198,7 @@ export async function duetProof(tx:Hex,song:MainSong,expected:{to?:Address;miner
 
 // A mobile browser can lose the wallet reply while in the background.
 // A matching log is only a candidate. Verify the canonical receipt and state.
-export async function findEngraving(miner:Address,song:MainSong,read=readDuet):Promise<Hex|undefined>{
+export async function findProof(miner:Address,song:MainSong,read=readDuet):Promise<DuetProof|undefined>{
   if(!addressOf(miner))throw Error('account-changed')
   if(!await verifyMain(song,mainKey(song)))throw Error('invalid-song')
   const [to,height]=await Promise.all([deployedDuet(read),read('eth_blockNumber')])
@@ -208,7 +212,10 @@ export async function findEngraving(miner:Address,song:MainSong,read=readDuet):P
     for(const log of logs){
       if(!obj(log)||log.removed||addressOf(log.address)!==to||!validHash(log.transactionHash)||
         !Array.isArray(log.topics)||log.topics.length!==3||!log.topics.every((t,i)=>t===topics[i]))continue
-      return (await duetProof(log.transactionHash,song,{to,miner},read)).tx
+      return duetProof(log.transactionHash,song,{to,miner},read)
     }
   }
+}
+export async function findEngraving(miner:Address,song:MainSong,read=readDuet){
+  return (await findProof(miner,song,read))?.tx
 }

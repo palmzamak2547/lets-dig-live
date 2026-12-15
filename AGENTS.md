@@ -1,10 +1,18 @@
 # [Let's Dig](https://lets-dig.palmzamak2547.workers.dev/)
 
-[เล่นเกม](https://lets-dig.palmzamak2547.workers.dev/) and [Play in English](https://lets-dig.palmzamak2547.workers.dev/en). Live since 09:39 UTC. The public profile uses recorded sound and a local queue.
+[เล่นเกม](https://lets-dig.palmzamak2547.workers.dev/) and [Play in English](https://lets-dig.palmzamak2547.workers.dev/en). The public profile uses recorded sound and a local queue.
+
+## Verified Mainnet duet on 15 December 2026
+
+The owner signed in KUB Wallet. The receipt at height 37894303 passed the DigDuet runtime, state, member and event checks. [Replay data](public/project.json) uses input block 37894262, keys 1 3 1 2, bonus two. The earlier 37888936 rehearsal remains a separate puzzle. No second deployment or engraving is needed. Never treat a historical USDT event as a payment. Keep both public spending caps at zero. Recheck with `npm run verify:project -- --live` after promotion.
+
+For a slow wallet handoff use the saved Hall song and a read-only receipt check on return. The mobile adapter polls membership while waiting for a delayed reply. Require the next block, runtime, state and exact Engraved log before showing the card. Never resend automatically. See `tests/duet-return.test.ts`. A slow simulated receipt in local Anvil showed the sent status in 92 and 97 ms. These are UI measurements only.
+
+The English and Thai pages link to `public/project.json`, its schema and `public/llms.txt`. The delivery index includes a standalone offline verifier. Use `npm run verify:project -- --live` for the public replay and transaction. Keep the previous recorded puzzle separate from the owner's verified duet.
 
 ## Phone wallet on 15 December 2026
 
-Source `bb82548`, delivery `2301fa2` and public version `d65d19ff76d530cf8446` passed all 11 checks, including 427 unit and 46 contract tests, 374 active files, 13 Windows sessions and six recovery cases. [Remote checks](https://github.com/palmzamak2547/lets-dig-live/actions/runs/49487713783) passed 18 sessions and 2,445 requests without a failure. Emulated mobile Chrome with an injected test provider and live Mainnet reads reached the fee screen in 848 ms in English and 855 ms in Thai. This excludes real wallet interaction. The external relay closed with code 3000 on the public host while localhost paired. It needs permission for this exact origin in Reown. Keep the in-app path independent of the relay.
+Source `bb82548`, delivery `2301fa2` and public version `d65d19ff76d530cf8446` passed all 11 checks, including 427 unit and 46 contract tests, 374 active files, 13 Windows sessions and six recovery cases. [Remote checks](https://github.com/palmzamak2547/lets-dig-live/actions/runs/49487713783) passed 18 sessions and 2,445 requests without a failure. Emulated mobile Chrome with an injected test provider and live Mainnet reads reached the fee screen in 848 ms in English and 855 ms in Thai. This excludes real wallet interaction. Reown now allows both game origins. Before the change only localhost paired for this game. Keep the in-app path independent of the relay.
 
 In `src/ui/panels.ts` keep the three-ore objective on a first dive, even after a perfect melody. The bonus extends the first Ping without adding charges. Each gem is a different button in the melody challenge. The forge repeats a rhythm on one button. Test both languages with `tests/plates.test.ts`. For an in-app browser without clipboard access, the receipt should expose selectable text. The skin proposal in [PITCH.md](PITCH.md) is a business hypothesis. There is no paid skin or USDT checkout.
 

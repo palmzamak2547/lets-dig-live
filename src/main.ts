@@ -267,6 +267,11 @@ function speak(id:LineId){
   const seconds=audio.say(id)
   hud.say(entry,entry.speaker,dialogue.captionTime(g.time,seconds,entry[prefs.lang].length))
 }
+function loadHall(){
+  if(invitation&&mainTarget(invitation))void chain.openMain(invitation)
+  else void chain.openHall(invitation==='live'?'live':songNumber(invitation))
+  invitation=null
+}
 function event(e: GameEvent) {
   world.event(e,g,audio.level,e.type==='fx'&&e.id==='anvil'&&audio.starting)
   hud.event(e)
@@ -282,11 +287,7 @@ function event(e: GameEvent) {
         if(audio.voiceRemaining>1.55){audio.stopVoice(.23);hud.silence()}
         else if(!audio.voiceRemaining)hud.silence()
       }else if(['cold','fire','quench','collapse','geode','return'].includes(e.phase)){audio.stopVoice();hud.silence()}
-      if(e.phase==='hall'&&!g.attract){
-        if(invitation&&mainTarget(invitation))void chain.openMain(invitation)
-        else void chain.openHall(invitation==='live'?'live':songNumber(invitation))
-        invitation=null
-      }
+      if(e.phase==='hall'&&!g.attract)loadHall()
       break
     case 'fx':
       if(e.id==='ping')dialogue.ping()
@@ -1337,6 +1338,9 @@ async function bootGame(){
     flush()
   }
   if(early.opening&&!saves.conflict)pause(true)
+  // Restoring a Hall save skips the phase event. Use the link again for
+  // read-only verification, including after a mobile wallet round trip.
+  if(continuing&&g.phase==='hall'&&!g.attract&&!saves.conflict)loadHall()
   hud.draw()
   const activate=document.createElement('button')
   activate.id='pad-audio'

@@ -19,6 +19,10 @@ The Worker reads [PublicNode](https://solana.publicnode.com/) first. If the tran
 
 ## DigDuet
 
+[Play the confirmed duet](https://lets-dig.palmzamak2547.workers.dev/?song=k37894262-s481659466-u&duet=0xf0451bbc7dbbdd8881fe3f0ff7e30215351d4f533cf8153c127bc4c86c0c8b18&lang=en) and compare the [receipt](https://kubscan.com/tx/0xf0451bbc7dbbdd8881fe3f0ff7e30215351d4f533cf8153c127bc4c86c0c8b18) to [project.json](../public/project.json). The KUB Wallet smart account wraps this call. The Engraved event was emitted by `0x730d07B1757Fa74D30CBaAeb1A2DE11Ed5BA23c0` in block 37894303. The source block for the music is 37894262. Its notes are 1 3 1 2 and its bonus is two tiles. Verify both networks, the receipt, runtime and state with `npm run verify:project -- --live`. This read needs no signing key.
+
+The older practice example below uses a different block and melody.
+
 [Play the four notes](https://lets-dig.palmzamak2547.workers.dev/?song=k37888936-s481659466-u&lang=th). No wallet request appears on entry. Match them to extend your first Ping on the next dive. Open **Melody card** to save a picture or share the puzzle. Friends can play for free and earn their own bonus. Only verified receipts add a duet to the link. To save a melody on KUB, choose **Check gas before saving on KUB**. Review the account, contract and gas fee before approving a zero-value call. Cancelling keeps your bonus. Daily and recorded rounds have no save option.
 
 On a computer with Chrome, run `node --import tsx scripts/chain/card-check.ts` to play the public guest challenge and save `work/verification/melody.png`. Scan the picture on a second phone. Both devices should show block 37888936 and the same four notes. This check never connects a wallet.

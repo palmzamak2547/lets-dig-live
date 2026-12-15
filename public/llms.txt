@@ -1,0 +1,23 @@
+# Let's Dig by Tipjai
+
+> A browser rhythm game in English and Thai. Play back four notes, find ore, and get home before the air runs out.
+
+## Play
+
+- [Play the recorded duet](https://lets-dig.palmzamak2547.workers.dev/?song=k37894262-s481659466-u&duet=0xf0451bbc7dbbdd8881fe3f0ff7e30215351d4f533cf8153c127bc4c86c0c8b18&lang=en) on a phone or computer. No account, payment or wallet is required.
+- [Play a fresh round](https://lets-dig.palmzamak2547.workers.dev/?song=mainnet&lang=en) with a new melody.
+- [Player guide](https://github.com/palmzamak2547/lets-dig-live/blob/codex/source/docs/PLAY.md) covers mining, guardians, the forge and accessible controls.
+
+## Follow the evidence
+
+- [Project data](https://lets-dig.palmzamak2547.workers.dev/project.json) contains the game transaction, input hashes and expected result. [JSON Schema](https://lets-dig.palmzamak2547.workers.dev/project.schema.json) describes the fields.
+- [KUB Mainnet receipt](https://kubscan.com/tx/0xf0451bbc7dbbdd8881fe3f0ff7e30215351d4f533cf8153c127bc4c86c0c8b18) records Engraved at block 37894303. The melody uses the earlier block 37894262. With a smart wallet, look at the emitting contract in the event log.
+- [DigDuet source](https://github.com/palmzamak2547/lets-dig-live/blob/codex/source/contracts/DigDuet.sol) records the player's address, round digest, chain references and four notes. A friend can match the notes to hear the harmony.
+- [Verification guide](https://github.com/palmzamak2547/lets-dig-live/blob/codex/source/docs/CHAIN.md#digduet) explains the KUB read, Solana slot and historical USDT input. No USDT is paid by the player. Offline practice grants no bonus.
+- [Audio guide](https://github.com/palmzamak2547/lets-dig-live/blob/codex/source/docs/AUDIO.md) covers recorded ElevenLabs voices and effects. The visual cues also work on mute.
+
+## Reproduce
+
+- [Development branch](https://github.com/palmzamak2547/lets-dig-live/tree/codex/source) includes the code and tests. With Node 24, run `node scripts/check-project.mjs` in the checkout to reproduce notes 1 3 1 2 and two extra tiles offline.
+- [Team setup](https://github.com/palmzamak2547/lets-dig-live/blob/codex/source/CONTRIBUTING.md) covers running the game. After `npm ci`, run `npm run verify:project -- --live` for a read-only comparison with the network and deployed game.
+- [Browser checks](https://github.com/palmzamak2547/lets-dig-live/actions/workflows/check.yml) include phone layouts, desktop browsers and concurrent play.

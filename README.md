@@ -2,11 +2,23 @@
 
 **Listen before you dig.** ฟังให้ดี แล้วขุดให้ลึก
 
-[Play the four-note challenge in English](https://lets-dig.palmzamak2547.workers.dev/?song=k37888936-s481659466-u&lang=en) or [try a new melody](https://lets-dig.palmzamak2547.workers.dev/?song=mainnet&lang=en).
+[Play the verified duet in English](https://lets-dig.palmzamak2547.workers.dev/?song=k37894262-s481659466-u&duet=0xf0451bbc7dbbdd8881fe3f0ff7e30215351d4f533cf8153c127bc4c86c0c8b18&lang=en) or [try a new melody](https://lets-dig.palmzamak2547.workers.dev/?song=mainnet&lang=en).
 
 Strike the anvil four times. Press **Play melody**, watch the gems and repeat the sequence. Go back, choose **Dive** and press **Ping** to find ore farther away. Bring three pieces home with **Ascend** to forge your first pick.
 
 Two players can play the same puzzle without accounts. KUB and Solana block data determine the notes. A past USDT transfer sets part of the scan range. Nobody needs to pay to play. [How to check a round or a confirmed duet](docs/CHAIN.md#digduet)
+
+## Verify one round
+
+Team Tipjai recorded [this duet on KUB Mainnet](https://kubscan.com/tx/0xf0451bbc7dbbdd8881fe3f0ff7e30215351d4f533cf8153c127bc4c86c0c8b18) in block 37894303. The puzzle itself uses block 37894262. Tap **1 3 1 2** to hear the harmony. Your first Ping reaches two extra tiles.
+
+Read the [project guide](public/llms.txt), [inputs and results](public/project.json) and [JSON Schema](public/project.schema.json). Node 24 can reproduce the puzzle offline without installing packages. The live check also verifies the deployed contract, receipt, event, chain data and published files. It needs no wallet.
+
+```sh
+node scripts/check-project.mjs
+npm ci
+npm run verify:project -- --live
+```
 
 **[เริ่มแก้เกมกับทีม](CONTRIBUTING.md)** โค้ดเกมอยู่ที่ `codex/source` ส่วน `codex/live` เก็บไฟล์ที่ใช้เผยแพร่เกม
 

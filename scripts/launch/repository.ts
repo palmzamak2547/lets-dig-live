@@ -73,7 +73,11 @@ export function approvedPacket(){
     add(path,bytes(path))
   }
   add('proof.mjs',bytes('scripts/launch/proof.mjs'))
-  for(const path of ['src/audio/paths.ts','scripts/launch/public-check.ts'])add(path,bytes(path))
+  for(const path of ['src/audio/paths.ts','src/discovery.ts','scripts/launch/public-check.ts'])add(path,bytes(path))
+  add('llms.txt',bytes('dist-public/llms.txt'))
+  add('project.json',bytes('dist-public/project.json'))
+  add('project.schema.json',bytes('dist-public/project.schema.json'))
+  add('scripts/check-project.mjs',bytes('scripts/check-project.mjs'))
   add('players.mjs',bytes('work/live/load/players.mjs'))
   const [pkg,lock]=runnerPackages()
   add('package.json',JSON.stringify(pkg,null,2))
@@ -81,6 +85,7 @@ export function approvedPacket(){
   add('README.md',[
     "# Let's Dig", '', '[Play the four-note challenge]('+origin+'/?song=k37888936-s481659466-u&lang=en) or [start a new round]('+origin+'/?song=mainnet&lang=en).', '',
     'Strike the anvil four times. Watch the gems, repeat the melody, then dive and press Ping to find ore. No wallet required.', '',
+    '[Project guide](llms.txt), [game data](project.json), [JSON Schema](project.schema.json) and [source](https://github.com/'+repo+'/tree/'+development+'). Run `node scripts/check-project.mjs` for an offline replay.', '',
     '[ทำนอง KUB Mainnet]('+origin+'/?song=mainnet&lang=th) และ [โจทย์อ้างอิง]('+origin+'/?song=k37888936-s481659466-u&lang=th)', '',
     '[เล่นเกม]('+origin+') และ [ลองทำนองจาก KUB Testnet]('+origin+'/?song=live)', '', '[Play in English]('+origin+'/en)', '',
     '## อยากแก้เกม เริ่มตรงนี้', '',

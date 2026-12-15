@@ -3,6 +3,7 @@ import { extname, join } from 'node:path'
 import { publicObject, releaseTable } from '../../server/static.ts'
 import { digest, requireBuild } from './graph.ts'
 import { localizedShell } from '../../src/ui/link.ts'
+import { discoveryFiles } from '../../src/discovery.ts'
 
 type Alignment = {
   characters: string[]
@@ -105,8 +106,13 @@ export async function writeAssets(root: string, html: string, files: Set<string>
   releaseTable(shell)
   const origin = process.env.LETSDIG_RELEASE_ORIGIN ?? 'https://lets-dig.palmzamak2547.workers.dev'
   const pages = [localizedShell(shell, 'th', origin, table), localizedShell(shell, 'en', origin, table)]
-  // A shell changes with every referenced filename. Version it before adding the marker itself.
-  const id = digest(JSON.stringify(pages)).slice(0, 20)
+  const guides = await Promise.all(discoveryFiles.map(async name=>{
+    const bytes=await readFile(join('public',name))
+    await writeFile(join(root,name),bytes,{flag:'wx'})
+    files.add(name)
+    return [name,digest(bytes)]
+  }))
+  const id = digest(JSON.stringify({pages,guides})).slice(0, 20)
   for (const [index, name] of ['index.html','en.html'].entries()) {
     await writeFile(join(root, name), pages[index].replace('<html ', '<html data-version="' + id + '" '))
     files.add(name)

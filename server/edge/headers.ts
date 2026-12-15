@@ -1,3 +1,5 @@
+import { entryFiles } from '../../src/discovery.ts'
+
 export const fixed = {
   'Content-Security-Policy': [
     "default-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "frame-src https://verify.walletconnect.org", "form-action 'none'", "object-src 'none'",
@@ -19,7 +21,7 @@ export function assetHeaders(paths:string[]){
   const standalone=paths.filter(p=>/^\/[\w.-]+\.[0-9a-f]{16}\.[a-z0-9]+$/.test(p))
   return [
     '/*',...common,
-    ...['/','/en','/en.html','/index.html','/version.json'].flatMap(name=>[name,'  Cache-Control: no-store']),
+    ...['/','/en',...entryFiles.map(f=>'/'+f)].flatMap(name=>[name,'  Cache-Control: no-store']),
     ...[...directories,...standalone].flatMap(name=>[name,'  Cache-Control: public, max-age=31536000, immutable'])
   ].join('\n')+'\n'
 }

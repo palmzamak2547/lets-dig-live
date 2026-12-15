@@ -4,6 +4,7 @@ import type { chainApi } from './chain/index.ts'
 import { mark, Operations } from './ops.ts'
 import { accessPolicy, limiter, localOperator, sameOrigin, securityHeaders, type Mode } from './policy.ts'
 import { html, publicObject, staticClient } from './static.ts'
+import { entryFiles } from '../src/discovery.ts'
 
 export type ListenOptions = {
   stage?: boolean
@@ -90,7 +91,7 @@ export async function createHandler({ mode, stage = false, origins, chain, direc
         return end(404)
       }
       if (!reading) return end(405)
-      if (hosted && !['/', '/index.html', '/en', '/en.html', '/version.json'].includes(path) && !publicObject(path)) return end(404)
+      if (hosted && path!=='/' && path!=='/en' && !entryFiles.includes(path.slice(1)) && !publicObject(path)) return end(404)
       if (path.includes('\\') || path.includes('\0') ||
         /^\/(?:work|server|scripts|outputs|tests|contracts)(?:\/|$)/i.test(path) ||
         /(?:^|\/)\.(?!vite\/)/.test(path) ||

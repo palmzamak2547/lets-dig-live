@@ -3,6 +3,7 @@ import { readFile, realpath, stat } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { extname, resolve, sep } from 'node:path'
 import { brotliDecompressSync, gunzipSync } from 'node:zlib'
+import { discoveryFiles } from '../src/discovery.ts'
 
 export const html = 'text/html; charset=utf-8'
 const mime: Record<string, string> = {
@@ -109,8 +110,8 @@ export async function staticClient(directory: string, stage: boolean, packaged =
 
   return async (req: IncomingMessage, res: ServerResponse, path: string) => {
     const end = (code: number) => { res.writeHead(code); res.end() }
-    if (packaged && (path === '/en' || path === '/en.html' || path === '/version.json')) {
-      const name = path === '/version.json' ? 'version.json' : 'en.html'
+    if (packaged && (path === '/en' || path === '/en.html' || path === '/version.json' || discoveryFiles.includes(path.slice(1)))) {
+      const name = path === '/en' ? 'en.html' : path.slice(1)
       const file = await realpath(resolve(root, name)).catch(() => null)
       if (!file || !inside(file)) return end(404)
       const bytes = await readFile(file)

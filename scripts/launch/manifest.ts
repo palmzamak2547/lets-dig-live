@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { extname } from 'node:path'
 import { publicObject } from '../../server/static.ts'
+import { entryFiles } from '../../src/discovery.ts'
 import { completeTrack } from '../../src/audio/paths.ts'
 import { assetHeaders } from '../../server/edge/headers.ts'
 import { checkForSecrets } from './secrets.ts'
@@ -30,7 +31,7 @@ export function localRelease(): Release {
   return {id,objects:Object.fromEntries(Object.entries(objects).map(([name,{sha256,raw}])=>[name,{sha256,raw}]))}
 }
 
-export const isShell=(key:string)=>['index.html','en.html','version.json'].includes(key)
+export const isShell=(key:string)=>entryFiles.includes(key)
 export const objectName=(path:string)=>path.startsWith('/bank/')?'audio/'+path.slice(6):path.slice(1)
 export function manifest(release: Release) {
   const result:AssetManifest={}
