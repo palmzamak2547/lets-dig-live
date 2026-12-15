@@ -32,8 +32,8 @@ export class BeatCoach {
     el.setAttribute('aria-describedby','practice-tip')
     el.innerHTML='<article><header>'+icon('echo')+t('ฝึกกับเอคโค','Practice with Echo')+
       '<span>'+icon('tank')+t('ไม่เสียอากาศ','No air used')+'</span></header>'+
-      '<h2 id="practice-title">'+t('จับจังหวะขุด','Find the beat')+'</h2>'+
-      '<p id="practice-tip">'+t('ดูขีดสีฟ้าสองข้าง กดขุดตอนขีดมาชนเพชร ลองให้ได้ 2 ครั้ง','Watch the two bars. Press Dig as they meet the diamond. Try for two hits.')+'</p>'+
+      '<h2 id="practice-title">'+t('ลองขุดให้ตรงจังหวะ','Dig to the beat')+'</h2>'+
+      '<p id="practice-tip">'+t('กดขุดตอนรูปเพชรสว่าง ตีตรงจังหวะจะขุดได้แรงขึ้น ลองให้ได้ 2 ครั้ง','Press Dig when the diamond glows. Timed hits break rock faster. Try it twice.')+'</p>'+
       '<div class="practice-dial" aria-hidden="true"><div class="rhythm-track"><i></i><i></i><span></span></div></div>'+
       '<div class="practice-score"><div aria-hidden="true"><i></i><i></i></div><strong role="status"></strong></div>'+
       '<nav><button class="btn" data-practice="exit">'+t('ข้าม','Skip')+'</button>'+
@@ -89,7 +89,7 @@ export class BeatCoach {
     this.start=performance.now()-BEAT*500
     el.removeAttribute('data-result')
     el.querySelectorAll('.practice-score i').forEach(i=>i.classList.remove('lit'))
-    el.querySelector('strong')!.textContent=textFor(this.lang)('รอให้เพชรสว่าง','Wait for the gold light')
+    el.querySelector('strong')!.textContent=textFor(this.lang)('กดจังหวะละ 1 ครั้ง','One tap per beat')
     this.paint(performance.now())
   }
   private tap(){
@@ -100,17 +100,17 @@ export class BeatCoach {
     const message=el.querySelector('strong')!
     el.dataset.result=result
     if(result!=='hit'){
-      message.textContent=result==='again'?t('หนึ่งครั้งต่อจังหวะ','Once per beat'):
-        result==='early'?t('เร็วไป รออีกนิด','Early. Wait a little.'):t('ช้าไป กดเร็วขึ้นนิด','Late. Tap a little sooner.')
+      message.textContent=result==='again'?t('รอจังหวะถัดไป','Wait for the next beat'):
+        result==='early'?t('เร็วไป รออีกนิด','Too early. Wait a bit.'):t('ช้าไป กดให้ไวขึ้นนิด','Too late. Tap sooner.')
       return
     }
     this.previous=Math.round(time/BEAT)
     el.querySelectorAll('.practice-score i')[this.hits++].classList.add('lit')
-    message.textContent=this.hits===1?t('ตรงจังหวะ อีกครั้งนะ','On beat! One more.'):t('ตรงทั้งสองครั้ง!','Two hits! Ready to dig.')
+    message.textContent=this.hits===1?t('ตรงจังหวะแล้ว อีกครั้งนะ','Nice timing! One more.'):t('ครบ 2 ครั้งแล้ว!','Two hits! You’re ready.')
     if(this.hits===2){
-      el.querySelector('#practice-tip')!.textContent=t('ขุดแร่ให้ครบ 3 ชิ้น กดกลับค่ายก่อนอากาศหมด แล้วตีอีเต้อเล่มแรก','Dig up 3 ore. Ascend before your air runs out, then forge your first pick.')
+      el.querySelector('#practice-tip')!.textContent=t('เก็บแร่ 3 ชิ้นไว้ตีอีเต้อ กดกลับค่ายก่อนอากาศหมด','Collect 3 pieces of ore for your pick. Press Ascend before your air runs out.')
       el.querySelector('[data-practice=exit]')!.textContent=t('ฝึกอีกครั้ง','Practice again')
-      el.querySelector('[data-practice=dig]')!.innerHTML=icon('check')+t('กลับ','Return')
+      el.querySelector('[data-practice=dig]')!.innerHTML=icon('check')+t('ฝึกเสร็จแล้ว','Done')
       el.dataset.result='done'
       el.style.setProperty('--travel','0')
       el.classList.add('pulse')

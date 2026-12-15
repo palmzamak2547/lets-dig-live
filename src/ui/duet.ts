@@ -137,13 +137,13 @@ export class Duet {
     const err=this.notice
     const message:Record<string,string>={
       'wrong-network':t('เปลี่ยนเป็น KUB Mainnet เพื่อจารึก','Switch to KUB Mainnet to engrave.'),
-      'wrong-code':t('ยังตรวจสอบสัญญาไม่ได้ เล่นฟรีต่อได้เลย','Contract unavailable. You can keep playing for free.'),
+      'wrong-code':t('ยังตรวจสอบสัญญาไม่ได้ เล่นฟรีต่อได้เลย','Can’t verify the contract. You can still play for free.'),
       'no-wallet':t('เปิดเกมในเบราว์เซอร์ของ KUB Wallet หรือ MetaMask','Open the game inside KUB Wallet or MetaMask.'),
       'rejected':t('คุณยกเลิกแล้ว','Cancelled in wallet.'),
       'wallet-busy':t('มีคำขอค้างอยู่ในกระเป๋า','Check the open wallet request.'),
       'account-changed':t('บัญชีเปลี่ยน กรุณาเชื่อมต่อใหม่','Account changed. Reconnect.'),
       'duplicate':t('กระเป๋านี้จารึกทำนองนี้แล้ว','This wallet has already engraved this song.'),
-      'pending-confirmation':t('ยังไม่ทราบผล ตรวจประวัติในกระเป๋าก่อน ห้ามส่งซ้ำ','Unknown result. Check wallet activity before retrying.'),
+      'pending-confirmation':t('ยังไม่ทราบผล ดูประวัติในกระเป๋า อย่าส่งซ้ำ','Result unknown. Check your wallet. Do not resend.'),
       'fee-limit':t('แก๊สเกินเพดาน 0.05 KUB','Gas exceeds the 0.05 KUB limit.'),
       'expired':t('กรุณาตรวจค่าแก๊สใหม่','Review the latest fee.'),
       'reverted':t('ธุรกรรมไม่สำเร็จ ดูรายละเอียดในกระเป๋า','Transaction reverted. Check wallet activity.'),
@@ -161,14 +161,14 @@ export class Duet {
     if(this.lock||this.checking)body+=p(t('กำลังตรวจสอบ…','Checking…'))
     else if(tx)body+=option('check',t('ตรวจอีกครั้ง','Check again'))
     else if(proof&&this.mine){
-      body+=p(t('เพื่อนเคาะตอบได้ฟรีเพื่อฟังเสียงประสาน','Friends unlock the harmony for free.'))
+      body+=p(t('เพื่อนแตะแร่ตามทำนองเพื่อฟังเสียงประสานฟรี','Friends can match the melody to hear the harmony for free.'))
     }else if(review){
       const {wallet,quote}=review
       const cost=quote.gas*quote.gasPrice
       const fee='0.'+cost.toString().padStart(18,'0').replace(/0+$/,'')
       body=p(t('กระเป๋า ','Wallet ')+short(wallet.address))+
         '<a href="https://kubscan.com/address/'+quote.to+'" target="_blank" rel="noreferrer">'+t('สัญญา ','Contract ')+short(quote.to!)+'</a>'+
-        p(t('ยอดโอน 0 KUB จ่ายเฉพาะแก๊ส','Value 0 KUB. Gas only.'))+
+        p(t('ไม่โอน KUB จ่ายเฉพาะค่าแก๊ส','No KUB transfer. You only pay gas.'))+
         '<strong>'+t('แก๊สที่ขอสูงสุด ','Requested gas up to ')+fee+' KUB</strong>'+
         (quote.balance>=cost?option('sign',t('ยืนยันในกระเป๋า','Review in wallet')):
           p(t('KUB ไม่พอสำหรับค่าแก๊ส','Insufficient KUB for gas.')))

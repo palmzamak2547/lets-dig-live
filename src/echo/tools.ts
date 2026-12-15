@@ -36,7 +36,7 @@ export function parse(input:string): EchoAction|undefined {
 }
 const say=(th:string,en:string):EchoResult=>({message:pair(th,en)})
 const spent=()=>say('ใช้เสียงครบแล้วครับ ลงเหมืองเที่ยวใหม่จะได้คืนทั้งหมด','No pings left. They refill on your next dive.')
-const diveFirst=()=>say('ลงเหมืองก่อนครับ แล้วค่อยให้ผมส่งเสียงหาแร่','Meet me underground and I can sound the rock.')
+const diveFirst=()=>say('ลงเหมืองก่อน แล้วผมจะสแกนหาแร่ให้ครับ','Start a dive and I can scan for ore.')
 const silent=(g:DigGame,x:number,y:number)=>shadowed(g.mob,x,y)
 function mark(g:DigGame,request:string):EchoResult {
   if(g.phase!=='mine')return diveFirst()
@@ -115,7 +115,7 @@ export function respond(g:DigGame,cmd:EchoAction|undefined,input='',consent=fals
       if(!g.pingsLeft)return spent()
       if(g.cooldown>0)return say('ขออีก '+Math.ceil(g.cooldown)+' วิครับ กำลังฟังอยู่',g.cooldown<=1?'Give me one more second.':'Give me '+Math.ceil(g.cooldown)+' more seconds.')
       g.ping()
-      return say('ส่งเสียงแล้วครับ จุดที่เงียบอาจมีเงาซ่อนอยู่','Pulse sent. A silent patch can hide a shade.')
+      return say('สแกนแล้วครับ ตรงที่เงียบอาจมีเงาซ่อนอยู่','Scan complete. A quiet spot can hide a shade.')
     }
     case 'sell':{
       if(g.phase!=='shop')return say('เจอกันที่ร้านก่อนครับ กด T ที่ค่าย','Come to my stall first. Press T at camp.')

@@ -18,7 +18,7 @@ type Options={
   project:(x:number,y:number)=>{x:number;y:number}
 }
 const quick:Record<EchoAction,[Mark,Text]>={
-  ping:['ping',pair('ส่งเสียง','Ping')], mark:['clamp',pair('ชี้แร่หายาก','Find rare ore')],
+  ping:['ping',pair('สแกน','Ping')], mark:['clamp',pair('ชี้แร่หายาก','Find rare ore')],
   air:['tank',pair('ลมพอไหม','Air check')], memory:['recall',pair('รอบก่อน','Last dive')],
   alloy:['wave',pair('ฟังคอร์ด','Alloy')], sell:['coin',pair('ขายส่วนเกิน','Sell surplus')]
 }

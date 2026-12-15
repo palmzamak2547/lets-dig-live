@@ -127,19 +127,19 @@ export class WalletDialog {
   private render(){
     const t=textFor(this.prefs.lang),r=this.reviewing,pick=this.current().pick
     const name=nameOf(pick.dna,pick.reroll)[this.prefs.lang]
-    const title=r?t('ตรวจสอบก่อนย้าย','Review transfer'):t('ย้ายไปกระเป๋าของฉัน','Move to my wallet')
-    const destination=t('ที่อยู่กระเป๋าปลายทาง','Destination address')
+    const title=r?t('ตรวจสอบก่อนโอน','Review transfer'):t('โอนอีเต้อเข้ากระเป๋าของฉัน','Move pick to my wallet')
+    const destination=t('ที่อยู่กระเป๋าปลายทาง','Receiving wallet address')
     this.modal.innerHTML='<header><div><div class="eyebrow"><span class="readings"><span>KUB TESTNET</span> <span>'+t('เชน ','Chain ')+'25925</span></span></div><h2 id="wallet-title">'+title+'</h2></div>'+
       '<button class="btn" data-wallet="language" aria-label="'+t('เปลี่ยนเป็นภาษาอังกฤษ','Switch to Thai')+'">'+t('EN','ไทย')+'</button></header>'+
       '<div class="wallet-tool">'+icon('pick')+' <span>#'+this.token+'</span> <strong>'+esc(name)+'</strong>'+'<i></i>'+icon('wallet')+'</div>'+
-      '<p>'+t('จากกระเป๋าผู้เล่นในเครื่องนี้','From your guest wallet on this device')+'</p><code>'+address(this.owner)+'</code>'+
+      '<p>'+t('จากกระเป๋าในเกมบนเครื่องนี้','From your guest wallet on this device')+'</p><code>'+address(this.owner)+'</code>'+
       (r?'<p>'+destination+'</p><code class="wallet-to">'+address(this.recipient)+'</code>'+
-        '<label class="consent"><input type="checkbox"><span>'+t('ฉันควบคุมกระเป๋านี้และตรวจที่อยู่ครบแล้ว การโอนเรียกคืนไม่ได้',
-        'I control this wallet and checked the full address. This transfer cannot be undone.')+'</span></label>':
+        '<label class="consent"><input type="checkbox"><span>'+t('ฉันควบคุมกระเป๋าปลายทางและตรวจที่อยู่ครบแล้ว การโอนนี้ย้อนกลับไม่ได้',
+        'I control the receiving wallet and checked the full address. This transfer cannot be undone.')+'</span></label>':
         '<label><span>'+destination+'</span><input type="text" inputmode="text" aria-label="'+destination+'" aria-describedby="address-safety" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="0x…" value="'+esc(this.recipient)+'"></label>'+
-        '<p class="bad-address" hidden>'+t('ตรวจที่อยู่ทั้ง 42 ตัวอีกครั้ง ใช้กระเป๋าของคุณที่ต่างจากกระเป๋าผู้เล่นในเครื่อง','Check all 42 characters. Use your own wallet, separate from this guest address.')+'</p>'+
-        '<small id="address-safety">'+t('กรอกเฉพาะที่อยู่สาธารณะของคุณ ห้ามกรอกรหัสลับหรือคำกู้คืน','Enter your public address only. Never enter a key or recovery words.')+'</small>')+
-      '<p role="alert" hidden>'+t('ยังยืนยันเจ้าของไม่ได้ ปิดหน้านี้แล้วเชื่อมต่อใหม่อีกครั้งครับ','We couldn’t verify the owner. Close this window and reconnect.')+'</p>'+
+        '<p class="bad-address" hidden>'+t('ตรวจที่อยู่ให้ครบ 42 ตัว ใช้กระเป๋าของคุณที่ต่างจากกระเป๋าในเกม','Check all 42 characters. Use your own wallet, separate from your guest wallet.')+'</p>'+
+        '<small id="address-safety">'+t('กรอกเฉพาะที่อยู่สาธารณะของคุณ ห้ามกรอกกุญแจส่วนตัวหรือวลีกู้คืน','Enter only your public wallet address. Never enter a private key or recovery phrase.')+'</small>')+
+      '<p role="alert" hidden>'+t('ยืนยันเจ้าของอีเต้อไม่ได้ ปิดหน้าต่างนี้แล้วเชื่อมต่อใหม่','We couldn’t verify who owns this pick. Close this window and reconnect.')+'</p>'+
       '<div class="panel-foot"><button class="btn subtle" data-wallet="cancel">'+t('ยกเลิก','Cancel')+'</button>'+
       (r?'<button class="btn subtle" data-wallet="edit">'+t('แก้ไข','Edit')+'</button>':'')+
       '<button class="btn proceed '+(r?'gold':'cyan')+'" data-wallet="'+(r?'confirm':'review')+'" disabled>'+

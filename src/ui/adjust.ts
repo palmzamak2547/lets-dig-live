@@ -26,7 +26,7 @@ export function bindKey(m:Cabinet,p:Settings,value:string){
   if(value==='Escape'){m.bind=undefined;return true}
   if(b.device==='keys'){
     if(!allowedCode(value)||!isBinding(b.key)){
-      m.status=pair('ลองปุ่มอื่นนะครับ','Try a different key.')
+      m.status=pair('ใช้ปุ่มนี้ไม่ได้ ลองกดปุ่มอื่น','That key isn’t available. Try another.')
       return true
     }
     remap(p.keys,b.key,value)
@@ -69,7 +69,7 @@ export function adjust(m:Cabinet,s:PanelState,id:string){
     Object.assign(p,a,{day:p.day,latency:d.calibrated})
     m.policy.reset()
     m.confirm=m.bind=undefined
-    m.status=pair('ปรับตามเครื่องให้แล้วครับ','Back on Auto.')
+    m.status=pair('คืนค่าตั้งต้นแล้ว','Default settings restored.')
   }else if(id==='reset-keys'){
     Object.assign(p.keys,keyCodes)
     for(const k of Object.keys(padButtons) as Control[])p.pad[k]=k
@@ -106,7 +106,7 @@ export async function progressCode(m:Cabinet,s:PanelState,store:Recovery,id:stri
       await Promise.race([navigator.clipboard.writeText(m.text),new Promise<never>((_,fail)=>{timer=window.setTimeout(fail,1900)})])
       m.status=pair('คัดลอกรหัสแล้ว','Code copied.')
     }catch{
-      m.status=pair('เลือกรหัสให้แล้ว กดคัดลอกหรือแตะค้างได้เลยครับ','Code selected. Choose Copy or touch and hold.')
+      m.status=pair('เลือกรหัสให้แล้ว กดคัดลอก หรือแตะค้างแล้วเลือกคัดลอก','Code selected. Choose Copy, or press and hold the code to copy it.')
     }finally{clearTimeout(timer)}
     redraw()
     document.querySelector<HTMLTextAreaElement>('#journey-code')?.select()
@@ -128,7 +128,7 @@ export async function progressCode(m:Cabinet,s:PanelState,store:Recovery,id:stri
       if(game&&s.g===owner){
         m.code=undefined
         m.text=''
-        m.status=pair('เปิดเซฟแล้วครับ กดเล่นต่อได้เลย','Save restored. Resume when ready.')
+        m.status=pair('เปิดเซฟแล้ว กดเล่นต่อได้เลย','Save restored. Select Resume game to continue.')
         swap(game)
       }
     }

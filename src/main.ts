@@ -459,7 +459,7 @@ function lesson(){
     return
   }
   if(g.phase==='mine'&&g.mob&&!g.pingsLeft&&!g.low&&!g.hard){
-    hud.announce(pair('รอให้เงาเข้ามาใกล้ แล้วฟาดตรงจังหวะ','Wait for the shade to get close, then strike on beat.'),3)
+    hud.announce(pair('รอให้เงาเข้ามาใกล้ แล้วกดขุดตอนเพชรสว่าง','When the shade gets close, press Dig as the diamond lights up.'),3)
     return
   }
   const voice:LineId=g.phase==='mine'?g.low?'low':g.hard?'hard':g.atBoss?'boss':g.mob?'monster':
@@ -669,7 +669,7 @@ function action(id:string){
   else if (id==='sound-pick' && g.pick){
     dialogue.clear();audio.stopVoice();hud.silence()
     audio.signature(g.pick.dna)
-    hud.announce(pair('เสียงอีเต้อ','Pick signature'),1.37,'good')
+    hud.announce(pair('เสียงอีเต้อ','Pick sound'),1.37,'good')
   }
   else if (id==='rename' && g.pick && !chain.getEtch(g.pick.dna))g.rename()
   else if (id==='etch' && !g.attract && g.pick && g.phase==='birth'){

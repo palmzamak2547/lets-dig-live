@@ -79,7 +79,9 @@ export function approvedPacket(){
   add('package.json',JSON.stringify(pkg,null,2))
   add('package-lock.json',JSON.stringify(lock,null,2))
   add('README.md',[
-    "# Let's Dig", '', '[ทำนอง KUB Mainnet]('+origin+'/?song=mainnet&lang=th) และ [โจทย์อ้างอิง]('+origin+'/?song=k37888936-s481659466-u&lang=th)', '',
+    "# Let's Dig", '', '[Play the four-note challenge]('+origin+'/?song=k37888936-s481659466-u&lang=en) or [start a new round]('+origin+'/?song=mainnet&lang=en).', '',
+    'Strike the anvil four times. Watch the gems, repeat the melody, then dive and press Ping to find ore. No wallet required.', '',
+    '[ทำนอง KUB Mainnet]('+origin+'/?song=mainnet&lang=th) และ [โจทย์อ้างอิง]('+origin+'/?song=k37888936-s481659466-u&lang=th)', '',
     '[เล่นเกม]('+origin+') และ [ลองทำนองจาก KUB Testnet]('+origin+'/?song=live)', '', '[Play in English]('+origin+'/en)', '',
     '## อยากแก้เกม เริ่มตรงนี้', '',
     '**[เปิดโค้ดเกม](https://github.com/'+repo+'/tree/'+development+')** และ [คู่มือทีมภาษาไทย](https://github.com/'+repo+'/blob/'+development+'/CONTRIBUTING.md)', '',
@@ -88,8 +90,8 @@ export function approvedPacket(){
     'ถ้าโคลนสาขานี้มาแล้ว ให้ตรวจงานค้างด้วย `git status` เมื่อพร้อมจึงใช้ `git fetch origin` แล้ว `git switch '+development+'` เลือกฐาน Pull Request เป็น `'+development+'`', '',
     '## Release files','',
     'This branch supplies the Cloudflare production site and browser checks. Its public files are content addressed.',
-    'An unofficial hackathon entry. KUB Mainnet reads are separate from Testnet engraving. Mascots belong to KUB Chain and ElevenLabs.',
-    'An engraving remains on the device until there is a confirmed testnet receipt.',
+    'A game by Tipjai. Mascots belong to KUB Chain and ElevenLabs.',
+    'The melody uses public Mainnet data. A duet needs a confirmed Mainnet receipt. Pick requests stay in a separate local Testnet queue.',
     '', 'The game authors and brand owners retain their rights. Third-party license information is linked from the game.', '',
   ].join('\n'))
   return {map,release}

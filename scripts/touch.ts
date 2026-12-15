@@ -248,6 +248,15 @@ try{
     await shot('19-low',688)
     await jump('9')
     await shot('20-boss',992)
+    assert.ok(await page.locator('#bossbar').evaluate(bar=>{
+      const b=bar.getBoundingClientRect()
+      const tip=document.querySelector('#announcement')!.getBoundingClientRect()
+      return b.height>0 && (!tip.height || b.bottom<=tip.top || b.right<=tip.left || tip.right<=b.left || tip.bottom<=b.top)
+    }),'A boss hint must leave the hit counter visible')
+    assert.ok(await page.locator('#rhythm').evaluate(rail=>{
+      const speech=document.querySelector('#speech')!.getBoundingClientRect()
+      return !speech.height || rail.getBoundingClientRect().bottom<=speech.top
+    }),'Boss dialogue must leave the beat hint visible')
     await jump('−')
     await shot('21-vista',3151)
     await click('climb')

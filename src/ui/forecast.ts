@@ -4,9 +4,9 @@ import { pair, type Translate } from './copy.ts'
 
 // In an empty or full crucible there is no valid one-piece comparison.
 const force=pair('เพิ่มแรงขุด','More power')
-const timing=pair('ตีตรงจังหวะง่ายขึ้น','Wider beat window')
-const air=pair('ใช้อากาศน้อยลง','Less air per hit')
-const yieldOre=pair('มีโอกาสได้แร่เพิ่ม','Better chance of extra ore')
+const timing=pair('ตีตรงจังหวะง่ายขึ้น','Easier timing')
+const air=pair('ใช้อากาศน้อยลงต่อครั้ง','Less air per hit')
+const yieldOre=pair('มีโอกาสได้แร่เพิ่ม','More frequent bonus ore')
 const strengths=[
   [timing],[force],[air],[force],
   [force,air],[force],[force,timing],[force,yieldOre],
@@ -31,9 +31,9 @@ export function oreForecast(t:Translate,mix:number[],i:number,sample:DNA|null,ba
     const diff=(after:number,before:number)=>Math.round((Number(after.toFixed(2))-Number(before.toFixed(2)))*100)/100
     change(t('แรงขุด','Power'),diff(next.power,base.power))
     change(t('ใช้อากาศ','Air use'),diff(next.strikeAir,base.strikeAir),'',true)
-    change(t('จังหวะ','Beat'),Math.round(next.window*1000)-Math.round(base.window*1000),' ms')
+    change(t('ช่วงกด','Beat'),Math.round(next.window*1000)-Math.round(base.window*1000),' ms')
     const bonus=Math.round(next.bonus*1000)-Math.round(base.bonus*1000)
-    if(bonus)fields.push('<span data-benefit="'+(bonus>0)+'">'+t('แร่เพิ่ม','Bonus ore')+
+    if(bonus)fields.push('<span data-benefit="'+(bonus>0)+'">'+t('โอกาสได้แร่เพิ่ม','Bonus ore')+
       ' <b>'+(bonus>0?'↑':'↓')+(Math.round(next.bonus*1000)/10)+'%</b></span>')
     if(!fields.length)fields.push('<span>'+t('ค่าเดิมทุกด้าน','Same stats')+'</span>')
   }

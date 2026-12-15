@@ -129,7 +129,7 @@ export class Photo {
       '<div class="print"></div><footer><div class="photo-tools">'+
       '<label for="zoom">'+t('ซูม','Zoom')+'</label><input id="zoom" type="range" min="100" max="200" step="5">'+
       '<button class="btn icon-btn" data-photo="reset" aria-label="'+t('จัดกึ่งกลาง','Recenter')+'">'+icon('reroll')+'</button>'+
-      '<small>'+t('ซูมแล้วลากเพื่อจัดภาพ','Zoom, then drag to frame')+'</small></div><div class="photo-tools">'+
+      '<small>'+t('ซูมแล้วลากเพื่อจัดภาพ','Zoom in, then drag to reposition')+'</small></div><div class="photo-tools">'+
       '<a rel="noreferrer" hidden>KUBScan '+icon('link')+'</a>'+
       '<button class="btn" data-photo="format"></button><button class="btn gold" data-photo="save">'+
       icon('camera')+'<span></span></button></div></footer>'
@@ -154,8 +154,8 @@ export class Photo {
     const button=d.querySelector<HTMLButtonElement>('[data-photo=save]')!
     button.disabled=this.card&&!this.images||!!this.preparing
     const caption=button.querySelector('span')!
-    const value=this.preparing?t('กำลังล้างรูป…','Developing…'):
-      this.card&&!this.images?t('ใส่กรอบ…','Framing…'):this.handheld?t('เปิดภาพ','View photo'):t('บันทึก PNG','Save PNG')
+    const value=this.preparing?t('กำลังเตรียมภาพ…','Preparing…'):
+      this.card&&!this.images?t('กำลังใส่กรอบ…','Adding frame…'):this.handheld?t('เปิดภาพ','View photo'):t('บันทึก PNG','Save PNG')
     if(caption.textContent!==value)caption.textContent=value
     const dest=this.print, src=this.shot
     const w=dest.width,h=dest.height
@@ -194,8 +194,8 @@ export class Photo {
     d.innerHTML='<header><h1 id="photo-title">'+t('ภาพของคุณ','Your photo')+'</h1><div class="photo-tools">'+
       '<button class="btn" data-photo="language">'+t('EN','ไทย')+'</button>'+
       '<button class="btn icon-btn" data-photo="close" aria-label="'+t('กลับไปเล่น','Back to game')+'">'+icon('back')+'</button></div></header>'+
-      '<div class="print proof"></div><footer><p class="keep-print">'+t('กดภาพค้างไว้เพื่อบันทึก ถ้าไม่มีเมนู ให้จับภาพหน้าจอ','Hold the picture to save. If there’s no menu, take a screenshot.')+'</p>'+
-      '<button class="btn gold" data-photo="edit">'+icon('camera')+t('จัดภาพอีกครั้ง','Edit photo')+'</button></footer>'
+      '<div class="print proof"></div><footer><p class="keep-print">'+t('แตะภาพค้างไว้แล้วเลือกบันทึก ถ้าไม่มีเมนู ให้จับภาพหน้าจอ','Press and hold the photo to save it. If no menu opens, take a screenshot.')+'</p>'+
+      '<button class="btn gold" data-photo="edit">'+icon('camera')+t('แก้ไขภาพ','Edit photo')+'</button></footer>'
     d.querySelector('.proof')!.append(img)
     d.querySelector<HTMLButtonElement>('[data-photo=edit]')!.focus({preventScroll:true})
   }
@@ -206,7 +206,7 @@ export class Photo {
     const name='Lets-Dig-'+(this.card?'Card':'Photo')+'-'+this.prefs.lang+'-'+Date.now()+'.png'
     const button=this.modal.querySelector<HTMLButtonElement>('[data-photo=save]')!
     button.disabled=true
-    button.querySelector('span')!.textContent=textFor(this.prefs.lang)('กำลังล้างรูป…','Developing…')
+    button.querySelector('span')!.textContent=textFor(this.prefs.lang)('กำลังเตรียมภาพ…','Preparing…')
     const fail=()=>{
       if(id!==this.serial||!this.preparing)return
       this.close()

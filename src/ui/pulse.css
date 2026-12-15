@@ -79,6 +79,7 @@
 }
 @media (orientation:portrait) and (max-height:690px){
   #hud .rhythm{top:60.75%;font-size:12px}
+  #hud[data-phase=mine].boss.says .rhythm{top:56.5%}
   #hud .pulse-line{height:1.95em}
   #hud[data-phase=mine] :is(#speech,.lesson){bottom:calc(var(--in-b) + 129px)}
 }
@@ -105,8 +106,8 @@
   #hud.boss #bossbar div{display:none}
 }
 @media(max-height:360px) and (orientation:landscape){
-  #hud.says:not(.boss) .rhythm #beat-help{display:none}
-  #hud.boss #beat-help{font-size:11px}
+  #hud .rhythm #beat-help{font-size:11px;line-height:1.25;padding-block:0}
+  #hud .beat-rail:has(.practice-key:not([hidden])){height:2.6em}
 }
 @media(orientation:portrait) and (max-height:710px){
   #hud.boss #bossbar{padding-block:.22rem;top:calc(var(--in-t) + 52px + 7.25rem)}

@@ -2,6 +2,14 @@
 
 [เล่นเกม](https://lets-dig.palmzamak2547.workers.dev/) and [Play in English](https://lets-dig.palmzamak2547.workers.dev/en). Live since 09:39 UTC. The public profile uses recorded sound and a local queue.
 
+## English challenge and bilingual controls on 15 December 2026
+
+The public card fix in source `c918f97`, delivery `8d2654b`, release `b548521d641b1c4894e8` passed the live Thai download and first scan. All 13 local Windows sessions and six recovery scenarios passed across releases. The external load run for the preceding release spanned a promotion, recorded 40 failures and a mobile fallback. Keep the next run on a stable version.
+
+Use the [English reference](https://lets-dig.palmzamak2547.workers.dev/?song=k37888936-s481659466-u&lang=en) for the pitch. Keep the language switch and existing recorded lines. Use Ping and สแกน across the HUD, skills and Echo. Keep the Hall QR and downloaded card in the same language via `cardURL` in `src/ui/song-card.ts`. The whitelist in `src/ui/hud.ts` must accept the language with or without a verified proof. Check `scripts/chain/card-check.ts` after publishing, including a wrong answer followed by a correct one.
+
+The copy gate passed 411 units, 46 local chain cases, 40 screens per language and 166 clips. The extra small-screen pass found a hidden landscape hint and a portrait boss counter behind the instructions. Check both with `npm run verify:touch -- --layout --small` and again with `--landscape` after a client build. The test uses the compiled CSS, so source changes alone will not affect it.
+
 ## Shareable songs on 15 December 2026
 
 Source `7ed2100` and delivery `9cbec5e` published DigDuet as release `d137b4f902fcb4ecbed2`. All 11 gate checks passed. The live game verified all 373 current files, a guest replay and the extra four tiles. Check [the workflow](https://github.com/palmzamak2547/lets-dig-live/actions/runs/49472277642) for the browser results. Local Anvil rehearsals exercised engraving, a second browser, wrong receipts and a missing wallet. An address precomputed for deployment is never evidence that a contract exists. Check the receipt on chain separately.

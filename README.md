@@ -2,6 +2,12 @@
 
 **Listen before you dig.** ฟังให้ดี แล้วขุดให้ลึก
 
+[Play the four-note challenge in English](https://lets-dig.palmzamak2547.workers.dev/?song=k37888936-s481659466-u&lang=en) or [try a new melody](https://lets-dig.palmzamak2547.workers.dev/?song=mainnet&lang=en).
+
+Strike the anvil four times. Press **Play melody**, watch the gems and repeat the sequence. Go back, choose **Dive** and press **Ping** to find ore farther away. Bring three pieces home with **Ascend** to forge your first pick.
+
+Two players can play the same puzzle without accounts. KUB and Solana block data determine the notes. A past USDT transfer sets part of the scan range. Nobody needs to pay to play. [How to check a round or a confirmed duet](docs/CHAIN.md#digduet)
+
 **[เริ่มแก้เกมกับทีม](CONTRIBUTING.md)** โค้ดเกมอยู่ที่ `codex/source` ส่วน `codex/live` เก็บไฟล์ที่ใช้เผยแพร่เกม
 
 **[เล่น KUB Mainnet](https://lets-dig.palmzamak2547.workers.dev/?song=mainnet&lang=th)** กดทั่ง 4 ครั้งแล้วกดฟังทำนอง แตะแร่ให้ตรงลำดับเพื่อเพิ่มระยะสแกนครั้งแรกในเที่ยวถัดไป ลองเล่นได้ฟรีก่อนเชื่อมกระเป๋า เมื่อชนะเลือกจารึกทำนองบน KUB แล้วส่งคำท้าให้เพื่อนผ่าน QR ได้ การจารึกมีค่าแก๊ส [ดูวิธีตรวจคำท้า](docs/CHAIN.md#digduet)

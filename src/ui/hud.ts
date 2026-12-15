@@ -234,7 +234,7 @@ export class Hud {
         return
       }
       if(e.id==='sample'){
-        this.announce(pair('ตัวอย่าง'+ORES[e.n].th+' ขุดด้านข้างเพิ่มได้',ORES[e.n].en+' sample. Try the side veins.'),2.23,'good')
+        this.announce(pair('ได้'+ORES[e.n].th+' ลองขุดด้านข้าง',ORES[e.n].en+' found! Try digging sideways.'),2.23,'good')
         return
       }
       const emergency=['low','lost','hurt','hard','monster','echoOre'].includes(e.id)
@@ -249,8 +249,8 @@ export class Hud {
       const air=Math.floor(e.air*10)/10
       const name=coreNames[e.core]
       const cores=e.loot+' '+name.en+(e.loot===1?'':'s')
-      this.announce(pair(name.th+' '+e.loot+(air?' เติมลม '+air:'')+(e.ore>=0?' ได้'+ORES[e.ore].th:''),
-        cores+(air?(e.ore>=0?', ':' and ')+air+' air':'')+(e.ore>=0?' and '+ORES[e.ore].en:'')),2.24,'good')
+      this.announce(pair(name.th+' '+e.loot+(air?' อากาศ +'+air:'')+(e.ore>=0?' ได้'+ORES[e.ore].th:''),
+        cores+(air?', +'+air+' air':'')+(e.ore>=0?', +1 '+ORES[e.ore].en:'')),2.24,'good')
     }
     if(e.type==='geode'){
       this.invalidate()
@@ -281,7 +281,7 @@ export class Hud {
     for (const el of this.scene.querySelectorAll<HTMLElement>('[data-qr]')) {
       const url=el.dataset.qr!
       const key=url.slice((location.origin+'/?song=').length)
-      const invite=url.startsWith(location.origin+'/?song=')&&(/^[1-9]\d{7,10}$/.test(key)||!!mainTarget(key)||!!mainTarget(key.split('&')[0])&&/^[^&]+&duet=0x[0-9a-f]{64}&lang=(th|en)$/i.test(key))
+      const invite=url.startsWith(location.origin+'/?song=')&&(/^[1-9]\d{7,10}$/.test(key)||!!mainTarget(key)||!!mainTarget(key.split('&')[0])&&/^[^&]+(?:&duet=0x[0-9a-f]{64})?&lang=(th|en)$/i.test(key))
       if(!invite&&!url.startsWith('https://testnet.kubscan.com/tx/'))continue
       try {
         if(this.qrs.size>=16)this.qrs.clear()
@@ -391,7 +391,7 @@ export class Hud {
     const urgent=node('#urgent')
     if(urgent.hidden===(low&&g.phase==='mine'))urgent.hidden=!low||g.phase!=='mine'
     if (low) {
-      put('#urgent b',danger?t('กดกลับค่ายตอนนี้ยังทัน','Ascend now to save your haul'):
+      put('#urgent b',danger?t('รีบกดกลับค่ายเพื่อเก็บของ','Ascend now to keep your loot'):
         t('กลับค่ายก่อนอากาศหมด','Ascend before air runs out'))
     }
     const boss=node('#bossbar')
@@ -439,16 +439,16 @@ export class Hud {
     const error=beatError(g.lastStrike,g.latency)
     const timing=low?t('กดกลับค่าย','Ascend now'):target===RUBBLE&&!g.mob?t('ทุบหินร่วนครั้งเดียว','Loose rock. One hit.'):streak
       ? (streak===1?t('ตรงจังหวะ','On beat'):t('คอมโบ ','Combo ')+streak)+
-        (reward?t(' ใช้ลมครึ่งเดียว',' Half air'):streak===COMBO_STEP-1?t(' ครั้งหน้าลดลมครึ่งหนึ่ง',' Next hit costs half air'):'')
+        (reward?t(' ใช้อากาศครึ่งเดียว',' Saved 50% air'):streak===COMBO_STEP-1?t(' จังหวะหน้าประหยัดอากาศ 50%',' Next beat saves 50% air'):'')
       : recent&&!g.hard&&Math.abs(error)>g.hitWindow
-        ? error<0?t('เร็วไป รออีกนิด','Early. Wait a little.'):t('ช้าไป กดเร็วขึ้นนิด','Late. Tap a little sooner.')
-        : !g.p.dives&&g.y<5&&!g.mob?t('กดขุดเมื่อขีดแตะเพชร','Tap Dig as the bars meet'):''
+        ? error<0?t('เร็วไป รออีกนิด','Too early. Wait a bit.'):t('ช้าไป กดให้ไวขึ้นนิด','Too late. Tap sooner.')
+        : !g.p.dives&&g.y<5&&!g.mob?t('กดขุดตอนรูปเพชรสว่าง','Dig when the diamond glows'):''
     const result=g.bossReply&&g.time-g.bossReply.at<.84?g.bossReply:null
-    const sealHint=wave?wave.x!==g.x?t('พ้นเป้าแล้ว ตีลงต่อ','Clear! Keep striking'):
-      t('หลบข้าง หรือตีตรงจังหวะ '+g.countersLeft+' ครั้ง','Dodge or hit '+g.countersLeft+' on beat'):
+    const sealHint=wave?wave.x!==g.x?t('ปลอดภัยแล้ว กดขุดต่อ','Safe! Keep digging'):
+      t('ขยับหลบ หรือตีตรงจังหวะ '+g.countersLeft+' ครั้ง','Step aside or hit on beat ×'+g.countersLeft):
       result?result.result==='hurt'?t('โดนบอสตี เสียอากาศ ','Boss hit! Air −')+Number(result.cost.toFixed(2)):
         result.result==='counter'?t('ตีสวนสำเร็จ!','Countered!'):t('หลบได้!','Dodged!'):
-      g.zone>0&&g.bossHits<2?t('ตีลงให้ตรงจังหวะ 2 ครั้ง','Strike down on two beats'):t('ตีลงทีละครั้งตามจังหวะ','Strike down once per beat')
+      g.zone>0&&g.bossHits<2?t('ตีลงให้ตรงจังหวะ 2 ครั้ง','Dig on beat twice'):t('กดขุดจังหวะละครั้ง','Press Dig once per beat')
     rhythm.classList.toggle('earned',reward)
     const bend=g.bend
     if(rhythm.dataset.bend!==String(bend))rhythm.dataset.bend=String(bend)
@@ -461,9 +461,9 @@ export class Hud {
     const help=node('#beat-help')
     if(help.dataset.step!==step)help.dataset.step=step
     const boost=g.pingsUsed===0&&g.divePingBonus>0&&!g.y&&!low&&g.lastStrike<0
-    put('#beat-help',boost?t('ส่งเสียงครั้งแรก ไกลขึ้น '+g.divePingBonus+' ช่อง','First ping reaches '+g.divePingBonus+' extra tiles'):scan?t('ส่งเสียงหาแร่ได้ '+g.pingLimit+' ครั้งต่อเที่ยว',g.pingLimit===1?'One ping per dive to find ore':g.pingLimit+' pings per dive to find ore'):
+    put('#beat-help',boost?t('สแกนครั้งแรกไกลขึ้น '+g.divePingBonus+' ช่อง','First ping +'+g.divePingBonus+' tiles'):scan?t('สแกนหาแร่ '+g.pingLimit+' ครั้งต่อเที่ยว',g.pingLimit===1?'Ping for ore once per dive':g.pingLimit+' pings per dive to find ore'):
       home?t('ได้แร่ครบแล้ว กดกลับค่าย','Ore ready! Press Ascend'):
-      g.atBoss&&(wave||result)?sealHint:low?timing:g.atBoss?sealHint:bend?turn:g.targeting&&!streak?t('ฟาดตรงจังหวะได้แร่เพิ่ม','Finish on beat for ore'):timing)
+      g.atBoss&&(wave||result)?sealHint:low?timing:g.atBoss?sealHint:bend?turn:g.targeting&&!streak?t('ตีปิดท้ายตรงจังหวะ ได้แร่เพิ่ม','Finish on beat for +1 ore'):timing)
     const cool=Math.ceil(g.cooldown)
     const ping=node('[data-do="ping"]') as HTMLButtonElement
     const leap=node('.mine-keys [data-do="jump"]') as HTMLButtonElement
@@ -471,10 +471,10 @@ export class Hud {
     const empty=!g.pingsLeft,locked=empty||!!cool
     ping.classList.toggle('cool',locked)
     if(ping.disabled!==locked)ping.disabled=locked
-    put('.ping-name',cool&&!empty?t('รอ '+cool+' วิ','Wait '+cool+'s'):t('ส่งเสียง','Ping'))
+    put('.ping-name',cool&&!empty?t('รอ '+cool+' วิ','Wait '+cool+'s'):t('สแกน','Ping'))
     put('.ping-count',g.pingsLeft)
-    const description=empty?t('ใช้ครบแล้ว เติมให้เมื่อลงเหมืองเที่ยวใหม่','Out of pings. Refilled next dive.'):
-      t('ส่งเสียง เหลือ '+g.pingsLeft+' จาก '+g.pingLimit+' ครั้งต่อเที่ยว','Ping. '+g.pingsLeft+' of '+g.pingLimit+' left this dive.')
+    const description=empty?t('สแกนครบแล้ว ใช้ได้อีกเที่ยวหน้า','Out of pings until your next dive.'):
+      t('สแกนได้อีก '+g.pingsLeft+' จาก '+g.pingLimit+' ครั้งต่อเที่ยว','Ping. '+g.pingsLeft+' of '+g.pingLimit+' left this dive.')
     if(ping.title!==description){
       ping.title=description
       ping.setAttribute('aria-label',description)
@@ -487,14 +487,14 @@ export class Hud {
     }
     let html=''
     const idle=g.time-Math.max(g.entered,g.lastStrike,g.lastStep,g.lastPing)>1.64
-    if (g.hard) html=key('R')+t(' กลับไปตีใหม่ ต้องใช้แรงขุด '+g.resistance,' Forge a tool with '+g.resistance+' power')
+    if (g.hard) html=key('R')+t(' กลับค่าย ต้องใช้แรงขุด '+g.resistance,' Ascend. You need '+g.resistance+' power')
     else if(g.mob && g.time-g.mob.born>.46){
       const foe=SHADES[g.mob.kind],hits=Math.ceil(g.mob.hp/3)
       const progress=foe[l]+' <span>'+'◆'.repeat(hits)+'◇'.repeat(Math.ceil(foe.hp/3)-hits)+'</span>'
-      if(g.targeting)html=key('Space')+t(' ฟาด ',' Strike ')+progress
-      else if(empty)html=progress+t(' รอให้เข้าใกล้',' Wait for it to approach')
-      else if(!cool)html=key('Q')+t(' หยุด ',' Stun ')+progress
-      else html=progress+t(' ส่งเสียงใน ',' Ping in ')+cool+'s'
+      if(g.targeting)html=key('Space')+t(' กดขุดเพื่อตี',' Dig to hit ')+progress
+      else if(empty)html=progress+t(' รอให้เข้าใกล้',' Wait until it’s close')
+      else if(!cool)html=key('Q')+t(' สแกนเพื่อหยุด',' Ping to stun ')+progress
+      else html=progress+t(' สแกนได้ใน ',' Ping in ')+cool+'s'
     }
     else if(g.atBoss)html=gem(g.bossOre)+t('รางวัล ','Reward ')+ORES[g.bossOre][l]+' × 3'
     else if(targetVein){
@@ -502,10 +502,10 @@ export class Hud {
       html=gem(targetVein.i)+o[l]+' <strong>'+o.note+'</strong>'+
         (dx?' '+(dx<0?'←':'→')+Math.abs(dx):'')+(dy?' '+(dy<0?'↑':'↓')+Math.abs(dy):'')
     }
-    else if(idle&&!g.pick && sum(g.bag)>=3 && (intro||g.y>=4))html=key('R')+t(' เก็บแร่ไปตีอีเต้อ',' Bank this haul to forge')
-    else if (idle && g.p.dives===0 && g.y===0)html=g.lastPing<0?key('Q')+t(' ให้เอคโคหาแร่',' Ask Echo to ping'):key('Space')+t(' ขุดลงไป',' Dig down')
+    else if(idle&&!g.pick && sum(g.bag)>=3 && (intro||g.y>=4))html=key('R')+t(' กลับค่ายไปตีอีเต้อ',' Ascend to forge your pick')
+    else if (idle && g.p.dives===0 && g.y===0)html=g.lastPing<0?key('Q')+t(' สแกนหาแร่',' Ping to find ore'):key('Space')+t(' ขุดลงไป',' Dig down')
     else if (idle&&!g.pick&&g.y>0&&sum(g.bag)<3)html=t('เก็บแร่อีก '+(3-sum(g.bag))+' ชิ้นเพื่อตีอีเต้อ','Mine '+(3-sum(g.bag))+' more ore for your pick')
-    else if (idle&&!g.atBoss&&g.y>=6&&g.p.dives<=2)html=t('เจาะแร่ด้านข้าง ได้เพิ่ม 1 ชิ้น','Mine a side vein for 1 extra ore')
+    else if (idle&&!g.atBoss&&g.y>=6&&g.p.dives<=2)html=t('ขุดแร่ด้านข้าง ได้เพิ่ม 1 ชิ้น','Mine side veins for +1 ore')
     if(low)html=''
     // Only the air alarm can interrupt an active move. A bearing is
     // useful even after the last hint has disappeared.
@@ -536,13 +536,13 @@ export class Hud {
     if(index!==this.beatIndex || this.lastSecond!==count) {
       this.lastSecond=count
       this.beatIndex=index
-      put('#movement',preview?t('ดูก่อน ยังไม่นับคะแนน','Watch the rhythm'):
-        count?(pumping?t('เตรียมสูบลม ','Get ready '):t('เตรียมตีตอบ ','Get ready '))+count:
-        pumping?t('สูบลมเร่งไฟ','Tune the fire'):listening?t('ฟังเสียงโลหะ','Listen to the metal'):t('ตีตอบกลับ','Answer the metal'))
-      put('#fire-cue',preview?t('สูบลมตอนเลขสว่าง 4 ครั้ง แล้วฟังและตีตอบ 3 ครั้ง','Pump on all 4 lights. Listen, then copy 3 notes.'):
-        pumping?t('กดสูบลมตอนตัวเลขสว่าง','Tap Pump as each number lights up'):listening?t('ฟัง 3 เสียง ดูแสง ยังไม่ต้องตี','Watch the 3 lights. No taps yet.'):t('กดตีตอนโน้ตสว่าง เว้นช่องว่าง','Tap lit notes. Skip the gap.'))
+      put('#movement',preview?t('ดูตัวอย่างก่อนเริ่ม','Watch the demo'):
+        count?(pumping?t('เริ่มสูบลมใน ','Pump in '):t('เริ่มตีใน ','Strike in '))+count:
+        pumping?t('สูบลม 4 ครั้ง','Pump 4 times'):listening?t('จำจังหวะทั้ง 3 เสียง','Watch the lights'):t('ตีตามจังหวะที่เห็น','Repeat the rhythm'))
+      put('#fire-cue',preview?t('สูบลมตามไฟ 4 ครั้ง ฟังแล้วตีตาม 3 ครั้ง','Pump on 4 lights. Listen, then repeat 3 notes.'):
+        pumping?t('กดสูบลมตอนตัวเลขสว่าง','Tap Pump as each number lights up'):listening?t('ดูไฟก่อน ยังไม่ต้องกด','Remember the 3 notes. Wait to tap.'):t('กดตีตอนโน้ตสว่าง ข้ามช่องว่าง','Tap Strike on each light. Skip the gap.'))
       this.main.dataset.score=String(index)
-      put('.dock [data-do="strike"] span',preview?t('พร้อม เริ่มตี','Ready to start'):pumping?t('สูบลม','Pump'):listening?t('ฟัง','Listen'):t('ตีตอบ','Strike back'))
+      put('.dock [data-do="strike"] span',preview?t('เริ่มตี','Start forging'):pumping?t('สูบลม','Pump'):listening?t('ฟัง','Listen'):t('ตี','Strike'))
     }
     const beat=pumping?b:b-(listening?LISTEN_AT:REPLY_AT)
     const track=node('#hammer-track')

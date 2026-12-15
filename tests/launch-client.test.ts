@@ -211,7 +211,7 @@ test('the held relay is distinct from a failed connection before and after joini
     g.phaseTo('birth')
     const form=birth(ui)
     assert.ok(top(ui).includes('aria-label="'+(th?'กลับ':'Back')+'"'))
-    assert.match(form,th?/เข้าคิวจารึก/:/Queue etch/)
+    assert.match(form,th?/เข้าคิวจารึก/:/Queue on device/)
     assert.match(form,th?/เปลี่ยนชื่อไม่ได้/:/locks the name/)
     g.phaseTo('hall')
     const page=hall(ui)
@@ -223,7 +223,7 @@ test('the held relay is distinct from a failed connection before and after joini
   g.phaseTo('birth')
   assert.ok(net.etch(dna))
   await net.refresh()
-  assert.match(birth(ui),/Waiting for test gas/)
+  assert.match(birth(ui),/Waiting for Testnet gas/)
   assert.doesNotMatch(birth(ui),/data-do="etch"|data-do="rename"/)
   connected=false
   await net.refresh()

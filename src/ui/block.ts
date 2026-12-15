@@ -35,7 +35,7 @@ export class BlockRound {
     audio.playGems([ore])
     if(this.state==='idle'||this.state==='won')return
     if(this.state==='retry'){this.entered=[];this.state='answer'}
-    if(this.notes[this.entered.length]!==ore){this.state='retry';return}
+    if(this.notes[this.entered.length]!==ore){this.entered=[];this.state='retry';return}
     this.entered.push(ore)
     if(this.entered.length===this.notes.length){
       this.state='won'
@@ -55,12 +55,12 @@ export class BlockRound {
     const win=this.state==='won'
     if(root.dataset.mode!==this.state)root.dataset.mode=this.state
     root.querySelector('[role=status]')!.textContent=
-      listening?t('จำเสียงและลำดับแร่ที่สว่าง','Remember which gems light up.') :
-      win&&bonus?t('ถูกครบ! กลับค่ายแล้วลงเหมือง สแกนครั้งแรกไกลขึ้น '+bonus+' ช่อง','Perfect! Return to camp and dive. First ping +'+bonus+' tiles.'):
-      win?t('ถูกทั้ง 4 เสียง! โหลดบล็อกใหม่ได้เลย','All four correct! Refresh for another block.') :
-      this.state==='retry'?t('พลาดแล้ว เริ่มจากตัวแรกอีกที','Try again from the first note.') :
+      listening?t('จำลำดับที่แร่สว่าง รอให้ครบ 4 เสียง','Watch the gems. Wait for all 4 notes.') :
+      win&&bonus?t('ถูกครบ! กลับค่ายแล้วลงเหมือง สแกนครั้งแรก +'+bonus+' ช่อง','Matched! Go back and dive. First ping +'+bonus+(bonus===1?' tile':' tiles')):
+      win?t('ถูกครบทั้ง 4 เสียง!','All 4 notes matched!') :
+      this.state==='retry'?t('ลองใหม่ตั้งแต่เสียงแรก หรือกดฟังอีกครั้ง','Start at the first note or press Replay.') :
       this.state==='answer'?t('ตาคุณแล้ว แตะแร่ตามลำดับ','Your turn. Tap the gems in order.') :
-      t('ฟัง 4 เสียง แล้วแตะแร่ตามลำดับ','Listen, then tap the four notes in order.')
+      t('กดฟังทำนอง แล้วแตะแร่ตามลำดับที่สว่าง','Play the melody, then tap the gems in the same order.')
     root.querySelector('[data-do=melody] span')!.textContent=this.state==='idle'?
       t('ฟังทำนอง','Play melody'):t('ฟังอีกครั้ง','Replay')
     root.querySelectorAll<HTMLElement>('.block-keys button').forEach((key,i)=>{
