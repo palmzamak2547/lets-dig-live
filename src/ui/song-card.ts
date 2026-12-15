@@ -43,7 +43,8 @@ export async function songCard(song:MainSong, lang:Lang, proof?:DuetProof){
   }
   label((proof?'KUB DUET':'KUB')+'  #'+song.block,711,42,proof?mint:amber)
   label(th?'จำได้ไหมทั้ง 4 เสียง?':'Can you echo 4 notes?',800,65,paper)
-  label((th?'เคาะถูก สแกนไกลขึ้น ':'Match all four for +')+scanBonus(song)+(th?' ช่อง':' tiles'),864,41,mint)
+  const bonus=scanBonus(song)
+  label(th?'เคาะถูก สแกนไกลขึ้น '+bonus+' ช่อง':'First Ping reaches '+bonus+(bonus===1?' tile':' tiles')+' farther',864,41,mint)
   const qr=QRCode.create(cardURL(location.origin,song,lang,proof),{errorCorrectionLevel:'M'}).modules
   const step=Math.floor(356/(qr.size+8))
   const margin=Math.floor((356-qr.size*step)/2)

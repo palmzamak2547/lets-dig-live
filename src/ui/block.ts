@@ -56,7 +56,7 @@ export class BlockRound {
     if(root.dataset.mode!==this.state)root.dataset.mode=this.state
     root.querySelector('[role=status]')!.textContent=
       listening?t('จำลำดับที่แร่สว่าง รอให้ครบ 4 เสียง','Watch the gems. Wait for all 4 notes.') :
-      win&&bonus?t('ถูกครบ! กลับค่ายแล้วลงเหมือง สแกนครั้งแรก +'+bonus+' ช่อง','Matched! Go back and dive. First ping +'+bonus+(bonus===1?' tile':' tiles')):
+      win&&bonus?t('ถูกครบ! กลับค่ายแล้วลงเหมือง สแกนครั้งแรกไกลขึ้น '+bonus+' ช่อง','Matched! Go back and dive. Your first Ping reaches '+bonus+(bonus===1?' tile':' tiles')+' farther.'):
       win?t('ถูกครบทั้ง 4 เสียง!','All 4 notes matched!') :
       this.state==='retry'?t('ลองใหม่ตั้งแต่เสียงแรก หรือกดฟังอีกครั้ง','Start at the first note or press Replay.') :
       this.state==='answer'?t('ตาคุณแล้ว แตะแร่ตามลำดับ','Your turn. Tap the gems in order.') :

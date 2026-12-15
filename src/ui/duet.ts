@@ -59,9 +59,22 @@ export class Duet {
       else if(action==='save')this.save()
       else if(action==='copy-tx'||action==='copy-address'){
         const value=action==='copy-tx'?this.proof?.tx:this.proof?.contract
-        if(value)void navigator.clipboard.writeText(value).then(()=>{
+        if(!value)return
+        const manual=()=>{
+          const field=document.createElement('input')
+          field.readOnly=true
+          field.value=value
+          field.setAttribute('aria-label',target.textContent??'')
+          field.style.cssText='display:block;width:100%;min-width:0;font:inherit;user-select:text'
+          target.replaceWith(field)
+          field.focus()
+          field.select()
+          field.addEventListener('click',()=>field.select())
+        }
+        if(!navigator.clipboard?.writeText)return manual()
+        void navigator.clipboard.writeText(value).then(()=>{
           target.textContent=textFor(this.language())('คัดลอกแล้ว','Copied')
-        }).catch(()=>{target.textContent=value})
+        },manual)
       }
       else if(action&&!this.lock)void this.run(action)
     })
@@ -162,25 +175,25 @@ export class Duet {
       'wallet-failed':t('ยังเชื่อมไม่ได้ ลองเปิดลิงก์เกมใน KUB Wallet','Can’t connect. Try the game link inside KUB Wallet.'),
       'pending':t('รอการยืนยัน อย่าส่งซ้ำ','Waiting for confirmation. Do not resend.'),
       'funds':t('KUB ไม่พอสำหรับค่าแก๊ส','Insufficient KUB for gas.'),
-      'wrong-network':t('เปลี่ยนเป็น KUB Mainnet เพื่อจารึก','Switch to KUB Mainnet to engrave.'),
+      'wrong-network':t('เปลี่ยนเป็น KUB Mainnet เพื่อบันทึกทำนอง','Switch to KUB Mainnet to save your melody.'),
       'wrong-code':t('ยังตรวจสอบสัญญาไม่ได้ เล่นฟรีต่อได้เลย','Can’t verify the contract. You can still play for free.'),
       'no-wallet':t('เปิดเกมในเบราว์เซอร์ของ KUB Wallet หรือ MetaMask','Open the game inside KUB Wallet or MetaMask.'),
       'rejected':t('คุณยกเลิกแล้ว','Cancelled in wallet.'),
       'wallet-busy':t('มีคำขอค้างอยู่ในกระเป๋า','Check the open wallet request.'),
       'account-changed':t('บัญชีเปลี่ยน กรุณาเชื่อมต่อใหม่','Account changed. Reconnect.'),
-      'duplicate':t('กระเป๋านี้จารึกทำนองนี้แล้ว','This wallet has already engraved this song.'),
+      'duplicate':t('คุณบันทึกทำนองนี้ด้วยกระเป๋านี้แล้ว','You’ve already saved this melody with this wallet.'),
       'pending-confirmation':t('ยังไม่ทราบผล ดูประวัติในกระเป๋า อย่าส่งซ้ำ','Result unknown. Check your wallet. Do not resend.'),
       'fee-limit':t('แก๊สเกินเพดาน 0.05 KUB','Gas exceeds the 0.05 KUB limit.'),
       'expired':t('กรุณาตรวจค่าแก๊สใหม่','Review the latest fee.'),
       'reverted':t('ธุรกรรมไม่สำเร็จ ดูรายละเอียดในกระเป๋า','Transaction reverted. Check wallet activity.'),
     }
     const p=(s:string)=>'<p>'+s+'</p>'
-    const heading=review||tx||this.mobile?.review||this.team&&!proof?t('จารึกบน KUB','Engrave on KUB'):proof?t('ทำนองคู่','Duet'):t('การ์ดทำนอง','Melody card')
+    const heading=review||tx||this.mobile?.review||this.team&&!proof?t('บันทึกทำนองบน KUB','Save melody on KUB'):proof?t('ทำนองคู่','Duet'):t('การ์ดทำนอง','Melody card')
     const card=!review&&!tx&&!this.lock&&!this.checking
     let body=card?'<div class="duet-card"><img hidden alt="'+t('ให้เพื่อนสแกนเพื่อเล่นทำนองนี้','Scan to play this melody')+'"></div>'+
       '<div class="duet-give">'+option('copy',t('คัดลอกคำท้า','Copy challenge'))+
       option('save',t('บันทึกรูป','Save image')).replace('<button ','<button hidden ')+'</div>':''
-    if(proof)body+=p(t('ผู้จารึกคนแรก ','First miner ')+short(proof.first)+'<br>'+t('จารึกแล้ว '+proof.count+' คน',proof.count===1n?'One player':proof.count+' players'))+
+    if(proof)body+=p(t('คนแรกที่บันทึก ','First saved by ')+short(proof.first)+'<br>'+t('บันทึกแล้ว '+proof.count+' คน',proof.count===1n?'One player':proof.count+' players'))+
       txLink(proof.tx,t('ดูหลักฐานบน KUB Scan','View on KUB Scan'))+
       '<div class="duet-give">'+option('copy-address',t('คัดลอกสัญญา','Copy contract'))+
       option('copy-tx',t('คัดลอกธุรกรรม','Copy game tx'))+'</div>'
@@ -199,14 +212,14 @@ export class Duet {
         '<a href="https://kubscan.com/address/'+quote.to+'" target="_blank" rel="noreferrer">'+t('สัญญา ','Contract ')+short(quote.to!)+'</a>'+
         p(t('ไม่โอน KUB จ่ายเฉพาะค่าแก๊ส','No KUB transfer. You only pay gas.'))+
         '<strong>'+t('แก๊สที่ขอสูงสุด ','Requested gas up to ')+fee+' KUB</strong>'+
-        (quote.balance>=cost?option('sign',t('ยืนยันในกระเป๋า','Review in wallet')):
+        (quote.balance>=cost?option('sign',t('ตรวจค่าแก๊สในกระเป๋า','Review fee in wallet')):
           p(t('KUB ไม่พอสำหรับค่าแก๊ส','Insufficient KUB for gas.')))
     }else{
       if(err)body+=p(message[err]??t('ตรวจสอบไม่ได้ในขณะนี้ ไม่มีการส่งอัตโนมัติ','Check unavailable. No automatic submission.'))
       if(err==='wrong-network')body+=option('switch',t('เปลี่ยนเป็น KUB Mainnet','Switch to KUB Mainnet'))
       else if(!['duplicate','pending-confirmation','wrong-code','no-wallet'].includes(err)){
-        body+=p(t('จารึกเพื่อเพิ่มเสียงประสาน มีค่าแก๊ส ที่อยู่กระเป๋าจะเป็นสาธารณะ','Engrave to add a harmony. This costs gas and reveals your wallet address.'))+
-          option('connect',t('ดูค่าแก๊สก่อนจารึกบน KUB','Check gas to engrave on KUB'))
+        body+=p(t('บันทึกทำนองให้เพื่อนเล่นพร้อมเสียงประสาน มีค่าแก๊สและคนอื่นจะเห็นที่อยู่กระเป๋า','Save your melody so friends can hear the harmony. You pay gas and your wallet address becomes public.'))+
+          option('connect',t('ดูค่าแก๊สก่อนบันทึกบน KUB','Check gas before saving on KUB'))
       }
     }
     const m=this.mobile
@@ -229,15 +242,15 @@ export class Duet {
       const {wallet,quote,create}=r
       const fee='0.'+(quote.gas*quote.gasPrice).toString().padStart(18,'0').replace(/0+$/,'')
       body='<strong>'+(create?t('สร้างสัญญาเกม (1 จาก 2)','Create game contract (1 of 2)'):
-        t('สัญญาพร้อมแล้ว บันทึกทำนองได้เลย','Your contract is ready to save this melody'))+'</strong>'+
+        t('สัญญาพร้อมแล้ว บันทึกทำนองได้เลย','The game contract is ready.'))+'</strong>'+
         p(t('กระเป๋า ','Wallet ')+short(wallet.address))+
         '<a href="https://kubscan.com/address/'+quote.to+'" target="_blank" rel="noreferrer">'+
         (create?t('ตัวสร้างสัญญา ','Factory '):t('สัญญาเกม ','Game contract '))+short(quote.to!)+'</a>'+
         p(t('ค่าแก๊สโดยประมาณ ','Estimated gas ')+fee+' KUB')+
         p(t('ตรวจยอดจริงในแอป ถ้าเกิน 0.05 KUB ให้ยกเลิก','Check the final fee in the app. Cancel above 0.05 KUB.'))+
-        (quote.balance>=quote.gas*quote.gasPrice?option('mobile-sign',create?t('ตรวจค่าแก๊สก่อนสร้างสัญญา','Review deployment'):t('ยืนยันบันทึกทำนอง','Review melody')):p(message.funds))
+        (quote.balance>=quote.gas*quote.gasPrice?option('mobile-sign',create?t('ตรวจค่าแก๊สก่อนสร้างสัญญา','Review contract fee'):t('บันทึกทำนองนี้','Save this melody')):p(message.funds))
     }else if(!this.lock&&!this.checking&&!tx&&!review&&!(proof&&this.mine)&&(this.team||project)){
-      if(this.team&&!proof)body=p(t('ครั้งแรกสร้างสัญญา แล้วบันทึกทำนองแยกกัน จ่ายเฉพาะค่าแก๊ส ที่อยู่จะเป็นสาธารณะ','Create the game contract once, then save your melody. Each step costs gas. Your wallet address will be public.'))+(err?p(message[err]??t('กรุณาลองตรวจใหม่','Check again.')):'')
+      if(this.team&&!proof)body=p(t('คนแรกต้องสร้างสัญญาเกมก่อนบันทึกทำนอง แต่ละขั้นมีค่าแก๊สและคนอื่นจะเห็นที่อยู่กระเป๋า','Only the first player creates the contract. Saving a melody is a separate step. Both cost gas and show your wallet address publicly.'))+(err?p(message[err]??t('ลองอีกครั้ง','Try again.')):'')
       if(err==='wrong-network'&&this.team&&!proof)body+=option('switch',t('เปลี่ยนเป็น KUB Mainnet','Switch to KUB Mainnet'))
       else if(err!=='duplicate')body+=option('mobile',t('เชื่อม KUB Wallet','Connect KUB Wallet'))
       if(this.team&&!proof&&!['wrong-network','duplicate'].includes(err)&&

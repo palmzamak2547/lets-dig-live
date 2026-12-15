@@ -469,7 +469,7 @@ export class Hud {
     const help=node('#beat-help')
     if(help.dataset.step!==step)help.dataset.step=step
     const boost=g.pingsUsed===0&&g.divePingBonus>0&&!g.y&&!low&&g.lastStrike<0
-    put('#beat-help',boost?t('สแกนครั้งแรกไกลขึ้น '+g.divePingBonus+' ช่อง','First ping +'+g.divePingBonus+' tiles'):scan?t('สแกนหาแร่ '+g.pingLimit+' ครั้งต่อเที่ยว',g.pingLimit===1?'Ping for ore once per dive':g.pingLimit+' pings per dive to find ore'):
+    put('#beat-help',boost?t('กดสแกนหาแร่ ไกลขึ้น '+g.divePingBonus+' ช่อง','Ping finds ore '+g.divePingBonus+(g.divePingBonus===1?' tile':' tiles')+' farther away'):scan?t('สแกนหาแร่ '+g.pingLimit+' ครั้งต่อเที่ยว',g.pingLimit===1?'Ping for ore once per dive':g.pingLimit+' pings per dive to find ore'):
       home?t('ได้แร่ครบแล้ว กดกลับค่าย','Ore ready! Press Ascend'):
       g.atBoss&&(wave||result)?sealHint:low?timing:g.atBoss?sealHint:bend?turn:g.targeting&&!streak?t('ตีปิดท้ายตรงจังหวะ ได้แร่เพิ่ม','Finish on beat for +1 ore'):timing)
     const cool=Math.ceil(g.cooldown)
@@ -546,9 +546,9 @@ export class Hud {
       this.beatIndex=index
       put('#movement',preview?t('ดูตัวอย่างก่อนเริ่ม','Watch the demo'):
         count?(pumping?t('เริ่มสูบลมใน ','Pump in '):t('เริ่มตีใน ','Strike in '))+count:
-        pumping?t('สูบลม 4 ครั้ง','Pump 4 times'):listening?t('จำจังหวะทั้ง 3 เสียง','Watch the lights'):t('ตีตามจังหวะที่เห็น','Repeat the rhythm'))
-      put('#fire-cue',preview?t('สูบลมตามไฟ 4 ครั้ง ฟังแล้วตีตาม 3 ครั้ง','Pump on 4 lights. Listen, then repeat 3 notes.'):
-        pumping?t('กดสูบลมตอนตัวเลขสว่าง','Tap Pump as each number lights up'):listening?t('ดูไฟก่อน ยังไม่ต้องกด','Remember the 3 notes. Wait to tap.'):t('กดตีตอนโน้ตสว่าง ข้ามช่องว่าง','Tap Strike on each light. Skip the gap.'))
+        pumping?t('สูบลม 4 ครั้ง','Pump 4 times'):listening?t('ดูจังหวะไฟ','Watch the lights'):t('ตีตามจังหวะ','Repeat the rhythm'))
+      put('#fire-cue',preview?t('สูบลม 4 ครั้ง แล้วตีตามจังหวะไฟ 3 ครั้ง','Pump 4 times. Watch the flashes, then strike 3 times.'):
+        pumping?t('กดสูบลมตอนตัวเลขสว่าง','Tap Pump as each number lights up'):listening?t('ดูไฟกะพริบ 3 ครั้ง ยังไม่ต้องกด','Watch 3 flashes. Wait to tap.'):t('กดตีตอนไฟสว่าง เว้นช่องว่าง','Tap Strike on each flash. Skip the gap.'))
       this.main.dataset.score=String(index)
       put('.dock [data-do="strike"] span',preview?t('เริ่มตี','Start forging'):pumping?t('สูบลม','Pump'):listening?t('ฟัง','Listen'):t('ตี','Strike'))
     }

@@ -3,7 +3,7 @@ import { strict as assert } from 'node:assert'
 import { DigGame, MAX_MIX } from '../src/core/game.ts'
 import { stats } from '../src/core/dna.ts'
 import { fresh } from '../src/core/profile.ts'
-import { birth,shop,forge,type PanelState } from '../src/ui/panels.ts'
+import { birth,camp,shop,forge,type PanelState } from '../src/ui/panels.ts'
 import { platePose,pressAt,setPlate } from '../src/ui/press.ts'
 
 test('each moving panel stays inside its resting bounds on approach, rebound and exit from every corner',()=>{
@@ -57,6 +57,22 @@ function counter(l:string){
   g.jump(6)
   return {g,prefs:{lang:l}} as PanelState
 }
+
+test('earning the melody bonus leaves the first dive objective visible in both languages',()=>{
+  for(const lang of ['th','en']){
+    const data=counter(lang)
+    data.net={state:{}} as PanelState['net']
+    data.g.p.met=false
+    data.g.nextPingBonus=4
+    const intro=camp(data)
+    assert.match(intro,lang==='en'?/Bring back 3 pieces of ore/:/ขุดแร่ 3 ชิ้นแล้วกลับค่าย/)
+    assert.equal(data.g.nextPingBonus,4)
+    data.g.p.met=true
+    assert.match(camp(data),lang==='en'?/First Ping range \+4 tiles/:/ระยะสแกนครั้งแรก \+4 ช่อง/)
+    data.g.nextPingBonus=1
+    assert.match(camp(data),lang==='en'?/\+1 tile<\//:/\+1 ช่อง/)
+  }
+})
 
 test('the purse counts up without temporarily changing fixed sale and upgrade prices',()=>{
   const data=counter('th')

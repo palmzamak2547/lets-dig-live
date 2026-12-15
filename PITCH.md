@@ -9,7 +9,15 @@
 3. **40 ถึง 57 วินาที KUB** เปิด [บล็อก 37888936](https://kubscan.com/block/37888936) เทียบเลขกับในเกม “ใครสแกน QR นี้ก็ได้โจทย์เดียวกัน เพราะ KUB คำนวณรหัสทำนองจากข้อมูลชุดเดียวกัน เกมตรวจซ้ำก่อนให้โบนัส รอบนี้ใช้การอ่าน ไม่มีการส่งธุรกรรมจากผู้เล่น”
 4. **57 ถึง 70 วินาที AI** “ได้ยินเสียงแร่ที่เพิ่งเล่นไหมครับ? เราใช้ ElevenLabs ทำเสียงไว้ล่วงหน้า ใช้ Codex ช่วยเขียนเกมและทดสอบ เช่น ถ้าสัญญาณขาดต้องยังฝึกทำนองได้ แต่ไม่ได้โบนัสจากข้อมูลที่ตรวจไม่ได้” เตรียม [ไฟล์กำกับเสียง](public/audio/manifest.json) และ [ตัวอย่างการทดสอบ](tests/mainnet.test.ts)
 5. **70 ถึง 82 วินาที สองเชน** “ข้อมูลจาก [Solana](https://explorer.solana.com/block/481659466) เปลี่ยนโน้ตได้ ส่วนยอดโอน USDT สาธารณะบน KUB กำหนดระยะเพิ่ม รอบนี้ได้ 1 ช่องจากทำนอง บวก 3 ช่องจากยอดโอน ไม่มีการเก็บเงิน”
-6. **82 ถึง 90 วินาที ก้าวต่อไป** “เราอยากให้คนที่เล่นจบฝากทำนองประจำอีเต้อไว้บน KUB ให้เพื่อนมาเล่นต่อได้ แม้เจ้าของจะออกจากเกมไปแล้ว”
+6. **82 ถึง 90 วินาที รายได้** “เราอยากลองขายสกินอีเต้อคริสตัล ตีแล้วเสียงเหมือนระฆัง ส่วนคนเล่นฟรีก็ขุดได้แรงเท่ากันครับ”
+
+**If the judges ask how we’d earn money**
+
+“Picture a crystal pickaxe that rings like a bell. You could try it at the forge and pay us once to keep the look and sound. The free pick hits just as hard.”
+
+We haven’t sold any skins. Our first test would measure how many players buy after hearing the preview. In-game coins pay for upgrades. A KUB network fee pays for the optional transaction to save a melody. Tipjai earns nothing from that fee. The USDT transfer is public data that changes the puzzle.
+
+Two precedents informed this idea. [Deep Rock Galactic](https://store.steampowered.com/app/2291670/Deep_Rock_Galactic__Supporter_II_Upgrade/) offers a pickaxe paint job in a supporter pack. [Beat Saber](https://blog.playstation.com/2023/10/30/rock-out-to-the-rolling-stones-now-on-beat-saber/) offers individual songs and packs. We still need to test whether our own players want to buy a skin.
 
 ดู [วิธีตรวจสอบ](docs/CHAIN.md#mainnet-challenge) และ [เกณฑ์ของผู้จัด](https://builder-hub-three.vercel.app/llms-full.txt) เปิด [วิธีตรวจธุรกรรม DigDuet](docs/CHAIN.md#digduet) ถ้าหลักฐานผ่าน ให้กรรมการเปิดลิงก์คำท้าบนมือถือแล้วเคาะตอบเพื่อฟังเสียงประสาน เปิดธุรกรรม Engraved บน KUB Scan ให้เห็นผู้จารึก บล็อก และทำนอง ถ้ายังไม่มีธุรกรรม ให้สาธิตเฉพาะรอบฟรีที่คำนวณ SHA-256 ผ่าน `eth_call` ห้ามนำธุรกรรม USDT ของบุคคลอื่นมาอ้างเป็นการจ่ายเงินในเกม ถ้าเกมขึ้นตัวอย่างที่บันทึกไว้ทั้งรอบ ให้บอกว่าเป็นรอบฝึก หากมีเพียงบางแหล่ง ให้ชี้เฉพาะที่ปรากฏ ระบบจารึกบน Testnet แยกจากโจทย์นี้
 

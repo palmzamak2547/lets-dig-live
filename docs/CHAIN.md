@@ -19,7 +19,7 @@ The Worker reads [PublicNode](https://solana.publicnode.com/) first. If the tran
 
 ## DigDuet
 
-[Play the four notes](https://lets-dig.palmzamak2547.workers.dev/?song=k37888936-s481659466-u&lang=th). No wallet request appears on entry. Match them to earn the longer scan, then either dive or open **Melody card**. Save a picture or copy the link for another player. Its QR opens the same puzzle, and the recipient must earn the bonus independently. Only verified receipts add a duet to the link. To publish the melody, choose **Check gas to engrave on KUB**. A player with an injected wallet can review the account, contract and requested gas before sending a zero-value call. Rejecting the wallet leaves the reward intact. Daily and recorded rounds do not offer engraving.
+[Play the four notes](https://lets-dig.palmzamak2547.workers.dev/?song=k37888936-s481659466-u&lang=th). No wallet request appears on entry. Match them to extend your first Ping on the next dive. Open **Melody card** to save a picture or share the puzzle. Friends can play for free and earn their own bonus. Only verified receipts add a duet to the link. To save a melody on KUB, choose **Check gas before saving on KUB**. Review the account, contract and gas fee before approving a zero-value call. Cancelling keeps your bonus. Daily and recorded rounds have no save option.
 
 On a computer with Chrome, run `node --import tsx scripts/chain/card-check.ts` to play the public guest challenge and save `work/verification/melody.png`. Scan the picture on a second phone. Both devices should show block 37888936 and the same four notes. This check never connects a wallet.
 

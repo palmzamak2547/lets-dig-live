@@ -91,8 +91,8 @@ export function camp({g,prefs,net}:PanelState) {
     : p.seals<SEALS.length
       ? t('เปิดผนึกชั้น ','Break the seal on floor ')+SEALS[p.seals]/ROWS
       : t('เปิดครบทั้ง 3 ผนึกแล้ว','All 3 seals open')
-  const goalHint=g.nextPingBonus?'<small class="first-goal">'+t('สแกนครั้งแรก +','First ping +')+g.nextPingBonus+t(' ช่อง',' tiles')+'</small>':
-    first?'<small class="first-goal">'+t('ขุดแร่ 3 ชิ้นแล้วกลับค่าย','Bring back 3 pieces of ore')+'</small>':''
+  const goalHint=first?'<small class="first-goal">'+t('ขุดแร่ 3 ชิ้นแล้วกลับค่าย','Bring back 3 pieces of ore')+'</small>':
+    g.nextPingBonus?'<small class="first-goal">'+t('ระยะสแกนครั้งแรก +','First Ping range +')+g.nextPingBonus+t(' ช่อง',g.nextPingBonus===1?' tile':' tiles')+'</small>':''
   const stops=g.liftStops,stop=g.destination
   const lift=stops.length>1?'<label class="journal-key chapter-key lift-select">'+icon('dive')+
     region[stratumAt(stop)][l]+' <span aria-hidden="true">▾</span><select id="lift-stop" aria-label="'+
@@ -394,7 +394,7 @@ function mainHall(view:MainView,l:Settings['lang'],daily:boolean,duet?:PanelStat
   const units=song.transfer?.units.padStart(7,'0')
   const reward=!ready?t('เชื่อมต่อไม่ได้ ลองเล่นตัวอย่างโดยไม่มีโบนัส','Connection unavailable. Practice round without bonuses.'):
     daily?t('รอบฝึกซ้อม ไม่มีโบนัสในเหมืองรายวัน','Practice only in the daily mine'):
-    t('ถูกครบ 4 เสียง สแกนหาแร่ครั้งหน้าไกลขึ้น '+bonus+' ช่อง','Match all 4 to scan '+bonus+' extra '+(bonus===1?'tile':'tiles')+' for ore on your next dive.')
+    t('แตะถูกครบ 4 เสียง ลงเหมืองรอบหน้าจะสแกนครั้งแรกได้ไกลขึ้น '+bonus+' ช่อง','Match all 4 notes. On your next dive, your first Ping reaches '+bonus+(bonus===1?' tile':' tiles')+' farther.')
   const share=ready&&typeof location!=='undefined'&&location.protocol==='https:'?cardURL(location.origin,song,l):''
   const seal=ready&&!daily&&duet?btn('duet',duet.proof?t('ดูคำท้า','View duet'):t('การ์ดทำนอง','Melody card'),'',undefined,'cyan engrave'):''
   const mark=ready&&!daily&&duet?duet.label(l):''
@@ -407,7 +407,7 @@ function mainHall(view:MainView,l:Settings['lang'],daily:boolean,duet?:PanelStat
       (song.slotSource==='reference'?t(' (บันทึกไว้)',' (saved)'):song.slotSource==='cache'?t(' (แคช)',' (cached)'):''),
       String(song.solana.slot)):'')+
     (song.transfer&&units?link('https://kubscan.com/tx/'+song.transfer.tx,'USDT',units.slice(0,-6)+'.'+units.slice(-6)):'')+'</div>'+
-    (ready&&song.transfer&&!daily?'<small>'+t('จำทำนอง +1 ช่อง ยอดโอน USDT ที่มีอยู่แล้ว +'+(bonus-1)+' ช่อง','Match +1 tile. An existing USDT transfer adds '+(bonus-1)+' more.')+'</small>':'')+
+    (ready&&song.transfer&&!daily?'<small>'+t('แตะถูก +1 ช่อง ข้อมูลการโอน USDT เดิมเพิ่มอีก '+(bonus-1)+' ช่อง คุณไม่ต้องจ่ายเงิน','Match for 1 tile. A past USDT transfer adds '+(bonus-1)+' more. No payment needed.')+'</small>':'')+
     (mark?'<small class="duet-mark">'+esc(mark)+'</small>':'')+
     inviteLink(ready&&!daily&&duet?.link()||share,t)+'</section></div>'+foot
 }
