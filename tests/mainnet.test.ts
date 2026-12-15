@@ -37,7 +37,7 @@ test('Mainnet sends only fixed reads, rejects wrong chains and never replaces a 
     const {id,method,params}=JSON.parse(String(options.body))
     methods.push(method)
     let result
-    if(url==='https://api.mainnet.solana.com'){
+    if(url==='https://api.mainnet.solana.com'||url==='https://solana-rpc.publicnode.com'){
       if(missing)throw Error('offline')
       result=method==='getGenesisHash'?'5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d':
         method==='getSlot'?duet.solana!.slot:{blockhash:duet.solana!.hash}

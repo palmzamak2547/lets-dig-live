@@ -30,7 +30,7 @@ test('Solana reads only finalized public metadata on one deadline', async t => {
     }] },
   ])
   for (const { url, init } of calls) {
-    assert.equal(url, 'https://api.mainnet.solana.com')
+    assert.equal(url, 'https://solana-rpc.publicnode.com')
     assert.equal(init.method, 'POST')
     assert.equal(init.redirect, 'error')
     assert.deepEqual(init.headers, { 'content-type': 'application/json' })
@@ -98,6 +98,25 @@ test('HTTP errors, oversized bodies, malformed JSON and mismatched RPC responses
     results[0] = bad
     await assert.rejects(solanaBlock())
   }
+})
+
+test('Transport failure restarts from genesis with the same pinned slot and deadline',async t=>{
+  const endpoints:string[]=[]
+  let deadline:AbortSignal|undefined
+  t.mock.method(globalThis,'fetch',async(url:string,init:RequestInit)=>{
+    const {id,params}=JSON.parse(String(init.body))
+    endpoints.push(url+' '+id)
+    deadline??=init.signal!
+    assert.equal(init.signal,deadline)
+    if(endpoints.length===2)return new Response(null,{status:503})
+    if(id===3)assert.equal(params[0],slot)
+    return Response.json({id,jsonrpc:'2.0',result:[genesis,slot+100,{blockhash:hash}][id-1]})
+  })
+  assert.deepEqual(await solanaBlock(slot),{slot,hash})
+  assert.deepEqual(endpoints,[
+    'https://solana-rpc.publicnode.com 1','https://solana-rpc.publicnode.com 2',
+    'https://api.mainnet.solana.com 1','https://api.mainnet.solana.com 2','https://api.mainnet.solana.com 3',
+  ])
 })
 
 test('One expired deadline halts the whole lookup', async t => {

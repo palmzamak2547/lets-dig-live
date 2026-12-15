@@ -13,6 +13,8 @@ Open [a new round](https://lets-dig.palmzamak2547.workers.dev/?song=mainnet&lang
 
 Use `npm run kub:mainnet` to repeat the direct reads, check the USDT receipt and compare the recording. Add `-- --public` to compare the hosted route too. Run `npm run test:song` for offline tests. A fresh round may omit an unavailable partner. Its links show the sources actually used. Shared rounds require the exact requested inputs. When a read fails, the labelled recorded example stays playable with no new bonus. A new round can repeat within the 15 second cache. A QR contains public coordinates only.
 
+The Worker reads [PublicNode](https://solana.publicnode.com/) first. If the transport is unavailable, it restarts at the [Solana RPC](https://solana.com/docs/references/clusters) within the same four seconds. Invalid genesis and block data fail closed. No player identifier is included in the reads.
+
 ## Testnet
 
 ## Block melody
