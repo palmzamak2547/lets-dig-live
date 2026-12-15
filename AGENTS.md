@@ -4,6 +4,10 @@
 
 ## Phone wallet on 15 December 2026
 
+Source `7a941f5`, delivery `b458365` and public version `35e38aed0005fa6ee519` passed the 11 checks, including 419 units and 46 contract cases. The edge initially missed one file and then verified all 375 current assets. The public relay closed with code 3000 while localhost paired. Check the production domain in Reown and test the real public URL before relying on external pairing.
+
+In-app approval prefers the announced KUB provider. See `src/chain/duet-wallet.ts` and `tests/duet-inapp.test.ts`. Keep origin checks, account checks and the fresh lookup before each send. In `src/chain/duet.ts`, independent reads can overlap. See `tests/duet-latency.test.ts`. In three alternating read-only samples per implementation on the same computer, the median factory estimate fell from 919 to 187 ms. This excludes user approvals and confirmation time. Local Anvil verified both adapters through two explicit actions and a separate guest replay.
+
 The team can use [the mobile round](https://lets-dig.palmzamak2547.workers.dev/?song=k37888936-s481659466-u&team=1&lang=en) after a build with a public Reown project ID. See [DigDuet](docs/CHAIN.md#digduet). Never start both deployment paths. If the owner uses KUB Wallet, check the deterministic factory target before even considering the dedicated local wallet. No signing on the team's behalf outside the separately limited operator approval. The UI asks for confirmation again after deployment. Only the verified engraving can supply the game hash. The owner must check the final smart wallet gas fee. Public server spending stays paused.
 
 The isolated mobile test used two explicit actions with local Anvil, copy checks for the verified contract and game hash, and a guest replay without a wallet. A WalletConnect session reached the app links without requesting a signature. Neither is Mainnet evidence. Keep `src/chain/mobile-review.ts`, `duet.ts` and the receipt check in `scripts/chain/duet-proof.ts` aligned. For a lost response first check the wallet activity and the bounded event lookup. Do not include a pairing URI in logs, screenshots or exported saves.

@@ -16,6 +16,7 @@ const wait=(time:number)=>new Promise(resolve=>setTimeout(resolve,time))
 const project=import.meta.env?.VITE_WALLETCONNECT_PROJECT_ID
 const chain=()=>import('../chain/duet.ts')
 const connector=()=>import('../chain/duet-wallet.ts')
+const mobileReview=()=>import('../chain/mobile-review.ts')
 const option=(id:string,label:string)=>'<button '+(id==='save'?'hidden ':'')+'type="button" class="btn '+(id==='connect'?'cyan':'gold')+'" data-duet="'+id+'"><span>'+label+'</span></button>'
 
 // The Hall can redraw during a wallet hand-off. Keep the review outside the HUD.
@@ -26,6 +27,8 @@ export class Duet {
   private mobile?:MobileReview
   private pair?:[string,string]
   private sent=false
+  private signing=false
+  private connecting=false
   private current?:MainSong
   private pending?:Hex
   private lock=false
@@ -73,6 +76,9 @@ export class Duet {
     this.verification=''
     this.checking=false
     if(!song)return
+    // Load the small review and injected adapter while the team plays. Neither
+    // asks for an account or dials a relay until the player presses Connect.
+    if(this.team)void Promise.all([connector(),mobileReview()]).catch(()=>{})
     const params=new URLSearchParams(location.search)
     const tx=params.get('song')===mainKey(song)?params.get('duet'):null
     let mine:string|null=null
@@ -153,7 +159,7 @@ export class Duet {
     const review=this.review
     const err=this.notice
     const message:Record<string,string>={
-      'wallet-failed':t('เชื่อมต่อไม่สำเร็จ เปิดใน Chrome แล้วลองอีกครั้ง','Couldn’t connect. Try again in Chrome.'),
+      'wallet-failed':t('ยังเชื่อมไม่ได้ ลองเปิดลิงก์เกมใน KUB Wallet','Can’t connect. Try the game link inside KUB Wallet.'),
       'pending':t('รอการยืนยัน อย่าส่งซ้ำ','Waiting for confirmation. Do not resend.'),
       'funds':t('KUB ไม่พอสำหรับค่าแก๊ส','Insufficient KUB for gas.'),
       'wrong-network':t('เปลี่ยนเป็น KUB Mainnet เพื่อจารึก','Switch to KUB Mainnet to engrave.'),
@@ -180,7 +186,8 @@ export class Duet {
       option('copy-tx',t('คัดลอกธุรกรรม','Copy game tx'))+'</div>'
     if(tx)body=txLink(tx,t('ติดตามบน KUB Scan','Track on KUB Scan'))+
       p(t('ส่งแล้ว รอยืนยันอีกหนึ่งบล็อก ไม่ต้องส่งซ้ำ','Sent. Waiting one more block. Do not resend.'))
-    if(this.lock||this.checking)body+=p(t('กำลังตรวจสอบ…','Checking…'))
+    if(this.lock||this.checking)body+=p(this.signing?t('ตรวจค่าแก๊สในกระเป๋าก่อนยืนยัน','Review the fee in your wallet.'):
+      this.connecting?t('กำลังเชื่อม KUB Wallet…','Connecting to KUB Wallet…'):t('กำลังตรวจสอบ…','Checking…'))
     else if(tx)body+=option('check',t('ตรวจอีกครั้ง','Check again'))
     else if(proof&&this.mine){
       body+=p(t('เพื่อนแตะแร่ตามทำนองเพื่อฟังเสียงประสานฟรี','Friends can match the melody to hear the harmony for free.'))
@@ -228,10 +235,15 @@ export class Duet {
         (create?t('ตัวสร้างสัญญา ','Factory '):t('สัญญาเกม ','Game contract '))+short(quote.to!)+'</a>'+
         p(t('ค่าแก๊สโดยประมาณ ','Estimated gas ')+fee+' KUB')+
         p(t('ตรวจยอดจริงในแอป ถ้าเกิน 0.05 KUB ให้ยกเลิก','Check the final fee in the app. Cancel above 0.05 KUB.'))+
-        (quote.balance>=quote.gas*quote.gasPrice?option('mobile-sign',create?t('สร้างสัญญาใน KUB Wallet','Review deployment'):t('ยืนยันบันทึกทำนอง','Review melody')):p(message.funds))
-    }else if(!this.lock&&!this.checking&&!tx&&!review&&!(proof&&this.mine)&&project){
+        (quote.balance>=quote.gas*quote.gasPrice?option('mobile-sign',create?t('ตรวจค่าแก๊สก่อนสร้างสัญญา','Review deployment'):t('ยืนยันบันทึกทำนอง','Review melody')):p(message.funds))
+    }else if(!this.lock&&!this.checking&&!tx&&!review&&!(proof&&this.mine)&&(this.team||project)){
       if(this.team&&!proof)body=p(t('ครั้งแรกสร้างสัญญา แล้วบันทึกทำนองแยกกัน จ่ายเฉพาะค่าแก๊ส ที่อยู่จะเป็นสาธารณะ','Create the game contract once, then save your melody. Each step costs gas. Your wallet address will be public.'))+(err?p(message[err]??t('กรุณาลองตรวจใหม่','Check again.')):'')
-      if(err!=='duplicate')body+=option('mobile',t('เชื่อม KUB Wallet','Connect KUB Wallet'))
+      if(err==='wrong-network'&&this.team&&!proof)body+=option('switch',t('เปลี่ยนเป็น KUB Mainnet','Switch to KUB Mainnet'))
+      else if(err!=='duplicate')body+=option('mobile',t('เชื่อม KUB Wallet','Connect KUB Wallet'))
+      if(this.team&&!proof&&!['wrong-network','duplicate'].includes(err)&&
+        typeof (window as Window&{ethereum?:{request?:unknown}}).ethereum?.request==='function'){
+        body+=option('mobile-here',t('ใช้กระเป๋าในเบราว์เซอร์นี้','Use this browser’s wallet'))
+      }
     }
     if(m?.wallet&&!this.lock&&!pending)body+=option('disconnect',t('ตัดการเชื่อมต่อ','Disconnect wallet'))
     this.modal.innerHTML='<header><small>KUB MAINNET 96</small><button type="button" data-duet="close">'+
@@ -255,6 +267,8 @@ export class Duet {
     this.lock=true
     this.notice=''
     this.sent=false
+    this.signing=action==='mobile-sign'
+    this.connecting=action==='mobile'
     this.review=undefined
     this.paint()
     try{
@@ -266,26 +280,35 @@ export class Duet {
         return
       }
       if(action.startsWith('mobile')){
-        const {MobileReview}=await import('../chain/mobile-review.ts')
+        const {MobileReview}=await mobileReview()
         if(this.current!==song||!this.open)return
         const m=this.mobile??=new MobileReview(song,this.team)
         const active=()=>this.mobile===m&&this.current===song&&this.open
         const refresh=()=>{if(active())this.paint()}
         if(action==='mobile-cancel'){m.forgetUnsent();return}
-        if(action==='mobile'&&!m.pending){
-          const {mobileWallet}=await import('../chain/kub-mobile.ts')
-          if(!active())return
-          const wallet=await mobileWallet(project,(url,native)=>{
-            if(active()){this.pair=[url,native];refresh()}
-          },()=>{
+        if((action==='mobile'||action==='mobile-here')&&!m.pending){
+          const changed=()=>{
             if(m===this.mobile){
               m.wallet=m.review=undefined
               this.notice='account-changed'
               refresh()
             }
-          })
-          this.pair=undefined
+          }
+          const {injectedKub}=await connector()
           if(!active())return
+          let wallet=await injectedKub(changed,action==='mobile-here')
+          if(!wallet&&active()){
+            if(!project||action==='mobile-here')throw Error('no-wallet')
+            const {mobileWallet}=await import('../chain/kub-mobile.ts')
+            if(!active())return
+            wallet=await mobileWallet(project,(url,native)=>{
+              if(active()){this.pair=[url,native];refresh()}
+            },changed)
+          }
+          this.pair=undefined
+          this.connecting=false
+          if(!active()||!wallet)return
+          refresh()
           try{await m.prepare(wallet)}
           catch(err){
             if(!(err instanceof Error)||err.message!=='duplicate')throw err
@@ -297,7 +320,7 @@ export class Duet {
         }
         if(action==='mobile-sign'){
           await m.send(()=>{if(active()){this.sent=true;refresh()}})
-          this.sent=false
+          this.signing=this.sent=false
           refresh()
         }
         const proof=await m.check(active)
@@ -309,10 +332,8 @@ export class Duet {
         const {connectDuet}=await connector()
         if(!this.open)return
         const wallet=await connectDuet()
-        const {deployedDuet,quoteDuet}=await chain()
-        const to=await deployedDuet()
-        if(!to)throw Error('wrong-code')
-        const quote=await quoteDuet(wallet.address,song,to)
+        const {quoteMobile}=await chain()
+        const quote=await quoteMobile(wallet.address,song,false)
         if(this.open&&this.current===song)this.review={wallet,song,quote,expires:Date.now()+60_000}
       }
       if(action==='sign'&&review&&review.song===song){
@@ -331,7 +352,7 @@ export class Duet {
         }
       }
     }catch(error){this.notice=error instanceof Error?error.message:'rpc'}
-    finally{this.pair=undefined;this.sent=this.lock=false;if(this.open)this.paint()}
+    finally{this.pair=undefined;this.connecting=this.signing=this.sent=this.lock=false;if(this.open)this.paint()}
   }
   private record(proof:DuetProof,song:MainSong){
     this.proof=proof

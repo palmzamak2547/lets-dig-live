@@ -38,9 +38,9 @@ let clientReady:Promise<Client>|undefined
 let detachPrevious:(()=>void)|undefined
 let busy=false
 
-async function pair(client:Client, onPair:Pair) {
+async function pair(client:Client, onPair:Pair, live:()=>boolean) {
   const restored=client.session.getAll().find(account)
-  if (restored) return restored
+  if (restored) return async()=>restored
   const {uri,approval}=await client.connect({optionalNamespaces:{
     eip155:{chains:[chain],methods:[method],events:['accountsChanged','chainChanged']},
   }})
@@ -48,8 +48,9 @@ async function pair(client:Client, onPair:Pair) {
   if (!uri || !/^wc:[0-9a-f]{64}@2\?[^\s#]{1,2048}$/i.test(uri) ||
     !/^[0-9a-f]{64}$/i.test(new URLSearchParams(uri.split('?')[1]).get('symKey')??'')) throw Error('wallet-failed')
   const encoded=encodeURIComponent(uri)
+  if(!live())throw Error('wallet-failed')
   onPair('https://applink.kubwallet.com/wc?uri='+encoded,'kubwallet://wc?uri='+encoded)
-  return approval()
+  return approval
 }
 
 // Load this module on demand. No account or network permissions are needed to play.
@@ -63,8 +64,20 @@ export async function mobileWallet(projectId:string,onPair:Pair,onChange:()=>voi
       projectId,customStoragePrefix:'lets-dig-96',telemetryEnabled:false,logger:'silent',
       metadata:{name:"Let's Dig",description:'DigDuet on KUB Mainnet',url:location.origin,icons:[location.origin+asset('/apple-touch.png')]},
     }).catch(err=>{clientReady=undefined;throw err})
+    // Bound only the network setup. A player's approval or a broadcast must
+    // never race a timeout that offers another transaction.
+    let timer:ReturnType<typeof setTimeout>|undefined
+    let live=true
+    const ready=clientReady.then(c=>{
+      if(!live)throw Error('wallet-failed')
+      return pair(c,onPair,()=>live)
+    })
+    const deadline=new Promise<never>((_,reject)=>{
+      timer=setTimeout(()=>reject(Error('wallet-failed')),9000)
+    })
+    const approve=await Promise.race([ready,deadline]).finally(()=>{live=false;clearTimeout(timer)})
+    session=await approve()
     client=await clientReady
-    session=await pair(client,onPair)
   } catch(err) { throw failure(err) }
   finally { busy=false }
 

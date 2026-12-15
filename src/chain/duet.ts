@@ -39,13 +39,15 @@ export type Read=(method:Method,params?:unknown[])=>Promise<unknown>
 let requestId=0
 export const readDuet:Read=async(method,params=[])=>{
   const id=++requestId
-  const response=await fetch(duetRpc,{method:'POST',headers:{'content-type':'application/json'},
-    credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(9000),
-    body:JSON.stringify({jsonrpc:'2.0',id,method,params})})
-  if(!response.ok)throw Error('rpc')
-  const body=await response.json()
-  if(body.id!==id||body.error||!('result' in body))throw Error('rpc')
-  return body.result
+  try{
+    const response=await fetch(duetRpc,{method:'POST',headers:{'content-type':'application/json'},
+      credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(6000),
+      body:JSON.stringify({jsonrpc:'2.0',id,method,params})})
+    if(!response.ok)throw Error('rpc')
+    const body=await response.json()
+    if(body.id!==id||body.error||!('result' in body))throw Error('rpc')
+    return body.result
+  }catch{throw Error('rpc')}
 }
 function quantity(raw:unknown){
   if(typeof raw!=='string'||!/^0x[0-9a-f]{1,64}$/i.test(raw))throw Error('rpc')
@@ -58,10 +60,10 @@ async function runtime(read:Read,address:Address){
   if(await read('eth_getCode',[address,'latest'])!==duetRuntime)throw Error('wrong-code')
 }
 export async function deployedDuet(read=readDuet):Promise<Address|undefined>{
-  await network(read)
-  for(const address of [factoryDuet,duetAddress]){
-    const code=await read('eth_getCode',[address,'latest'])
-    if(code===duetRuntime)return address
+  const targets=[factoryDuet,duetAddress]
+  const [codes]=await Promise.all([Promise.all(targets.map(to=>read('eth_getCode',[to,'latest']))),network(read)])
+  for(const [i,code] of codes.entries()){
+    if(code===duetRuntime)return targets[i]
     if(code!=='0x')throw Error('wrong-code')
   }
 }
@@ -71,21 +73,41 @@ async function member(read:Read,address:Address,miner:Address,digest:Hex){
   return decodeFunctionResult({...fn,data:await read('eth_call',[{to:address,data},'latest']) as Hex})
 }
 export type DuetQuote={to?:Address;data:Hex;gas:bigint;gasPrice:bigint;balance:bigint}
+async function engravingQuote(miner:Address,song:MainSong,to:Address,read:Read){
+  // Estimation can itself revert on a duplicate. Preserve the useful reason
+  // even when that RPC responds before the membership lookup.
+  const [known,price]=await Promise.allSettled([
+    member(read,to,miner,song.digest as Hex),quote(miner,to,engraving(song),read)
+  ])
+  if(known.status==='rejected')throw known.reason
+  if(known.value)throw Error('duplicate')
+  if(price.status==='rejected')throw price.reason
+  return price.value
+}
 export async function quoteDuet(miner:Address,song:MainSong,to?:Address,read=readDuet):Promise<DuetQuote>{
   if(!await verifyMain(song,mainKey(song)))throw Error('invalid-song')
-  await network(read)
-  if(to){
-    await runtime(read,to)
-    if(await member(read,to,miner,song.digest as Hex))throw Error('duplicate')
-  }
-  return quote(miner,to,to?engraving(song):duetBytecode,read)
+  await Promise.all([network(read),to&&runtime(read,to)])
+  return to?engravingQuote(miner,song,to,read):quote(miner,undefined,duetBytecode,read)
 }
-export async function quoteFactory(miner:Address,read=readDuet):Promise<DuetQuote>{
-  if(await deployedDuet(read))throw Error('already-deployed')
-  if(await read('eth_getCode',[factoryAddress,'latest'])!==factoryRuntime)throw Error('wrong-code')
+// One fresh discovery per review. Never carry a target over to a later wallet request.
+async function review(miner:Address,read:Read,team:boolean,song?:MainSong):Promise<DuetQuote>{
+  const [target,proxy]=await Promise.all([deployedDuet(read),team&&read('eth_getCode',[factoryAddress,'latest'])])
+  if(target){
+    if(!song)throw Error('already-deployed')
+    return engravingQuote(miner,song,target,read)
+  }
+  if(!team||proxy!==factoryRuntime)throw Error('wrong-code')
   const call={from:miner,to:factoryAddress,data:creation,value:'0x0'}
-  if(addressOf(await read('eth_call',[call,'latest']))!==factoryDuet)throw Error('wrong-code')
-  return quote(miner,factoryAddress,creation,read)
+  const [result,price]=await Promise.all([read('eth_call',[call,'latest']),quote(miner,factoryAddress,creation,read)])
+  if(addressOf(result)!==factoryDuet)throw Error('wrong-code')
+  return price
+}
+export async function quoteMobile(miner:Address,song:MainSong,team:boolean,read=readDuet):Promise<DuetQuote>{
+  if(!await verifyMain(song,mainKey(song)))throw Error('invalid-song')
+  return review(miner,read,team,song)
+}
+export function quoteFactory(miner:Address,read=readDuet):Promise<DuetQuote>{
+  return review(miner,read,true)
 }
 async function quote(miner:Address,to:Address|undefined,data:Hex,read:Read):Promise<DuetQuote>{
   const [balance,gasPrice,estimate]=await Promise.all([
@@ -100,13 +122,12 @@ export type DuetProof={contract:Address;tx:Hex;miner:Address;first:Address;count
 function obj(x:unknown):x is Record<string,unknown>{return !!x&&typeof x==='object'}
 async function confirmed(read:Read,tx:Hex){
   if(!validHash(tx))throw Error('bad-proof')
-  await network(read)
-  const receipt=await read('eth_getTransactionReceipt',[tx])
+  const [receipt,head]=await Promise.all([read('eth_getTransactionReceipt',[tx]),read('eth_blockNumber'),network(read)])
   if(receipt===null)throw Error('pending')
   if(!obj(receipt)||receipt.transactionHash!==tx||!validHash(receipt.blockHash))throw Error('bad-proof')
   if(receipt.status==='0x0')throw Error('reverted')
   if(receipt.status!=='0x1')throw Error('bad-proof')
-  if(quantity(await read('eth_blockNumber'))<=quantity(receipt.blockNumber))throw Error('pending')
+  if(quantity(head)<=quantity(receipt.blockNumber))throw Error('pending')
   return receipt
 }
 export async function deploymentProof(tx:Hex,miner:Address,read=readDuet){
@@ -117,11 +138,12 @@ export async function deploymentProof(tx:Hex,miner:Address,read=readDuet){
   return address
 }
 export async function factoryProof(tx:Hex,read=readDuet):Promise<Address>{
-  const receipt=await confirmed(read,tx)
-  const transaction=await read('eth_getTransactionByHash',[tx])
+  if(!validHash(tx))throw Error('bad-proof')
+  const [receipt,transaction]=await Promise.all([confirmed(read,tx),read('eth_getTransactionByHash',[tx])])
   if(!obj(transaction)||transaction.hash!==tx||transaction.blockHash!==receipt.blockHash||
     typeof transaction.input!=='string'||quantity(transaction.value)!==0n)throw Error('bad-proof')
   const input=transaction.input.toLowerCase()
+  const blocks:Hex[]=[]
   if(addressOf(transaction.to)===factoryAddress){
     if(input!==creation)throw Error('bad-proof')
   }else{
@@ -130,11 +152,12 @@ export async function factoryProof(tx:Hex,read=readDuet):Promise<Address>{
     const height=quantity(receipt.blockNumber)
     if(!height||!addressOf(transaction.to)||!input.includes(factoryAddress.slice(2).toLowerCase())||
       !input.includes(creation.slice(2)))throw Error('bad-proof')
-    const [before,after]=await Promise.all([height-1n,height].map(block=>read('eth_getCode',[factoryDuet,toHex(block)])))
-    if(before!=='0x'||after!==duetRuntime)throw Error('bad-proof')
+    blocks.push(toHex(height-1n),toHex(height))
   }
-  if(await read('eth_getCode',[factoryAddress,'latest'])!==factoryRuntime)throw Error('wrong-code')
-  await runtime(read,factoryDuet)
+  const [proxy,,before,after]=await Promise.all([read('eth_getCode',[factoryAddress,'latest']),runtime(read,factoryDuet),
+    ...blocks.map(block=>read('eth_getCode',[factoryDuet,block]))])
+  if(blocks.length&&(before!=='0x'||after!==duetRuntime))throw Error('bad-proof')
+  if(proxy!==factoryRuntime)throw Error('wrong-code')
   return factoryDuet
 }
 // A receipt can be wrapped by a smart account. Match the log emitter's entire
@@ -155,11 +178,15 @@ export async function duetProof(tx:Hex,song:MainSong,expected:{to?:Address;miner
     const {miner,height,slot,flow,notes}=decoded.args
     if(expected.miner&&getAddress(expected.miner)!==miner||height!==BigInt(song.block)||slot!==BigInt(song.solana?.slot??0)||
       flow!==!!song.transfer||notes!==duetNotes(song))continue
-    await runtime(read,contract)
     const fn={abi:duetAbi,functionName:'duets'} as const
     const data=encodeFunctionData({...fn,args:[digest]})
-    const [first,count]=decodeFunctionResult({...fn,data:await read('eth_call',[{to:contract,data},'latest']) as Hex})
-    if(count<1n||!addressOf(first)||!await member(read,contract,miner,digest))throw Error('bad-proof')
+    const [code,result,known]=await Promise.allSettled([runtime(read,contract),
+      read('eth_call',[{to:contract,data},'latest']),member(read,contract,miner,digest)])
+    if(code.status==='rejected')throw code.reason
+    if(result.status==='rejected')throw result.reason
+    if(known.status==='rejected')throw known.reason
+    const [first,count]=decodeFunctionResult({...fn,data:result.value as Hex})
+    if(count<1n||!addressOf(first)||!known.value)throw Error('bad-proof')
     return {contract,tx,miner,first,count}
   }
   throw Error('bad-proof')
@@ -170,10 +197,10 @@ export async function duetProof(tx:Hex,song:MainSong,expected:{to?:Address;miner
 export async function findEngraving(miner:Address,song:MainSong,read=readDuet):Promise<Hex|undefined>{
   if(!addressOf(miner))throw Error('account-changed')
   if(!await verifyMain(song,mainKey(song)))throw Error('invalid-song')
-  const to=await deployedDuet(read)
+  const [to,height]=await Promise.all([deployedDuet(read),read('eth_blockNumber')])
   if(!to)return
   const topics=encodeEventTopics({abi:duetAbi,eventName:'Engraved',args:{miner,digest:song.digest as Hex}})
-  const head=quantity(await read('eth_blockNumber'))
+  const head=quantity(height)
   for(let end=head;end>=0n&&head-end<500n;end-=250n){
     const fromBlock=toHex(end>=249n?end-249n:0n)
     const logs=await read('eth_getLogs',[{address:to,topics,fromBlock,toBlock:toHex(end)}])

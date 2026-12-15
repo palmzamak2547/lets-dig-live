@@ -104,7 +104,7 @@
 #duet .duet-give .btn span{max-width:100%;min-width:0;overflow-wrap:anywhere}
 #duet .duet-give+p{color:var(--paper)}
 #duet a.wallet-link{justify-content:center;border:1px solid #367c6a;border-radius:4px;min-height:50px;background:#0c372d;font-weight:700}
-#duet a.wallet-link+a.wallet-link,#duet button.btn:is([data-duet=disconnect],[data-duet=mobile-cancel]){
+#duet a.wallet-link+a.wallet-link,#duet button.btn:is([data-duet=disconnect],[data-duet=mobile-cancel],[data-duet=mobile-here]){
   background:transparent;border:0;box-shadow:none;color:var(--paper);margin-top:.25rem;
   min-height:44px;text-decoration:underline;font-size:clamp(14px,.94rem,17px)
 }

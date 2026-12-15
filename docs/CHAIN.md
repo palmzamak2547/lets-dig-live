@@ -35,7 +35,11 @@ npm run test:chain
 node --import tsx scripts/chain/duet-proof.ts GAME_TRANSACTION_HASH k37888936-s481659466-u
 ```
 
-On a phone, set `VITE_WALLETCONNECT_PROJECT_ID` to the public Reown project ID before building. Allow the game origin in Reown. WalletConnect loads only on request. The [team round](https://lets-dig.palmzamak2547.workers.dev/?song=k37888936-s481659466-u&team=1&lang=en) opens the wallet panel when you repeat **2 4 1 3**. Tap **Connect KUB Wallet** and open the app. Return to the browser after each approval. Review each gas fee in the wallet. Cancel above 0.05 KUB per step. The first person creates the contract through the deterministic deployment proxy. The second approval saves the melody. Use **Copy contract** and **Copy game tx** only after the game verifies the event. A team link never signs anything on its own.
+Open the [team round](https://lets-dig.palmzamak2547.workers.dev/?song=k37888936-s481659466-u&team=1&lang=en) in the wallet browser if available. Tap the anvil four times, play the melody and tap **2 4 1 3**. Choose **Connect KUB Wallet**. When the app announces `com.kubwallet` over EIP-6963, the prompts stay in the same browser. A team link never signs anything on its own.
+
+The first player creates the contract through the deterministic deployment proxy. A separate approval saves the melody. Check the final wallet fee and cancel above 0.05 KUB per step. Use **Copy contract** and **Copy game tx** after the game verifies the event. The gas estimate and wallet balance are refreshed for each review. A fresh lookup checks the target before signing.
+
+For external browsers, set `VITE_WALLETCONNECT_PROJECT_ID` to the public Reown project ID before building. Allow the exact game origin in Reown. Localhost pairing alone cannot prove that the public domain is authorized. Test the live phone link up to the app prompt without signing. In this mode, return to the same tab after each approval. The nine second timeout applies only to opening the relay. It never retries a signature.
 
 If the browser closes, reopen the same round on the same device. The game can recover a recent engraving from the last 500 blocks for the connected address. Check wallet history before clearing an interrupted request. Never count the proxy address, a funding transfer or a deployment receipt as an engraving. The two supported deployment paths are alternatives. Once either is live, use it and do not deploy again.
 

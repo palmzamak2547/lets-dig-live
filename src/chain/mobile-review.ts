@@ -2,11 +2,23 @@ import type {Address,Hex} from 'viem'
 import type {MainSong} from './main-song.ts'
 import type {MobileWallet} from './kub-mobile.ts'
 import {addressOf,deployedDuet,duetProof,factoryAddress,factoryProof,findEngraving,
-  quoteDuet,quoteFactory,validHash,type DuetQuote} from './duet.ts'
+  quoteMobile,validHash,type DuetQuote} from './duet.ts'
 
 type Pending={miner:Address;create:boolean;tx?:Hex}
 type Review={wallet:MobileWallet;quote:DuetQuote;create:boolean;expires:number}
-const wait=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms))
+// Mobile browsers throttle timers while the wallet is in front.
+function wait(ms:number){
+  return new Promise<void>(resolve=>{
+    const finish=()=>{
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange',wake)
+      resolve()
+    }
+    const wake=()=>{if(!document.hidden)finish()}
+    const timer=setTimeout(finish,ms)
+    document.addEventListener('visibilitychange',wake)
+  })
+}
 
 // There are two distinct confirmations. A CREATE2 receipt never fills the
 // game transaction field. Persist an intent before opening another app.
@@ -31,9 +43,8 @@ export class MobileReview{
     this.review=undefined
     this.wallet=wallet
     if(this.pending)throw Error('pending-confirmation')
-    const target=await deployedDuet()
-    if(!target&&!this.team)throw Error('wrong-code')
-    const quote=target?await quoteDuet(wallet.address,this.song,target):await quoteFactory(wallet.address)
+    const quote=await quoteMobile(wallet.address,this.song,this.team)
+    if(this.wallet!==wallet)throw Error('account-changed')
     this.review={wallet,quote,create:quote.to===factoryAddress,expires:Date.now()+90_000}
   }
   async send(onSent:()=>void){
@@ -46,20 +57,22 @@ export class MobileReview{
     // Refuse stale buttons from another tab. Recheck the live target as well.
     if(localStorage.getItem(this.key))throw Error('pending-confirmation')
     const target=await deployedDuet()
+    if(this.wallet!==wallet)throw Error('account-changed')
+    if(localStorage.getItem(this.key))throw Error('pending-confirmation')
     if((create&&target)||(!create&&target!==quote.to))throw Error('expired')
     this.save(intent)
     try{
       const tx=await wallet.send(quote,onSent)
       this.save({...intent,tx})
     }catch(err){
-      if(err instanceof Error&&['rejected','account-changed','wallet-busy','fee-limit','invalid-transaction'].includes(err.message))this.save()
+      if(err instanceof Error&&['rejected','account-changed','wallet-busy','fee-limit','invalid-transaction','wrong-network','wallet-failed'].includes(err.message))this.save()
       throw err
     }
   }
   async check(active:()=>boolean){
     const p=this.pending
     if(!p)return
-    for(const pause of [0,2400,3600,6000,8000]){
+    for(const pause of [0,1200,1600,2000,2500,3200,4000,5000]){
       if(pause)await wait(pause)
       if(!active()||p!==this.pending)return
       try{
