@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url'
 import { extname,join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { completeTrack } from '../../src/audio/paths.ts'
+import { entryFiles } from '../../src/discovery.ts'
 
 type Release={id:string;objects:Record<string,{raw:number;sha256:string}>}
 type Options={files:string;release:Release;check?:(data:Buffer|string,source:string)=>void;meter?:boolean;mode?:'paused'|'daily-cap'}
@@ -116,7 +117,7 @@ export async function audit({files,release,check,mode,meter}:Options){
         const next=queue.shift()
         if(!next)return
         const [file,expected]=next
-        const shell=['index.html','en.html','version.json'].includes(file)
+        const shell=entryFiles.includes(file)
         const path=file==='index.html'?'/':file==='en.html'?'/en':completeTrack('/'+file)
         const {data,headers}=await read(path,200)
         requireState(data.length===expected.raw&&hash(data)===expected.sha256,'Content mismatch '+file)

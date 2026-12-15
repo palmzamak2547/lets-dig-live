@@ -1,0 +1,91 @@
+{
+  "$schema": "./project.schema.json",
+  "version": 1,
+  "name": "Let's Dig",
+  "team": "Tipjai",
+  "description": "Echo four notes to find hidden ore. Bring your haul home before your air runs out.",
+  "languages": [
+    "en",
+    "th"
+  ],
+  "platform": "Web browser",
+  "genre": "Rhythm mining arcade",
+  "play": "https://lets-dig.palmzamak2547.workers.dev/?song=k37894262-s481659466-u&duet=0xf0451bbc7dbbdd8881fe3f0ff7e30215351d4f533cf8153c127bc4c86c0c8b18&lang=en",
+  "source": "https://github.com/palmzamak2547/lets-dig-live/tree/codex/source",
+  "guest": {
+    "walletRequired": false,
+    "cost": 0,
+    "steps": [
+      "Strike the anvil four times. Choose Play melody.",
+      "Watch the four flashes. Tap the gems in the same order.",
+      "Return to camp, choose Dive and use Ping. The first scan reaches two tiles farther.",
+      "Bring three pieces of ore back with Ascend. Time your strikes at the forge."
+    ]
+  },
+  "mainnet": {
+    "name": "KUB Mainnet",
+    "chainId": 96,
+    "contract": "0x730d07B1757Fa74D30CBaAeb1A2DE11Ed5BA23c0",
+    "transaction": "0xf0451bbc7dbbdd8881fe3f0ff7e30215351d4f533cf8153c127bc4c86c0c8b18",
+    "receiptBlock": 37894303,
+    "event": "Engraved",
+    "explorer": "https://kubscan.com/tx/0xf0451bbc7dbbdd8881fe3f0ff7e30215351d4f533cf8153c127bc4c86c0c8b18",
+    "contractSource": "https://github.com/palmzamak2547/lets-dig-live/blob/codex/source/contracts/DigDuet.sol",
+    "effect": "A friend who matches the verified duet hears a harmony. Mining and timing run locally.",
+    "verification": "npm run kub:proof -- 0xf0451bbc7dbbdd8881fe3f0ff7e30215351d4f533cf8153c127bc4c86c0c8b18 k37894262-s481659466-u"
+  },
+  "round": {
+    "key": "k37894262-s481659466-u",
+    "network": 96,
+    "block": 37894262,
+    "hash": "0x6f4202d465679efb234e56c76e196b54a8cad907eb3cc0bcc654bef1973da4d2",
+    "digest": "0x08ca96a2ae1b8c64da34155886cd0e5a4cac177b0177349489c2a87ca66f56fb",
+    "solana": {
+      "slot": 481659466,
+      "hash": "CYordPGwJqMnXf4KepnZ7bNddngENioP2TbdT83Qxq7s"
+    },
+    "transfer": {
+      "tx": "0x94027a7fd16c38172e58103075c289a56a7074d26621107741dd7ddeb747db8e",
+      "index": 0,
+      "units": "123904"
+    },
+    "keys": [
+      1,
+      3,
+      1,
+      2
+    ],
+    "bonus": 2,
+    "rule": "Match the melody to extend the first Ping on the next regular dive. A verified replay adds one tile plus one per started 25 USDT, capped at three extra tiles from USDT."
+  },
+  "partners": {
+    "solana": {
+      "usage": "Read finalized slot and mix the block hash into the melody.",
+      "evidence": "https://explorer.solana.com/block/481659466",
+      "program": "SysvarC1ock11111111111111111111111111111111"
+    },
+    "usdt": {
+      "usage": "Read a historical Transfer event on KUB to set the tune and scan range.",
+      "token": "0x21CdC3706B8C7B1836Df0E533Dd884069521350B",
+      "decimals": 6,
+      "payment": false
+    },
+    "elevenLabs": {
+      "usage": "Recorded character voices and sound effects. Clips ship with the game.",
+      "documentation": "https://github.com/palmzamak2547/lets-dig-live/blob/codex/source/docs/AUDIO.md"
+    }
+  },
+  "aiBuild": {
+    "tools": [
+      "Codex",
+      "ElevenLabs"
+    ],
+    "work": "Codex assisted with game logic, bilingual controls, contract verification and browser tests. ElevenLabs generated recorded audio."
+  },
+  "checks": {
+    "offline": "node scripts/check-project.mjs",
+    "tests": "npm run verify",
+    "online": "npm run verify:project -- --live",
+    "guide": "https://github.com/palmzamak2547/lets-dig-live/blob/codex/source/docs/CHAIN.md#digduet"
+  }
+}

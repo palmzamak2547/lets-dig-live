@@ -4,6 +4,8 @@
 
 Strike the anvil four times. Watch the gems, repeat the melody, then dive and press Ping to find ore. No wallet required.
 
+[Project guide](llms.txt), [game data](project.json), [JSON Schema](project.schema.json) and [source](https://github.com/palmzamak2547/lets-dig-live/tree/codex/source). Run `node scripts/check-project.mjs` for an offline replay.
+
 [ทำนอง KUB Mainnet](https://lets-dig.palmzamak2547.workers.dev/?song=mainnet&lang=th) และ [โจทย์อ้างอิง](https://lets-dig.palmzamak2547.workers.dev/?song=k37888936-s481659466-u&lang=th)
 
 [เล่นเกม](https://lets-dig.palmzamak2547.workers.dev) และ [ลองทำนองจาก KUB Testnet](https://lets-dig.palmzamak2547.workers.dev/?song=live)
