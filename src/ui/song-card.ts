@@ -1,4 +1,6 @@
 import QRCode from 'qrcode'
+import { asset } from '../assets.ts'
+import { linkMeta } from './link.ts'
 import type { Lang } from '../core/lines.ts'
 import { mainKey, scanBonus, type MainSong } from '../chain/main-song.ts'
 import type { DuetProof } from '../chain/duet.ts'
@@ -11,7 +13,7 @@ export function cardURL(origin:string, song:MainSong, lang:Lang, proof?:DuetProo
 
 export async function songCard(song:MainSong, lang:Lang, proof?:DuetProof){
   const art=new Image()
-  art.src='/share-'+lang+'.jpg'
+  art.src=asset(linkMeta[lang].image)
   await Promise.all([art.decode(),document.fonts.load('700 54px Plex','เล่น KUB')])
   const sheet=document.createElement('canvas')
   sheet.width=1200

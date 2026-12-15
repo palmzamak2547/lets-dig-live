@@ -6,6 +6,8 @@
 
 Source `7ed2100` and delivery `9cbec5e` published DigDuet as release `d137b4f902fcb4ecbed2`. All 11 gate checks passed. The live game verified all 373 current files, a guest replay and the extra four tiles. Check [the workflow](https://github.com/palmzamak2547/lets-dig-live/actions/runs/49472277642) for the browser results. Local Anvil rehearsals exercised engraving, a second browser, wrong receipts and a missing wallet. An address precomputed for deployment is never evidence that a contract exists. Check the receipt on chain separately.
 
+The live test on release `79b63a18a79f80745479` caught a missing card download after the local game passed. Resolve the cover with `asset(linkMeta[lang].image)` because production only publishes fingerprinted filenames. Verify actual downloads with `node --import tsx scripts/chain/card-check.ts` as well as checking the manifest.
+
 Keep new challenges anchored to the finalized [Solana Clock](https://explorer.solana.com/address/SysvarC1ock11111111111111111111111111111111) and the matching block. This is a public input. The original reference must still replay at its pinned slot. The post-win card in `src/ui/song-card.ts` derives its share link from the verified puzzle and optional checked receipt. The recipient replays it for a free reward. No player inventory, answer, session or signing rights travel with the QR. See `tests/song-card.test.ts` and `tests/solana.test.ts`.
 
 ## Mainnet challenge on 15 December 2026
