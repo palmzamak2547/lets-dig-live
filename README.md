@@ -1,5 +1,9 @@
 # Let's Dig
 
+[Play the four-note challenge](https://lets-dig.palmzamak2547.workers.dev/?song=k37888936-s481659466-u&lang=en) or [start a new round](https://lets-dig.palmzamak2547.workers.dev/?song=mainnet&lang=en).
+
+Strike the anvil four times. Watch the gems, repeat the melody, then dive and press Ping to find ore. No wallet required.
+
 [ทำนอง KUB Mainnet](https://lets-dig.palmzamak2547.workers.dev/?song=mainnet&lang=th) และ [โจทย์อ้างอิง](https://lets-dig.palmzamak2547.workers.dev/?song=k37888936-s481659466-u&lang=th)
 
 [เล่นเกม](https://lets-dig.palmzamak2547.workers.dev) และ [ลองทำนองจาก KUB Testnet](https://lets-dig.palmzamak2547.workers.dev/?song=live)
@@ -23,7 +27,7 @@ npm run team
 ## Release files
 
 This branch supplies the Cloudflare production site and browser checks. Its public files are content addressed.
-An unofficial hackathon entry. KUB Mainnet reads are separate from Testnet engraving. Mascots belong to KUB Chain and ElevenLabs.
-An engraving remains on the device until there is a confirmed testnet receipt.
+A game by Tipjai. Mascots belong to KUB Chain and ElevenLabs.
+The melody uses public Mainnet data. A duet needs a confirmed Mainnet receipt. Pick requests stay in a separate local Testnet queue.
 
 The game authors and brand owners retain their rights. Third-party license information is linked from the game.
