@@ -27,6 +27,11 @@ function blockHash(hash: unknown) {
   return hash
 }
 
+export function validBlock(x:unknown, slot?:number): x is {slot:number;hash:string} {
+  if (!object(x) || !validSlot(x.slot) || (slot !== undefined && slot !== x.slot) || Object.keys(x).length !== 2) return false
+  try { return blockHash(x.hash) === x.hash } catch { return false }
+}
+
 // Only public block metadata, never transaction bodies or player identifiers.
 async function read(endpoint: string, signal: AbortSignal, id: number, method: 'getGenesisHash' | 'getSlot' | 'getBlock', params: unknown[]) {
   const response = await fetch(endpoint, {

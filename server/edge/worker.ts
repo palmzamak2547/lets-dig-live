@@ -98,7 +98,10 @@ export async function handle(req:Request,env:Environment,now=Date.now()){
       creditLimit:mode.credit_limit,gasLimitGwei:mode.gas_limit_gwei,
       audio:canGenerate?'available':'recorded',etching:canEtch?'provisioned':'queued'
     })
-    if(route==='mainnet')return answer(200,await mainSong(url.searchParams.get('song')!))
+    if(route==='mainnet'){
+      const cache=(globalThis.caches as (CacheStorage & {default?:Cache})|undefined)?.default
+      return answer(200,await mainSong(url.searchParams.get('song')!,cache))
+    }
     if(route==='head')return answer(200,await chainHead(url.searchParams))
     if(route==='hall'){
       if(!hallReady(env))return answer(200,{status:'disabled',reason:'reserve'})

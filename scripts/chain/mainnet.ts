@@ -27,8 +27,11 @@ if(process.argv.includes('--public')){
   const origin='https://lets-dig.palmzamak2547.workers.dev'
   const res=await fetch(origin+'/api/chain/mainnet?song='+key,{headers:{origin},redirect:'error',signal:AbortSignal.timeout(10000)})
   assert.ok(res.ok)
-  assert.deepEqual(await verifyMain(await res.json(),key),replay,'Public challenge unavailable or inconsistent with direct RPCs')
-  console.log('Public game matches both networks')
+  const verified=await verifyMain(await res.json(),key)
+  assert.ok(verified,'Public challenge unavailable')
+  const {slotSource,...proof}=verified
+  assert.deepEqual(proof,replay,'Public challenge inconsistent with direct RPCs')
+  console.log('Public game matches both networks. Hosted Solana source',slotSource??'rpc')
 }
 const fresh=await mainSong('mainnet')
 assert.ok('digest' in fresh,'No KUB Mainnet read')

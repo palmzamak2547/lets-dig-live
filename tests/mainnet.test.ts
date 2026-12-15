@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mainSong } from '../server/chain/mainnet.ts'
+import { mainSong,readSlot } from '../server/chain/mainnet.ts'
 import { mainReader } from '../server/chain/rpc.ts'
 import { mainKey, mainRecording, mainTarget, scanBonus, usdt, verifyMain, type MainSong } from '../src/chain/main-song.ts'
 import { keys, phrase } from '../src/chain/song.ts'
@@ -63,17 +63,38 @@ test('Mainnet sends only fixed reads, rejects wrong chains and never replaces a 
   assert.deepEqual(await mainSong(key),{status:'offline'})
   assert.deepEqual(methods,['eth_chainId'])
   chain='0x60'
-  assert.deepEqual(await mainSong(key),{status:'offline'})
+  assert.deepEqual(await mainSong('k37888936-s481659467-u'),{status:'offline'})
   const partial=await mainSong('mainnet')
-  assert.ok('transfer' in partial && partial.transfer && !partial.solana)
-  assert.equal(mainKey(partial),'k37888936-u')
+  assert.deepEqual(partial,{...duet,slotSource:'reference'})
   missing=false;wrongDigest=true
   assert.deepEqual(await mainSong(key),{status:'offline'})
   wrongDigest=false
   assert.deepEqual(await mainSong(key),duet)
   const count=methods.length
-  assert.deepEqual(await mainSong(key),duet)
+  assert.deepEqual(await mainSong(key),{...duet,slotSource:'cache'})
   assert.equal(methods.length,count)
+})
+test('only exact finalized Solana slots enter edge cache and unknown slots have no offline substitute',async t=>{
+  const entries=new Map<string,Response>()
+  const store={match:async (key:string)=>entries.get(key)?.clone(),put:async(key:string,r:Response)=>{entries.set(key,r)}} as Cache
+  const block=duet.solana!
+  let calls=0,down=false
+  t.mock.method(globalThis,'fetch',async(url:string,init:RequestInit)=>{
+    calls++
+    if(down)throw Error('no transport')
+    const {id}=JSON.parse(String(init.body))
+    return Response.json({id,jsonrpc:'2.0',result:['5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d',block.slot, {blockhash:block.hash}][id-1]})
+  })
+  assert.deepEqual(await readSlot(undefined,store),{solana:block})
+  assert.equal(entries.size,2)
+  down=true
+  assert.deepEqual(await readSlot(block.slot,store),{solana:block,slotSource:'cache'})
+  assert.deepEqual(await readSlot(undefined,store),{solana:block,slotSource:'cache'})
+  assert.equal(calls,3)
+  for(const k of entries.keys())entries.set(k,Response.json({...block,slot:block.slot+1,hash:'bad'}))
+  assert.deepEqual(await readSlot(block.slot,store),{solana:block,slotSource:'reference'})
+  assert.deepEqual(await readSlot(block.slot+1,store),{})
+  assert.equal(await verifyMain({...duet,slotSource:'invalid'},key),undefined)
 })
 test('switching networks discards stale responses and never queues a Mainnet job',async t=>{
   let complete!:(value:Response)=>void

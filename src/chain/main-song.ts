@@ -4,6 +4,7 @@ export const usdt = '0x21CdC3706B8C7B1836Df0E533Dd884069521350B'
 export type MainSong = BlockSong & {
   network: 96
   solana?: { slot: number; hash: string }
+  slotSource?: 'cache' | 'reference'
   transfer?: { tx: string; index: number; units: string }
 }
 export type MainView = { status: 'reading'; song?: undefined } |
@@ -41,6 +42,12 @@ export async function verifyMain(raw: unknown, key: string): Promise<MainSong | 
     if (!solana || typeof solana.slot !== 'number' || !songNumber(String(solana.slot)) ||
       typeof solana.hash !== 'string' || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(solana.hash)) return
     song.solana = { slot: solana.slot, hash: solana.hash }
+  }
+  if (raw && 'slotSource' in raw && raw.slotSource !== undefined) {
+    if (!solana || (raw.slotSource !== 'reference' && raw.slotSource !== 'cache')) return
+    if (raw.slotSource === 'reference' && (solana.slot !== mainRecording.solana!.slot ||
+      solana.hash !== mainRecording.solana!.hash)) return
+    song.slotSource = raw.slotSource
   }
   if (transfer !== undefined) {
     if (!transfer || !word(transfer.tx) || !Number.isSafeInteger(transfer.index) || transfer.index < 0 ||

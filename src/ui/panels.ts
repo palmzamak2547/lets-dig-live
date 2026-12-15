@@ -400,7 +400,9 @@ function mainHall(view:MainView,l:Settings['lang'],daily:boolean){
     '<p>'+ (song.solana?t('รวมแฮช KUB กับ Solana แล้วให้ KUB คำนวณโน้ต','KUB hashes both blocks to pick four notes.'):
       t('แฮชจาก KUB เลือกโน้ต 4 ตัว','The KUB hash picks four notes.'))+' '+t('เสียงแร่จาก ElevenLabs','Ore sounds by ElevenLabs.')+'</p>'+
     '<div class="main-sources">'+link('https://kubscan.com/block/'+song.block,'KUB',String(song.block))+
-    (song.solana?link('https://explorer.solana.com/block/'+song.solana.slot,'Solana',String(song.solana.slot)):'')+
+    (song.solana?link('https://explorer.solana.com/block/'+song.solana.slot,'Solana'+
+      (song.slotSource==='reference'?t(' (บันทึกไว้)',' (saved)'):song.slotSource==='cache'?t(' (แคช)',' (cached)'):''),
+      String(song.solana.slot)):'')+
     (song.transfer&&units?link('https://kubscan.com/tx/'+song.transfer.tx,'USDT',units.slice(0,-6)+'.'+units.slice(-6)):'')+'</div>'+
     (ready&&song.transfer&&!daily?'<small>'+t('ทำนอง +1 ช่อง ยอดโอน USDT บน KUB +'+(bonus-1)+' ช่อง','Melody +1 tile. USDT activity on KUB +'+(bonus-1)+' tiles.')+'</small>':'')+
     inviteLink(share,t)+'</section></div>'+foot
