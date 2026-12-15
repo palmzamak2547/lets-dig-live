@@ -14,6 +14,12 @@ Historical token state is pruned. Replay bounded logs in `server/chain/mainnet.t
 
 All 11 release checks passed, including 400 unit tests and 39 local chain cases. Verified 24 focused cases, 166 audio checksums, live and pinned RPC replay, keyboard and touch at four emulated sizes, cross-network switching, wrong notes and offline fallback. Windows passed 474 steps across 13 sessions plus six recovery cases. WebKit desktop English timed out waiting for a beat on floor six with three engines running together, then passed all 37 steps alone. [GitHub release checks](https://github.com/palmzamak2547/lets-dig-live/actions/runs/49459924894) passed with 2,347 requests and no failures over ten minutes.
 
+### Tipjai media handoff
+
+The local `outputs/Tipjai/START.html` in `outputs/Tipjai-Builder-Hub.zip` separates the two 36 second trailers from the 22 second Mainnet demo. Keep the submission media and account links outside Git. The three knocks and two replies come from `src/ui/journal.ts`. The trailer uses 33 game sounds, including the reference melody in asset order `ore4`, `ore2`, `ore0`, `ore1`. At 100 BPM a beat lasts 18 frames at 30 fps. Check the vertical framing separately when changing the cut.
+
+Local build scripts live in `work/contest/`. Use `hub-kit.mjs` with Node and tsx to check field lengths against the saved public form and compare all 17 archived files. `kit-check.mjs` passed offline video playback and seeking, copy fallback, local links and the six pitch cues at widths 320, 360, 844 and 1366 in Chrome. Both trailers decoded to 1080 frames with matching audio. Confirm the signed-in team profile and remaining Mainnet evidence before submission.
+
 ## Block melody and team setup on 15 December 2026
 
 The previous public release ran source `249adee`, delivery `8a515a1`, release `ca30f6d4650e8317f2a1`. A fresh GitHub clone ran `npm run team`, switched language, played a real block and entered the mine with no credentials or tracked changes. Windows passed 13 browser sessions, 474 steps and all six recovery cases. The [release checks](https://github.com/palmzamak2547/lets-dig-live/actions/runs/49380454888) include 2,345 requests from 20 simulated players over ten minutes without a failure. The first WebKit desktop and phone jobs restored both saves but logged cancelled session and sound status requests. See the run for retries. The SDK fix below passed 11 isolated tests. Avoid running competing 3D suites during a cold verification.
