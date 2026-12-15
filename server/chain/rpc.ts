@@ -18,39 +18,54 @@ type Method = 'eth_chainId' | 'eth_blockNumber' | 'eth_call' | 'eth_getBalance' 
   'eth_getTransactionCount' | 'eth_estimateGas' | 'eth_sendRawTransaction' | 'eth_getTransactionReceipt' |
   'eth_getTransactionByHash' | 'eth_getBlockByNumber'
 
+type ReadMethod = 'eth_chainId' | 'eth_blockNumber' | 'eth_getBlockByNumber' | 'eth_call' | 'eth_getLogs'
+const mainnet = 'https://rpc.bitkubchain.io'
+
+async function exchange(endpoint: string, deadline: number, id: number, method: Method | 'eth_getLogs', params: unknown[]) {
+  const remaining = deadline - Date.now()
+  insist(id <= 44 && remaining > 0)
+  const response = await fetch(endpoint, {
+    method: 'POST', redirect: 'error', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id, method, params }), signal: AbortSignal.timeout(Math.min(4000, remaining)),
+  })
+  const reader = response.body?.getReader()
+  insist(reader)
+  const parts: Uint8Array[] = []
+  let length = 0
+  try {
+    insist(response.ok && Number(response.headers.get('content-length')) <= maxResponse)
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      length += value.byteLength
+      insist(length <= maxResponse)
+      parts.push(value)
+    }
+  } finally { await reader.cancel().catch(() => {}) }
+  const bytes = new Uint8Array(length)
+  let offset = 0
+  for (const part of parts) { bytes.set(part, offset); offset += part.byteLength }
+  const body: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+  insist(object(body) && body.jsonrpc === '2.0' && body.id === id && Object.hasOwn(body, 'result') && !Object.hasOwn(body, 'error'))
+  return body.result
+}
+
+// Only expose reads here. KubRpc and every signing path remain fixed to Testnet.
+export function mainReader(deadline: number) {
+  let id = 0
+  return (method: ReadMethod, params: unknown[] = []) => {
+    insist(['eth_chainId','eth_blockNumber','eth_getBlockByNumber','eth_call','eth_getLogs'].includes(method))
+    return exchange(mainnet, deadline, ++id, method, params)
+  }
+}
+
 /** One bounded RPC exchange per call. Never retry a transport failure or follow
  * redirects. No endpoint, call target or operator key comes from the request. */
 export class KubRpc {
   private sequence = 0
   constructor(private deadline: number) {}
   async request(method: Method, params: unknown[] = []): Promise<unknown> {
-    const id = ++this.sequence
-    const remaining = this.deadline - Date.now()
-    insist(id <= 44 && remaining > 0)
-    const response = await fetch(RPC, {
-      method: 'POST', redirect: 'error', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ jsonrpc: '2.0', id, method, params }), signal: AbortSignal.timeout(Math.min(4000, remaining)),
-    })
-    const reader = response.body?.getReader()
-    insist(reader)
-    const parts: Uint8Array[] = []
-    let length = 0
-    try {
-      insist(response.ok && Number(response.headers.get('content-length')) <= maxResponse)
-      for (;;) {
-        const { value, done } = await reader.read()
-        if (done) break
-        length += value.byteLength
-        insist(length <= maxResponse)
-        parts.push(value)
-      }
-    } finally { await reader.cancel().catch(() => {}) }
-    const bytes = new Uint8Array(length)
-    let offset = 0
-    for (const part of parts) { bytes.set(part, offset); offset += part.byteLength }
-    const body: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
-    insist(object(body) && body.jsonrpc === '2.0' && body.id === id && Object.hasOwn(body, 'result') && !Object.hasOwn(body, 'error'))
-    return body.result
+    return exchange(RPC, this.deadline, ++this.sequence, method, params)
   }
   async head() {
     insist(NETWORK === 25925 && height(await this.request('eth_chainId')) === NETWORK)

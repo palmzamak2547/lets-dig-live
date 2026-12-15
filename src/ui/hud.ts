@@ -1,6 +1,7 @@
 import QRCode from 'qrcode'
 import { liftPlate,refreshMetal,rollValues,setPlate } from './press.ts'
 import { instrument } from './exhibit.ts'
+import { mainTarget } from '../chain/main-song.ts'
 import { SHADES } from '../core/shades.ts'
 import { FLOORS, RUBBLE } from '../core/mine.ts'
 import { BEAT, LISTEN_AT, REPLY_AT, beatError, forgeReward, grade } from '../core/beat.ts'
@@ -279,7 +280,8 @@ export class Hud {
   private async qr(){
     for (const el of this.scene.querySelectorAll<HTMLElement>('[data-qr]')) {
       const url=el.dataset.qr!
-      const invite=url.startsWith(location.origin+'/?song=')&&/^[1-9]\d{7,10}$/.test(url.slice((location.origin+'/?song=').length))
+      const key=url.slice((location.origin+'/?song=').length)
+      const invite=url.startsWith(location.origin+'/?song=')&&(/^[1-9]\d{7,10}$/.test(key)||!!mainTarget(key))
       if(!invite&&!url.startsWith('https://testnet.kubscan.com/tx/'))continue
       try {
         if(this.qrs.size>=16)this.qrs.clear()
@@ -458,7 +460,8 @@ export class Hud {
     const step=scan?'1':home?'3':intro&&g.y<5&&!recent&&!bend?'2':''
     const help=node('#beat-help')
     if(help.dataset.step!==step)help.dataset.step=step
-    put('#beat-help',scan?t('ส่งเสียงหาแร่ได้ '+g.pingLimit+' ครั้งต่อเที่ยว',g.pingLimit===1?'One ping per dive to find ore':g.pingLimit+' pings per dive to find ore'):
+    const boost=g.pingsUsed===0&&g.divePingBonus>0&&!g.y&&!low&&g.lastStrike<0
+    put('#beat-help',boost?t('ส่งเสียงครั้งแรก ไกลขึ้น '+g.divePingBonus+' ช่อง','First ping reaches '+g.divePingBonus+' extra tiles'):scan?t('ส่งเสียงหาแร่ได้ '+g.pingLimit+' ครั้งต่อเที่ยว',g.pingLimit===1?'One ping per dive to find ore':g.pingLimit+' pings per dive to find ore'):
       home?t('ได้แร่ครบแล้ว กดกลับค่าย','Ore ready! Press Ascend'):
       g.atBoss&&(wave||result)?sealHint:low?timing:g.atBoss?sealHint:bend?turn:g.targeting&&!streak?t('ฟาดตรงจังหวะได้แร่เพิ่ม','Finish on beat for ore'):timing)
     const cool=Math.ceil(g.cooldown)
@@ -610,7 +613,7 @@ export class Hud {
     this.zone=g.zone
     if (this.redraw || change) {
       if(g.phase!=='hall')this.data.heard=undefined
-      this.world.exhibit=g.phase==='hall'&&this.data.wide ?
+      this.world.exhibit=g.phase==='hall'&&this.data.wide&&!this.data.net.state.main ?
         instrument(g.archive,g.pick,this.data.net.state.hall,this.data.heard)?.dna : undefined
       this.main.dataset.phase=g.phase
       this.main.dataset.zone=String(g.zone)

@@ -2,6 +2,14 @@
 
 [เล่นเกม](https://lets-dig.palmzamak2547.workers.dev/) and [Play in English](https://lets-dig.palmzamak2547.workers.dev/en). Live since 09:39 UTC. The public profile uses recorded sound and a local queue.
 
+## Mainnet challenge on 15 December 2026
+
+The owner approved read-only KUB Mainnet for the competition and sharing on the existing GitHub and Cloudflare project. This supersedes the original local-only brief for this scope. All signing, contract deployment and relay code remain fixed to Testnet 25925. Keep the public pause and zero budgets. Never include private attachments or player identities.
+
+Start with [the live round and the reference](docs/CHAIN.md#mainnet-challenge). The fixed route in `server/chain/mainnet.ts` reads KUB 96 and Solana, filters public USDT events and calls the SHA-256 precompile. Historical token state is pruned, so replay a bounded event range. `src/chain/main-song.ts` checks the digest and `src/core/game.ts` applies the bonus to one wave. Keep the resume limit in `src/storage/run.ts` consistent with the maximum range. No Daily bonus or reward for the offline example.
+
+The 22 tests in `npm run test:song` and TypeScript passed. `npm run kub:mainnet` verified the public event receipt and pinned melody. Local touch and keyboard replay, a wrong note, Thai and English, switching networks, the first scan and offline recovery passed in Chrome at four simulated screen sizes. Follow [deployment](DEPLOY.md), then check with `npm run kub:mainnet -- --public`. See [stage notes](PITCH.md) for accurate claims about partner inputs.
+
 ## Block melody and team setup on 15 December 2026
 
 The public game runs source `249adee`, delivery `8a515a1`, release `ca30f6d4650e8317f2a1`. A fresh GitHub clone ran `npm run team`, switched language, played a real block and entered the mine with no credentials or tracked changes. Windows passed 13 browser sessions, 474 steps and all six recovery cases. The [release checks](https://github.com/palmzamak2547/lets-dig-live/actions/runs/49380454888) include 2,345 requests from 20 simulated players over ten minutes without a failure. The first WebKit desktop and phone jobs restored both saves but logged cancelled session and sound status requests. See the run for retries. The SDK fix below passed 11 isolated tests. Avoid running competing 3D suites during a cold verification.

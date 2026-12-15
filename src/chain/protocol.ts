@@ -90,6 +90,7 @@ export type NetworkState = {
   checked?: Record<string, Checked | null>
 }
 export type ChainState = NetworkState & {
+  main?: import('./main-song.ts').MainView
   observedBlock?: number
   song?: import('./song.ts').BlockSong
   address?: Address

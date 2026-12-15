@@ -1,6 +1,19 @@
 # The Hall of Echoes
 
-**Use only KUB Testnet with chain ID 25925 and tKUB.**
+**Use only KUB Testnet with chain ID 25925 and tKUB for signing, contract deployment and engraving.**
+
+## Mainnet challenge
+
+Open [a new round](https://lets-dig.palmzamak2547.workers.dev/?song=mainnet&lang=en) or [the same puzzle on two devices](https://lets-dig.palmzamak2547.workers.dev/?song=k37888936-s481659466-u&lang=en). Strike four times. Choose Play melody and repeat the sequence. Return to camp and dive. A correct answer extends the first scan once. The highest bonus wins if you play twice before diving. Daily scores stay independent.
+
+1. The separate GET route in `server/chain/mainnet.ts` checks [KUB Mainnet](https://docs.kubchain.com/about-kub/connect-to-kub) chain ID 96. It reads 16 blocks behind the head. For the reference, inspect [block 37888936](https://kubscan.com/block/37888936).
+2. The Solana reader checks the genesis hash and reads [a finalized block](https://solana.com/docs/rpc/http/getblock). The reference uses [slot 481659466](https://explorer.solana.com/block/481659466). Both hashes feed one call on KUB. The server joins public data from both networks. No cross-chain settlement or on-chain verification of Solana consensus takes place.
+3. Read Transfer events from [Bridged Tether USD](https://kubscan.com/token/0x21CdC3706B8C7B1836Df0E533Dd884069521350B) over 5,000 KUB blocks ending at the chosen block. Ignore mint, burn and zero amounts. Pick the highest block, then highest log index. The reference uses [this public event](https://kubscan.com/tx/0xef9329a3093df2215a72248d3dacf5108eae43e5a2228eb938da090e2ad29448) at index 1 for 72.150229 USDT. The player never pays. One bonus tile comes from the melody. A positive transfer adds one tile through 25 USDT, two through 50, or three above 50. The reference grants **four extra tiles** and no extra charges.
+4. `mainInput` in `src/chain/main-song.ts` appends tagged Solana and USDT data to the KUB block hash bytes. KUB executes SHA-256 through `eth_call` at precompile 0x02. Both server and browser check the digest with Web Crypto. The first four bytes `2d 41 2d c7` select **D4 G4 C4 E4** or **2 4 1 3** using the gem rule below. The browser verifies the arithmetic and relies on the server for RPC provenance.
+
+Use `npm run kub:mainnet` to repeat the direct reads, check the USDT receipt and compare the recording. Add `-- --public` to compare the hosted route too. Run `npm run test:song` for offline tests. A fresh round may omit an unavailable partner. Its links show the sources actually used. Shared rounds require the exact requested inputs. When a read fails, the labelled recorded example stays playable with no new bonus. A new round can repeat within the 15 second cache. A QR contains public coordinates only.
+
+## Testnet
 
 ## Block melody
 

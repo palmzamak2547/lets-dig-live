@@ -74,6 +74,7 @@ export function capture(g: DigGame) {
     values: select(g, values), flags: select(g, flags), counters: select(r, counters), combo:g.combo,
     forgeCoins:g.phase==='quench'?g.forgeCoins:0,
     phase: g.phase, from: g.from, dir: vector(g.dir), lastSwing: vector(g.lastSwing), pingOrigin: vector(g.pingOrigin),
+    divePingBonus:g.divePingBonus, nextPingBonus:g.nextPingBonus,
     pingsUsed:g.pingsUsed, deepCores: [...g.deepCores] as const, bossWave:g.bossWave&&{...g.bossWave},
     bag: [...g.bag], gems: [...g.gems], mix: [...g.mix], heat: heat(g.heat), firedReply: r.firedReply, forgePreview:g.forgePreview,
     stones: [...g.stones], prize: g.prize && { cell: g.prize.cell, bonus: g.prize.bonus },
@@ -174,6 +175,9 @@ export function resume(g: DigGame, frame: Frame) {
   ensure(validDeep(deep,v.shadow))
   g.deepCores=[...deep]
   // A legacy dive records the last pulse, but has no usage counter.
+  g.divePingBonus=frame.divePingBonus===undefined?0:frame.divePingBonus
+  g.nextPingBonus=frame.nextPingBonus===undefined?0:frame.nextPingBonus
+  ensure(whole(g.divePingBonus,0,4) && whole(g.nextPingBonus,0,4))
   g.pingsUsed=frame.pingsUsed===undefined?Number(v.lastPing>=0):frame.pingsUsed
   ensure(whole(g.pingsUsed,0,g.pingLimit) && (g.pingsUsed>0)===(v.lastPing>=0))
   ensure(whole(v.orePage, 0, g.unlocked) && whole(v.form, 0, FORMS.length - 1))
@@ -228,7 +232,7 @@ export function resume(g: DigGame, frame: Frame) {
   ensure(Array.isArray(frame.taught) && frame.taught.length <= 256 &&
     frame.taught.every(id => typeof id === 'string' && Object.hasOwn(LINES, id)))
   r.taught = new Set(frame.taught)
-  const validReply = (s: Reply) => coordinate(s.x, s.y) && within(s.distance, 0, 19) &&
+  const validReply = (s: Reply) => coordinate(s.x, s.y) && within(s.distance, 0, 19 + g.divePingBonus) &&
     whole(s.i, 0, ORES.length - 1) && within(s.at, 0, g.time + 5)
   for (const list of [frame.wave, frame.rare]) ensure(Array.isArray(list) && list.length <= 280 && list.every(validReply))
   ensure(frame.source === null || validReply(frame.source))

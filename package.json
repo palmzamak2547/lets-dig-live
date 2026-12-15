@@ -51,7 +51,7 @@
   },
   "scripts": {
     "team": "node scripts/team.mjs",
-    "test:song": "node --import tsx --test tests/edge.test.ts",
+    "test:song": "node --import tsx --test tests/edge.test.ts tests/mainnet.test.ts tests/solana.test.ts",
     "motion": "node --import tsx scripts/animation/index.ts",
     "reflections": "node --import tsx scripts/environment/index.ts",
     "predev": "npm run motion",
@@ -77,6 +77,7 @@
     "bake": "node --env-file-if-exists=.env --import tsx scripts/bake/index.ts",
     "agent:setup": "node --env-file-if-exists=.env --import tsx scripts/agent.ts",
     "kub:check": "node --env-file-if-exists=.env --import tsx scripts/chain/check.ts",
+    "kub:mainnet": "node --import tsx scripts/chain/mainnet.ts",
     "deploy": "npm run test:chain && node --env-file-if-exists=.env --import tsx scripts/chain/deploy.ts",
     "trailer": "npm run build && node --import tsx scripts/film/index.ts",
     "verify:chain": "node --env-file-if-exists=.env --import tsx scripts/chain/live.ts",

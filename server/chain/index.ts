@@ -1,3 +1,4 @@
+import { mainQuery, mainSong } from './mainnet.ts'
 import { chainHead, songQuery } from './rpc.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { MAX_CHECKS } from '../../src/chain/protocol.ts'
@@ -79,8 +80,9 @@ export function makeChainApi(resolve: () => Hall | Promise<Hall> = installed) {
       res.end(JSON.stringify(value))
     }
     const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+    const mainnet = url.pathname === '/api/chain/mainnet'
     const head = url.pathname === '/api/chain/head'
-    const read = req.method === 'GET' && (head || url.pathname === '/api/chain/hall')
+    const read = req.method === 'GET' && (mainnet || head || url.pathname === '/api/chain/hall')
     const post = req.method === 'POST' && url.pathname === '/api/chain/relay'
     if (!read && !post) return send({ error: 'not-found' }, 404)
     if (!sameOrigin(req)) return send({ error: 'origin' }, 403)
@@ -89,6 +91,10 @@ export function makeChainApi(resolve: () => Hall | Promise<Hall> = installed) {
     }
 
     try {
+      if (mainnet) {
+        if (!mainQuery(url.searchParams)) return send({ error: 'parameters' }, 400)
+        return send(process.env.LETSDIG_OFFLINE === '1' ? { status: 'offline' } : await mainSong(url.searchParams.get('song')!))
+      }
       if (head) {
         if (!songQuery(url.searchParams)) return send({ error: 'parameters' }, 400)
         return send(process.env.LETSDIG_OFFLINE === '1' ? { status: 'offline' } : await chainHead(url.searchParams))

@@ -44,6 +44,22 @@ function req(path:string,data?:unknown,headers:Record<string,string>={},method=d
 }
 const dna={version:2,seed:10,form:1,grade:2,alloy:[10,6,...Array(10).fill(0)]}
 const birth={lang:'th',dna}
+test('Mainnet is a separate same-origin read, outside the Testnet relay and spend ledger',async t=>{
+  const {env,sql}=fixture()
+  t.after(()=>sql.close())
+  const path='/api/chain/mainnet?song=mainnet'
+  let calls=0
+  t.mock.method(globalThis,'fetch',async()=>{ calls++;throw Error('no network') })
+  assert.equal((await handle(req(path,{}),env,now)).status,405)
+  assert.equal((await handle(req(path,undefined,{origin:'https://other.example'}),env,now)).status,403)
+  for(const suffix of ['&song=mainnet','&to=0x01','&method=eth_sendRawTransaction','&block=1','-u']){
+    assert.equal((await handle(req(path+suffix),env,now)).status,400)
+  }
+  assert.equal(calls,0)
+  assert.deepEqual(await (await handle(req(path),env,now)).json(),{status:'offline'})
+  assert.equal(calls,1)
+  assert.equal(sql.prepare('SELECT ref FROM holds').get(),undefined)
+})
 test('Hall block reads have a fixed RPC, no signer and no receipt or spending side effects',async t=>{
   const {env,sql}=fixture()
   t.after(()=>sql.close())

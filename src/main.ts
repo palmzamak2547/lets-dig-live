@@ -1,6 +1,7 @@
 import './ui/menu.css'
 import { BlockRound } from './ui/block.ts'
 import { songNumber } from './chain/song.ts'
+import { mainTarget, scanBonus } from './chain/main-song.ts'
 import { publicBuild } from './assets.ts'
 import './ui/input.css'
 import './ui/phone.css'
@@ -104,7 +105,7 @@ function stopMoving(latched=false){
 }
 const round=new BlockRound()
 let invitation=new URLSearchParams(location.search).get('song')
-if(invitation!=='live'&&!songNumber(invitation))invitation=null
+if(!mainTarget(invitation)&&invitation!=='live'&&!songNumber(invitation))invitation=null
 const chain=new ChainClient(()=>{
   if(!hud)return
   syncClaims()
@@ -275,7 +276,8 @@ function event(e: GameEvent) {
         else if(!audio.voiceRemaining)hud.silence()
       }else if(['cold','fire','quench','collapse','geode','return'].includes(e.phase)){audio.stopVoice();hud.silence()}
       if(e.phase==='hall'&&!g.attract){
-        void chain.openHall(invitation==='live'?'live':songNumber(invitation))
+        if(invitation&&mainTarget(invitation))void chain.openMain(invitation)
+        else void chain.openHall(invitation==='live'?'live':songNumber(invitation))
         invitation=null
       }
       break
@@ -464,11 +466,13 @@ function startForge(quick=false){
   g.startFire(quick,!hum.active,prefs.forgeTempo==='125'?125:100)
 }
 function action(id:string){
-  if(g.phase==='hall'&&!g.paused&&!g.archive&&chain.state.song&&
+  if(g.phase==='hall'&&!g.paused&&!g.archive&&chain.melody&&
     (id==='melody'||id.startsWith('gemkey-'))){
     dialogue.clear();audio.stopVoice();hud.silence()
-    if(id==='melody')round.start(chain.state.song,audio)
-    else round.tap(Number(id.slice(7)),audio)
+    if(id==='melody')round.start(chain.melody,audio)
+    else if(round.tap(Number(id.slice(7)),audio)&&chain.state.main?.status==='verified'&&!prefs.day){
+      g.nextPingBonus=Math.max(g.nextPingBonus,scanBonus(chain.state.main.song))
+    }
     world.strum(g.time)
     return
   }
@@ -619,6 +623,7 @@ function action(id:string){
   }
   else if (g.phase==='hall' && (id==='ping'||id==='sound-pick'||id==='audition-pick'||kind==='play'||kind==='first')){
     round.reset(audio)
+    if(chain.state.main)return
     const page=chain.state.hall
     if(kind==='play'||kind==='first'){
       const entry=kind==='play'?page?.picks[index]:page?.firsts[index]
@@ -665,6 +670,13 @@ function action(id:string){
     data.heard=undefined
     hud.invalidate()
     if(chain.state.status==='online')void chain.refresh(0)
+  }
+  else if (g.phase==='hall'&&(id==='mainnet'||id==='refresh'&&chain.state.main)){
+    round.reset(audio)
+    audio.stopReplies()
+    g.archive=false
+    data.heard=undefined
+    void chain.openMain()
   }
   else if (id==='refresh'||(id==='records'&&g.phase==='hall')){
     round.reset(audio)
@@ -895,7 +907,7 @@ document.addEventListener('keydown',e=>{
   if(code==='KeyL' || code==='KeyM')action(actions[code])
   else if(g.paused){if(code==='Escape'||code==='Slash')action('resume')}
   else if(!publicBuild&&prefs.stage && digit!==undefined)jump(digit)
-  else if(g.phase==='hall'&&!g.archive&&chain.state.song&&digit>=1&&digit<=4)action('gemkey-'+(digit-1))
+  else if(g.phase==='hall'&&!g.archive&&chain.melody&&digit>=1&&digit<=4)action('gemkey-'+(digit-1))
   else if(code==='Slash'||code==='Escape'&&g.phase==='cold')action('settings')
   else if(g.phase==='cold') action('strike')
   else if(g.phase==='mine' && code in arrows){
@@ -1192,8 +1204,8 @@ function frame(stamp:number){
   }
   hud.draw()
   if(g.phase==='hall'){
-    const board=chain.state.song&&document.querySelector<HTMLElement>('.block-instrument')
-    if(board)round.draw(board,prefs.lang,audio)
+    const board=chain.melody&&document.querySelector<HTMLElement>('.block-instrument')
+    if(board)round.draw(board,prefs.lang,audio,chain.state.main?.status==='verified'?g.nextPingBonus:0)
     if(!board||round.idle)hud.highlight(audio.reply)
     else hud.highlight(-1)
   }

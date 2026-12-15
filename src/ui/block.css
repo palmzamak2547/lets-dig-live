@@ -55,3 +55,27 @@
   .block-keys button{padding:.21rem}
   .block-stage .block-source{gap:.24rem}
 }
+#hud .hall-tabs button.to-main{color:var(--aqua);border-color:#508579;margin-left:auto}
+.main-song .main-sources{width:100%;border-block:1px solid var(--line)}
+.main-song .main-sources a{display:flex;text-decoration:none;gap:.55rem;padding:0 .35rem}
+.main-song .main-sources b{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--paper);overflow-wrap:anywhere}
+.main-song .main-sources a+a{border-top:1px solid #ad996733}
+.main-song .main-sources a:hover{background:#44867924}
+.main-song .main-reward{color:var(--aqua);font-weight:600;max-width:26em;text-wrap:balance}
+.main-song .block-instrument[data-mode=won] .main-reward{display:none}
+.main-song .main-foot{display:flex;justify-content:space-between;align-items:center;gap:.7rem;border-top:1px solid var(--line)}
+.main-song .main-foot button{display:flex;align-items:center;gap:.5rem;min-height:44px;color:var(--gold);white-space:nowrap}
+.main-song .main-foot .ic{width:1rem;height:1rem}
+.main-song .main-foot span,.main-song .block-source small{color:var(--muted);font-size:clamp(12px,.9rem,17px)}
+.main-song .main-foot span{text-align:right}
+@media(max-width:520px){
+  #hud .hall .hall-tabs:has(.to-main) button{padding-inline:.32rem;flex:1;min-height:44px}
+  .main-song .main-foot span{max-width:14rem}
+  .main-song .block-stage section{padding:.66rem}
+}
+@media(max-height:500px) and (orientation:landscape){
+  #hud .hall.main-song .block-stage{grid-template-columns:1.4fr 1fr}
+  .main-song .main-foot{position:absolute;right:1.25rem;bottom:.5rem;background:#141813;left:1.25rem}
+  .main-song .block-stage{margin-bottom:45px}
+  .main-song .block-stage section{justify-content:flex-start}
+}

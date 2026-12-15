@@ -1,6 +1,17 @@
 # Let's Dig
 
-## Three minutes on stage
+## รอบสาธิต 90 วินาที
+
+เปิด [รอบอ้างอิง](https://lets-dig.palmzamak2547.workers.dev/?song=k37888936-s481659466-u&lang=th) ในหน้าต่างใหม่ เตรียม [รอบใหม่](https://lets-dig.palmzamak2547.workers.dev/?song=mainnet&lang=th) อีกแท็บ ตรวจด้วย `npm run kub:mainnet -- --public` ก่อนขึ้นเวที
+
+1. **0 ถึง 15 วินาที** ตีทั่ง 4 ครั้ง แล้วชวนกรรมการฟัง “ถ้าเราฟังเสียงของบล็อกออก เราจะหาแร่ใต้ดินได้ไกลขึ้น ลองจำสี่เสียงนี้ด้วยกันครับ”
+2. **15 ถึง 40 วินาที** เปิดทำนอง ให้กรรมการแตะแร่ หรือสแกน QR เล่นพร้อมกัน รอบอ้างอิงตอบ **2 4 1 3** ชี้บล็อก KUB สล็อต Solana และยอดโอน USDT บน KUB จากลิงก์จริง
+3. **40 ถึง 65 วินาที** กลับค่าย ลงเหมือง กด Q “จากทำนองได้ 1 ช่อง จากยอดโอนสาธารณะรอบนี้ได้อีก 3 ช่อง เราใช้สิทธิ์ครั้งเดียวแล้วตัดสินใจว่าจะขุดเอาแร่หรือกลับก่อนอากาศหมด”
+4. **65 ถึง 90 วินาที** โชว์แร่หรือการตีอีเต้อ แล้วเปิดอีกรอบให้เห็นบล็อกเปลี่ยน “เราใช้ AI ช่วยเขียนเกมและทดสอบการกู้เซฟ ใช้เสียงแร่และตัวละครที่สร้างด้วย ElevenLabs แล้วให้ข้อมูลบนเชนกำหนดดนตรีที่คุณได้เล่น”
+
+ตอบคำถามด้วย [วิธีตรวจสอบ](docs/CHAIN.md#mainnet-challenge) โหมดนี้อ่านสองเครือข่ายและเรียก SHA-256 บน KUB Mainnet ไม่มีการบริดจ์หรือรับชำระเงิน ถ้าเกมขึ้นตัวอย่างที่บันทึกไว้ ให้บอกว่าเป็นรอบฝึก งดอ้างว่าอ่านสดหรือได้โบนัส หากมีเพียงบางแหล่ง ให้ชี้เฉพาะที่ปรากฏ ระบบจารึกบน Testnet แยกจากโจทย์นี้
+
+## Extended Testnet rehearsal
 
 **ฟังให้ดี แล้วขุดให้ลึก**
 
@@ -8,7 +19,7 @@
 
 **Build status.** This is an unofficial entry. The team supplied the heroes. Stage preloads 166 ElevenLabs recordings. The recorded rehearsal ran offline. No contract is publicly deployed yet. The prepared relayer listed in the private operator report had **0 tKUB**. Only use the live lines below after checking the actual bake manifest, deployment and receipts.
 
-No public scorecard was established. This running order follows the team's four priorities. Let the anvil own the opening, make the air bet legible, let the jury hear a recipe become a tool, and end on an independently checkable record when one exists.
+The venue slides list 350 for KUB utility, 250 for gameplay, 250 for AI and technical execution, and 150 for UX and demo. The two conditional partner categories are worth up to 250 each. The organizers decide eligibility. Demonstrate actual reads, an audible AI asset and their effect on play before discussing partner categories.
 
 ## Before the room fills
 

@@ -1,5 +1,9 @@
 # พัฒนา Let's Dig กับทีม
 
+**ลองโจทย์แข่งขัน** หลังเปิดเกมในเครื่องด้วย `npm run team` ลอง [KUB Mainnet แบบอ่านอย่างเดียว](http://127.0.0.1:4317/?song=k37888936-s481659466-u&lang=th) ตีทั่ง 4 ครั้ง กดฟัง แล้วกด **2 4 1 3** กลับค่าย ลงเหมือง แล้วกด Q ดูระยะสแกนเพิ่ม 4 ช่อง สลับกลับ Testnet ได้จากปุ่มด้านล่างในหอเสียง
+
+แก้โน้ตและโบนัสที่ `src/chain/main-song.ts` แก้ข้อมูลจากเชนที่ `server/chain/mainnet.ts` และ `server/chain/solana.ts` รัน `npm run test:song` แบบออฟไลน์ แล้วใช้ `npm run kub:mainnet` เมื่อต่อเน็ตได้ [วิธีตรวจหลักฐาน](docs/CHAIN.md#mainnet-challenge) ทุกขั้นตอนนี้ไม่ต้องมีคีย์
+
 รับ[คำเชิญ GitHub](https://github.com/palmzamak2547/lets-dig-live/invitations) ด้วยบัญชีที่ทีมเชิญไว้ แล้วใช้สาขา [`codex/source`](https://github.com/palmzamak2547/lets-dig-live/tree/codex/source) สำหรับพัฒนาเกม คนที่มีสิทธิ์ Write ส่งโค้ดเข้าสาขานี้ได้โดยตรง
 
 ## เปิดเกมในเครื่อง

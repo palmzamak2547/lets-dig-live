@@ -36,10 +36,13 @@ export class BlockRound {
     if(this.state==='retry'){this.entered=[];this.state='answer'}
     if(this.notes[this.entered.length]!==ore){this.state='retry';return}
     this.entered.push(ore)
-    if(this.entered.length===this.notes.length)this.state='won'
+    if(this.entered.length===this.notes.length){
+      this.state='won'
+      return true
+    }
   }
 
-  draw(root:HTMLElement,lang:Lang,audio:Sound) {
+  draw(root:HTMLElement,lang:Lang,audio:Sound,bonus=0) {
     const step=audio.replyStep
     if(this.state==='listen'&&step===-2)this.state='answer'
     const stamp=this.state+this.entered.length+step+audio.reply+lang
@@ -52,6 +55,7 @@ export class BlockRound {
     if(root.dataset.mode!==this.state)root.dataset.mode=this.state
     root.querySelector('[role=status]')!.textContent=
       listening?t('จำเสียงและลำดับแร่ที่สว่าง','Remember which gems light up.') :
+      win&&bonus?t('ถูกครบ! กลับค่ายแล้วลงเหมือง สแกนครั้งแรกไกลขึ้น '+bonus+' ช่อง','Perfect! Return to camp and dive. First ping +'+bonus+' tiles.'):
       win?t('ถูกทั้ง 4 เสียง! โหลดบล็อกใหม่ได้เลย','All four correct! Refresh for another block.') :
       this.state==='retry'?t('พลาดแล้ว เริ่มจากตัวแรกอีกที','Try again from the first note.') :
       this.state==='answer'?t('ตาคุณแล้ว แตะแร่ตามลำดับ','Your turn. Tap the gems in order.') :

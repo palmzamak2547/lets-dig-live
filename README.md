@@ -4,7 +4,9 @@
 
 **[เริ่มแก้เกมกับทีม](CONTRIBUTING.md)** โค้ดเกมอยู่ที่ `codex/source` ส่วน `codex/live` เก็บไฟล์ที่ใช้เผยแพร่เกม
 
-**[เล่นทำนองจากบล็อกล่าสุด](https://lets-dig.palmzamak2547.workers.dev/?song=live)** กดทั่ง 4 ครั้งแล้วกดฟังทำนอง แตะแร่ตามลำดับที่สว่าง สแกน QR บนคอมเพื่อแข่งบล็อกเดียวกันกับเพื่อน
+**[เล่น KUB Mainnet](https://lets-dig.palmzamak2547.workers.dev/?song=mainnet&lang=th)** กดทั่ง 4 ครั้งแล้วกดฟังทำนอง แตะแร่ให้ตรงลำดับเพื่อเพิ่มระยะสแกนครั้งแรกในเที่ยวถัดไป ท้าคนอื่นด้วย QR ในเกมได้ อ่านข้อมูลอย่างเดียว ไม่ใช้กระเป๋าหรือเงินจริง
+
+[รอบอ้างอิง](https://lets-dig.palmzamak2547.workers.dev/?song=k37888936-s481659466-u&lang=th) ใช้บล็อก KUB กับ Solana และยอดโอน USDT สาธารณะบน KUB [ตรวจวิธีคำนวณ](docs/CHAIN.md#mainnet-challenge) หรือ [เล่น KUB Testnet](https://lets-dig.palmzamak2547.workers.dev/?song=live) แยกกัน
 
 [Try a shared block](https://lets-dig.palmzamak2547.workers.dev/?song=37393428&lang=en). Strike the anvil four times. Listen, then repeat the four notes. [See how KUB Testnet and ElevenLabs work together](docs/CHAIN.md#block-melody).
 

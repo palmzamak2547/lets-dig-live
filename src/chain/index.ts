@@ -1,4 +1,5 @@
 import { requestLimit } from '../network.ts'
+import { mainRecording, mainTarget, verifyMain } from './main-song.ts'
 import { recording, verifiedSong } from './song.ts'
 import { publicBuild } from '../assets.ts'
 import { isDNA, type DNA } from '../core/dna.ts'
@@ -32,7 +33,7 @@ const priority = (job: Job) => job.action.kind === 'etch' || job.action.kind ===
 /** One gate for storage, guest identity, retries and all chain interaction. No RPC or secrets in the game. */
 export class ChainClient {
   readonly state: ChainState = { status: 'checking', pending: 0 }
-  private readingHead = false
+  private visit = 0
   private jobs: Job[] = []
   private inspected = new Set<string>()
   private approvals = new WeakMap<Job, Promise<Address | undefined>>()
@@ -88,6 +89,7 @@ export class ChainClient {
 
   stop() {
     this.stopped = true
+    this.visit++
     this.polling = false
     clearTimeout(this.timer)
     this.timer = undefined
@@ -176,9 +178,30 @@ export class ChainClient {
 
   retry = () => { void this.refresh(this.page) }
 
+  get melody() {
+    return this.state.main ? this.state.main.song : this.state.song
+  }
+
+  async openMain(key = 'mainnet') {
+    if (this.stopped || !mainTarget(key)) return
+    const visit = ++this.visit
+    // Never hydrate a recorded challenge as a successful live read.
+    this.state.song = undefined
+    this.state.observedBlock = undefined
+    this.state.main = { status: 'reading' }
+    this.onChange()
+    const song = await this.fetchJSON<unknown>('mainnet?song=' + key)
+      .then(raw => verifyMain(raw, key)).catch(() => undefined)
+    if (this.stopped || visit !== this.visit) return
+    this.state.main = song ? { status: 'verified', song } : { status: 'recorded', song: mainRecording }
+    this.onChange()
+  }
+
   // A chain height is diagnostic only. Never put it in a receipt or persist it as Hall data.
   async openHall(invite?: number | 'live') {
-    if (this.stopped || this.readingHead) return
+    if (this.stopped) return
+    const visit = ++this.visit
+    this.state.main = undefined
     const requested = typeof invite === 'number' ? invite : undefined
     // A QR invitation selects the instrument even if the Hall already has
     // records. A normal visit still opens those records without an RPC read.
@@ -187,18 +210,17 @@ export class ChainClient {
     this.state.song = undefined
     this.onChange()
     await this.refresh()
-    if (this.stopped || this.readingHead || !showSong()) return
+    if (this.stopped || visit !== this.visit || !showSong()) return
     if (this.state.status === 'offline') {
       this.state.song = recording
       this.onChange()
       return
     }
     if (invite === undefined && this.state.status !== 'disabled') return
-    this.readingHead = true
     try {
       const result = await this.fetchJSON<{ network: number; block: number }>(requested ? 'head?song=' + requested : 'head')
       const song = await verifiedSong(result).catch(() => undefined)
-      if (!this.stopped && showSong() &&
+      if (!this.stopped && visit === this.visit && showSong() &&
         result.network === NETWORK && Number.isSafeInteger(result.block) && result.block > 0 &&
         (!requested || requested === result.block)) {
         this.state.observedBlock = result.block
@@ -206,8 +228,7 @@ export class ChainClient {
       }
     } catch { /* A failed probe leaves the paused Hall and local queue intact. */ }
     finally {
-      this.readingHead = false
-      if (!this.stopped && showSong()) {
+      if (!this.stopped && visit === this.visit && showSong()) {
         if (!this.state.observedBlock) this.state.song = recording
         this.onChange()
       }

@@ -155,6 +155,8 @@ export class DigGame {
   private firedReply = false
   forgePreview = false
   pingsUsed = 0
+  nextPingBonus = 0
+  divePingBonus = 0
   lastPing = NO_TIME
   lastStrike = NO_TIME
   lastDamage = NO_TIME
@@ -206,7 +208,8 @@ export class DigGame {
     const offset=(this.nextHelp-this.time)%beat
     return ((.455-offset+beat)%beat)
   }
-  get range() { return pingReach(this.p.helper) }
+  // Keep the first wave's radius stable while its replies are still travelling.
+  get range() { return pingReach(this.p.helper) + (this.pingsUsed <= 1 ? this.divePingBonus : 0) }
   /** Travel from Echo's discs to the point where Kubit requested the pulse. */
   get carrierTime() { return .334 + Math.min(.292, this.pingOrigin.y * .013) }
   // Even a fully upgraded sweep and its directional tail finish before
@@ -318,6 +321,8 @@ export class DigGame {
     this.dir = DOWN
     this.inAt = this.time
     this.lastGravity = this.time
+    this.divePingBonus = this.nextPingBonus
+    this.nextPingBonus = 0
     this.pingsUsed = 0
     this.lastStep = this.lastDamage = this.lastMove = this.lastStrike = this.lastPerfect = this.lastPing = this.lastBossBeat = NO_TIME
     this.crossing=NO_TIME
