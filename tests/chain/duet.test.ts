@@ -43,7 +43,8 @@ test('DigDuet on isolated Istanbul Anvil', async t => {
       chainId: 96, nonce, to, data, gasPrice, gas, type: 'legacy',
     })
     const hash = await client.sendRawTransaction({ serializedTransaction })
-    const receipt = await client.getTransactionReceipt({ hash })
+    // Anvil may return the transaction hash before its auto-mined receipt is indexed.
+    const receipt = await client.waitForTransactionReceipt({ hash, pollingInterval: 25, timeout: 5000 })
     assert.equal(receipt.status, 'success')
     return receipt
   }
