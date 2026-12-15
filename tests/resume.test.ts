@@ -99,7 +99,7 @@ test('v1 four-ore profiles, picks, Stage rehearsal, UTC maps and return timing r
 test('shaft, pulse, monster and held ore resume from one atomic save with no repeated events', () => {
   const { saves, g, issues, store } = setup()
   g.dive()
-  for (let i = 0; i < 3; i++) { g.tick(.6); g.dig(0, 1) }
+  for (let i = 0; i < 12 && !g.mob; i++) { g.tick(.6); g.dig(0, 1) }
   assert.ok(g.mob)
   assert.ok(g.bag[0])
   g.ping()

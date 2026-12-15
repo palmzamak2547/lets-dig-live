@@ -272,6 +272,19 @@ function loadHall(){
   else void chain.openHall(invitation==='live'?'live':songNumber(invitation))
   invitation=null
 }
+let surveyId=0
+let surveyAt=-Infinity
+let surveyGame:DigGame|undefined
+function survey(){
+  if(prefs.day||g.attract||g.stage)return
+  if(surveyGame===g&&performance.now()-surveyAt<20000)return
+  const id=++surveyId
+  const run=surveyGame=g
+  surveyAt=performance.now()
+  void chain.oreBlock().then(source=>{
+    if(id===surveyId&&run===g&&!prefs.day&&!g.attract)run.nextBlock=source
+  })
+}
 function event(e: GameEvent) {
   world.event(e,g,audio.level,e.type==='fx'&&e.id==='anvil'&&audio.starting)
   hud.event(e)
@@ -280,6 +293,7 @@ function event(e: GameEvent) {
       round.reset(audio)
       stopMoving()
       dialogue.clear()
+      if(e.phase==='camp')survey()
       if(e.phase==='camp'&&restoreGreeting)greet()
       // The first vista line is 1.85 s after the fracture. Leave a short
       // warning tail intact, and ease a longer call out under the impact.
@@ -376,6 +390,7 @@ function changeGame(next:DigGame) {
   wallet.close()
   radio.close(true)
   g=data.g=next
+  survey()
   syncClaims()
   g.latency=prefs.latency
   stopMoving()
@@ -487,6 +502,8 @@ function action(id:string){
     if(id==='melody')round.start(chain.melody,audio)
     else if(round.tap(Number(id.slice(7)),audio)&&chain.state.main?.status==='verified'&&!prefs.day){
       g.nextPingBonus=Math.max(g.nextPingBonus,scanBonus(chain.state.main.song))
+      const {block,hash}=chain.state.main.song
+      g.earnedBlock={block,hash}
       if(duet.proof)audio.duetReply(phrase(chain.state.main.song))
       else if(duet.team)action('duet')
     }
@@ -1295,6 +1312,7 @@ async function bootGame(){
   world=new World(canvas,prefs,policy)
   performance.mark('world-built')
   chain.start()
+  survey()
   const fonts=Promise.all(['700 26px Chakra','500 19px Plex','600 20px Plex','700 23px Plex'].map(f=>document.fonts.load(f,'ลงเหมือง Dig')))
   const gpuReady=world.load(g).then(()=>progress(3))
   progress(2)

@@ -188,7 +188,7 @@ test('real time, cooldown, ping stun, resonant battle and the distinct prize', (
   g.ping()
   assert.ok(g.events.some(e=>e.type==='cue' && e.id==='cooldown'))
   wait(g,3.6)
-  for(let i=0;i<3;i++){ g.dig(0,1); wait(g,.6) }
+  for(let i=0;i<12&&!g.mob;i++){ g.dig(0,1); wait(g,.6) }
   assert.ok(g.mob)
   g.ping()
   assert.ok(g.mob.stun>g.time)

@@ -25,22 +25,20 @@ export const RIDGE = -6
 export const floorAt = (row: number) => Math.min(FLOORS, Math.floor(Math.max(row, 0) / ROWS) + 1)
 export const at = (x: number, y: number) => y * WIDTH + x + SIDE
 export const capacity = (level: number) => [52,80,110,144,182][level]
-export const tankRate = (level: number) => [1,.85,.737,.66,.566][level]
+export const tankRate = (level: number) => [1,.78,.737,.66,.566][level]
 // The gold needle is advice about strike and shade risk, never a lift fare.
 export const returnMargin = (row: number, tank: number) =>
   Math.min(Math.floor(capacity(tank)*.14),Math.ceil((2 + Math.max(0, row) * .55) * tankRate(tank)))
 export const drainRate = (row: number, tank: number) => (.88 + floorAt(row) * .12) * tankRate(tank)
 export const hardness = (row: number) => row <= ROWS ? 1 : row <= 10 ? 1.48 :
   row <= CHIME_END ? 1.65 + row * .043 : row<=BRASS_END?3.55+(row-CHIME_END)*.108:13+(row-BRASS_END)*.119
-// Leave the starter seam and each band's common mineral easy to cut.
-// The pearl beside the first landing takes two timed taps or three plain
-// ones with the starter. A forged pick can take it in one on the next dive.
+// Standard rock costs four starter swings. Stronger picks cross real hit thresholds.
+// Dense side veins and the later biomes retain their own strength curve.
 export function seamStrength(row:number,tile:number){
-  // Past the first workshop trip, denser rock rewards timed strikes.
-  // Keep power gates separate so a passive is never needed for entry.
+  if(tile===RUBBLE)return 1
   const base=hardness(row)*(row<=10?1:row<CHIME_END?1.08:row<BRASS_END?1.14:1.18)
-  if(row<ROWS || tile<0 || tile%4===0)return base
-  return Math.max(base,row<=10?2.3:5.5)
+  const dense=row>=ROWS&&tile>=0&&tile%4!==0
+  return Math.max(base,dense?(row<=10?5:5.5):4)
 }
 // The first few rows of each band contain enough ore to clear its next gate.
 export const requiredPower=(row:number)=>row<=10?1:row<=48?2.15:row<=69?3.7:row<=90?5:
@@ -137,7 +135,21 @@ export function grid(pit: Pit) {
 
 // Keep the player's original seed for geodes and daily identity. Only
 // fresh descents remix the veins. A loaded pre-update shaft uses grid().
-export function newShaft(pit:Pit,turn:number,landing:number){
+export type OreBlock={block:number;hash:string}
+export function validOreBlock(value:unknown):value is OreBlock{
+  const b=value as OreBlock|undefined
+  return !!b&&Number.isSafeInteger(b.block)&&b.block>=10000000&&b.block<100000000000&&
+    typeof b.hash==='string'&&/^0x[0-9a-f]{64}$/.test(b.hash)&&!/^0x0+$/.test(b.hash)
+}
+// All 32 bytes affect the shared vein map. Geodes and looted cells remain personal.
+export function blockSeed(source:OreBlock){
+  if(!validOreBlock(source))throw RangeError('Invalid ore block')
+  let seed=96
+  for(let i=2;i<66;i+=8)seed=hash(seed^parseInt(source.hash.slice(i,i+8),16))
+  return seed
+}
+export function newShaft(pit:Pit,turn:number,landing:number,source?:OreBlock){
+  if(source)pit={...pit,seed:blockSeed(source)}
   const seed=turn?hash(pit.seed ^ Math.imul(turn,0x9e3779b1)):pit.seed
   const a=grid({...pit,dives:turn,seed,cleared:[]})
   for(let y=1;y<ROWS;y++)for(let x=-SIDE;x<=SIDE;x++){

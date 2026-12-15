@@ -21,7 +21,7 @@ test('side cuts pay one more outside the starter and renewed sites only record a
     g.x=side?0:x
     g.y=g.deepest=side?row:row-1
     g.grid[at(g.x,g.y)]=EMPTY
-    for(let i=0;i<(row===ROWS?2:1);i++){
+    for(let i=0;i<3;i++){
       g.time=i*BEAT
       g.dig(side?x:0,side?0:1)
     }
@@ -34,7 +34,7 @@ test('side cuts pay one more outside the starter and renewed sites only record a
       g.dive()
       assert.notEqual(g.get(x,row),EMPTY)
       g.y=g.deepest=row
-      for(let i=1;i<=3&&g.x!==x;i++){g.time+=BEAT;g.dig(x,0)}
+      for(let i=1;i<=5&&g.x!==x;i++){g.time+=BEAT;g.dig(x,0)}
       assert.equal(g.x,x)
       assert.equal(g.p.cleared.filter(id=>id===at(x,row)).length,1)
     }
@@ -44,7 +44,7 @@ test('side cuts pay one more outside the starter and renewed sites only record a
   assert.equal(cut(ROWS-1,true),cut(ROWS-1,false))
 })
 
-test('dense ore needs two timed or three plain hits with the appropriate early pick',()=>{
+test('dense ore takes three timed or five plain starter hits and two or three after forging',()=>{
   for(const forged of [false,true])for(const timed of [false,true]){
     const p=fresh(159)
     if(forged){
@@ -60,7 +60,7 @@ test('dense ore needs two timed or three plain hits with the appropriate early p
     g.x=x
     g.y=g.deepest=row-1
     g.grid[at(x,row-1)]=EMPTY
-    const count=timed?2:3
+    const count=forged?(timed?2:3):(timed?3:5)
     for(let n=0;n<count;n++){
       g.time=(n+(timed?0:.5))*BEAT
       assert.equal(g.onPulse,timed)

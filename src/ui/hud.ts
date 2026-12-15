@@ -436,6 +436,17 @@ export class Hud {
     const target=g.get(g.x+g.dir.x,g.y+g.dir.y)
     const title=g.targeting?SHADES[g.targeting.kind][l]:target>=0?ORES[target][l]:''
     if(aim.title!==title)aim.title=title
+    const meter=node('#rock-health'),hp=g.targetHealth
+    if(meter.hidden===!!hp)meter.hidden=!hp
+    if(hp){
+      const value=hp.locked?t('แข็งเกินไป','Too hard'):Math.ceil(hp.remaining)+' HP'
+      const ratio=Math.min(1,hp.remaining/hp.max).toFixed(3)
+      if(meter.dataset.left!==ratio){
+        meter.dataset.left=ratio
+        meter.style.setProperty('--left',ratio)
+      }
+      put('#rock-health b',value)
+    }
     const rhythm=node('#rhythm')
     // The moving notches, target, touch button and scoring share the same calibrated clock.
     rhythm.style.setProperty('--swing',(beat/BEAT*2).toFixed(3))

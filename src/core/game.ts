@@ -4,7 +4,7 @@ import { contents, isGeode, type Opened } from './geode.ts'
 import { SHADES, shadowed, lockedOn, pursue, species, type Monster } from './shades.ts'
 import { SKILL_COSTS, skillCosts, coreCounts, coreReserve, emptyDeep } from './cores.ts'
 import type { LineId } from './lines.ts'
-import { CHIME_END, LODE_HITS, SEALS, MAX_LEVEL, stratumAt, requiredPower, coreSample, echoPeriod, voiceFloor, BOTTOM, EDGE, EMPTY, FLOORS, ROCK, ROWS, RUBBLE, SEAL, SIDE, WIDTH, at, capacity, returnMargin, drainRate, floorAt, grid, seamStrength, pingReach, tankRate, RIDGE, bendAt, newShaft } from './mine.ts'
+import { CHIME_END, LODE_HITS, SEALS, MAX_LEVEL, stratumAt, requiredPower, coreSample, echoPeriod, voiceFloor, BOTTOM, EDGE, EMPTY, FLOORS, ROCK, ROWS, RUBBLE, SEAL, SIDE, WIDTH, at, capacity, returnMargin, drainRate, floorAt, grid, seamStrength, pingReach, tankRate, RIDGE, bendAt, newShaft, type OreBlock } from './mine.ts'
 import { blank, counts, fresh, type History, type Profile } from './profile.ts'
 
 export type Phase = 'cold' | 'camp' | 'mine' | 'return' | 'collapse' | 'shop' | 'forge' | 'fire' | 'quench' | 'birth' | 'hall' | 'vista' | 'geode'
@@ -84,7 +84,16 @@ export class DigGame {
   get carriedCores(){return coreCounts(this.shadow,this.deepCores)}
   get homeSong(){return this.phase==='return'&&this.shadow>0&&this.bag.filter(n=>n>0).length>=3}
   get storedCores(){return coreCounts(this.p.shadows,this.p.deepCores)}
-  shaft?:{turn:number;landing:number}
+  nextBlock?:OreBlock
+  earnedBlock?:OreBlock
+  shaft?:{turn:number;landing:number;source?:OreBlock}
+  get targetHealth(){
+    if(this.phase!=='mine'||this.targeting||this.outOfReach)return
+    const x=this.x+this.dir.x,y=this.y+this.dir.y,tile=this.get(x,y)
+    if(tile<ROCK&&tile!==RUBBLE)return
+    const max=seamStrength(y,tile),remaining=Math.max(0,max-this.damage[at(x,y)])
+    return {max,remaining,locked:tile!==RUBBLE&&!this.canBreak(y)}
+  }
   fromSurface=false
   private selectedStop=-1
   skillPage=false
@@ -300,8 +309,10 @@ export class DigGame {
     const landing=this.destination
     this.selectedStop=-1
     this.fromSurface=false
-    this.shaft={turn:this.p.dives,landing}
-    this.grid=newShaft(this.p,this.p.dives,landing)
+    const source=this.earnedBlock??this.nextBlock
+    this.earnedBlock=undefined
+    this.shaft={turn:this.p.dives,landing,...(source?{source:{...source}}:{})}
+    this.grid=newShaft(this.p,this.p.dives,landing,source)
     this.spoils=-1
     this.damage.fill(0)
     this.flash.fill(NO_TIME)
@@ -699,7 +710,7 @@ export class DigGame {
         // Reward a deliberate side cut in a deep vein. A hammer's
         // splash, a drill's follow-through and renewable ore do not qualify.
         const side=main && y>=ROWS && y===this.y && x!==this.x
-        amount=1+Number(perfect)+Number((roll>>>8)%1000<tool.bonus*1000)+Number(this.stage)+Number(discord)+Number(side)
+        amount=1+Number(!this.pick&&y<=2)+Number(perfect)+Number((roll>>>8)%1000<tool.bonus*1000)+Number(this.stage)+Number(discord)+Number(side)
         this.bag[tile]+=amount
         const flawless=perfect && (roll%100<36 || !this.pick && sum(this.gems)===0)
         if(flawless){

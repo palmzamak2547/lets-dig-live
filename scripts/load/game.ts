@@ -85,7 +85,7 @@ export class Player {
         yield 1.8
         for (let turn = 0; g.phase === 'mine' && turn < 120; turn++) {
           if (g.mob && !g.cooldown && roll() < .86) { g.ping(); t.actions++ }
-          if (g.air < g.reserve + (g.atBoss ? 1 : 3.6) || !g.pick && g.y >= 6 && sum(g.bag) >= MIN_MIX) {
+          if (g.air < g.reserve + (g.atBoss ? 1 : 3.6) || !g.pick && sum(g.bag) >= MIN_MIX) {
             if (roll() < .065) yield g.reserve + 2
             g.climb()
             t.actions++

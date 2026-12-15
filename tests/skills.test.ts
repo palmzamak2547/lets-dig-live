@@ -146,7 +146,7 @@ test('collapse never duplicates cores or converts them to a different kind',()=>
 })
 
 test('deeper rock resists more while the mining passive rewards only a timed cut',()=>{
-  for(const y of [1,6,10])assert.equal(seamStrength(y,ROCK),hardness(y))
+  for(const y of [1,6,10])assert.equal(seamStrength(y,ROCK),4)
   for(const y of [18,45,153])assert.ok(seamStrength(y,ROCK)>hardness(y))
   const damage=(rank:number,t:number)=>{
     const g=shop()

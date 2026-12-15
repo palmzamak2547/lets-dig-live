@@ -76,7 +76,7 @@ export function journey(seed:number,accuracy:number,form:number,snapshot?:(g:Dig
       if(!!g.mob&&!g.cooldown&&g.mob.stun<=g.time&&rand()<.87)g.ping()
       const threshold=g.atBoss?2.91:4.9+g.floor*.123
       const low=g.air-g.reserve<threshold
-      if(low || g.hard || !g.pick&&g.y>=6&&sum(g.bag)>=MIN_MIX){
+      if(low || g.hard || !g.pick&&sum(g.bag)>=MIN_MIX){
         why=low?'air':g.hard?'power '+requiredPower(g.y+1):'starter'
         if(low && rand()<.041)advance(g.reserve+2)
         g.climb()

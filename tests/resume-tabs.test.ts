@@ -154,7 +154,10 @@ test('idle JSON waits for a change and a synchronous boundary cancels older work
     assert.equal(queued.size, 0)
     fire()
     assert.equal(memory.writes, 2)
-    assert.equal(saves.load(false, '', 0).y, 1)
+    const partial = saves.load(false, '', 0)
+    assert.equal(partial.y, 0)
+    assert.ok(partial.targetHealth!.remaining < 4)
+    assert.deepEqual(partial.targetHealth, g.targetHealth)
     g.paused = false
     const current = saves.load(false, '', 1)
     current.tick(1)

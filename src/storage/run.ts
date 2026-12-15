@@ -4,7 +4,7 @@ import { DigGame, MAX_MIX, MIN_MIX, type Monster, type Phase, type Vec } from '.
 import { contents, isGeode, type Opened } from '../core/geode.ts'
 import { LINES } from '../core/lines.ts'
 import { emptyDeep, validDeep } from '../core/cores.ts'
-import { at, BOTTOM, EMPTY, ledge, LODE_HITS, newShaft, RIDGE, ROWS, RUBBLE, SEAL, SEALS, SIDE, tile, WIDTH } from '../core/mine.ts'
+import { at, BOTTOM, EMPTY, ledge, LODE_HITS, newShaft, validOreBlock, RIDGE, ROWS, RUBBLE, SEAL, SEALS, SIDE, tile, WIDTH } from '../core/mine.ts'
 import { validCounts } from '../core/profile.ts'
 import { SHADES } from '../core/shades.ts'
 
@@ -74,6 +74,7 @@ export function capture(g: DigGame) {
     values: select(g, values), flags: select(g, flags), counters: select(r, counters), combo:g.combo,
     forgeCoins:g.phase==='quench'?g.forgeCoins:0,
     phase: g.phase, from: g.from, dir: vector(g.dir), lastSwing: vector(g.lastSwing), pingOrigin: vector(g.pingOrigin),
+    earnedBlock:g.earnedBlock,
     divePingBonus:g.divePingBonus, nextPingBonus:g.nextPingBonus,
     pingsUsed:g.pingsUsed, deepCores: [...g.deepCores] as const, bossWave:g.bossWave&&{...g.bossWave},
     bag: [...g.bag], gems: [...g.gems], mix: [...g.mix], heat: heat(g.heat), firedReply: r.firedReply, forgePreview:g.forgePreview,
@@ -116,12 +117,13 @@ function restorePit(g: DigGame, frame: Frame) {
   ensure(g.spoils===-1 || (g.phase==='vista'||g.phase==='return') &&
     (g.spoils===4*g.zone+3 || g.zone===2&&g.spoils===10))
   if(frame.shaft!==undefined){
-    const {turn,landing,cuts}=frame.shaft
+    const {turn,landing,cuts,source}=frame.shaft
+    ensure(source===undefined||validOreBlock(source))
     ensure(turn===(g.inPit?g.p.dives:g.p.dives-1) && whole(turn,0,Number.MAX_SAFE_INTEGER))
     ensure(whole(landing,0,Math.min(g.deepest,(SEALS[g.p.seals]??BOTTOM)-2*ROWS))&&landing%ROWS===0)
     ensure(Array.isArray(cuts)&&cuts.length<=g.p.cleared.length&&new Set(cuts).size===cuts.length)
-    g.shaft={turn,landing}
-    g.grid=newShaft(g.p,turn,landing)
+    g.shaft={turn,landing,...(source?{source:{block:source.block,hash:source.hash}}:{})}
+    g.grid=newShaft(g.p,turn,landing,source)
     const visited=new Set(g.p.cleared)
     for(const id of cuts){
       ensure(whole(id,ROWS*WIDTH,end-1)&&visited.has(id)&&g.grid[id]!==RIDGE)
@@ -175,6 +177,11 @@ export function resume(g: DigGame, frame: Frame) {
   ensure(validDeep(deep,v.shadow))
   g.deepCores=[...deep]
   // A legacy dive records the last pulse, but has no usage counter.
+  if(frame.earnedBlock!==undefined){
+    ensure(validOreBlock(frame.earnedBlock)&&frame.nextPingBonus>0)
+    const {block,hash}=frame.earnedBlock
+    g.earnedBlock={block,hash}
+  }
   g.divePingBonus=frame.divePingBonus===undefined?0:frame.divePingBonus
   g.nextPingBonus=frame.nextPingBonus===undefined?0:frame.nextPingBonus
   ensure(whole(g.divePingBonus,0,4) && whole(g.nextPingBonus,0,4))

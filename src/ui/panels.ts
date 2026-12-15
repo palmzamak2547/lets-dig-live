@@ -12,7 +12,7 @@ import { blockLink } from '../chain/protocol.ts'
 import { keys, songLink, type BlockSong } from '../chain/song.ts'
 import { cardURL } from './song-card.ts'
 import { scanBonus, type MainView } from '../chain/main-song.ts'
-import { MAX_LEVEL, ROWS, SEALS, stratumAt, capacity, echoPeriod, pingReach, tankRate, voiceFloor } from '../core/mine.ts'
+import { MAX_LEVEL, seamStrength, ROWS, SEALS, stratumAt, capacity, echoPeriod, pingReach, tankRate, voiceFloor } from '../core/mine.ts'
 import { FORMS, alloyPercentages, firstWords, nameOf, ORES, stats, sum } from '../core/dna.ts'
 import { MAX_MIX, MIN_MIX, SHADE_ID, SHADE_PRICE, SKILL_GAIN, type DigGame } from '../core/game.ts'
 import { wordList } from '../core/words.ts'
@@ -137,7 +137,9 @@ function lostBag(g:DigGame,t:Translate){
 export function mine({prefs,g}:PanelState) {
   const l=prefs.lang,t=textFor(l)
   const oreRow=oreGroup(g.zone,(o,i)=>'<span style="--tint:'+o.hue+'" title="'+o[l]+t(' เสียง ',' plays ')+o.note+'">'+gem(i)+'<b id="ore'+i+'">0</b></span>').join('')
-  return '<section class="depth-badge"><div class="depth-bolt">'+icon('floor')+'<b id="floor"></b></div><div class="place"><small>'+t('ชั้น','Floor')+' <span id="row"></span></small>'+region[g.zone][l]+'</div></section>'+
+  const source=g.shaft?.source
+  const origin=source?'<span class="vein-source" title="'+t('ตำแหน่งแร่จากบล็อก KUB','Ore layout from KUB block')+' '+source.block+'">KUB #'+source.block+'</span>':''
+  return '<section class="depth-badge"><div class="depth-bolt">'+icon('floor')+'<b id="floor"></b></div><div class="place"><small>'+t('ชั้น','Floor')+' <span id="row"></span></small>'+region[g.zone][l]+origin+'</div></section>'+
     '<div class="air-meter" id="air-meter"><div class="dial"><svg aria-hidden="true" viewBox="0 0 100 100"><circle id="air-arc" cx="50" cy="50" r="47" stroke-width="5.5" pathLength="100" stroke-dasharray="100 100" transform="rotate(-90 50 50)"/><circle class="reserve-arc" cx="50" cy="50" r="47" stroke-width="5.5" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 50 50)"/></svg><i class="pointer"></i><div><b>O<span>2</span></b><strong id="air-number"></strong></div></div>'+
     '<div class="air-box"><div><b>'+t('อากาศ','AIR')+'</b><strong id="air-percent"></strong></div>'+
     '<div class="air-track"><i id="air-fill"></i><s id="air-mark"></s></div>'+
@@ -146,7 +148,7 @@ export function mine({prefs,g}:PanelState) {
     '<div class="echoLink">'+icon('echo')+'<span>'+HEROES.echo+'</span><b id="helped"></b><em id="link-strength"></em></div>'+
     '<div class="aim" id="aim"><svg viewBox="0 0 96 96" aria-hidden="true">'+
       '<path d="M2 22V7Q2 2 7 2H22M74 2H89Q94 2 94 7V22M94 74V89Q94 94 89 94H74M22 94H7Q2 94 2 89V74"/>'+
-      '<circle cx="48" cy="48" r="31"/></svg><svg class="aim-wave" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="39"/></svg></div>'+
+      '<circle cx="48" cy="48" r="31"/></svg><svg class="aim-wave" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="39"/></svg><span id="rock-health" hidden><i></i><b></b></span></div>'+
     '<span id="reach-tip" role="status" hidden>'+t('ขุดไม่ถึง','Out of reach')+'</span>'+
     '<div id="wave-mark" aria-hidden="true" hidden><i></i></div>'+
     '<div id="bossbar" class="bossbar" hidden><b>'+lodes[g.zone][l]+'</b><div>'+Array.from({length:g.needed},()=>'<i></i>').join('')+'</div><small id="boss-count"></small></div>'+
@@ -303,6 +305,7 @@ export function birth({g,prefs,net}:PanelState) {
   const pick=g.pick
   if (!pick)return ''
   const dna=pick.dna, d=stats(dna), name=nameOf(dna,pick.reroll), words=firstWords(dna)
+  const hits=Math.ceil(seamStrength(1,0)/d.power)
   const aura=auraOf(dna)
   const halo=aura?'<span class="tool-aura" style="--halo:'+aura.hue+'">'+icon('star')+
     t('ออร่า'+aura.th,aura.en+' aura')+' <b>'+aura.odds+'%</b></span>':''
@@ -342,6 +345,7 @@ export function birth({g,prefs,net}:PanelState) {
       '<h2>'+labels[d.trait][l]+'</h2><div class="recipe">'+parts+'</div>'+
       '<div class="stat"><span>'+t('แรงขุด','Power')+'</span><b>'+d.power.toFixed(2)+
         (dna.grade>1?' <em class="grade-gain" title="'+t('รวมโบนัสเทียบกับขั้น 1 แล้ว','Includes bonus over grade I')+'">(+'+(d.power-stats({...dna,grade:1}).power).toFixed(2)+')</em>':'')+'</b></div>'+
+      '<div class="stat"><span>'+t('หิน 4 HP','4 HP rock')+'</span><b>'+t(hits+' ครั้ง',hits===1?'1 hit':hits+' hits')+'</b></div>'+
       '<div class="stat"><span>'+t('อากาศที่ใช้ต่อครั้ง','Air per strike')+'</span><b>'+d.strikeAir.toFixed(2)+'</b></div>'+
       '<div class="stat"><span>'+t('กดคลาดได้','Timing margin')+'</span><b>±'+Math.round(d.window*1000)+' ms</b></div>'+
       '<div class="boon">'+icon('star')+'<span><b>'+labels[d.gift][l]+'</b><small>'+gifts[d.gift][l]+'</small></span></div></div>'+

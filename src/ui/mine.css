@@ -113,3 +113,11 @@
 .last-chord h1{text-shadow:0 .06em .24em #060815,0 .029em .039em #150e26}
 @keyframes reveal{0%,19%{opacity:0;transform:translate(-50%,.85rem)}32%,87%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
 #hud[data-phase=vista] .dock{left:auto;right:2.16rem;transform:none}
+
+/* Travel with the reticle. Leave the centre clear for the mineral and beat. */
+#rock-health{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);display:grid;justify-items:center;min-width:62px;white-space:nowrap;background:#071614ef;border:1px solid #102b29;border-radius:4px;padding:0 4px 3px;color:#fff4d9;font:700 13px/17px var(--display);font-variant-numeric:tabular-nums;box-shadow:0 1px 4px #0009}
+#rock-health[hidden]{display:none}
+#rock-health i{order:2;width:100%;height:4px;background:#4a5047;border-radius:1px;overflow:hidden}
+#rock-health i:after{content:'';display:block;height:100%;transform-origin:left;transform:scaleX(var(--left));background:#65f1c9}
+.vein-source{font:700 .74rem/1.3 var(--display);color:var(--aqua);letter-spacing:.025em;white-space:nowrap}
+@media(max-height:520px),(max-width:620px){.vein-source{font-size:.68rem}}

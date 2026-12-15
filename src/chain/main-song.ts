@@ -36,7 +36,7 @@ const word = (v: unknown): v is string => typeof v === 'string' && /^0x[0-9a-f]{
 export async function verifyMain(raw: unknown, key: string): Promise<MainSong | undefined> {
   if (!raw || typeof raw !== 'object' || !mainTarget(key)) return
   const { network, block, hash, digest, solana, transfer } = raw as Partial<MainSong>
-  if (network !== 96 || typeof block !== 'number' || !songNumber(String(block)) || !word(hash) || !word(digest)) return
+  if (network !== 96 || typeof block !== 'number' || !songNumber(String(block)) || !word(hash) || /^0x0+$/.test(hash) || !word(digest)) return
   const song: MainSong = { network, block, hash, digest }
   if (solana !== undefined) {
     if (!solana || typeof solana.slot !== 'number' || !songNumber(String(solana.slot)) ||

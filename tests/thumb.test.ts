@@ -33,7 +33,7 @@ test('a quick turn immediately aims the next hit without allowing an extra step'
   g.phaseTo('camp')
   g.dive()
   g.tick(1)
-  g.dig(0,1)
+  for(let i=0;i<4&&g.y===0;i++){g.tick(.32);g.dig(0,1)}
   assert.ok(g.y>0)
   const {x,y,air}=g
   g.dig(-1,0)

@@ -35,7 +35,7 @@ export function run(seed: number, aim: number) {
     let actions = 0
     while (g.phase === 'mine' && actions++ < 120) {
       if (g.mob && !g.cooldown && random() < .86) g.ping()
-      if (g.air < g.reserve + (g.atBoss ? 1 : 3.6) || !g.pick && g.y >= 6 && sum(g.bag) >= MIN_MIX) {
+      if (g.air < g.reserve + (g.atBoss ? 1 : 3.6) || !g.pick && sum(g.bag) >= MIN_MIX) {
         if (random() < .065) wait(g.reserve + 2)
         g.climb()
         break

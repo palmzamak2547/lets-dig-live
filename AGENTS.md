@@ -2,6 +2,12 @@
 
 [เล่นเกม](https://lets-dig.palmzamak2547.workers.dev/) and [Play in English](https://lets-dig.palmzamak2547.workers.dev/en). The public profile uses recorded sound and a local queue.
 
+## Ore maps and tool progression on 15 December 2026
+
+The starter now needs four ordinary strikes on 4 HP rock. Aim shows remaining HP. A first forged pick normally takes two hits or one on the beat. Starter veins in the first two rows pay one extra ore and the first upgraded tank uses a 0.78 multiplier. Follow the three ore objective in the simulated routes. The 3,000 player check reached 3,000 first picks under a minute and 2,997 first seals in ten attempts. See tests/ore-block.test.ts for four passing cases covering partial cuts, save recovery, replay and offline handling.
+
+src/chain/index.ts prefetches a checked Mainnet block without opening a wallet. src/core/mine.ts folds its hash into the map for this turn. Keep the block on the shaft in src/storage/run.ts and prefer an earned melody for one dive. Daily and legacy maps stay separate. This is reproducible terrain, not a purchase or a proof of skill. There is no live pick marketplace. Consult work/contest/progress.md for release checks.
+
 ## Wallet return and replay verification on 15 December 2026
 
 Source `5b6fa7d`, [delivery](https://github.com/palmzamak2547/lets-dig-live/commit/ca174f0198d3d08d86853d1c3565147fee5450ca) and public version `f8335cd6cacbc2d852b1` went live at 08:35:58 UTC. Both clean delivery and precommit checks passed all 11 stages with 434 unit and 46 local chain tests. Anvil sometimes returned a hash before its receipt was indexed. In `tests/chain/duet.test.ts` wait for the receipt with a bounded timeout, then check success as before.

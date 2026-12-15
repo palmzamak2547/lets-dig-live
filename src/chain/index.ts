@@ -1,3 +1,4 @@
+import { validOreBlock } from '../core/mine.ts'
 import { requestLimit } from '../network.ts'
 import { mainRecording, mainTarget, verifyMain } from './main-song.ts'
 import { recording, verifiedSong } from './song.ts'
@@ -180,6 +181,15 @@ export class ChainClient {
 
   get melody() {
     return this.state.main ? this.state.main.song : this.state.song
+  }
+
+  // Prefetch without touching the Hall, its proof or a pending wallet request.
+  // Never wait for the network on a dig. Only a checked Mainnet reply can seed a shaft.
+  async oreBlock(){
+    if(this.stopped)return
+    const song=await this.fetchJSON<unknown>('mainnet?song=mainnet')
+      .then(raw=>verifyMain(raw,'mainnet')).catch(()=>undefined)
+    if(validOreBlock(song)&&!this.stopped)return {block:song.block,hash:song.hash}
   }
 
   async openMain(key = 'mainnet') {

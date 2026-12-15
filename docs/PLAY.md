@@ -46,7 +46,11 @@
 
 ถ้าอยากลองใช้เสียง แตะปุ่มฮัมที่หน้าผสมแร่แล้วฮัมโน้ตที่ขึ้นให้ตรงเสียง ค้างไว้เพื่อสูบลมสี่ครั้งแรก ใช้คะแนนเดียวกับการกด จากนั้นฟังและกดตีตอบสามครั้ง ไมค์ทำงานในเครื่องเท่านั้น
 
-เมื่อพ้นแร่ห้าแถวแรก ลองเจาะแร่จากด้านข้าง จะได้เพิ่มหนึ่งชิ้น แร่แข็งอาจต้องตีสองถึงสามครั้ง ถ้าอยากให้เตาตีเร็วขึ้น ให้ไปที่ตั้งค่าแล้วเลือกจังหวะตี 125 BPM ในหน้าควบคุม รอบที่เริ่มไปแล้วจะใช้ความเร็วเดิม เปลี่ยนภาษาได้แม้กำลังดูหน้าต่างเล่นต่อ
+หินชั้นแรกมี 4 HP อีเต้อเริ่มต้นใช้ 4 ครั้ง ถ้าตีตรงจังหวะทุกครั้งเหลือ 3 ครั้ง อีเต้อที่ตีเองใช้เพียง 1 ถึง 2 ครั้ง ดูแถบพลังหินตรงเป้า
+
+ถ้าเห็นเลขบล็อก KUB ใต้ชื่อเขต เกมใช้แฮชของบล็อกนั้นร่วมกับลำดับเที่ยวเพื่อวางสายแร่ เล่นทำนอง Mainnet ถูกครบเพื่อเลือกบล็อกของเที่ยวถัดไป ถ้าอ่านเครือข่ายไม่ได้ก็ยังขุดได้ด้วยแผนที่ในเครื่อง เหมืองรายวันใช้แผนที่ประจำวันเหมือนเดิม
+
+เมื่อพ้นแร่ห้าแถวแรก ลองเจาะแร่จากด้านข้าง จะได้เพิ่มหนึ่งชิ้น แร่แข็งใช้แรงขุดมากกว่าหินทั่วไป ถ้าอยากให้เตาตีเร็วขึ้น ให้ไปที่ตั้งค่าแล้วเลือกจังหวะตี 125 BPM ในหน้าควบคุม รอบที่เริ่มไปแล้วจะใช้ความเร็วเดิม เปลี่ยนภาษาได้แม้กำลังดูหน้าต่างเล่นต่อ
 
 เมื่อเจอผนึกให้ปล่อยปุ่มลงแล้วกดตีตามจังหวะ ที่ชั้น 20 และ 36 ต้องตีถูกสองครั้งโดยไม่พลาดระหว่างกลาง เว้นจังหวะพักได้ ไฟที่ติดแล้วจะไม่ดับ
 
@@ -67,6 +71,10 @@ With sound off, follow the arrows. Wait for a shade to come close and strike on 
 Q and the Ping button share one use per dive with Echo’s scans. You refill on a new dive. Reloading keeps the remaining count. Buy Extra ping in Passives at the stall. Spend 95 coins and one shade core for two uses. Spend another 380 coins, one shade core and two brass cores for three uses.
 
 Tap Dig when both bars meet the diamond beneath your miner. Hit consecutive beats and every fourth strike costs half as much air. Watch the small gauge beside the beat. Ascend with any air left and you’re safe. Run out underground and you lose half your haul. Carry five pieces and you’ll lose three.
+
+Watch the bar on the block. A 4 HP rock takes four ordinary starter hits, three on the beat or one to two with a forged pick. Turn away and the damage stays.
+
+A KUB number under the biome names the block that shaped this dive. Its hash and your dive number place the veins. Match a verified Mainnet melody to use that block on your next dive. Offline dives use a local map. Daily maps stay fixed.
 
 Your lamp reveals nearby ore. Ping to see farther and follow side passages for rare ingredients. At a gold striped ledge, follow the arrow to an opening. A new dive changes the route and veins. Resuming a save keeps the current layout.
 
