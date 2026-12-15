@@ -96,7 +96,16 @@
 #duet button[data-duet=close]{padding-inline:.54rem;color:var(--paper);font-weight:700}
 #duet button.btn{margin-top:1rem;width:100%;min-height:50px;white-space:normal;overflow-wrap:anywhere;justify-content:center}
 #duet button:focus-visible,#duet a:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
-.duet-gems{display:flex;align-items:center;justify-content:center;padding:.9rem 0;gap:1rem;isolation:isolate;background:linear-gradient(transparent 49%,#b69760 50%,transparent 51%)}
-.duet-gems i{display:grid;place-items:center;background:#171918;border:1px solid var(--gem);width:clamp(38px,4rem,60px);aspect-ratio:1;transform:rotate(45deg) scale(.77);box-shadow:0 0 .85rem color-mix(in srgb,var(--gem) 23%,transparent),inset 0 0 .62rem #050502}
-.duet-gems .gem{width:68%;height:auto;transform:rotate(-45deg)}
-#duet button[data-duet=copy]+p{text-align:center;color:var(--muted);font-size:14px}
+#duet .duet-card{width:min(100%,40dvh);aspect-ratio:1200/1040;margin:.6rem auto 0}
+#duet .duet-card img{width:100%;display:block;user-select:auto;-webkit-touch-callout:default}
+#duet .duet-give{display:flex;gap:.48rem}
+#duet .duet-give .btn{flex:1;min-width:0;margin-top:.7rem;font-size:clamp(14px,1rem,18px);padding-inline:.34rem}
+#duet .duet-give [data-duet=save]{color:var(--gold);background:#312919;border:1px solid #c89854;box-shadow:none}
+#duet .duet-give .btn span{max-width:100%;min-width:0;overflow-wrap:anywhere}
+#duet .duet-give+p{color:var(--paper)}
+@media(max-height:500px) and (orientation:landscape){
+  #duet:has(.duet-card){width:min(92vw,710px)}
+  #duet .duet-card{float:left;width:min(41%,55dvh);margin-right:1rem}
+  #duet .duet-give{padding-top:.2rem}
+  #duet:has(.duet-card) button[data-duet=connect]{width:55%}
+}

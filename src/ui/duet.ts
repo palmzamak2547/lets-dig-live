@@ -4,9 +4,8 @@ import type {DuetProof,DuetQuote} from '../chain/duet.ts'
 import type {Lang} from '../core/lines.ts'
 import type {Hex} from 'viem'
 import {textFor} from './copy.ts'
-import {esc,gem} from './symbols.ts'
-import {phrase} from '../chain/song.ts'
-import {ORES} from '../core/dna.ts'
+import {esc} from './symbols.ts'
+import {cardURL,songCard} from './song-card.ts'
 
 const hash=(x:string|null):x is Hex=>!!x&&/^0x[0-9a-f]{64}$/i.test(x)
 const localKey=(song:MainSong)=>'dig.duet.96.'+song.digest
@@ -15,7 +14,7 @@ const txLink=(tx:Hex,title:string)=>'<a href="https://kubscan.com/tx/'+tx+'" tar
 const wait=(time:number)=>new Promise(resolve=>setTimeout(resolve,time))
 const chain=()=>import('../chain/duet.ts')
 const connector=()=>import('../chain/duet-wallet.ts')
-const option=(id:string,label:string)=>'<button type="button" class="btn '+(id==='connect'?'cyan':'gold')+'" data-duet="'+id+'"><span>'+label+'</span></button>'
+const option=(id:string,label:string)=>'<button '+(id==='save'?'hidden ':'')+'type="button" class="btn '+(id==='connect'?'cyan':'gold')+'" data-duet="'+id+'"><span>'+label+'</span></button>'
 
 // The Hall can redraw during a wallet hand-off. Keep the review outside the HUD.
 // Never persist a provider, account key, authorisation or unsigned transaction.
@@ -44,6 +43,7 @@ export class Duet {
       const action=target.dataset.duet
       if(action==='close')this.close()
       else if(action==='copy')this.copy()
+      else if(action==='save')this.save()
       else if(action&&!this.lock)void this.run(action)
     })
   }
@@ -100,11 +100,19 @@ export class Duet {
     return ''
   }
   link(){
-    return this.current&&this.proof?location.origin+'/?song='+mainKey(this.current)+'&duet='+this.proof.tx+'&lang='+this.language():''
+    return this.current&&this.proof?cardURL(location.origin,this.current,this.language(),this.proof):''
+  }
+  private save(){
+    const src=this.modal.querySelector<HTMLImageElement>('.duet-card img')?.src
+    if(!src||!this.current)return
+    const anchor=document.createElement('a')
+    anchor.href=src
+    anchor.download='Lets-Dig-'+mainKey(this.current)+'.png'
+    anchor.click()
   }
   private copy(){
-    const url=this.link()
-    if(!url)return
+    if(!this.current)return
+    const url=cardURL(location.origin,this.current,this.language(),this.proof)
     const node=this.modal.querySelector<HTMLElement>('[data-duet=copy] span')
     if(!node)return
     const failed=()=>{node.textContent=url;node.style.userSelect='text'}
@@ -118,6 +126,7 @@ export class Duet {
     this.notice=''
     this.paint()
     this.modal.showModal()
+    this.modal.scrollTop=0
   }
   private paint(){
     const t=textFor(this.language()),song=this.current
@@ -127,7 +136,7 @@ export class Duet {
     const review=this.review
     const err=this.notice
     const message:Record<string,string>={
-      'wrong-network':t('เปลี่ยนเครือข่ายเป็น KUB Mainnet เพื่อเล่นต่อ','Switch to KUB Mainnet to engrave.'),
+      'wrong-network':t('เปลี่ยนเป็น KUB Mainnet เพื่อจารึก','Switch to KUB Mainnet to engrave.'),
       'wrong-code':t('ยังตรวจสอบสัญญาไม่ได้ เล่นฟรีต่อได้เลย','Contract unavailable. You can keep playing for free.'),
       'no-wallet':t('เปิดเกมในเบราว์เซอร์ของ KUB Wallet หรือ MetaMask','Open the game inside KUB Wallet or MetaMask.'),
       'rejected':t('คุณยกเลิกแล้ว','Cancelled in wallet.'),
@@ -140,13 +149,13 @@ export class Duet {
       'reverted':t('ธุรกรรมไม่สำเร็จ ดูรายละเอียดในกระเป๋า','Transaction reverted. Check wallet activity.'),
     }
     const p=(s:string)=>'<p>'+s+'</p>'
-    const heading=proof?t('ทำนองคู่','Duet'):t('ฝากทำนองไว้บน KUB','Engrave a melody')
-    let body=p(t('เพื่อนเปิดลิงก์มาเคาะตอบได้ฟรี แล้วฟังเสียงประสานด้วยกัน','Friends can echo your notes for free and hear a new harmony.'))
-    if(proof)body='<div class="duet-gems" aria-hidden="true">'+phrase(song).map(ore=>
-      '<i style="--gem:'+ORES[ore].hue+'">'+gem(ore)+'</i>').join('')+'</div>'+
-      p(t('ผู้จารึกคนแรก ','First miner ')+short(proof.first)+' '+t('จารึกแล้ว '+proof.count+' คน',proof.count===1n?'One player':proof.count+' players'))+
-      txLink(proof.tx,t('ดูหลักฐานบน KUB Scan','View on KUB Scan'))+
-      option('copy',t('ส่งทำนองให้เพื่อน','Copy challenge'))
+    const heading=review||tx?t('จารึกบน KUB','Engrave on KUB'):proof?t('ทำนองคู่','Duet'):t('การ์ดทำนอง','Melody card')
+    const card=!review&&!tx&&!this.lock&&!this.checking
+    let body=card?'<div class="duet-card"><img hidden alt="'+t('ให้เพื่อนสแกนเพื่อเล่นทำนองนี้','Scan to play this melody')+'"></div>'+
+      '<div class="duet-give">'+option('copy',t('คัดลอกคำท้า','Copy challenge'))+
+      option('save',t('บันทึกรูป','Save image')).replace('<button ','<button hidden ')+'</div>':''
+    if(proof)body+=p(t('ผู้จารึกคนแรก ','First miner ')+short(proof.first)+' '+t('จารึกแล้ว '+proof.count+' คน',proof.count===1n?'One player':proof.count+' players'))+
+      txLink(proof.tx,t('ดูหลักฐานบน KUB Scan','View on KUB Scan'))
     if(tx)body=txLink(tx,t('ติดตามบน KUB Scan','Track on KUB Scan'))+
       p(t('ส่งแล้ว รอยืนยันอีกหนึ่งบล็อก ไม่ต้องส่งซ้ำ','Sent. Waiting one more block. Do not resend.'))
     if(this.lock||this.checking)body+=p(t('กำลังตรวจสอบ…','Checking…'))
@@ -164,17 +173,26 @@ export class Duet {
         (quote.balance>=cost?option('sign',t('ยืนยันในกระเป๋า','Review in wallet')):
           p(t('KUB ไม่พอสำหรับค่าแก๊ส','Insufficient KUB for gas.')))
     }else{
-      if(err)body=(proof?body:'')+p(message[err]??t('ตรวจสอบไม่ได้ในขณะนี้ ไม่มีการส่งอัตโนมัติ','Check unavailable. No automatic submission.'))
+      if(err)body+=p(message[err]??t('ตรวจสอบไม่ได้ในขณะนี้ ไม่มีการส่งอัตโนมัติ','Check unavailable. No automatic submission.'))
       if(err==='wrong-network')body+=option('switch',t('เปลี่ยนเป็น KUB Mainnet','Switch to KUB Mainnet'))
       else if(!['duplicate','pending-confirmation','wrong-code','no-wallet'].includes(err)){
-        body+=p(t('จารึกแล้วที่อยู่กระเป๋าจะเป็นสาธารณะ มีค่าแก๊ส','Engraving publishes your wallet address and costs gas.'))+
-          option('connect',t('เชื่อมกระเป๋าเพื่อดูค่าแก๊ส','Connect to preview gas'))
+        body+=p(t('จารึกเพื่อเพิ่มเสียงประสาน มีค่าแก๊ส ที่อยู่กระเป๋าจะเป็นสาธารณะ','Engrave to add a harmony. This costs gas and reveals your wallet address.'))+
+          option('connect',t('ดูค่าแก๊สก่อนจารึกบน KUB','Check gas to engrave on KUB'))
       }
     }
     this.modal.innerHTML='<header><small>KUB MAINNET 96</small><button type="button" data-duet="close">'+
       t('ปิด','Close')+' ×</button></header><h2 id="duet-title">'+heading+'</h2><div class="duet-score">'+
       t('บล็อก ','Block ')+esc(String(song.block))+'</div><div aria-live="polite">'+body+'</div>'
-    if(this.open)this.modal.querySelector('button')?.focus({preventScroll:true})
+    if(card){
+      const picture=this.modal.querySelector<HTMLImageElement>('.duet-card img')!
+      const save=this.modal.querySelector<HTMLButtonElement>('[data-duet=save]')!
+      void songCard(song,this.language(),proof).then(src=>{
+        if(!picture.isConnected||!this.open||this.current!==song)return
+        picture.src=src
+        picture.hidden=save.hidden=false
+      }).catch(()=>picture.parentElement?.remove()) // Sharing the link still works offline.
+    }
+    if(this.open){this.modal.scrollTop=0;this.modal.querySelector('button')?.focus({preventScroll:true})}
   }
   private async run(action:string){
     const song=this.current

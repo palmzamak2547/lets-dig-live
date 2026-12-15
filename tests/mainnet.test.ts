@@ -12,6 +12,10 @@ import { capture, resume } from '../src/storage/run.ts'
 
 const key='k37888936-s481659466-u'
 const duet:MainSong=mainRecording
+const clockBytes=Buffer.alloc(40)
+clockBytes.writeBigUInt64LE(BigInt(duet.solana!.slot))
+const clock={context:{slot:duet.solana!.slot},value:{owner:'Sysvar1111111111111111111111111111111111111',
+  executable:false,space:40,data:[clockBytes.toString('base64'),'base64']}}
 test('public replay binds both chains and the exact USDT event to the four notes',async()=>{
   assert.equal(mainKey(duet),key)
   assert.deepEqual(await verifyMain(duet,key),duet)
@@ -40,7 +44,7 @@ test('Mainnet sends only fixed reads, rejects wrong chains and never replaces a 
     if(url==='https://api.mainnet.solana.com'||url==='https://solana-rpc.publicnode.com'){
       if(missing)throw Error('offline')
       result=method==='getGenesisHash'?'5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d':
-        method==='getSlot'?duet.solana!.slot:{blockhash:duet.solana!.hash}
+        method==='getAccountInfo'?clock:{blockhash:duet.solana!.hash}
     }else{
       assert.equal(url,'https://rpc.bitkubchain.io')
       if(method==='eth_chainId')result=chain
@@ -83,7 +87,7 @@ test('only exact finalized Solana slots enter edge cache and unknown slots have 
     calls++
     if(down)throw Error('no transport')
     const {id}=JSON.parse(String(init.body))
-    return Response.json({id,jsonrpc:'2.0',result:['5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d',block.slot, {blockhash:block.hash}][id-1]})
+    return Response.json({id,jsonrpc:'2.0',result:['5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d',clock, {blockhash:block.hash}][id-1]})
   })
   assert.deepEqual(await readSlot(undefined,store),{solana:block})
   assert.equal(entries.size,2)

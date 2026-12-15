@@ -395,7 +395,7 @@ function mainHall(view:MainView,l:Settings['lang'],daily:boolean,duet?:PanelStat
     daily?t('รอบฝึกซ้อม ไม่มีโบนัสในเหมืองรายวัน','Practice only in the daily mine'):
     t('ตอบถูกครบ สแกนครั้งแรกในเที่ยวถัดไปไกลขึ้น '+bonus+' ช่อง','Match all four to extend your first ping by '+bonus+' tiles next dive.')
   const share=ready&&typeof location!=='undefined'&&location.protocol==='https:'?location.origin+'/?song='+mainKey(song):''
-  const seal=ready&&!daily&&duet?btn('duet',duet.proof?t('ดูคำท้า','View duet'):t('จารึกบน KUB','Engrave on KUB'),'',undefined,'cyan engrave'):''
+  const seal=ready&&!daily&&duet?btn('duet',duet.proof?t('ดูคำท้า','View duet'):t('การ์ดทำนอง','Melody card'),'',undefined,'cyan engrave'):''
   const mark=ready&&!daily&&duet?duet.label(l):''
   return head+'<div class="block-stage">'+gemBoard(song,l,t,reward,seal)+
     '<section class="block-source"><b>'+icon('wave')+t('ที่มาของทำนอง','Inside this melody')+'</b>'+

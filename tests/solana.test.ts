@@ -6,8 +6,18 @@ const genesis = '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d'
 const slot = 481659466
 const hash = 'CYordPGwJqMnXf4KepnZ7bNddngENioP2TbdT83Qxq7s'
 
+function clock(head = slot) {
+  const bytes = Buffer.alloc(40)
+  bytes.writeBigUInt64LE(BigInt(head))
+  return {
+    context: { slot: head },
+    value: { owner: 'Sysvar1111111111111111111111111111111111111', executable: false, space: 40,
+      data: [bytes.toString('base64'), 'base64'] },
+  }
+}
+
 function fixture(t: TestContext) {
-  const results: unknown[] = [genesis, slot, { blockhash: hash }]
+  const results: unknown[] = [genesis, clock(), { blockhash: hash }]
   const calls: { url: string; init: RequestInit; request: unknown }[] = []
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
     const request = JSON.parse(String(init.body))
@@ -24,7 +34,9 @@ test('Solana reads only finalized public metadata on one deadline', async t => {
   assert.deepEqual(await solanaBlock(), { slot, hash })
   assert.deepEqual(calls.map(c => c.request), [
     { jsonrpc: '2.0', id: 1, method: 'getGenesisHash', params: [] },
-    { jsonrpc: '2.0', id: 2, method: 'getSlot', params: [{ commitment: 'finalized' }] },
+    { jsonrpc: '2.0', id: 2, method: 'getAccountInfo', params: [
+      'SysvarC1ock11111111111111111111111111111111', { commitment: 'finalized', encoding: 'base64' },
+    ] },
     { jsonrpc: '2.0', id: 3, method: 'getBlock', params: [slot, {
       commitment: 'finalized', transactionDetails: 'none', maxSupportedTransactionVersion: 0, rewards: false,
     }] },
@@ -41,9 +53,29 @@ test('Solana reads only finalized public metadata on one deadline', async t => {
 
 test('Solana replay requests the exact recorded slot even when the head advances', async t => {
   const { calls, results } = fixture(t)
-  results[1] = slot + 10
+  results[1] = clock(slot + 10)
   assert.deepEqual(await solanaBlock(slot), { slot, hash })
   assert.equal(JSON.parse(String(calls[2].init.body)).params[0], slot)
+})
+
+test('The Clock account must belong to Sysvar and match the finalized bank exactly', async t => {
+  const { calls, results } = fixture(t)
+  const { context, value } = clock()
+  const invalid = [
+    null, { context, value: null }, clock(0), clock(2 ** 53),
+    { context, value: clock(slot + 1).value }, { context: { slot: String(slot) }, value },
+    ...[
+      { owner: '11111111111111111111111111111111' }, { executable: true }, { space: 8 },
+      { data: [value.data[0], 'base58'] }, { data: ['!', 'base64'] },
+      { data: [value.data[0].slice(0, 12), 'base64'] }, { data: [value.data[0] + ' ', 'base64'] },
+    ].map(change => ({ context, value: { ...value, ...change } })),
+  ]
+  for (const result of invalid) {
+    results[1] = result
+    await assert.rejects(solanaBlock())
+  }
+  assert.equal(calls.length, 2 * invalid.length)
+  assert.ok(calls.every(call => call.url === 'https://solana-rpc.publicnode.com'))
 })
 
 test('Invalid slots make no requests and a future slot never reaches getBlock', async t => {
@@ -66,7 +98,7 @@ test('Wrong genesis, malformed finalized slot or skipped block never returns a f
     results[1] = n
     await assert.rejects(solanaBlock())
   }
-  results[1] = slot + 10
+  results[1] = clock(slot + 10)
   for (const skipped of [null, [], {}, Response.json({ jsonrpc: '2.0', id: 3, error: { code: -32007 } })]) {
     results[2] = skipped
     await assert.rejects(solanaBlock(slot))
@@ -110,7 +142,7 @@ test('Transport failure restarts from genesis with the same pinned slot and dead
     assert.equal(init.signal,deadline)
     if(endpoints.length===2)return new Response(null,{status:503})
     if(id===3)assert.equal(params[0],slot)
-    return Response.json({id,jsonrpc:'2.0',result:[genesis,slot+100,{blockhash:hash}][id-1]})
+    return Response.json({id,jsonrpc:'2.0',result:[genesis,clock(slot+100),{blockhash:hash}][id-1]})
   })
   assert.deepEqual(await solanaBlock(slot),{slot,hash})
   assert.deepEqual(endpoints,[
