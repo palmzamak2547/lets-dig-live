@@ -548,6 +548,16 @@ export class Sound {
     this.listenTo(hallReplies(dna),dna)
   }
 
+  // A verified invitation unlocks the other miner's harmony for guests too.
+  duetReply(ores:number[]) {
+    this.stopReplies()
+    if(this.destroyed||this.held||this.frame.paused||this.frame.scene!=='hall')return
+    this.listenTo(ores.flatMap((ore,i)=>[
+      note('ore'+ore,.71,1,-.3,.23+i*.31),
+      note('ore'+ore,.37,1.5,.32,.32+i*.31),
+    ]))
+  }
+
   playGems(ores:number[]) {
     this.stopReplies()
     if(this.destroyed||this.held||this.frame.paused||this.frame.scene!=='hall')return

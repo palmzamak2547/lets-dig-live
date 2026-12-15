@@ -21,7 +21,7 @@ export { settings } from './cabinet.ts'
 import { coreNames, cuts, gifts, labels, lodes, region, textFor, traits, type Translate } from './copy.ts'
 import { esc,gem,icon,key,logo,type Mark } from './symbols.ts'
 
-export type PanelState={ g:DigGame; prefs:Settings; net:ChainClient; wide?:boolean; heard?:string; noOutput?:boolean; update?:boolean; desk?:import('./cabinet.ts').Cabinet; notice?:import('../core/lines.ts').Text }
+export type PanelState={ duet?:import('./duet.ts').Duet; g:DigGame; prefs:Settings; net:ChainClient; wide?:boolean; heard?:string; noOutput?:boolean; update?:boolean; desk?:import('./cabinet.ts').Cabinet; notice?:import('../core/lines.ts').Text }
 const btn=(action:string,text:string,hot='',mark?:Mark,style='',disable=false,title='')=>
   '<button data-do="'+action+'" class="btn '+style+'"'+(disable?' disabled':'')+
   (title?' aria-label="'+esc(title)+'" title="'+esc(title)+'"':
@@ -364,28 +364,28 @@ function listeningStand(p:Exhibit,l:Settings['lang'],cached:boolean) {
       p.source==='device'?t('ฟังเสียงอีเต้อในเครื่อง','Hear the pick on this device'):'')+
     '</div></aside>'
 }
-function gemBoard(song:BlockSong,l:Settings['lang'],t:Translate,reward=''){
+function gemBoard(song:BlockSong,l:Settings['lang'],t:Translate,reward='',duet=''){
   return '<section class="block-instrument">'+
     '<strong>'+t('ทำนองจากบล็อก','Block melody')+' '+song.block+'</strong>'+
     '<div class="block-slots" aria-hidden="true">'+keys.map(()=>'<i></i>').join('')+'</div>'+
     '<span role="status" aria-live="polite">'+t('ฟัง 4 เสียง แล้วแตะแร่ตามลำดับ','Listen, then tap the four notes in order.')+'</span>'+
     '<div class="block-keys">'+keys.map((ore,i)=>'<button data-do="gemkey-'+i+'" style="--ore:'+ORES[ore].hue+'" aria-label="'+
       (i+1)+' '+ORES[ore][l]+' '+ORES[ore].note+'">'+gem(ore)+'<b>'+(i+1)+'</b>'+ORES[ore].note+'</button>').join('')+'</div>'+
-    btn('melody',t('ฟังทำนอง','Play melody'),'','play','gold')+(reward?'<p class="main-reward">'+reward+'</p>':'')+'</section>'
+    '<div class="melody-controls">'+btn('melody',t('ฟังทำนอง','Play melody'),'','play','gold')+duet+'</div>'+(reward?'<p class="main-reward">'+reward+'</p>':'')+'</section>'
 }
 function inviteLink(share:string,t:Translate){
   return share?'<a class="block-invite" href="'+esc(share)+'" target="_blank" rel="noopener noreferrer">'+
       '<span data-qr="'+esc(share)+'"></span><span aria-live="polite">'+t('คัดลอกลิงก์ท้าเพื่อน','Copy challenge link')+'</span></a>':''
 }
 
-function mainHall(view:MainView,l:Settings['lang'],daily:boolean){
+function mainHall(view:MainView,l:Settings['lang'],daily:boolean,duet?:PanelState['duet']){
   const t=textFor(l),song=view.song,ready=view.status==='verified'
-  const status=ready?t('อ่านอย่างเดียว','Read only'):song?t('ตัวอย่างที่บันทึกไว้','Recorded example'):t('กำลังอ่านบล็อก','Reading block')
+  const status=ready?t('ตรวจทำนองแล้ว','Melody verified'):song?t('ตัวอย่างที่บันทึกไว้','Recorded example'):t('กำลังอ่านบล็อก','Reading block')
   const head='<article class="hall panel main-song" data-proof="'+view.status+'"><div class="panel-head"><div>'+
     '<span class="eyebrow">'+fields('KUB MAINNET','96',status)+'</span><h1>'+t('ทำนองใต้พิภพ','Deep echoes')+'</h1></div>'+
     '<div class="hall-actions">'+btn('refresh',t('รอบใหม่','New round'),'','reroll','',!song)+btn('back',t('กลับ','Back'),'Esc','back','cyan')+'</div></div>'
   const foot='<div class="main-foot"><button data-do="records">'+icon('back')+'KUB Testnet</button><span>'+
-    t('ไม่ต้องใช้กระเป๋า ไม่มีการโอนเงิน','No wallet or payment needed')+'</span></div></article>'
+    t('เล่นฟรี จารึกบน KUB มีค่าแก๊ส','Play free. Engraving costs gas.')+'</span></div></article>'
   if(!song)return head+'<div class="hall-empty" role="status">'+icon('wave')+t('กำลังฟังเสียงจากบล็อก…','Listening for a block…')+'</div>'+foot
   const bonus=scanBonus(song)
   const link=(url:string,source:string,value:string)=>'<a class="block-read" href="'+url+'" target="_blank" rel="noopener noreferrer"><span>'+
@@ -395,7 +395,9 @@ function mainHall(view:MainView,l:Settings['lang'],daily:boolean){
     daily?t('รอบฝึกซ้อม ไม่มีโบนัสในเหมืองรายวัน','Practice only in the daily mine'):
     t('ตอบถูกครบ สแกนครั้งแรกในเที่ยวถัดไปไกลขึ้น '+bonus+' ช่อง','Match all four to extend your first ping by '+bonus+' tiles next dive.')
   const share=ready&&typeof location!=='undefined'&&location.protocol==='https:'?location.origin+'/?song='+mainKey(song):''
-  return head+'<div class="block-stage">'+gemBoard(song,l,t,reward)+
+  const seal=ready&&!daily&&duet?btn('duet',duet.proof?t('ดูคำท้า','View duet'):t('จารึกบน KUB','Engrave on KUB'),'',undefined,'cyan engrave'):''
+  const mark=ready&&!daily&&duet?duet.label(l):''
+  return head+'<div class="block-stage">'+gemBoard(song,l,t,reward,seal)+
     '<section class="block-source"><b>'+icon('wave')+t('ที่มาของทำนอง','Inside this melody')+'</b>'+
     '<p>'+ (song.solana?t('รวมแฮช KUB กับ Solana แล้วให้ KUB คำนวณโน้ต','KUB hashes both blocks to pick four notes.'):
       t('แฮชจาก KUB เลือกโน้ต 4 ตัว','The KUB hash picks four notes.'))+' '+t('เสียงแร่จาก ElevenLabs','Ore sounds by ElevenLabs.')+'</p>'+
@@ -405,11 +407,12 @@ function mainHall(view:MainView,l:Settings['lang'],daily:boolean){
       String(song.solana.slot)):'')+
     (song.transfer&&units?link('https://kubscan.com/tx/'+song.transfer.tx,'USDT',units.slice(0,-6)+'.'+units.slice(-6)):'')+'</div>'+
     (ready&&song.transfer&&!daily?'<small>'+t('ทำนอง +1 ช่อง ยอดโอน USDT บน KUB +'+(bonus-1)+' ช่อง','Melody +1 tile. USDT activity on KUB +'+(bonus-1)+' tiles.')+'</small>':'')+
-    inviteLink(share,t)+'</section></div>'+foot
+    (mark?'<small class="duet-mark">'+esc(mark)+'</small>':'')+
+    inviteLink(ready&&!daily&&duet?.link()||share,t)+'</section></div>'+foot
 }
-export function hall({prefs,net,g,wide,heard}:PanelState) {
+export function hall({prefs,net,g,wide,heard,duet}:PanelState) {
   const l=prefs.lang,t=textFor(l),s=net.state,alt=g.archive
-  if(s.main)return mainHall(s.main,l,!!prefs.day)
+  if(s.main)return mainHall(s.main,l,!!prefs.day,duet)
   const song=alt?undefined:s.song
   const h=song?undefined:s.hall
   const focus=song&&s.hall?undefined:instrument(alt,g.pick,h,heard)

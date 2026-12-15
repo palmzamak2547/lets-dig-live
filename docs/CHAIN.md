@@ -17,6 +17,24 @@ The edge caches a recent finalized slot for 60 seconds and that exact slot for 2
 
 The Worker reads [PublicNode](https://solana.publicnode.com/) first. If the transport is unavailable, it restarts at the [Solana RPC](https://solana.com/docs/references/clusters) within the same four seconds. Invalid genesis and block data fail closed. No player identifier is included in the reads.
 
+## DigDuet
+
+[Play the four notes](https://lets-dig.palmzamak2547.workers.dev/?song=k37888936-s481659466-u&lang=th). No wallet request appears on entry. Match them to earn the longer scan, then either dive or choose **Engrave on KUB**. A player with an injected wallet can review the account, contract and requested gas before sending a zero-value call. Rejecting the wallet leaves the reward intact. Daily and recorded rounds do not offer engraving.
+
+The contract [DigDuet](../contracts/DigDuet.sol) stores the first miner and participant count for each digest, with one engraving per address. Each event publishes the miner, digest, height, slot, USDT input flag and four notes. The contract checks the notes against the supplied digest. The browser checks the public inputs. Treat this as a collectible arrangement. It does not certify a score or transfer tokens.
+
+A confirmed receipt enables a QR invitation. A friend who repeats the melody gets an extra harmony without signing. Wait for a second block before sharing. Reopen the same song on the original device to check a pending transaction. A missing response is never permission to sign twice.
+
+For a reproducible check after installing dependencies, replace the example argument with an actual engraving transaction hash. The contract address in the code is an expected target. Always verify the runtime and event before claiming deployment.
+
+```sh
+node --import tsx scripts/chain/duet-compile.ts
+npm run test:chain
+node --import tsx scripts/chain/duet-proof.ts GAME_TRANSACTION_HASH k37888936-s481659466-u
+```
+
+The verifier rejects the wrong chain, bytecode, song, reverted receipts, a deployment hash and missing state. The wallet connector uses injected EIP-6963 or EIP-1193 providers. The [CUVETSMO project](https://github.com/cuvetsmo/cuvetsmo-web3) informed the guest-first connection flow. Its Base Sepolia accounts and Privy configuration remain separate. Use the wallet's own browser on phones without an injected provider.
+
 ## Testnet
 
 ## Block melody

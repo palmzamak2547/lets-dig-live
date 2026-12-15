@@ -3,7 +3,7 @@ export const fixed = {
     "default-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'none'", "object-src 'none'",
     "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'", "font-src 'self' data:",
     "img-src 'self' data: blob:", "media-src 'self' blob: data:", "worker-src 'self' blob:",
-    "manifest-src 'self'", "connect-src 'self' blob: data:"
+    "manifest-src 'self'", "connect-src 'self' blob: data: https://rpc.bitkubchain.io"
   ].join('; '),
   'X-Content-Type-Options':'nosniff',
   'X-Frame-Options':'DENY',

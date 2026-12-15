@@ -21,6 +21,7 @@ export default defineConfig(({mode})=>({
       return code.replace(/THREE\.GLTFLoader: Missing min\/max properties/g,'THREE.GLTFLoader: Missing minimum and maximum properties')
         .replace(/RPC data stream malformed:.{0,400}? not set\./g, message =>
           message.replace(/ \/ (?=[^/]+$)/,', and ').replace(/ \/ /g,', '))
+        .replace(/ABI encoding params\/values length mismatch\./g,'ABI encoding parameter count differs from value count.')
         .replace(/invalid length\/literal/,'invalid length or literal')
     },
   },{
@@ -31,6 +32,8 @@ export default defineConfig(({mode})=>({
       return html.replace('href="/mark.svg"','href="data:image/svg+xml;base64,'+icon+'"')
     },
   }],
+  // Loading the optional receipt checker after a win must not reload a dev round.
+  optimizeDeps:{include:['viem']},
   envDir: false,
   build: {
     outDir:mode==='public'?'dist-public':'dist',

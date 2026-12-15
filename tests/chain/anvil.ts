@@ -14,14 +14,17 @@ async function freePort() {
   return port
 }
 
-export async function localChain() {
+export async function localChain({ height = 0, hardfork = 'paris' }: {
+  height?: number; hardfork?: 'istanbul' | 'paris'
+} = {}) {
   const port = await freePort()
   const arch = process.arch === 'x64' ? 'amd64' : process.arch
   const exe = process.platform === 'win32' ? 'anvil.exe' : 'anvil'
   const bundled = 'node_modules/@foundry-rs/anvil-' + process.platform + '-' + arch + '/bin/' + exe
   const processHandle = spawn(existsSync(bundled) ? bundled : exe, [
     '--host', '127.0.0.1', '--port', String(port), '--chain-id', '25925',
-    '--hardfork', 'paris', '--gas-price', '30000000000', '--base-fee', '30000000000',
+    '--number', String(height), '--hardfork', hardfork, '--gas-price', '30000000000',
+    ...(hardfork === 'paris' ? ['--base-fee', '30000000000'] : []),
     '--gas-limit', '50000000', '--accounts', '0', '--no-cors',
   ], { stdio: 'ignore', windowsHide: true })
   const closed = new Promise<void>(resolve => processHandle.once('close', () => resolve()))

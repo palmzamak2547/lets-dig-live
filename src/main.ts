@@ -1,6 +1,7 @@
 import './ui/menu.css'
+import { Duet } from './ui/duet.ts'
 import { BlockRound } from './ui/block.ts'
-import { songNumber } from './chain/song.ts'
+import { songNumber,phrase } from './chain/song.ts'
 import { mainTarget, scanBonus } from './chain/main-song.ts'
 import { publicBuild } from './assets.ts'
 import './ui/input.css'
@@ -104,10 +105,16 @@ function stopMoving(latched=false){
   stick=undefined
 }
 const round=new BlockRound()
+const duet=new Duet(()=>prefs.lang,()=>hud?.invalidate(),()=>{
+  lastUse=lastTime=performance.now()
+  stopMoving()
+  if(!modal&&!document.hidden)audio.release()
+})
 let invitation=new URLSearchParams(location.search).get('song')
 if(!mainTarget(invitation)&&invitation!=='live'&&!songNumber(invitation))invitation=null
 const chain=new ChainClient(()=>{
   if(!hud)return
+  duet.sync(chain.state.main?.status==='verified'?chain.state.main.song:undefined)
   syncClaims()
   wallet.refresh()
   photo.paint()
@@ -139,7 +146,7 @@ const policy=new FramePolicy(device,prefs,()=>{
 })
 let forceDraw=true
 const desk:Cabinet={page:'access',details:false,policy,input:device.touch?'touch':'keys',text:'',busy:false,gamepad:false}
-const data:PanelState={g,prefs,net:chain,wide:gallery.matches,desk}
+const data:PanelState={g,prefs,net:chain,wide:gallery.matches,desk,duet}
 gallery.addEventListener('change',()=>{data.wide=gallery.matches;hud?.invalidate()})
 const hum=new Hum(audio,prefs,()=>hud.announce(pair('เปิดไมค์ไม่ได้ กดตามจังหวะได้เลย','Mic unavailable. Tap on the beat.'),3,'bad'))
 const photo=new Photo(()=>g,chain,prefs,()=>{
@@ -466,12 +473,20 @@ function startForge(quick=false){
   g.startFire(quick,!hum.active,prefs.forgeTempo==='125'?125:100)
 }
 function action(id:string){
+  if(id==='duet'&&g.phase==='hall'&&chain.state.main?.status==='verified'&&!g.paused&&!g.archive){
+    if(!prefs.day&&(round.won||duet.proof)){
+      stopMoving();dialogue.clear();audio.stopVoice();hud.silence();audio.hold()
+      duet.show()
+    }
+    return
+  }
   if(g.phase==='hall'&&!g.paused&&!g.archive&&chain.melody&&
     (id==='melody'||id.startsWith('gemkey-'))){
     dialogue.clear();audio.stopVoice();hud.silence()
     if(id==='melody')round.start(chain.melody,audio)
     else if(round.tap(Number(id.slice(7)),audio)&&chain.state.main?.status==='verified'&&!prefs.day){
       g.nextPingBonus=Math.max(g.nextPingBonus,scanBonus(chain.state.main.song))
+      if(duet.proof)audio.duetReply(phrase(chain.state.main.song))
     }
     world.strum(g.time)
     return
@@ -702,7 +717,7 @@ function move(code:string) {
 }
 function beforeInput(ascending=false){
   forceDraw=true
-  if(!prepared||wallet.open||photo.busy||modal||journal.open||coach.open||document.hidden)return false
+  if(!prepared||wallet.open||duet.open||photo.busy||modal||journal.open||coach.open||document.hidden)return false
   if(!g.attract)count?.('start')
   if(document.documentElement.dataset.unlock)delete document.documentElement.dataset.unlock
   audio.unlock()
@@ -746,6 +761,7 @@ function handlePad(c:Control,repeating=false){
     return
   }
   c=boundControl(c,prefs.pad)
+  if(duet.open){if(c==='back')duet.close();return}
   if(coach.open){if(!repeating)coach.control(c);return}
   if(journal.open){if(!repeating)journal.control(c);return}
   if(repeating&&(!direction(c)||!g.paused&&g.phase==='mine'&&(prefs.repeat==='toggle'||prefs.repeat==='single')))return
@@ -859,7 +875,7 @@ document.addEventListener('pointermove',e=>{
 for(const name of ['pointerup','pointercancel','lostpointercapture'] as const)document.addEventListener(name,endTouch)
 
 document.addEventListener('keydown',e=>{
-  if(journal.open||coach.open)return
+  if(duet.open||journal.open||coach.open)return
   if(!prepared || wallet.open || e.altKey || e.ctrlKey || e.metaKey || ['F5','F11','F12','ShiftLeft','ShiftRight'].includes(e.code))return
   if(modal){
     const language=notice?.querySelector<HTMLInputElement>('[data-do=language]')
@@ -1007,7 +1023,7 @@ function shelter(){
   radio.close(true)
   wallet.close()
   if(!g.attract)save()
-  if(!modal&&!g.paused&&!g.attract&&g.phase!=='cold')renderNotice('back')
+  if(!duet.open&&!modal&&!g.paused&&!g.attract&&g.phase!=='cold')renderNotice('back')
   audio.hold()
 }
 function foreground(){
@@ -1015,7 +1031,7 @@ function foreground(){
   lastTime=performance.now()
   lastDraw=0
   if(!prepared||document.hidden||!saves.check())return
-  if(!modal&&navigator.userActivation?.hasBeenActive===true)audio.release()
+  if(!duet.open&&!modal&&navigator.userActivation?.hasBeenActive===true)audio.release()
   syncClaims()
   hud.invalidate()
 }
@@ -1053,7 +1069,7 @@ canvas.addEventListener('webglcontextrestored',()=>{
 })
 const immediateTouch='.mine-keys button[data-do],#hud[data-phase=fire] .dock button[data-do=strike]'
 document.addEventListener('pointerdown',e=>{
-  if(journal.open||coach.open)return
+  if(duet.open||journal.open||coach.open)return
   if(photo.busy||wallet.open||(e.target as HTMLElement).closest('#radio'))return
   if (!prepared || e.button!==0 && e.button!==2)return
   pressAt(e.clientX,e.clientY)
@@ -1148,7 +1164,7 @@ document.addEventListener('input',e=>{
 function advance(now:number) {
   const dt=clamp((now-lastTime)/1000,0,.25)
   if(now>lastTime)lastTime=now
-  if(!g.paused&&!photo.busy&&!modal&&!journal.open&&!document.hidden){
+  if(!duet.open&&!g.paused&&!photo.busy&&!modal&&!journal.open&&!document.hidden){
     if(!publicBuild&&g.stage&&!g.attract&&!wallet.open&&now-lastUse>75_000 && !qa)startIdle()
     if(!publicBuild&&g.attract)showIdle(dt)
     g.tick(dt)

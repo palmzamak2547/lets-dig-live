@@ -121,7 +121,7 @@ export function securityHeaders(mode: Mode, res: ServerResponse) {
   res.setHeader('Content-Security-Policy', [
     "default-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'none'", "object-src 'none'",
     "script-src 'self' 'wasm-unsafe-eval'" + (mode === 'local' ? ' blob:' : ''), "style-src 'self' 'unsafe-inline'", "font-src 'self' data:", "img-src 'self' data: blob:",
-    "media-src 'self' blob: data:", "worker-src 'self' blob:", "manifest-src 'self'", "connect-src 'self' blob: data:" + remote,
+    "media-src 'self' blob: data:", "worker-src 'self' blob:", "manifest-src 'self'", "connect-src 'self' blob: data: https://rpc.bitkubchain.io" + remote,
   ].join('; '))
   if (mode === 'public') res.setHeader('Strict-Transport-Security', 'max-age=2592000')
 }

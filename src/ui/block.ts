@@ -11,6 +11,7 @@ export class BlockRound {
   private entered:number[]=[]
   private stamp=''
   private root?:HTMLElement
+  get won(){return this.state==='won'}
   get idle(){return this.state==='idle'}
 
   reset(audio:Sound) {

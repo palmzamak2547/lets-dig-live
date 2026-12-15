@@ -4,7 +4,7 @@
 
 **[เริ่มแก้เกมกับทีม](CONTRIBUTING.md)** โค้ดเกมอยู่ที่ `codex/source` ส่วน `codex/live` เก็บไฟล์ที่ใช้เผยแพร่เกม
 
-**[เล่น KUB Mainnet](https://lets-dig.palmzamak2547.workers.dev/?song=mainnet&lang=th)** กดทั่ง 4 ครั้งแล้วกดฟังทำนอง แตะแร่ให้ตรงลำดับเพื่อเพิ่มระยะสแกนครั้งแรกในเที่ยวถัดไป ท้าคนอื่นด้วย QR ในเกมได้ อ่านข้อมูลอย่างเดียว ไม่ใช้กระเป๋าหรือเงินจริง
+**[เล่น KUB Mainnet](https://lets-dig.palmzamak2547.workers.dev/?song=mainnet&lang=th)** กดทั่ง 4 ครั้งแล้วกดฟังทำนอง แตะแร่ให้ตรงลำดับเพื่อเพิ่มระยะสแกนครั้งแรกในเที่ยวถัดไป ลองเล่นได้ฟรีก่อนเชื่อมกระเป๋า เมื่อชนะเลือกจารึกทำนองบน KUB แล้วส่งคำท้าให้เพื่อนผ่าน QR ได้ การจารึกมีค่าแก๊ส [ดูวิธีตรวจคำท้า](docs/CHAIN.md#digduet)
 
 [รอบอ้างอิง](https://lets-dig.palmzamak2547.workers.dev/?song=k37888936-s481659466-u&lang=th) ใช้บล็อก KUB กับ Solana และยอดโอน USDT สาธารณะบน KUB [ตรวจวิธีคำนวณ](docs/CHAIN.md#mainnet-challenge) หรือ [เล่น KUB Testnet](https://lets-dig.palmzamak2547.workers.dev/?song=live) แยกกัน
 

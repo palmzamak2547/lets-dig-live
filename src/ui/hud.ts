@@ -281,7 +281,7 @@ export class Hud {
     for (const el of this.scene.querySelectorAll<HTMLElement>('[data-qr]')) {
       const url=el.dataset.qr!
       const key=url.slice((location.origin+'/?song=').length)
-      const invite=url.startsWith(location.origin+'/?song=')&&(/^[1-9]\d{7,10}$/.test(key)||!!mainTarget(key))
+      const invite=url.startsWith(location.origin+'/?song=')&&(/^[1-9]\d{7,10}$/.test(key)||!!mainTarget(key)||!!mainTarget(key.split('&')[0])&&/^[^&]+&duet=0x[0-9a-f]{64}&lang=(th|en)$/i.test(key))
       if(!invite&&!url.startsWith('https://testnet.kubscan.com/tx/'))continue
       try {
         if(this.qrs.size>=16)this.qrs.clear()
