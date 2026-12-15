@@ -35,6 +35,10 @@ npm run test:chain
 node --import tsx scripts/chain/duet-proof.ts GAME_TRANSACTION_HASH k37888936-s481659466-u
 ```
 
+On a phone, set `VITE_WALLETCONNECT_PROJECT_ID` to the public Reown project ID before building. Allow the game origin in Reown. WalletConnect loads only on request. The [team round](https://lets-dig.palmzamak2547.workers.dev/?song=k37888936-s481659466-u&team=1&lang=en) opens the wallet panel when you repeat **2 4 1 3**. Tap **Connect KUB Wallet** and open the app. Return to the browser after each approval. Review each gas fee in the wallet. Cancel above 0.05 KUB per step. The first person creates the contract through the deterministic deployment proxy. The second approval saves the melody. Use **Copy contract** and **Copy game tx** only after the game verifies the event. A team link never signs anything on its own.
+
+If the browser closes, reopen the same round on the same device. The game can recover a recent engraving from the last 500 blocks for the connected address. Check wallet history before clearing an interrupted request. Never count the proxy address, a funding transfer or a deployment receipt as an engraving. The two supported deployment paths are alternatives. Once either is live, use it and do not deploy again.
+
 The verifier rejects the wrong chain, bytecode, song, reverted receipts, a deployment hash and missing state. The wallet connector uses injected EIP-6963 or EIP-1193 providers. The [CUVETSMO project](https://github.com/cuvetsmo/cuvetsmo-web3) informed the guest-first connection flow. Its Base Sepolia accounts and Privy configuration remain separate. Use the wallet's own browser on phones without an injected provider.
 
 ## Testnet

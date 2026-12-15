@@ -1,3 +1,4 @@
+import { slowStart } from './launch/slow-start.ts'
 import { confirmForge } from './forge-preview.ts'
 import { assertCopy } from './writing.ts'
 import assert from 'node:assert/strict'
@@ -12,7 +13,7 @@ import type { ChainJob, ChainState } from '../src/chain/protocol.ts'
 import type { History } from '../src/core/profile.ts'
 
 type View = {
-  bend:number;landing?:number;spoils:number
+  bend:number;landing?:number;spoils:number;jumping:boolean
   phase:string;day:string;seed:number;strikes:number;lastStrike:number;time:number;age:number;lang:string;paused:boolean;stage:boolean;attract:boolean
   lastPing:number;targeting:boolean;y:number;x:number;bag:number[];gems:number[];low:boolean;mob:{kind:number;hp:number;stun:number}|null
   display:import('../src/ui/device.ts').Device
@@ -143,6 +144,12 @@ async function lap(){
     await phase('mine')
     await capture('05-meet',record?2890:367)
     if(!record){
+      assert.equal(await p.locator('[data-do="jump"] kbd').textContent(),'E')
+      await press('j')
+      assert.equal((await view(p)).jumping,false)
+      await press('e')
+      assert.equal((await view(p)).jumping,true)
+      await p.waitForFunction(()=>!window.__dig.view().jumping)
       await p.setViewportSize({width:390,height:844})
       await capture('05-narrow',300)
       await p.setViewportSize({width:1920,height:1080})
@@ -352,8 +359,12 @@ async function lap(){
     result={initial:initial.world,browser:browser.version(),loadMs:initial.boot,audio:initial.audio,lapSeconds:timed,
       chain:'isolated local Anvil',testReceipt:confirmed.job?.receipt?.block,testDive:normal.network.lastDive?.block}
     assert.deepEqual(issues,[],'No browser errors, warnings or remote requests')
+    if(!record){
+      await p.close()
+      await slowStart(browser,app.origin,lang)
+    }
   }catch(e){
-    await p.screenshot().then(bytes=>{samples['failure.png']=bytes}).catch(()=>{})
+    if(!p.isClosed())await p.screenshot().then(bytes=>{samples['failure.png']=bytes}).catch(()=>{})
     const s=await view(p).catch(()=>null)
     if(s)console.log('Last state',s.phase,s.time,s.y,s.air,s.network.status,s.audio.issues)
     throw e

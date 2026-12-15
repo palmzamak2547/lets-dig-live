@@ -48,6 +48,10 @@ export function scan(file:string,source:string):Issue[]{
       // Non-prose literals include browser identifiers, binary data, protocol constants
       // and the executable shell pipeline copied by the voice review editor.
       if(/^(?:Mozilla\/|.*\[FB_IAB\/|bytes \d+-\d+\/\d+|url\(\$1\/|'\s*\| npm run bake |UDP\/TLS\/RTP\/SAVPF$|DTLS\/SCTP$|48k\/(?:ogg|flac)\/v1$|(?:text-to-voice|text-to-dialogue|music)\/[\w-]+$)/.test(value))return
+      // Exact third-party diagnostics in the two lazy wallet bundles. UI
+      // source, other literals in these chunks and rendered text still pass through.
+      if(/^dist(?:-public)?\/assets\/(?:guest-key|kub-mobile)[.-]/.test(file)&&
+        /^(?:nonce \/ iv required|Contexts\/pre-hash are not supported|OS\/2|Ignoring invalid\/empty message: |Scoped properties must be a subset of required\/optional namespaces, received: |, required\/optional namespaces: )$/.test(value))return
       if(/^[\w+/]{128,}={0,2}$/.test(value))return
       if(!s.trim() || /^\/\//.test(s.trim()))return
       if(!/(?:\s[|/]|[|/]\s|[\p{L}\p{M}\d%][|/][\p{L}\p{M}\d])/u.test(s))return

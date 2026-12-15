@@ -159,7 +159,7 @@ export function mine({prefs,g}:PanelState) {
     '<div class="thumbpad" role="group" aria-label="'+t('ลากไปทางที่อยากขุด','Drag to move and dig')+'">'+('<i>'+icon('right')+'</i>').repeat(4)+'<b class="spindle">'+icon(toolIcon[g.pick?.dna.form??0])+'</b></div>'+
     '<div class="mine-keys">'+btn('ping','<b class="ping-name">'+t('สแกน','Ping')+'</b> <b class="ping-count">'+g.pingsLeft+'</b>','Q','ping','cyan')+
     '<div class="dig-controls"><div class="walk-keys">'+key('W')+key('A')+key('S')+key('D')+'</div><span>'+t('ขุดตามทิศ','Dig and move')+'</span>'+
-    btn('jump',t('กระโดด','Jump'),'J','jump','leap')+
+    btn('jump',t('กระโดด','Jump'),'jump','jump','leap')+
     btn('strike',t('ขุด','Dig'),'Space',toolIcon[g.pick?.dna.form??0],'dig-hit')+'</div>'+
     btn('climb',t('กลับค่าย','Ascend'),'R','recall','recall')+'</div>'+
     '<div id="lesson" class="lesson"></div>'+

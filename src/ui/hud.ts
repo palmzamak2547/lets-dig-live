@@ -37,7 +37,7 @@ type Caption={text:Text;expires:number;speaker:Speaker}
  * Chrome on D3D11 otherwise blocks the first mine frame for hundreds of ms.
  * This single inert layer is composited to black and discarded before input.
  */
-export async function prepareHud({prefs,net,wide,desk}:PanelState,world:World,gpuReady:Promise<void>){
+export async function prepareHud({prefs,net,wide,desk}:PanelState,world:World,gpuReady:Promise<void>,rehearseUntil:number){
   const el=node('#hud')
   el.inert=true
   el.classList.add('warm')
@@ -80,12 +80,21 @@ export async function prepareHud({prefs,net,wide,desk}:PanelState,world:World,gp
   put('#link-strength','▮▮▮▮')
   await document.fonts.ready
   await Promise.all([gpuReady,new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))])
+  const finish=()=>{
+    el.replaceChildren()
+    el.className=''
+    el.inert=false
+  }
+  // The live world and fonts are ready. On a slow GPU, skip any remaining
+  // off-screen examples so the player's first four taps can land in camp.
+  if(performance.now()>=rehearseUntil)return finish()
   // The oxygen dial and crosshair use different raster paths in motion.
   // Run both a normal frame and an alarm frame at their real sizes.
   el.className=''
   const rehearsal=new Hud(data,world)
   g.jump(2)
   for(let i=0;i<10;i++){
+    if(performance.now()>=rehearseUntil)return finish()
     if (i===3) rehearsal.say(pair('สวัสดีครับ','Hello.'),'echo',1)
     if (i===5) {g.jump(5);rehearsal.invalidate()}
     if (i===8) g.ping()
@@ -115,6 +124,7 @@ export async function prepareHud({prefs,net,wide,desk}:PanelState,world:World,gp
   // Clear the first raster of the counter, its receipt and the crucible.
   // The static icon sheet above cannot warm their live compositor layers.
   for(const id of [6,0,7]){
+    if(performance.now()>=rehearseUntil)return finish()
     if(id)g.jump(id)
     else {g.sell();rehearsal.announce(pair('ขายแล้ว','Sold'),1,'good')}
     rehearsal.invalidate()
@@ -135,9 +145,7 @@ export async function prepareHud({prefs,net,wide,desk}:PanelState,world:World,gp
   g.dig(0,1)
   rehearsal.draw()
   await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
-  el.replaceChildren()
-  el.className=''
-  el.inert=false
+  finish()
 }
 export class Hud {
   private main=node('#hud')

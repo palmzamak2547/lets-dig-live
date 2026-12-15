@@ -199,7 +199,7 @@ export function takeOver(){
  return {times,next,opening,input,focus}
 }
 
-let failed=false
+export let failed=false
 export function rescue(reason:'webgl'|'load'|'play'='load'){
  if(failed)return
  failed=true
@@ -222,7 +222,10 @@ export function rescue(reason:'webgl'|'load'|'play'='load'){
    video.replaceWith(text)
  },{once:true})
 }
-const deadline=window.setTimeout(()=>rescue('load'),30_000)
+// Leave the last part of a slow start for the real first frame.
+const loadLimit=30_000
+export const rehearseUntil=performance.now()+loadLimit-8_000
+const deadline=window.setTimeout(()=>rescue('load'),loadLimit)
 show()
 window.addEventListener('keydown',hit,{signal:arm.signal})
 window.addEventListener('pointerdown',hit,{signal:arm.signal})

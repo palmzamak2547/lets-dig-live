@@ -12,7 +12,7 @@ import { Hum } from './input/hum.ts'
 import { boundControl,direction,PadMenu,type Control } from './input/pad.ts'
 import { recordedRemark } from './audio/facts.ts'
 import { occlusion, type Scene, type SoundFrame } from './audio/index.ts'
-import { qa,prefs,canvas,audio,localBank,boot,readPad,takeOver,rescue,progress,title,count } from './first.ts'
+import { qa,prefs,canvas,audio,localBank,boot,failed as bootFailed,rehearseUntil,readPad,takeOver,rescue,progress,title,count } from './first.ts'
 import { discover,reconcile,remember } from './records.ts'
 import { ChainClient, packDNA } from './chain/index.ts'
 import { BEAT, calibrate, forgeBeat } from './core/beat.ts'
@@ -487,6 +487,7 @@ function action(id:string){
     else if(round.tap(Number(id.slice(7)),audio)&&chain.state.main?.status==='verified'&&!prefs.day){
       g.nextPingBonus=Math.max(g.nextPingBonus,scanBonus(chain.state.main.song))
       if(duet.proof)audio.duetReply(phrase(chain.state.main.song))
+      else if(duet.team)action('duet')
     }
     world.strum(g.time)
     return
@@ -709,7 +710,7 @@ function action(id:string){
 
 const arrows: Record<string,number[]>={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]}
 const actions:Record<string,string>={KeyO:'daily',KeyI:'photo',KeyV:'hum',KeyB:'stones',KeyC:'radio',KeyQ:'ping',KeyR:'climb',KeyT:'shop',KeyF:'forge',KeyH:'hall',KeyE:'etch',KeyP:'pick',
-  KeyJ:'jump',KeyN:'rename',KeyU:'tank',KeyG:'quick',Space:'strike',Enter:'strike',Escape:'back',Slash:'settings',KeyL:'language',KeyM:'mute'}
+  KeyN:'rename',KeyU:'tank',KeyG:'quick',Space:'strike',Enter:'strike',Escape:'back',Slash:'settings',KeyL:'language',KeyM:'mute'}
 const stageDigits:Record<string,number>={Minus:10,Equal:11}
 function move(code:string) {
   const [x,y]=arrows[code]
@@ -746,6 +747,8 @@ const bindings=Object.keys(keyCodes) as Binding[]
 function canonical(code:string){
   let occupied=false
   for(const k of bindings){
+    // E has separate, fixed actions in the shop and on the finished pick.
+    if(k==='jump'&&g.phase!=='mine')continue
     if(prefs.keys[k]===code)return keyCodes[k]
     if(keyCodes[k]===code)occupied=true
   }
@@ -926,6 +929,7 @@ document.addEventListener('keydown',e=>{
   else if(g.phase==='hall'&&!g.archive&&chain.melody&&digit>=1&&digit<=4)action('gemkey-'+(digit-1))
   else if(code==='Slash'||code==='Escape'&&g.phase==='cold')action('settings')
   else if(g.phase==='cold') action('strike')
+  else if(g.phase==='mine'&&code===keyCodes.jump)action('jump')
   else if(g.phase==='mine' && code in arrows){
     if(prefs.repeat==='toggle')latch(code)
     else {
@@ -1282,6 +1286,7 @@ function diagnosticsApi(){
   Object.defineProperty(window,'__dig',{value:api})
 }
 async function bootGame(){
+  if(bootFailed)return
   progress(1)
   performance.mark('world-start')
   device.refresh=scan.fps
@@ -1294,8 +1299,11 @@ async function bootGame(){
   progress(2)
   await fonts
   performance.mark('fonts')
-  await Promise.all([prepareHud(data,world,gpuReady),(prefs.stage||qa)?localBank:audio.first])
+  await Promise.all([prepareHud(data,world,gpuReady,rehearseUntil),(prefs.stage||qa)?localBank:audio.first])
   performance.mark('hud-ready')
+  // A delayed import or GPU pass can finish after the fallback film opens.
+  // Only an explicit retry should replace that screen or restart audio.
+  if(bootFailed)return
   hud=new Hud(data,world)
   syncClaims()
   const early=takeOver()

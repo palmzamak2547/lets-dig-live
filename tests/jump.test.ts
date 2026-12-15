@@ -153,16 +153,28 @@ test('jump instructions work in both languages and keep custom bindings from bef
   const g=setup()
   for(const lang of ['th','en']){
     const prefs=defaults(false,lang,true,false)
-    assert.equal(prefs.keys.jump,'KeyJ')
+    assert.equal(prefs.keys.jump,'KeyE')
     const html=mine({prefs,g} as PanelState)
     assert.equal(html.match(/data-do="jump"/g)?.length,1)
     assert.ok(html.includes(lang==='th'?'กระโดด':'Jump'))
-    assert.ok(html.includes('data-face="RB">J'))
+    assert.ok(html.includes('data-face="RB">E'))
     const keys={...prefs.keys}
     Reflect.deleteProperty(keys,'jump')
     keys.strike='KeyJ'
     applyStored(prefs,{keys})
     assert.equal(prefs.keys.strike,'KeyJ')
-    assert.equal(prefs.keys.jump,'Space')
+    assert.equal(prefs.keys.jump,'KeyE')
   }
+})
+
+test('only the previous default J migrates to a free E',()=>{
+  const freshKeys=()=>defaults(false,'en',true,false)
+  const old={...freshKeys().keys,jump:'KeyJ'}
+  assert.equal(applyStored(freshKeys(),{keys:old}).keys.jump,'KeyE')
+  const occupied={...old,ping:'KeyE'}
+  assert.deepEqual(applyStored(freshKeys(),{keys:occupied}).keys,occupied)
+  const custom={...old,jump:'KeyK'}
+  assert.deepEqual(applyStored(freshKeys(),{keys:custom}).keys,custom)
+  const chosen={...freshKeys(),keys:old}
+  assert.deepEqual(applyStored(freshKeys(),chosen).keys,old)
 })

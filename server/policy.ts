@@ -119,9 +119,9 @@ export function securityHeaders(mode: Mode, res: ServerResponse) {
   if (mode === 'dev') return
   const remote = mode === 'local' ? ' https://*.elevenlabs.io wss://*.elevenlabs.io https://*.livekit.cloud wss://*.livekit.cloud' : ''
   res.setHeader('Content-Security-Policy', [
-    "default-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'none'", "object-src 'none'",
+    "default-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "frame-src https://verify.walletconnect.org", "form-action 'none'", "object-src 'none'",
     "script-src 'self' 'wasm-unsafe-eval'" + (mode === 'local' ? ' blob:' : ''), "style-src 'self' 'unsafe-inline'", "font-src 'self' data:", "img-src 'self' data: blob:",
-    "media-src 'self' blob: data:", "worker-src 'self' blob:", "manifest-src 'self'", "connect-src 'self' blob: data: https://rpc.bitkubchain.io" + remote,
+    "media-src 'self' blob: data:", "worker-src 'self' blob:", "manifest-src 'self'", "connect-src 'self' blob: data: https://rpc.bitkubchain.io wss://relay.walletconnect.com wss://relay.walletconnect.org" + remote,
   ].join('; '))
   if (mode === 'public') res.setHeader('Strict-Transport-Security', 'max-age=2592000')
 }

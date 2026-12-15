@@ -2,6 +2,18 @@
 
 [เล่นเกม](https://lets-dig.palmzamak2547.workers.dev/) and [Play in English](https://lets-dig.palmzamak2547.workers.dev/en). Live since 09:39 UTC. The public profile uses recorded sound and a local queue.
 
+## Phone wallet on 15 December 2026
+
+The team can use [the mobile round](https://lets-dig.palmzamak2547.workers.dev/?song=k37888936-s481659466-u&team=1&lang=en) after a build with a public Reown project ID. See [DigDuet](docs/CHAIN.md#digduet). Never start both deployment paths. If the owner uses KUB Wallet, check the deterministic factory target before even considering the dedicated local wallet. No signing on the team's behalf outside the separately limited operator approval. The UI asks for confirmation again after deployment. Only the verified engraving can supply the game hash. The owner must check the final smart wallet gas fee. Public server spending stays paused.
+
+The isolated mobile test used two explicit actions with local Anvil, copy checks for the verified contract and game hash, and a guest replay without a wallet. A WalletConnect session reached the app links without requesting a signature. Neither is Mainnet evidence. Keep `src/chain/mobile-review.ts`, `duet.ts` and the receipt check in `scripts/chain/duet-proof.ts` aligned. For a lost response first check the wallet activity and the bounded event lookup. Do not include a pairing URI in logs, screenshots or exported saves.
+
+## Jump and launch on 15 December 2026
+
+In the mine E jumps. Preserve the shop and finished pick shortcuts outside the mine, including their labels when a player remaps Jump. The old J default moves to E if free. Keep the key version in `src/ui/settings.ts` so a deliberate new J binding survives reload. See `tests/jump.test.ts` and the real keypress check in `scripts/lap.ts`.
+
+The first 4G off-site runs reached GPU readiness at 26.9 and 27.7 seconds, then hit the fallback during hidden HUD preparation. A late camp took over the first recording. The launch code now skips extra rehearsal close to the 30 second limit. The fallback owns the screen until retry. Both local delayed-start cases passed with four real taps and a playable recording in `scripts/launch/slow-start.ts`.
+
 ## English challenge and bilingual controls on 15 December 2026
 
 The public card fix in source `c918f97`, delivery `8d2654b`, release `b548521d641b1c4894e8` passed the live Thai download and first scan. All 13 local Windows sessions and six recovery scenarios passed across releases. The external load run for the preceding release spanned a promotion, recorded 40 failures and a mobile fallback. Keep the next run on a stable version.
@@ -126,7 +138,7 @@ The [third public test](https://github.com/palmzamak2547/lets-dig-live/actions/r
 Continue the approved feedback release on the original host with no extra cost. The angled mark on the foundry bell is a modeled fissure in `src/world/foundry.ts`. Keep it distinct from gameplay controls.
 
 * `src/core/mine.ts` and `game.ts` now generate seeded new terrain per dive. Ignore earlier instructions to leave tunnels open between dives. Adjacent shelves have disjoint gaps. The first shelf after an earned lift stop blocks a straight descent. A turn aims down on reaching a gap. Keep live touch contact while clearing auto-repeat. Gold rails and directional advice share the same cells. Keep the original seed for geodes, protect Last Light sites and preserve active legacy saves. `src/storage/run.ts` restores the exact turn, landing and excavations. Never use a portable save to claim a record.
-* Jump on touch, J or RB. A legal jump has headroom, brief steering, a grounded shadow and a limited dodge. `src/world/rift.ts` adds a distinct guardian for each seal. Clear the last seal again for Sleep Quartz. A shade gives cores and air, plus ore for a timed finish. See `tests/jump.test.ts`, `tests/routes.test.ts`, `tests/bounty.test.ts` and `tests/animation/guardians.test.ts`.
+* Jump on touch, E or RB. A legal jump has headroom, brief steering, a grounded shadow and a limited dodge. `src/world/rift.ts` adds a distinct guardian for each seal. Clear the last seal again for Sleep Quartz. A shade gives cores and air, plus ore for a timed finish. See `tests/jump.test.ts`, `tests/routes.test.ts`, `tests/bounty.test.ts` and `tests/animation/guardians.test.ts`.
 * In `src/ui/panels.ts` open Passives at the stall. Three ranks per skill, paid with coins and cores. The surplus action protects the next core cost for each skill. Sell single cores manually. Keep skill effects out of stored pick DNA, power gates and ranked claims. See `tests/skills.test.ts` and the [bilingual guide](docs/PLAY.md). The radio now fades in with stationary touch targets.
 * The 1,800 no-skill simulations all reached the final seal across 26,851 dives with 730 collapses. Across 300 matching profiles per strategy, all completed with or without skills. All 300 training profiles bought skills. 266 maxed all three. Of 120 earned final dives per input schedule with turns, timed taps cleared 120, rapid and held taps cleared zero. Both Chrome touch layouts passed 25 and 26 frames. A prior landscape test overlapped rebuilding the client and timed out on reload. Keep client builds and browser tests separate.
 

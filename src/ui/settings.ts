@@ -33,7 +33,7 @@ export const pictures:Record<Preset,Picture>={
 }
 export const pictureOf=(s:Settings):Picture=>({preset:s.preset,quality:s.quality,resolution:s.resolution,fps:s.fps,detail:s.detail,shade:s.shade})
 export const codeTitle=(s:string)=>s.replace(/^Key|^Digit/,'').replace(/^Arrow/,'').replace('BracketLeft','[').replace('BracketRight',']')
-export const keyCodes={strike:'Space',jump:'KeyJ',ping:'KeyQ',climb:'KeyR',forge:'KeyF',shop:'KeyT',hall:'KeyH',
+export const keyCodes={strike:'Space',jump:'KeyE',ping:'KeyQ',climb:'KeyR',forge:'KeyF',shop:'KeyT',hall:'KeyH',
   left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',photo:'KeyI',radio:'KeyC',stones:'KeyB',language:'KeyL',mute:'KeyM',settings:'Slash'}
 export type Binding=keyof typeof keyCodes
 export const padButtons={confirm:'A',back:'B',ping:'X',ascend:'Y',prev:'LB',next:'RB',strike:'RT',language:'View',pause:'Menu',radio:'L3',mute:'R3',left:'←',right:'→',up:'↑',down:'↓'} satisfies Record<Control,string>
@@ -41,7 +41,7 @@ export type Pin=Switch|Bus|'latency'|'lang'
 export type Settings = Look & {[K in Choice]:(typeof choices)[K][number]} & Record<Switch,boolean> & {
   lang:Lang; stage:boolean; day:string; latency:number; preset:Preset
   levels:Record<Bus,number>; manual: Partial<Record<Pin,true>>
-  keys:Record<Binding,string>; pad:Record<Control,Control>
+  keyVersion:2; keys:Record<Binding,string>; pad:Record<Control,Control>
 }
 export function read(key:string) {
   try { return localStorage.getItem(key) } catch { return null }
@@ -68,7 +68,7 @@ export function defaults(stage=false,language=navigator.language,motion=!matchMe
     muted:false,motion,shake:motion,flash:motion,contrast,colour:false,latency:0,
     hand:'auto',repeat:'auto',controls:'auto',forgeTempo:'100',size:'auto',manual:{},
     levels:{master:1,music:1,ambience:1,effects:1,voice:1,interface:1},
-    keys:{...keyCodes},pad:Object.fromEntries(Object.keys(padButtons).map(k=>[k,k])) as Record<Control,Control>,
+    keyVersion:2,keys:{...keyCodes},pad:Object.fromEntries(Object.keys(padButtons).map(k=>[k,k])) as Record<Control,Control>,
   }
 }
 export const isBinding=(b:string):b is Binding=>Object.hasOwn(keyCodes,b)
@@ -103,7 +103,10 @@ export function applyStored(base:Settings,s:Partial<Settings>){
     const v=s.levels?.[b]
     if(typeof v==='number'&&v>=0&&v<=1&&explicit(b)){base.levels[b]=v;options[b]=true}
   }
+  // Upgrade the old default once. Keep an occupied E and any new choice of J.
+  const oldJump=!s.keyVersion&&s.keys?.jump==='KeyJ'&&!Object.values(s.keys).includes('KeyE')
   for(const b of Object.keys(base.keys) as Binding[]){
+    if(b==='jump'&&oldJump)continue
     const v=s.keys?.[b]
     if(typeof v==='string'&&allowedCode(v))remap(base.keys,b,v)
   }

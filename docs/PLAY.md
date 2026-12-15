@@ -16,7 +16,7 @@
 
 ไฟบนหมวกช่วยให้เห็นแร่ใกล้ตัว ส่งเสียงหาแร่ไกลออกไปแล้วลองขุดด้านข้าง แร่หายากอยู่ตามแขนงของเหมือง เจอแนวหินคาดทองให้เลี้ยวตามลูกศรแล้วลงตรงช่องว่าง ทุกครั้งที่ลงเหมืองใหม่ เส้นทางและสายแร่จะเปลี่ยน ถ้าเปิดเซฟกลางทางจะกลับมาที่เดิม
 
-แตะกระโดด กด J หรือกด RB แล้วบังคับซ้ายขวาตอนลอยขึ้นเพื่อข้ามช่องหรือขึ้นขอบสูงหนึ่งช่อง ต้องมีที่ว่างเหนือหัว กระโดดหลบเงาตอนมันพุ่งได้ด้วย
+แตะกระโดด กด E หรือกด RB แล้วบังคับซ้ายขวาตอนลอยขึ้นเพื่อข้ามช่องหรือขึ้นขอบสูงหนึ่งช่อง ต้องมีที่ว่างเหนือหัว กระโดดหลบเงาตอนมันพุ่งได้ด้วย
 
 ปราบเงาเพื่อเก็บแก่นประจำเขตและเติมอากาศ ถ้าฟาดครั้งสุดท้ายตรงจังหวะจะได้แร่เพิ่มอีกชิ้น ผู้เฝ้าผนึกชั้น 6 ชั้น 20 และชั้น 36 ให้แร่ 3 ชิ้น ในนี้มีแร่ไร้ตำหนิ 1 ชิ้น แสงสุดท้ายจากผู้เฝ้าผนึกได้ครั้งเดียว
 
@@ -30,7 +30,7 @@
 
 อัปถังหนึ่งครั้งเพื่อเก็บลมจากโพรงทุก 2 ชั้นที่ลงถึงเป็นครั้งแรกในรอบนั้น ถังระดับ 1 ถึง 3 รับได้ 26, 27 และ 28 หน่วย ถังเต็มขั้นรับได้ 51 หน่วย ในห้วงไร้เสียงรับได้ 84 หน่วย เติมได้ไม่เกินความจุถัง
 
-กด W หรือดันขึ้นเพื่อขุดก้อนที่ติดเหนือหัว ถ้าเห็นว่า “ขุดไม่ถึง” ให้ขยับหามุมใหม่ กด J หรือแตะกระโดดเพื่อขึ้นขอบหิน เมื่อยืนเหนือผู้เฝ้าผนึก ใช้ A กับ D เดินไปด้านข้าง กด S หรือ Space ตีลงตามจังหวะ
+กด W หรือดันขึ้นเพื่อขุดก้อนที่ติดเหนือหัว ถ้าเห็นว่า “ขุดไม่ถึง” ให้ขยับหามุมใหม่ กด E หรือแตะกระโดดเพื่อขึ้นขอบหิน เมื่อยืนเหนือผู้เฝ้าผนึก ใช้ A กับ D เดินไปด้านข้าง กด S หรือ Space ตีลงตามจังหวะ
 
 เมื่อเห็นแถบแดงใต้เท้า ให้เดินออกด้านข้างก่อนแถบเต็ม หรือกดตีสวนให้ตรงจังหวะอีก 1 ครั้งที่ชั้น 6 และ 2 ครั้งที่ชั้น 20 กับ 36 ถ้ายืนรับจะเสียอากาศพื้นฐาน 2, 3 และ 4 หน่วยตามลำดับ ถังที่อัปแล้วและสกิลป้องกันช่วยลดได้
 
@@ -70,7 +70,7 @@ Tap Dig when both bars meet the diamond beneath your miner. Hit consecutive beat
 
 Your lamp reveals nearby ore. Ping to see farther and follow side passages for rare ingredients. At a gold striped ledge, follow the arrow to an opening. A new dive changes the route and veins. Resuming a save keeps the current layout.
 
-Tap Jump, press J or use RB. Steer left or right on the way up to cross a gap or climb a one-tile ledge. You need headroom. Time a jump to dodge a charging shade.
+Tap Jump, press E or use RB. Steer left or right on the way up to cross a gap or climb a one-tile ledge. You need headroom. Time a jump to dodge a charging shade.
 
 Defeating a shade gives you cores and air. Finish on the beat for an extra ore. The guardians on floors 6, 20 and 36 each drop three pieces, including one flawless piece. Only the first defeat of the final guardian awards Last Light.
 
@@ -84,7 +84,7 @@ At camp, choose the biome beside the journal. New dives start only at biome entr
 
 Upgrade the tank to capture air every two new floors, once per pocket each trip. The first three upgrades refill up to 26, 27 and 28 air. A maxed tank captures 51 air, or 84 in the Hush. The tank cannot overfill.
 
-Press W or steer up to mine directly overhead. If the rock is out of reach, reposition or jump onto a ledge with J or Jump. On the guardian platform, use A and D to sidestep, then press S or Space on the beat to strike down.
+Press W or steer up to mine directly overhead. If the rock is out of reach, reposition or jump onto a ledge with E or Jump. On the guardian platform, use A and D to sidestep, then press S or Space on the beat to strike down.
 
 When a red stripe appears underfoot, move sideways before it fills or counter with another on-beat strike on floor 6 and two on floors 20 and 36. A hit costs 2, 3 or 4 air respectively before tank and Shade guard reductions.
 

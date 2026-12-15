@@ -25,6 +25,13 @@ test('writing rejects literal, escaped and encoded separators with exact line nu
   for(const name of ['middot','CenterDot','bull','bullet','sdot','ndash','mdash','sol','vert','VerticalLine','verbar'])
     assert.ok(separator(sample('&'+name+';')),name)
 })
+test('ignore only dependency diagnostics in compiled wallet chunks',()=>{
+  const label='const reason="OS'+String.fromCharCode(47)+'2"'
+  const file=['dist-public','assets','kub-mobile.1111111111111111.js'].join(String.fromCharCode(47))
+  assert.deepEqual(scan(file,label),[])
+  assert.equal(scan('src/ui/duet.ts',label).length,1)
+  assert.equal(scan(file,label.replace('OS','Oxygen')).length,1)
+})
 test('writing distinguishes prose, metadata and CSS from syntax',()=>{
   for(const mark of [47,124].map(n=>String.fromCharCode(n))){
     for(const value of ['ชื่อ'+mark+'คำโปรย','Depth '+mark+' Air','A'+mark+'B'])

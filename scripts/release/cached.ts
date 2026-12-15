@@ -14,7 +14,7 @@ const state = () => signatures()([
 ])
 const atStart = state()
 const input = digest(JSON.stringify([
-  atStart, process.env.LETSDIG_RELEASE_ORIGIN, process.versions.zlib, process.versions.brotli,
+  atStart, process.env.LETSDIG_RELEASE_ORIGIN, process.env.VITE_WALLETCONNECT_PROJECT_ID, process.versions.zlib, process.versions.brotli,
   execFileSync('ffmpeg', ['-version'], { encoding:'utf8', windowsHide:true }).split('\n')[0],
 ]))
 const output = () => signatures()([...files('dist-public/**/*'), report].filter(path=>statSync(path).isFile()))

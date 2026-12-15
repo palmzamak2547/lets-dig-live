@@ -72,13 +72,13 @@ const assay=Array.from({length:4},(_,k)=>{
 export function gem(i:number){
   return '<svg viewBox="0 0 32 32" class="gem" aria-hidden="true" style="--tint:'+ORES[i].hue+'">'+ores[i]+assay[i%4]+'</svg>'
 }
-const faces:Record<string,Control>={Q:'ping',R:'ascend',J:'next',Space:'confirm',Esc:'back',C:'radio',L:'language',M:'mute',Slash:'pause'}
-const names:Record<string,string>={}
+const faces:Record<string,Control>={Q:'ping',R:'ascend',jump:'next',Space:'confirm',Esc:'back',C:'radio',L:'language',M:'mute',Slash:'pause'}
+const names:Record<string,string>={jump:codeTitle(keyCodes.jump)}
 let controls:Settings['pad']|undefined
 export { codeTitle }
 export function prompts(p:Settings){
   controls=p.pad
-  for(const k of Object.keys(keyCodes) as Binding[])names[codeTitle(keyCodes[k])]=codeTitle(p.keys[k])
+  for(const k of Object.keys(keyCodes) as Binding[])names[k==='jump'?k:codeTitle(keyCodes[k])]=codeTitle(p.keys[k])
   document.documentElement.style.setProperty('--prev','"'+padButtons[p.pad.prev]+'"')
   document.documentElement.style.setProperty('--next','"'+padButtons[p.pad.next]+'"')
 }
